@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Papers.toc-v006a010"
+  description: "Lean 4 formalization of \"A Separation of NP and coNP in Multiparty Communication Complexity\" (doi:10.4086/toc.2010.v006a010)."
+  authors:
+    - "Google DeepMind"
+  license: "Apache-2.0"
+
+sources:
+  - title: "A Separation of NP and coNP in Multiparty Communication Complexity"
+    authors:
+      - "Dmitry Gavinsky"
+      - "Alexander A. Sherstov"
+    id: "doi:10.4086/toc.2010.v006a010"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-3.0"
+    license_url: "https://creativecommons.org/licenses/by/3.0/"
+    author_endorsement: "not-contacted"
+    year: 2010
+    url: "https://theoryofcomputing.org/articles/v006a010/"
+    source_category: "journals"
+    doi: "10.4086/toc.2010.v006a010"
+    venue: "Theory of Computing"
+    language: "en"
+    note: "Published open-access under CC-BY-3.0 (Theory of Computing)."
+
+related_formalizations:
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/cslib-community/cslib-frontier"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "Gemini 4"
+
+status:
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"

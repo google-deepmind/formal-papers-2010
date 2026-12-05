@@ -1,0 +1,61 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "arxiv-1010.2296"
+  description: "Lean 4 formalization of \"Rainbow Connection Number and Connected Dominating Sets\" (arXiv:1010.2296)."
+  authors:
+    - "Google DeepMind"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Rainbow Connection Number and Connected Dominating Sets"
+    authors:
+      - "L. Sunil Chandran"
+      - "Anita Das"
+      - "Deepak Rajendraprasad"
+      - "Nithin M. Varma"
+    id: "https://arxiv.org/abs/1010.2296"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-3.0"
+    license_url: "https://creativecommons.org/licenses/by/3.0/"
+    author_endorsement: "not-contacted"
+    year: 2010
+    url: "https://arxiv.org/abs/1010.2296"
+    source_category: "arxiv"
+    arxiv: "1010.2296"
+    arxiv_version: "v1"
+    submitted_date: "2010-10-12"
+    doi: "10.1002/jgt.20643"
+
+classification:
+  arxiv:
+    - "math.CO"
+    - "cs.DM"
+
+related_formalizations:
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "Gemini 4"
+
+status:
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+fidelity:
+  divergences: "Minor boundary and standing-convention clarifications only (diameter guard d ≥ 2 in Example 1; explicit connectivity in Theorems 5 and 6); see README.md#formalization-notes."
+
+review:
+  status: "agent-reviewed"

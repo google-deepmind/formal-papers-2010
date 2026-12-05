@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "arxiv-1003.1220"
+  description: "Lean 4 formalization of \"Timelike Bertrand Curves in Semi-Euclidean Space\" (arXiv:1003.1220)."
+  authors:
+    - "Google DeepMind"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Timelike Bertrand Curves in Semi-Euclidean Space"
+    authors:
+      - "Soley Ersoy"
+      - "Murat Tosun"
+    id: "https://arxiv.org/abs/1003.1220"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-3.0"
+    license_url: "https://creativecommons.org/licenses/by/3.0/"
+    author_endorsement: "not-contacted"
+    year: 2010
+    url: "https://arxiv.org/abs/1003.1220"
+    source_category: "arxiv"
+    arxiv: "1003.1220"
+    arxiv_version: "v1"
+    submitted_date: "2010-03-05"
+    venue: "Int. J. Math. Stat. 14 (2013), no. 2, 78-89"
+
+classification:
+  arxiv:
+    - "math.DG"
+
+related_formalizations:
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "Gemini 4"
+
+status:
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+fidelity:
+  divergences: "See README.md (Formalization Notes)"
+
+review:
+  status: "agent-reviewed"

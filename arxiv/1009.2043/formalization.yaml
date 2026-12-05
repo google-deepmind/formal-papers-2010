@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Papers/arxiv-1009.2043"
+  description: "Lean 4 formalization of 'Sampling and Recovery of Multidimensional Bandlimited Functions via Frames' (arXiv:1009.2043) in PaperLib."
+  authors:
+    - "Google DeepMind"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Sampling and Recovery of Multidimensional Bandlimited Functions via Frames"
+    authors:
+      - "Benjamin Aaron Bailey"
+    id: "https://arxiv.org/abs/1009.2043"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-3.0"
+    license_url: "https://creativecommons.org/licenses/by/3.0/"
+    author_endorsement: "not-contacted"
+    year: 2010
+    url: "https://arxiv.org/abs/1009.2043"
+    source_category: "arxiv"
+    arxiv: "1009.2043"
+    arxiv_version: "v1"
+    updated_date: "2026-06-03"
+    language: "en"
+    note: "source_tarball_sha256=18135954734355f5e47158dc19488b09117117c8f8ca82a6c32e2f6b65a0e475"
+
+classification:
+  arxiv:
+    - "math.NA"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "Gemini 4"
+  notes: "Autonomous Lean 4 formalization verified by the Lean 4 kernel and audited against the upstream TeX manuscript."
+
+status:
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+fidelity:
+  divergences: "See README.md#formalization-notes"
+
+review:
+  status: "agent-reviewed"
+  notes: "Kernel-verified (0 sorry) under standard Lean axioms and audited against the upstream TeX source."

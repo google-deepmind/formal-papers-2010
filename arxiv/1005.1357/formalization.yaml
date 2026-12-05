@@ -1,0 +1,61 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "arxiv-1005.1357"
+  description: "Lean 4 formalization of \"Stock loan with Automatic termination clause, cap and margin\" (arXiv:1005.1357)."
+  authors:
+    - "Google DeepMind"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Stock loan with Automatic termination clause, cap and margin"
+    authors:
+      - "Shuqing Jiang"
+      - "Zongxia Liang"
+      - "Weiming Wu"
+    id: "https://arxiv.org/abs/1005.1357"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-3.0"
+    license_url: "https://creativecommons.org/licenses/by/3.0/"
+    author_endorsement: "not-contacted"
+    year: 2010
+    url: "https://arxiv.org/abs/1005.1357"
+    source_category: "arxiv"
+    arxiv: "1005.1357"
+    arxiv_version: 2
+    submitted_date: "2010-05-08"
+    updated_date: "2010-09-16"
+    venue: "arXiv q-fin.PR (2010)"
+
+classification:
+  arxiv:
+    - "q-fin.PR"
+    - "math.OC"
+    - "math.PR"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+  notes: "AI-authored Lean 4 formalization verified by the Lean 4 kernel and automated lint and axiom-hygiene checks."
+
+status:
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"
+  notes: "Verified by the Lean 4 kernel under standard Lean axioms."

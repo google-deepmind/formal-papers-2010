@@ -1,0 +1,61 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-1005.5506"
+  description: "Lean 4 formalization of \"Derivations and automorphisms of twisted deformative Schrödinger-Virasoro Lie algebras\" (arXiv:1005.5506v2)."
+  authors:
+    - "Google DeepMind"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Derivations and automorphisms of twisted deformative Schrödinger-Virasoro Lie algebras"
+    authors:
+      - "Wei Wang"
+      - "Junbo Li"
+      - "Ying Xu"
+    id: "https://arxiv.org/abs/1005.5506"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-3.0"
+    license_url: "https://creativecommons.org/licenses/by/3.0/"
+    author_endorsement: "not-contacted"
+    year: 2010
+    url: "https://arxiv.org/abs/1005.5506"
+    source_category: "arxiv"
+    arxiv: "1005.5506"
+    arxiv_version: "v2"
+    submitted_date: "2010-05-30"
+    updated_date: "2011-03-06"
+    venue: "Communications in Algebra, 40: 3365-3388, 2012"
+
+classification:
+  arxiv:
+    - "math.RA"
+
+related_formalizations:
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "Gemini 4"
+
+status:
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+fidelity:
+  divergences: "See README.md#formalization-notes"
+
+review:
+  status: "agent-reviewed"

@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-1004.0934"
+  description: "Lean 4 formalization of \"A generalization of the probability that the commutator of two group elements is equal to a given element\" (arXiv:1004.0934)."
+  authors:
+    - "Google DeepMind"
+  license: "Apache-2.0"
+
+sources:
+  - title: "A generalization of the probability that the commutator of two group elements is equal to a given element"
+    authors:
+      - "Ahmad M. A. Alghamdi"
+      - "Francesco G. Russo"
+    id: "https://arxiv.org/abs/1004.0934"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-3.0"
+    license_url: "https://creativecommons.org/licenses/by/3.0/"
+    author_endorsement: "not-contacted"
+    year: 2010
+    url: "https://arxiv.org/abs/1004.0934"
+    source_category: "arxiv"
+    arxiv: "1004.0934"
+    arxiv_version: "v5"
+    submitted_date: "2010-04-06"
+    updated_date: "2013-02-16"
+    venue: "Bull. Iranian Math. Soc. 38 (2012), 973-986"
+    note: "source_tarball_sha256=d316e693eb9574861e16c7d8fbacd981c98bcdeba52419493fcf211b23e8b071"
+
+classification:
+  arxiv:
+    - "math.GR"
+    - "math.RT"
+
+related_formalizations:
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "Gemini 4"
+
+status:
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+fidelity:
+  divergences: "See README.md#formalization-notes"
+
+review:
+  status: "agent-reviewed"
