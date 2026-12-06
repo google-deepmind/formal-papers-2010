@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Kaustuv Chaudhuri, "Classical and
-   Intuitionistic Subexponential Logics are Equally Expressive", arXiv:1006.3134,
+   Intuitionistic Subexponential Logics are Equally Expressive", arXiv:1006.3134v1,
    https://arxiv.org/abs/1006.3134. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -14,10 +14,10 @@ public import Papers.arxiv_1006_3134.CSL
 public import Papers.arxiv_1006_3134.ISL
 
 /-!
-# CSL-to-ISL Encoding Definitions and Focused-Phase Bijections (Section 3.1)
+# CSL-to-ISL Encoding Definitions and Focused-Phase Bijections (Section 4.1)
 
 This module defines the Kuroda-style continuation-passing encoding of classical subexponential
-logic (CSL) into intuitionistic subexponential logic (ISL) (`defn:trans-csl-isl`, `defn:csl-isl`,
+logic (CSL) into intuitionistic subexponential logic (ISL) (Definitions 10 and 11,
 `main.tex:1038-1087`), proves agreement with the literal two-part encoding on the strictly
 polarity-switching fragment, establishes the compositional active-phase decomposition
 correspondence, and proves exact bijections on focused phases (`CFocusR ≃ IFocusR`,
@@ -28,15 +28,15 @@ correspondence, and proves exact bijections on focused phases (`CFocusR ≃ IFoc
 - `CslToIslPA`, `CslToIslNA`, `c2iNeg`: target atom types and linear negation `¬P := P ⊸ k`.
 - `encRF`, `encLF`, `encLP`, `encRP`, `encLAPos`, `encLA`, `encRANeg`, `encRA`,
   `encCslToIslNeutral`: full-syntax encoding of classical formulas and neutral sequents.
-- `litEqPos`, `litNeNeg`, `litCslToIslNeutral`: literal `defn:trans-csl-isl` encoding.
+- `litEqPos`, `litNeNeg`, `litCslToIslNeutral`: literal Definition 10–11 encoding.
 - `iNegFocusLEquiv`, `cFocusREquivI`, `cFocusLEquivI`: focused-phase bijections.
 
 ## Main results
 
 - `encCslToIslNeutral_eq_lit_of_strict`: equality between full-syntax and literal encodings on
   strictly polarity-switching sequents.
-- `cDecompL_encLA_rel`, `cDecompR_encRA_rel`: active-phase decomposition correspondences.
-- `cFocusRToI_premRel`, `cFocusLToI_premRel`: focused-phase premise correspondences.
+- `cDecompLEncLARel`, `cDecompREncRARel`: active-phase decomposition correspondences.
+- `cFocusRToIPremRel`, `cFocusLToIPremRel`: focused-phase premise correspondences.
 -/
 
 public section
@@ -45,7 +45,7 @@ namespace Papers.arxiv_1006_3134
 
 universe u v w
 
-/-! ### Target atoms and encodings (`defn:trans-csl-isl`, `defn:csl-isl`) -/
+/-! ### Target atoms and encodings (Definitions 10 and 11, `main.tex:1038-1087`) -/
 
 /-- Target positive atoms for the CSL-to-ISL encoding (`main.tex:1064`): classical positive atoms
 `p` (`Sum.inl p`) and dualised classical negative atoms `n̄` (`Sum.inr n`). -/
@@ -64,7 +64,8 @@ public abbrev CslToIslNA (NA : Type w) : Type w :=
   .imp P (.atom none)
 
 mutual
-  /-- Right-focused encoding of positive classical formulas (`\teq{P}` in right focus). -/
+  /-- **Definition 10** (`main.tex:1038-1066`): right-focused
+  encoding of positive classical formulas (`\teq{P}` in right focus). -/
   @[expose] public def encRF (sig : SubexpSig.{u}) {PA : Type v} {NA : Type w} :
       CPos sig.Z PA NA → IPos sig.Z (CslToIslPA PA NA) (CslToIslNA NA)
     | .atom p => .atom (.inl p)
@@ -143,17 +144,16 @@ public abbrev encRPList (sig : SubexpSig.{u}) {PA : Type v} {NA : Type w}
     List (sig.Z × INPlus sig.Z (CslToIslPA PA NA) (CslToIslNA NA)) :=
   Δ.map (Prod.map id (encRP sig))
 
-/-- Encoding of classical neutral sequents as intuitionistic neutral sequents
-(`defn:csl-isl`, `main.tex:1070-1087`):
-`⌈Γ ; · ⊢ · ; Δ⌉ = Γ^=, Δ^≠ ; · ⊢ · ; l : k`. -/
+/-- **Definition 11** (`main.tex:1070-1087`): encoding of classical neutral
+sequents as intuitionistic neutral sequents `⌈Γ ; · ⊢ · ; Δ⌉ = Γ^=, Δ^≠ ; · ⊢ · ; l : k`. -/
 @[expose] public def encCslToIslNeutral (sig : SubexpSig.{u}) {PA : Type v} {NA : Type w}
     (S : CNeutral sig PA NA) : INeutral sig (CslToIslPA PA NA) (CslToIslNA NA) :=
   ⟨encLPList sig S.left ++ encRPList sig S.right, (sig.lin, .natom none)⟩
 
-/-! ### Literal `defn:trans-csl-isl` encoding and agreement on `IsStrictlyPolar` -/
+/-! ### Literal Definition 10–11 encoding and agreement on `IsStrictlyPolar` -/
 
 mutual
-  /-- Literal `\teq{P}` from `defn:trans-csl-isl` (`main.tex:1042-1049`), extended naively on
+  /-- Literal `\teq{P}` from Definition 10 (`main.tex:1042-1049`), extended naively on
   non-polarity-switching `!_z p` via `(!_z p)^= = !_z p`. -/
   @[expose] public def litEqPos {Z : Type u} {PA : Type v} {NA : Type w} :
       CPos Z PA NA → IPos Z (CslToIslPA PA NA) (CslToIslNA NA)
@@ -165,7 +165,7 @@ mutual
     | .bang z (.neg N) => .bang z (.neg (c2iNeg (litNeNeg N)))
     | .bang z (.patom p) => .bang z (.patom (.inl p))
 
-  /-- Literal `\tne{N}` from `defn:trans-csl-isl` (`main.tex:1054-1063`), extended naively on
+  /-- Literal `\tne{N}` from Definition 10 (`main.tex:1054-1063`), extended naively on
   non-polarity-switching `?_z n` via `(?_z n)^≠ = !_z n̄`. -/
   @[expose] public def litNeNeg {Z : Type u} {PA : Type v} {NA : Type w} :
       CNeg Z PA NA → IPos Z (CslToIslPA PA NA) (CslToIslNA NA)
@@ -179,19 +179,19 @@ mutual
     | .qmark z (.natom n) => .bang z (.patom (.inr n))
 end
 
-/-- Literal left-passive encoding `\teq{N⁺}` from `defn:trans-csl-isl`. -/
+/-- Literal left-passive encoding `\teq{N⁺}` from Definition 10 (`main.tex:1038-1066`). -/
 @[expose] public def litEqLP {Z : Type u} {PA : Type v} {NA : Type w} :
     CNPlus Z PA NA → INPlus Z (CslToIslPA PA NA) (CslToIslNA NA)
   | .patom p => .patom (.inl p)
   | .neg N => .neg (c2iNeg (litNeNeg N))
 
-/-- Literal right-passive encoding `\tne{P⁻}` from `defn:trans-csl-isl`. -/
+/-- Literal right-passive encoding `\tne{P⁻}` from Definition 10 (`main.tex:1038-1066`). -/
 @[expose] public def litNeRP {Z : Type u} {PA : Type v} {NA : Type w} :
     CPMinus Z PA NA → INPlus Z (CslToIslPA PA NA) (CslToIslNA NA)
   | .natom n => .patom (.inr n)
   | .pos P => .neg (c2iNeg (litEqPos P))
 
-/-- Literal `defn:csl-isl` neutral-sequent encoding (`main.tex:1070-1087`). -/
+/-- Literal Definition 11 neutral-sequent encoding (`main.tex:1070-1087`). -/
 @[expose] public def litCslToIslNeutral (sig : SubexpSig.{u}) {PA : Type v} {NA : Type w}
     (S : CNeutral sig PA NA) : INeutral sig (CslToIslPA PA NA) (CslToIslNA NA) :=
   ⟨S.left.map (Prod.map id litEqLP) ++ S.right.map (Prod.map id litNeRP), (sig.lin, .natom none)⟩
@@ -204,7 +204,7 @@ end
 
 mutual
   /-- On strictly polarity-switching positive formulas, `encRF` and `encLAPos` both coincide with
-  the literal `\teq{-}` encoding of `defn:trans-csl-isl`. -/
+  the literal `\teq{-}` encoding of Definition 10 (`main.tex:1038-1066`). -/
   public theorem encPos_eq_lit_of_strict (sig : SubexpSig.{u}) {PA : Type v} {NA : Type w} :
       ∀ (P : CPos sig.Z PA NA), P.IsStrictlyPolar →
         encRF sig P = litEqPos P ∧ encLAPos sig P = litEqPos P
@@ -226,7 +226,7 @@ mutual
     | .bang _ (.patom _), h => False.elim h
 
   /-- On strictly polarity-switching negative formulas, `encLF` and `encRANeg` both coincide with
-  the literal `\tne{-}` encoding of `defn:trans-csl-isl`. -/
+  the literal `\tne{-}` encoding of Definition 10 (`main.tex:1038-1066`). -/
   public theorem encNeg_eq_lit_of_strict (sig : SubexpSig.{u}) {PA : Type v} {NA : Type w} :
       ∀ (N : CNeg sig.Z PA NA), N.IsStrictlyPolar →
         encLF sig N = litNeNeg N ∧ encRANeg sig N = litNeNeg N
@@ -253,7 +253,8 @@ mutual
 end
 
 /-- On strictly polarity-switching classical neutral sequents, the full-syntax encoding
-`encCslToIslNeutral` is literally equal to `litCslToIslNeutral` (`defn:csl-isl`). -/
+`encCslToIslNeutral` is literally equal to `litCslToIslNeutral` (Definition 11,
+`main.tex:1070-1087`). -/
 public theorem encCslToIslNeutral_eq_lit_of_strict (sig : SubexpSig.{u}) {PA : Type v} {NA : Type w}
     {S : CNeutral sig PA NA} (hS : S.IsStrictlyPolar) :
     encCslToIslNeutral sig S = litCslToIslNeutral sig S := by
@@ -638,51 +639,51 @@ where
 mutual
   /-- Left-active decomposition correspondence between classical `cDecompPos` and intuitionistic
   `iDecompPos ∘ encLAPos`. -/
-  public def cDecompPos_encLAPos_rel :
+  public def cDecompPosEncLAPosRel :
       (P : CPos sig.Z PA NA) →
       Forall₂T (C2IIncRel sig) (cDecompPos sig P) (iDecompPos sig (encLAPos sig P))
     | .atom _ => .cons (PermT.refl _) .nil
     | .tens P Q =>
-        forall₂T_prodInc_rel (cDecompPos_encLAPos_rel P) (cDecompPos_encLAPos_rel Q)
+        forall₂T_prodInc_rel (cDecompPosEncLAPosRel P) (cDecompPosEncLAPosRel Q)
     | .one => .cons .nil .nil
     | .plus P Q =>
-        Forall₂T.append (cDecompPos_encLAPos_rel P) (cDecompPos_encLAPos_rel Q)
+        Forall₂T.append (cDecompPosEncLAPosRel P) (cDecompPosEncLAPosRel Q)
     | .zero => .nil
     | .bang _ _ => .cons (PermT.refl _) .nil
 
   /-- Right-active decomposition correspondence between classical `cDecompNeg` and intuitionistic
   `iDecompPos ∘ encRANeg`. -/
-  public def cDecompNeg_encRANeg_rel :
+  public def cDecompNegEncRANegRel :
       (N : CNeg sig.Z PA NA) →
       Forall₂T (C2IIncRel sig) (cDecompNeg sig N) (iDecompPos sig (encRANeg sig N))
     | .atom _ => .cons (PermT.refl _) .nil
     | .with_ N M =>
-        Forall₂T.append (cDecompNeg_encRANeg_rel N) (cDecompNeg_encRANeg_rel M)
+        Forall₂T.append (cDecompNegEncRANegRel N) (cDecompNegEncRANegRel M)
     | .top => .nil
     | .par N M =>
-        forall₂T_prodInc_rel (cDecompNeg_encRANeg_rel N) (cDecompNeg_encRANeg_rel M)
+        forall₂T_prodInc_rel (cDecompNegEncRANegRel N) (cDecompNegEncRANegRel M)
     | .bot => .cons .nil .nil
     | .imp P N =>
-        forall₂T_prodInc_rel (cDecompPos_encLAPos_rel P) (cDecompNeg_encRANeg_rel N)
+        forall₂T_prodInc_rel (cDecompPosEncLAPosRel P) (cDecompNegEncRANegRel N)
     | .qmark _ _ => .cons (PermT.refl _) .nil
 end
 
 /-- Left-active decomposition correspondence for arbitrary `CPMinus` (including `natom n`). -/
-public def cDecompL_encLA_rel :
+public def cDecompLEncLARel :
     (A : CPMinus sig.Z PA NA) →
     Forall₂T (C2IIncRel sig) (cDecompL sig A) (iDecompPos sig (encLA sig A))
-  | .pos P => cDecompPos_encLAPos_rel P
+  | .pos P => cDecompPosEncLAPosRel P
   | .natom _ => .cons (PermT.refl _) .nil
 
 /-- Right-active decomposition correspondence for arbitrary `CNPlus` (including `patom p`). -/
-public def cDecompR_encRA_rel :
+public def cDecompREncRARel :
     (A : CNPlus sig.Z PA NA) →
     Forall₂T (C2IIncRel sig) (cDecompR sig A) (iDecompPos sig (encRA sig A))
-  | .neg N => cDecompNeg_encRANeg_rel N
+  | .neg N => cDecompNegEncRANegRel N
   | .patom _ => .cons (PermT.refl _) .nil
 
 /-- Lift an increment-level `Forall₂T (C2IIncRel sig)` to neutral-sequent `INeutralPermT`. -/
-public def forall₂T_c2iPremises
+public def forall₂TC2iPremises
     {Γ : List (sig.Z × CNPlus sig.Z PA NA)} {Δ : List (sig.Z × CPMinus sig.Z PA NA)} :
     ∀ {ps : List (List (sig.Z × CNPlus sig.Z PA NA) × List (sig.Z × CPMinus sig.Z PA NA))}
       {ψs : List (List (sig.Z × INPlus sig.Z (CslToIslPA PA NA) (CslToIslNA NA)))},
@@ -702,7 +703,7 @@ public def forall₂T_c2iPremises
             (permT_append_swap (encLPList sig Γ) (encLPList sig p.1)
               (encRPList sig Δ) (encRPList sig p.2))
             (PermT.appendLeft (encLPList sig Γ ++ encRPList sig Δ) hrel))
-      .cons (pL, ⟨rfl⟩) (forall₂T_c2iPremises hrest)
+      .cons (pL, ⟨rfl⟩) (forall₂TC2iPremises hrest)
 
 public theorem iActivePremisesR_c2iNeg
     (Γ : List (sig.Z × INPlus sig.Z (CslToIslPA PA NA) (CslToIslNA NA)))
@@ -1218,7 +1219,7 @@ end
 
 mutual
   /-- Premise-list correspondence for `cFocusRToI` up to `INeutralPermT`. -/
-  public def cFocusRToI_premRel :
+  public def cFocusRToIPremRel :
       {Γ : List (sig.Z × CNPlus sig.Z PA NA)} → {P : CPos sig.Z PA NA} →
       {Δ : List (sig.Z × CPMinus sig.Z PA NA)} →
       (d : CFocusR sig Γ P Δ) →
@@ -1228,17 +1229,17 @@ mutual
     | _, _, _, .pr _ _ _ => .nil
     | _, _, _, .tensR _ _ d₁ d₂ => by
         simp only [CFocusR.premises, cFocusRToI, IFocusR.premises, List.map_append]
-        exact Forall₂T.append (cFocusRToI_premRel d₁) (cFocusRToI_premRel d₂)
+        exact Forall₂T.append (cFocusRToIPremRel d₁) (cFocusRToIPremRel d₂)
     | _, _, _, .oneR _ _ => .nil
-    | _, _, _, .plusR₁ d => cFocusRToI_premRel d
-    | _, _, _, .plusR₂ d => cFocusRToI_premRel d
+    | _, _, _, .plusR₁ d => cFocusRToIPremRel d
+    | _, _, _, .plusR₂ d => cFocusRToIPremRel d
     | Γ, .bang _ A, Δ, .bangR _ _ => by
         dsimp only [CFocusR.premises, cFocusRToI, IFocusR.premises, encRF]
         rw [cActivePremises_singleR, iActivePremisesR_c2iNeg]
-        exact forall₂T_c2iPremises (cDecompR_encRA_rel A)
+        exact forall₂TC2iPremises (cDecompREncRARel A)
 
   /-- Premise-list correspondence for `cFocusLToI` up to `INeutralPermT`. -/
-  public def cFocusLToI_premRel :
+  public def cFocusLToIPremRel :
       {Γ : List (sig.Z × CNPlus sig.Z PA NA)} → {N : CNeg sig.Z PA NA} →
       {Δ : List (sig.Z × CPMinus sig.Z PA NA)} →
       (d : CFocusL sig Γ N Δ) →
@@ -1246,19 +1247,19 @@ mutual
         (d.premises.map (encCslToIslNeutral sig))
         (cFocusLToI d).premises
     | _, _, _, .nl _ _ _ => .nil
-    | _, _, _, .withL₁ d => cFocusLToI_premRel d
-    | _, _, _, .withL₂ d => cFocusLToI_premRel d
+    | _, _, _, .withL₁ d => cFocusLToIPremRel d
+    | _, _, _, .withL₂ d => cFocusLToIPremRel d
     | _, _, _, .parL _ _ d₁ d₂ => by
         simp only [CFocusL.premises, cFocusLToI, IFocusR.premises, List.map_append]
-        exact Forall₂T.append (cFocusLToI_premRel d₁) (cFocusLToI_premRel d₂)
+        exact Forall₂T.append (cFocusLToIPremRel d₁) (cFocusLToIPremRel d₂)
     | _, _, _, .botL _ _ => .nil
     | _, _, _, .impL _ _ d₁ d₂ => by
         simp only [CFocusL.premises, cFocusLToI, IFocusR.premises, List.map_append]
-        exact Forall₂T.append (cFocusRToI_premRel d₁) (cFocusLToI_premRel d₂)
+        exact Forall₂T.append (cFocusRToIPremRel d₁) (cFocusLToIPremRel d₂)
     | Γ, .qmark _ A, Δ, .qmarkL _ _ => by
         dsimp only [CFocusL.premises, cFocusLToI, IFocusR.premises, encLF]
         rw [cActivePremises_singleL, iActivePremisesR_c2iNeg]
-        exact forall₂T_c2iPremises (cDecompL_encLA_rel A)
+        exact forall₂TC2iPremises (cDecompLEncLARel A)
 end
 
 end FocusBijections

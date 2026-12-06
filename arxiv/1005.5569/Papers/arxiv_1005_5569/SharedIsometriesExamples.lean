@@ -24,20 +24,20 @@ applying Theorem 14 and Lemma 19 from
 - `Papers.«arxiv-1005.5569».Exa15Group`, `Papers.«arxiv-1005.5569».exa15GenSet`,
   `Papers.«arxiv-1005.5569».isBartholdiGenSet_exa15GenSet`,
   `Papers.«arxiv-1005.5569».exa15SharedIsomMulEquiv`: Example 15 on `(ℤ ∗ ℤ) × ℤ`.
-- `Papers.«arxiv-1005.5569».sharedIsomSubgroup_zmodTwo_mulEquiv`,
-  `Papers.«arxiv-1005.5569».sharedIsomSubgroup_funZModTwo_mulEquiv`: Example 16 on `(C₂)^n`.
+- `Papers.«arxiv-1005.5569».sharedIsomSubgroupZModTwoMulEquiv`,
+  `Papers.«arxiv-1005.5569».sharedIsomSubgroupFunZModTwoMulEquiv`: Example 16 on `(C₂)^n`.
 
 ## Source correspondence
 
 - Example 15 (`main.tex`, lines 781–790): `Exa15Group`, `exa15GenSet`, `exa15SharedIsomMulEquiv`.
-- Example 16 (`main.tex`, lines 792–802): `sharedIsomSubgroup_zmodTwo_mulEquiv`,
-  `sharedIsomSubgroup_funZModTwo_mulEquiv`.
+- Example 16 (`main.tex`, lines 792–802): `sharedIsomSubgroupZModTwoMulEquiv`,
+  `sharedIsomSubgroupFunZModTwoMulEquiv`.
 - Example 17 (`main.tex`, lines 804–824):
-  `invAction_sharedIsomMulEquiv`, `inv_notMem_sharedIsomSubgroup_invAction`.
+  `invActionSharedIsomMulEquiv`, `inv_notMem_sharedIsomSubgroup_invAction`.
 - Example 18 (`main.tex`, lines 826–850):
-  `ZSemiZ`, `zSemiZGenSet`, `zSemiZ_sharedIsomMulEquiv`.
-- Example 20 (`main.tex`, lines 899–922): `ex20_G1_sharedIsomMulEquiv`,
-  `ex20_G2_sharedIsomMulEquiv`, `ex20_G3_sharedIsomMulEquiv`,
+  `ZSemiZ`, `zSemiZGenSet`, `zSemiZSharedIsomMulEquiv`.
+- Example 20 (`main.tex`, lines 899–922): `ex20G1SharedIsomMulEquiv`,
+  `ex20G2SharedIsomMulEquiv`, `ex20G3SharedIsomMulEquiv`,
   `not_nonempty_int_mulEquiv_invAction`, `not_exists_fine_transfer_int_invAction`.
 
 ## Formalization notes
@@ -285,7 +285,7 @@ section Example16
 
 /-- **Example 16 (single `C₂`)**: `SharedIsomSubgroup (Multiplicative (ZMod 2)) (symmGenFamilies _)`
 is canonically isomorphic to `Multiplicative (ZMod 2)`. -/
-def sharedIsomSubgroup_zmodTwo_mulEquiv :
+def sharedIsomSubgroupZModTwoMulEquiv :
     Multiplicative (ZMod 2) ≃*
       SharedIsomSubgroup (Multiplicative (ZMod 2)) (symmGenFamilies (Multiplicative (ZMod 2))) :=
   sharedSymmIsomMulEquivOfOrderTwoGen
@@ -317,7 +317,7 @@ def sharedIsomSubgroup_zmodTwo_mulEquiv :
 /-- **Example 16 (product `(C₂)^n`)**:
 `SharedIsomSubgroup (Fin n → Multiplicative (ZMod 2)) (symmGenFamilies _)` is canonically
 isomorphic to `Fin n → Multiplicative (ZMod 2)`. -/
-def sharedIsomSubgroup_funZModTwo_mulEquiv (n : ℕ) :
+def sharedIsomSubgroupFunZModTwoMulEquiv (n : ℕ) :
     (Fin n → Multiplicative (ZMod 2)) ≃*
       SharedIsomSubgroup (Fin n → Multiplicative (ZMod 2))
         (symmGenFamilies (Fin n → Multiplicative (ZMod 2))) :=
@@ -563,7 +563,7 @@ theorem invAction_exists_minimal_orderTwo_genSet (G₀ : Type*) [CommGroup G₀]
 /-- **Example 17 (`EXA_inverting_group_1`, part 2)**: For any finitely generated abelian group `G₀`,
 `SharedIsomSubgroup (InvAction G₀) (symmGenFamilies (InvAction G₀))` is isomorphic to
 `InvAction G₀`. -/
-noncomputable def invAction_sharedIsomMulEquiv (G₀ : Type*) [CommGroup G₀] [Group.FG G₀] :
+noncomputable def invActionSharedIsomMulEquiv (G₀ : Type*) [CommGroup G₀] [Group.FG G₀] :
     InvAction G₀ ≃* SharedIsomSubgroup (InvAction G₀) (symmGenFamilies (InvAction G₀)) :=
   let h := (invAction_exists_minimal_orderTwo_genSet G₀).choose_spec
   sharedSymmIsomMulEquivOfOrderTwoGen h.1 h.2
@@ -887,7 +887,7 @@ theorem isBartholdiGenSet_zSemiZGenSet : IsBartholdiGenSet zSemiZGenSet := by
 
 /-- **Example 18 (`EXA_inverting_group_2`, `ℤ ⋊ ℤ` specialization)**:
 `SharedIsomSubgroup ZSemiZ (symmGenFamilies ZSemiZ)` is canonically isomorphic to `ZSemiZ`. -/
-def zSemiZ_sharedIsomMulEquiv :
+def zSemiZSharedIsomMulEquiv :
     ZSemiZ ≃* SharedIsomSubgroup ZSemiZ (symmGenFamilies ZSemiZ) :=
   sharedSymmIsomMulEquivOfBartholdi isBartholdiGenSet_zSemiZGenSet
 
@@ -906,7 +906,7 @@ private lemma mulZ_no_two_torsion (x : Multiplicative ℤ) (hx : x ^ 2 = 1) : x 
 
 /-- **Example 20 (`G₁ = ℤ`)**: `SharedIsomSubgroup (Multiplicative ℤ) (symmGenFamilies _)` is
 isomorphic to `InvAction (Multiplicative ℤ)`. -/
-noncomputable def ex20_G1_sharedIsomMulEquiv :
+noncomputable def ex20G1SharedIsomMulEquiv :
     SharedIsomSubgroup (Multiplicative ℤ) (symmGenFamilies (Multiplicative ℤ)) ≃*
       InvAction (Multiplicative ℤ) :=
   (sharedSymmIsomMulEquivOfCommNoTwoTorsion mulZ_no_two_torsion).symm
@@ -914,11 +914,11 @@ noncomputable def ex20_G1_sharedIsomMulEquiv :
 /-- **Example 20 (`G₂ = ℤ ⋊ C₂`)**:
 `SharedIsomSubgroup (InvAction (Multiplicative ℤ)) (symmGenFamilies _)` is isomorphic to
 `InvAction (Multiplicative ℤ)`. -/
-noncomputable def ex20_G2_sharedIsomMulEquiv :
+noncomputable def ex20G2SharedIsomMulEquiv :
     SharedIsomSubgroup (InvAction (Multiplicative ℤ))
         (symmGenFamilies (InvAction (Multiplicative ℤ))) ≃*
       InvAction (Multiplicative ℤ) :=
-  (invAction_sharedIsomMulEquiv (Multiplicative ℤ)).symm
+  (invActionSharedIsomMulEquiv (Multiplicative ℤ)).symm
 
 private lemma zmodTwo_inv_eq_self (c : Multiplicative (ZMod 2)) : c⁻¹ = c := by
   rcases invAction_zmod_two_cases c with rfl | rfl
@@ -1241,7 +1241,7 @@ private lemma ex20_G3_fix_three_eq_one
 /-- **Example 20 (`G₃ = ℤ × C₂`, `InvAction` form)**:
 `SharedIsomSubgroup (ℤ × C₂) (symmGenFamilies (ℤ × C₂))` is canonically isomorphic to
 `InvAction (ℤ × C₂)`. -/
-noncomputable def ex20_G3_sharedIsomMulEquiv_invAction :
+noncomputable def ex20G3SharedIsomMulEquivInvAction :
     SharedIsomSubgroup (Multiplicative ℤ × Multiplicative (ZMod 2))
         (symmGenFamilies (Multiplicative ℤ × Multiplicative (ZMod 2))) ≃*
       InvAction (Multiplicative ℤ × Multiplicative (ZMod 2)) := by
@@ -1312,11 +1312,11 @@ noncomputable def ex20_G3_sharedIsomMulEquiv_invAction :
 /-- **Example 20 (`G₃ = ℤ × C₂`, product form)**:
 `SharedIsomSubgroup (ℤ × C₂) (symmGenFamilies (ℤ × C₂))` is isomorphic to
 `InvAction (Multiplicative ℤ) × Multiplicative (ZMod 2)`. -/
-noncomputable def ex20_G3_sharedIsomMulEquiv :
+noncomputable def ex20G3SharedIsomMulEquiv :
     SharedIsomSubgroup (Multiplicative ℤ × Multiplicative (ZMod 2))
         (symmGenFamilies (Multiplicative ℤ × Multiplicative (ZMod 2))) ≃*
       (InvAction (Multiplicative ℤ) × Multiplicative (ZMod 2)) :=
-  ex20_G3_sharedIsomMulEquiv_invAction.trans invActionProdZModTwoMulEquiv
+  ex20G3SharedIsomMulEquivInvAction.trans invActionProdZModTwoMulEquiv
 
 /-- **Example 20 (non-isomorphism)**: `G₁ = ℤ` and `G₂ = ℤ ⋊ C₂` are not isomorphic. -/
 theorem not_nonempty_int_mulEquiv_invAction :

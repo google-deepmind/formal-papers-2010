@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Kaustuv Chaudhuri, "Classical and
-   Intuitionistic Subexponential Logics are Equally Expressive", arXiv:1006.3134,
+   Intuitionistic Subexponential Logics are Equally Expressive", arXiv:1006.3134v1,
    https://arxiv.org/abs/1006.3134. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -80,7 +80,7 @@ mutual
         | left _ _ spL' =>
             rcases cFocusR_liftL hTop hle A d₁ with ⟨d₁', h₁⟩
             by_cases hz₂ : z₂ ∈ sig.unr
-            · refine ⟨.tensR (.unr A hz₂ spL') spR d₁' (cFocusR_weakL hTop A hz₂ d₂),
+            · refine ⟨.tensR (.unr A hz₂ spL') spR d₁' (cFocusRWeakL hTop A hz₂ d₂),
                 fun S' hS' ↦ ?_⟩
               rcases List.mem_append.mp hS' with hS' | hS'
               · exact liftLPrem_mono (fun _ ↦ List.mem_append_left _) (h₁ S' hS')
@@ -94,7 +94,7 @@ mutual
         | right _ _ spL' =>
             rcases cFocusR_liftL hTop hle A d₂ with ⟨d₂', h₂⟩
             by_cases hz₂ : z₂ ∈ sig.unr
-            · refine ⟨.tensR (.unr A hz₂ spL') spR (cFocusR_weakL hTop A hz₂ d₁) d₂',
+            · refine ⟨.tensR (.unr A hz₂ spL') spR (cFocusRWeakL hTop A hz₂ d₁) d₂',
                 fun S' hS' ↦ ?_⟩
               rcases List.mem_append.mp hS' with hS' | hS'
               · rw [cFocusR_weakL_premises] at hS'
@@ -158,7 +158,7 @@ mutual
         | left _ _ spL' =>
             rcases cFocusL_liftL hTop hle A d₁ with ⟨d₁', h₁⟩
             by_cases hz₂ : z₂ ∈ sig.unr
-            · refine ⟨.parL (.unr A hz₂ spL') spR d₁' (cFocusL_weakL hTop A hz₂ d₂),
+            · refine ⟨.parL (.unr A hz₂ spL') spR d₁' (cFocusLWeakL hTop A hz₂ d₂),
                 fun S' hS' ↦ ?_⟩
               rcases List.mem_append.mp hS' with hS' | hS'
               · exact liftLPrem_mono (fun _ ↦ List.mem_append_left _) (h₁ S' hS')
@@ -172,7 +172,7 @@ mutual
         | right _ _ spL' =>
             rcases cFocusL_liftL hTop hle A d₂ with ⟨d₂', h₂⟩
             by_cases hz₂ : z₂ ∈ sig.unr
-            · refine ⟨.parL (.unr A hz₂ spL') spR (cFocusL_weakL hTop A hz₂ d₁) d₂',
+            · refine ⟨.parL (.unr A hz₂ spL') spR (cFocusLWeakL hTop A hz₂ d₁) d₂',
                 fun S' hS' ↦ ?_⟩
               rcases List.mem_append.mp hS' with hS' | hS'
               · rw [cFocusL_weakL_premises] at hS'
@@ -200,7 +200,7 @@ mutual
         | left _ _ spL' =>
             rcases cFocusR_liftL hTop hle A d₁ with ⟨d₁', h₁⟩
             by_cases hz₂ : z₂ ∈ sig.unr
-            · refine ⟨.impL (.unr A hz₂ spL') spR d₁' (cFocusL_weakL hTop A hz₂ d₂),
+            · refine ⟨.impL (.unr A hz₂ spL') spR d₁' (cFocusLWeakL hTop A hz₂ d₂),
                 fun S' hS' ↦ ?_⟩
               rcases List.mem_append.mp hS' with hS' | hS'
               · exact liftLPrem_mono (fun _ ↦ List.mem_append_left _) (h₁ S' hS')
@@ -214,7 +214,7 @@ mutual
         | right _ _ spL' =>
             rcases cFocusL_liftL hTop hle A d₂ with ⟨d₂', h₂⟩
             by_cases hz₂ : z₂ ∈ sig.unr
-            · refine ⟨.impL (.unr A hz₂ spL') spR (cFocusR_weakL hTop A hz₂ d₁) d₂',
+            · refine ⟨.impL (.unr A hz₂ spL') spR (cFocusRWeakL hTop A hz₂ d₁) d₂',
                 fun S' hS' ↦ ?_⟩
               rcases List.mem_append.mp hS' with hS' | hS'
               · rw [cFocusR_weakL_premises] at hS'
@@ -279,7 +279,7 @@ mutual
         | left _ _ spR' =>
             rcases cFocusR_liftR hTop hle B d₁ with ⟨d₁', h₁⟩
             by_cases hz₂ : z₂ ∈ sig.unr
-            · refine ⟨.tensR spL (.unr B hz₂ spR') d₁' (cFocusR_weakR hTop B hz₂ d₂),
+            · refine ⟨.tensR spL (.unr B hz₂ spR') d₁' (cFocusRWeakR hTop B hz₂ d₂),
                 fun S' hS' ↦ ?_⟩
               rcases List.mem_append.mp hS' with hS' | hS'
               · exact liftRPrem_mono (fun _ ↦ List.mem_append_left _) (h₁ S' hS')
@@ -293,7 +293,7 @@ mutual
         | right _ _ spR' =>
             rcases cFocusR_liftR hTop hle B d₂ with ⟨d₂', h₂⟩
             by_cases hz₂ : z₂ ∈ sig.unr
-            · refine ⟨.tensR spL (.unr B hz₂ spR') (cFocusR_weakR hTop B hz₂ d₁) d₂',
+            · refine ⟨.tensR spL (.unr B hz₂ spR') (cFocusRWeakR hTop B hz₂ d₁) d₂',
                 fun S' hS' ↦ ?_⟩
               rcases List.mem_append.mp hS' with hS' | hS'
               · rw [cFocusR_weakR_premises] at hS'
@@ -361,7 +361,7 @@ mutual
         | left _ _ spR' =>
             rcases cFocusL_liftR hTop hle B d₁ with ⟨d₁', h₁⟩
             by_cases hz₂ : z₂ ∈ sig.unr
-            · refine ⟨.parL spL (.unr B hz₂ spR') d₁' (cFocusL_weakR hTop B hz₂ d₂),
+            · refine ⟨.parL spL (.unr B hz₂ spR') d₁' (cFocusLWeakR hTop B hz₂ d₂),
                 fun S' hS' ↦ ?_⟩
               rcases List.mem_append.mp hS' with hS' | hS'
               · exact liftRPrem_mono (fun _ ↦ List.mem_append_left _) (h₁ S' hS')
@@ -375,7 +375,7 @@ mutual
         | right _ _ spR' =>
             rcases cFocusL_liftR hTop hle B d₂ with ⟨d₂', h₂⟩
             by_cases hz₂ : z₂ ∈ sig.unr
-            · refine ⟨.parL spL (.unr B hz₂ spR') (cFocusL_weakR hTop B hz₂ d₁) d₂',
+            · refine ⟨.parL spL (.unr B hz₂ spR') (cFocusLWeakR hTop B hz₂ d₁) d₂',
                 fun S' hS' ↦ ?_⟩
               rcases List.mem_append.mp hS' with hS' | hS'
               · rw [cFocusL_weakR_premises] at hS'
@@ -403,7 +403,7 @@ mutual
         | left _ _ spR' =>
             rcases cFocusR_liftR hTop hle B d₁ with ⟨d₁', h₁⟩
             by_cases hz₂ : z₂ ∈ sig.unr
-            · refine ⟨.impL spL (.unr B hz₂ spR') d₁' (cFocusL_weakR hTop B hz₂ d₂),
+            · refine ⟨.impL spL (.unr B hz₂ spR') d₁' (cFocusLWeakR hTop B hz₂ d₂),
                 fun S' hS' ↦ ?_⟩
               rcases List.mem_append.mp hS' with hS' | hS'
               · exact liftRPrem_mono (fun _ ↦ List.mem_append_left _) (h₁ S' hS')
@@ -417,7 +417,7 @@ mutual
         | right _ _ spR' =>
             rcases cFocusL_liftR hTop hle B d₂ with ⟨d₂', h₂⟩
             by_cases hz₂ : z₂ ∈ sig.unr
-            · refine ⟨.impL spL (.unr B hz₂ spR') (cFocusR_weakR hTop B hz₂ d₁) d₂',
+            · refine ⟨.impL spL (.unr B hz₂ spR') (cFocusRWeakR hTop B hz₂ d₁) d₂',
                 fun S' hS' ↦ ?_⟩
               rcases List.mem_append.mp hS' with hS' | hS'
               · rw [cFocusR_weakR_premises] at hS'
@@ -476,9 +476,9 @@ public theorem cProvN_liftL (hTop : sig.IsUnrTop) {z₁ z₂ : sig.Z}
               cases sel with
               | here _ =>
                   by_cases hz₂ : z₂ ∈ sig.unr
-                  · refine .step (.udl (.here Γ) hz₂ (cFocusL_weakL hTop (.neg _) hz₂ f))
+                  · refine .step (.udl (.here Γ) hz₂ (cFocusLWeakL hTop (.neg _) hz₂ f))
                       (fun S' hS' ↦ ?_)
-                    change S' ∈ (cFocusL_weakL hTop (.neg _) hz₂ f).premises at hS'
+                    change S' ∈ (cFocusLWeakL hTop (.neg _) hz₂ f).premises at hS'
                     rw [cFocusL_weakL_premises] at hS'
                     rcases List.mem_map.mp hS' with ⟨S, hS, rfl⟩
                     exact cProvN_weakL hTop (.neg _) hz₂ (hp S hS)
@@ -524,9 +524,9 @@ public theorem cProvN_liftR (hTop : sig.IsUnrTop) {z₁ z₂ : sig.Z}
               cases sel with
               | here _ =>
                   by_cases hz₂ : z₂ ∈ sig.unr
-                  · refine .step (.udr (.here Δ) hz₂ (cFocusR_weakR hTop (.pos _) hz₂ f))
+                  · refine .step (.udr (.here Δ) hz₂ (cFocusRWeakR hTop (.pos _) hz₂ f))
                       (fun S' hS' ↦ ?_)
-                    change S' ∈ (cFocusR_weakR hTop (.pos _) hz₂ f).premises at hS'
+                    change S' ∈ (cFocusRWeakR hTop (.pos _) hz₂ f).premises at hS'
                     rw [cFocusR_weakR_premises] at hS'
                     rcases List.mem_map.mp hS' with ⟨S, hS, rfl⟩
                     exact cProvN_weakR hTop (.pos _) hz₂ (hp S hS)
@@ -600,7 +600,7 @@ mutual
             refine ⟨.tensR (spL₁.2.append spL₂.2) (spR₁.2.append spR₂.2)
               (f₁b.permFwd pL₁ pR₁) f₂b, fun S hS ↦ ?_⟩
             rcases List.mem_append.mp hS with hS | hS
-            · have hRel := f₁b.permFwd_premRel pL₁ pR₁
+            · have hRel := f₁b.permFwdPremRel pL₁ pR₁
               rcases forall₂T_mem_right hRel S hS with ⟨S₀, hS₀, ⟨π⟩⟩
               exact cProv_perm π.1.toPerm π.2.toPerm (hf₁b S₀ hS₀)
             · exact hf₂b S hS
@@ -632,9 +632,9 @@ mutual
         | neg N =>
             rcases cFocusL_id_step hTop N p hp with ⟨f, hf⟩
             by_cases hz : z ∈ sig.unr
-            · refine cProv_step (.udl (.here p.1) hz (cFocusL_weakL hTop (.neg N) hz f))
+            · refine cProv_step (.udl (.here p.1) hz (cFocusLWeakL hTop (.neg N) hz f))
                 (fun S' hS' ↦ ?_)
-              change S' ∈ (cFocusL_weakL hTop (.neg N) hz f).premises at hS'
+              change S' ∈ (cFocusLWeakL hTop (.neg N) hz f).premises at hS'
               rw [cFocusL_weakL_premises] at hS'
               rcases List.mem_map.mp hS' with ⟨S₀, hS₀, rfl⟩
               exact cProv_weakL hTop (.neg N) hz (hf S₀ hS₀)
@@ -673,7 +673,7 @@ mutual
             refine ⟨.parL (spL₁.2.append spL₂.2) (spR₁.2.append spR₂.2)
               (f₁b.permFwd pL₁ pR₁) f₂b, fun S hS ↦ ?_⟩
             rcases List.mem_append.mp hS with hS | hS
-            · have hRel := f₁b.permFwd_premRel pL₁ pR₁
+            · have hRel := f₁b.permFwdPremRel pL₁ pR₁
               rcases forall₂T_mem_right hRel S hS with ⟨S₀, hS₀, ⟨π⟩⟩
               exact cProv_perm π.1.toPerm π.2.toPerm (hf₁b S₀ hS₀)
             · exact hf₂b S hS
@@ -699,7 +699,7 @@ mutual
             refine ⟨.impL (spL₁.2.append spL₂.2) (spR₁.2.append spR₂.2)
               (f₁b.permFwd pL₁ pR₁) f₂b, fun S hS ↦ ?_⟩
             rcases List.mem_append.mp hS with hS | hS
-            · have hRel := f₁b.permFwd_premRel pL₁ pR₁
+            · have hRel := f₁b.permFwdPremRel pL₁ pR₁
               rcases forall₂T_mem_right hRel S hS with ⟨S₀, hS₀, ⟨π⟩⟩
               exact cProv_perm π.1.toPerm π.2.toPerm (hf₁b S₀ hS₀)
             · exact hf₂b S hS
@@ -721,9 +721,9 @@ mutual
         | pos P =>
             rcases cFocusR_id_step hTop P p hp with ⟨f, hf⟩
             by_cases hz : z ∈ sig.unr
-            · refine cProv_step (.udr (.here p.2) hz (cFocusR_weakR hTop (.pos P) hz f))
+            · refine cProv_step (.udr (.here p.2) hz (cFocusRWeakR hTop (.pos P) hz f))
                 (fun S' hS' ↦ ?_)
-              change S' ∈ (cFocusR_weakR hTop (.pos P) hz f).premises at hS'
+              change S' ∈ (cFocusRWeakR hTop (.pos P) hz f).premises at hS'
               rw [cFocusR_weakR_premises] at hS'
               rcases List.mem_map.mp hS' with ⟨S₀, hS₀, rfl⟩
               exact cProv_weakR hTop (.pos P) hz (hf S₀ hS₀)

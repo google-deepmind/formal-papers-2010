@@ -27,62 +27,64 @@ Zvesper (*The Role of Monotonicity in the Epistemic Analysis of Strategic Games*
 
 ## Main declarations
 
-- `Papers.«arxiv-1010.5595».strictDomProp`, `Papers.«arxiv-1010.5595».weakDomProp`,
-  `Papers.«arxiv-1010.5595».mixedStrictDomProp`, `Papers.«arxiv-1010.5595».mixedWeakDomProp`:
+- `Papers.arxiv_1010_5595.strictDomProp`, `Papers.arxiv_1010_5595.weakDomProp`,
+  `Papers.arxiv_1010_5595.mixedStrictDomProp`, `Papers.arxiv_1010_5595.mixedWeakDomProp`:
   pure and mixed strict and weak dominance optimality properties ($sd_i, wd_i, msd_i, mwd_i$),
   with `strictDomProp_iff_not_exists_strictlyDominatesOn` bridging to
   `GameTheory.StrictlyDominatesOn`.
-- `Papers.«arxiv-1010.5595».bestRespPointProp`, `Papers.«arxiv-1010.5595».bestRespIndepProp`,
-  `Papers.«arxiv-1010.5595».bestRespCorrProp`: point-belief, independent-belief, and
+- `Papers.arxiv_1010_5595.bestRespPointProp`, `Papers.arxiv_1010_5595.bestRespIndepProp`,
+  `Papers.arxiv_1010_5595.bestRespCorrProp`: point-belief, independent-belief, and
   correlated-belief best-response properties ($brp_i, bri_i, brc_i$) over `Convexity.StdSimplex`,
   with `bestRespPointProp_iff_exists_isBestResponseOn` bridging to `GameTheory.IsBestResponseOn`.
-- `Papers.«arxiv-1010.5595».isMonotonicProp_strictDomProp`,
-  `Papers.«arxiv-1010.5595».isMonotonicProp_mixedStrictDomProp`,
-  `Papers.«arxiv-1010.5595».isMonotonicProp_bestRespPointProp`,
-  `Papers.«arxiv-1010.5595».isMonotonicProp_bestRespIndepProp`,
-  `Papers.«arxiv-1010.5595».isMonotonicProp_bestRespCorrProp`: monotonicity of $sd_i, msd_i$,
-  and all three flavours of $br_i$.
-- `Papers.«arxiv-1010.5595».bestRespCorrProp_iff_mixedStrictDomProp`,
-  `Papers.«arxiv-1010.5595».localElimOp_bestRespCorr_eq_mixedStrictDom`: equivalence between
+- `Papers.arxiv_1010_5595.isMonotonicProp_strictDomProp`,
+  `Papers.arxiv_1010_5595.isMonotonicProp_mixedStrictDomProp`,
+  `Papers.arxiv_1010_5595.isMonotonicProp_bestRespPointProp`,
+  `Papers.arxiv_1010_5595.isMonotonicProp_bestRespIndepProp`,
+  `Papers.arxiv_1010_5595.isMonotonicProp_bestRespCorrProp`: Lemma 2 (label: `lem:mono`),
+  monotonicity of $sd_i, msd_i$, and all three flavours of $br_i$.
+- `Papers.arxiv_1010_5595.bestRespCorrProp_iff_mixedStrictDomProp`,
+  `Papers.arxiv_1010_5595.localElimOp_bestRespCorr_eq_mixedStrictDom`: equivalence between
   best responses to correlated beliefs and non-strictly-dominated strategies under mixed
   strategies in finite games (Pearce 1984 / Osborne–Rubinstein 1994), proved unconditionally from
   von Neumann's minimax theorem (`GameTheory.exists_isSaddlePointOn_matrixBilinearPayoff`).
-- `Papers.«arxiv-1010.5595».corollary1_belief`, `Papers.«arxiv-1010.5595».corollary1_knowledge`:
-  true common belief and common knowledge of point-belief best-response rationality imply
-  survival under customary local iterated elimination of strictly dominated strategies
-  ($U_{\mathit{sd}}^\infty$) in arbitrary strategic games.
-- `Papers.«arxiv-1010.5595».corollary2_belief_point`,
-  `Papers.«arxiv-1010.5595».corollary2_belief_indep`,
-  `Papers.«arxiv-1010.5595».corollary2_belief_corr`,
-  `Papers.«arxiv-1010.5595».corollary2_knowledge_point`,
-  `Papers.«arxiv-1010.5595».corollary2_knowledge_indep`,
-  `Papers.«arxiv-1010.5595».corollary2_knowledge_corr`: true common belief and common knowledge
-  of point-, independent-, or correlated-belief best-response rationality in finite games imply
-  survival under customary local iterated elimination of strategies strictly dominated by mixed
-  strategies ($U_{\mathit{msd}}^\infty$).
+- `Papers.arxiv_1010_5595.corollary1_belief`, `Papers.arxiv_1010_5595.corollary1_knowledge`:
+  Corollary 1 (label: `thm:just`), true common belief and common knowledge of point-belief
+  best-response rationality imply survival under customary local iterated elimination of strictly
+  dominated strategies ($U_{\mathit{sd}}^\infty$) in arbitrary strategic games.
+- `Papers.arxiv_1010_5595.corollary2_belief_point`,
+  `Papers.arxiv_1010_5595.corollary2_belief_indep`,
+  `Papers.arxiv_1010_5595.corollary2_belief_corr`,
+  `Papers.arxiv_1010_5595.corollary2_knowledge_point`,
+  `Papers.arxiv_1010_5595.corollary2_knowledge_indep`,
+  `Papers.arxiv_1010_5595.corollary2_knowledge_corr`: Corollary 2 (label: `thm:just1`), true
+  common belief and common knowledge of point-, independent-, or correlated-belief best-response
+  rationality in finite games imply survival under customary local iterated elimination of
+  strategies strictly dominated by mixed strategies ($U_{\mathit{msd}}^\infty$).
 
 ## Source correspondence
 
-- Section 4 definitions (lines 842–909): `strictDomProp`, `weakDomProp`, `mixedPureExpPayoff`,
-  `mixedStrictDomProp`, `mixedWeakDomProp`, `corrExpPayoff`, `indepExpPayoff`,
-  `bestRespPointProp`, `bestRespIndepProp`, `bestRespCorrProp`.
-- Section 4, Lemma 2: `isMonotonicProp_strictDomProp`,
-  `isMonotonicProp_mixedStrictDomProp`, `isMonotonicProp_bestRespPointProp`,
-  `isMonotonicProp_bestRespIndepProp`, `isMonotonicProp_bestRespCorrProp`.
-- Section 5, Corollary 1: `corollary1_belief`, `corollary1_knowledge`.
-- Section 5, Corollary 2: `corollary2_belief_point`,
-  `corollary2_belief_indep`, `corollary2_belief_corr`, `corollary2_knowledge_point`,
-  `corollary2_knowledge_indep`, `corollary2_knowledge_corr`.
+- Section 4 definitions (`az10-final.tex:842-909`): `strictDomProp`, `weakDomProp`,
+  `mixedPureExpPayoff`, `mixedStrictDomProp`, `mixedWeakDomProp`, `corrExpPayoff`,
+  `indepExpPayoff`, `bestRespPointProp`, `bestRespIndepProp`, `bestRespCorrProp`.
+- Section 4, Lemma 2 (label: `lem:mono`, `az10-final.tex:927-931`):
+  `isMonotonicProp_strictDomProp`, `isMonotonicProp_mixedStrictDomProp`,
+  `isMonotonicProp_bestRespPointProp`, `isMonotonicProp_bestRespIndepProp`,
+  `isMonotonicProp_bestRespCorrProp`.
+- Section 5, Corollary 1 (label: `thm:just`, `az10-final.tex:1069-1093`):
+  `corollary1_belief`, `corollary1_knowledge`.
+- Section 5, Corollary 2 (label: `thm:just1`, `az10-final.tex:1141-1156`):
+  `corollary2_belief_point`, `corollary2_belief_indep`, `corollary2_belief_corr`,
+  `corollary2_knowledge_point`, `corollary2_knowledge_indep`, `corollary2_knowledge_corr`.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.arxiv_1010_5595
 
 section SimplexPushforward
 
 /-- Push forward a distribution on `α` along an injective map `f : α → β`. -/
-noncomputable def mapStdSimplex {α β : Type*} (f : α → β) (m : Convexity.StdSimplex ℝ α) :
+@[expose] noncomputable def mapStdSimplex {α β : Type*} (f : α → β) (m : Convexity.StdSimplex ℝ α) :
     Convexity.StdSimplex ℝ β where
   weights := m.weights.mapDomain f
   nonneg _ := Finsupp.mapDomain_nonneg m.nonneg _
@@ -115,7 +117,7 @@ variable {ι : Type u} {X : ι → Type v} [DecidableEq ι]
 
 /-- Pure-strategy strict dominance optimality property $sd_i(s_i, A_i, B)$: no strategy
 $s'_i \in A_i$ strictly dominates $s_i$ across all opponent profiles $s_{-i} \in B$. -/
-def strictDomProp (p : ι → (∀ j, X j) → ℝ) (i : ι) (sᵢ : X i) (Aᵢ : Set (X i))
+@[expose] def strictDomProp (p : ι → (∀ j, X j) → ℝ) (i : ι) (sᵢ : X i) (Aᵢ : Set (X i))
     (B : Set (OppStrategies X i)) : Prop :=
   ¬ ∃ s'ᵢ ∈ Aᵢ, ∀ sOpp ∈ B, p i (joinStrategy i s'ᵢ sOpp) > p i (joinStrategy i sᵢ sOpp)
 
@@ -156,7 +158,7 @@ theorem strictDomProp_iff_not_exists_strictlyDominatesOn {p : ι → (∀ j, X j
 
 /-- Pure-strategy weak dominance optimality property $wd_i(s_i, A_i, B)$: no strategy
 $s'_i \in A_i$ weakly dominates $s_i$ on $B$. -/
-def weakDomProp (p : ι → (∀ j, X j) → ℝ) (i : ι) (sᵢ : X i) (Aᵢ : Set (X i))
+@[expose] def weakDomProp (p : ι → (∀ j, X j) → ℝ) (i : ι) (sᵢ : X i) (Aᵢ : Set (X i))
     (B : Set (OppStrategies X i)) : Prop :=
   ¬ ∃ s'ᵢ ∈ Aᵢ,
     (∀ sOpp ∈ B, p i (joinStrategy i s'ᵢ sOpp) ≥ p i (joinStrategy i sᵢ sOpp)) ∧
@@ -183,7 +185,7 @@ theorem weakDomProp_iff {p : ι → (∀ j, X j) → ℝ} {i : ι} {sᵢ : X i} 
 
 /-- Expected payoff $p_i(m'_i, s_{-i})$ of a mixed strategy $m'_i \in \Delta A_i$ against an
 opponent profile $s_{-i}$. -/
-noncomputable def mixedPureExpPayoff (p : ι → (∀ j, X j) → ℝ) (i : ι) {Aᵢ : Set (X i)}
+@[expose] noncomputable def mixedPureExpPayoff (p : ι → (∀ j, X j) → ℝ) (i : ι) {Aᵢ : Set (X i)}
     (m'ᵢ : Convexity.StdSimplex ℝ Aᵢ) (sOpp : OppStrategies X i) : ℝ :=
   m'ᵢ.weights.sum (fun a r ↦ r * p i (joinStrategy i a.1 sOpp))
 
@@ -206,7 +208,7 @@ theorem mixedPureExpPayoff_single (p : ι → (∀ j, X j) → ℝ) (i : ι) {A�
 
 /-- Mixed-strategy strict dominance optimality property $msd_i(s_i, A_i, B)$: no mixed strategy
 $m'_i \in \Delta A_i$ strictly dominates $s_i$ across all $s_{-i} \in B$. -/
-def mixedStrictDomProp (p : ι → (∀ j, X j) → ℝ) (i : ι) (sᵢ : X i) (Aᵢ : Set (X i))
+@[expose] def mixedStrictDomProp (p : ι → (∀ j, X j) → ℝ) (i : ι) (sᵢ : X i) (Aᵢ : Set (X i))
     (B : Set (OppStrategies X i)) : Prop :=
   ¬ ∃ m'ᵢ : Convexity.StdSimplex ℝ Aᵢ,
     ∀ sOpp ∈ B, mixedPureExpPayoff p i m'ᵢ sOpp > p i (joinStrategy i sᵢ sOpp)
@@ -230,7 +232,7 @@ theorem mixedStrictDomProp_iff {p : ι → (∀ j, X j) → ℝ} {i : ι} {sᵢ 
 
 /-- Mixed-strategy weak dominance optimality property $mwd_i(s_i, A_i, B)$: no mixed strategy
 $m'_i \in \Delta A_i$ weakly dominates $s_i$ on $B$. -/
-def mixedWeakDomProp (p : ι → (∀ j, X j) → ℝ) (i : ι) (sᵢ : X i) (Aᵢ : Set (X i))
+@[expose] def mixedWeakDomProp (p : ι → (∀ j, X j) → ℝ) (i : ι) (sᵢ : X i) (Aᵢ : Set (X i))
     (B : Set (OppStrategies X i)) : Prop :=
   ¬ ∃ m'ᵢ : Convexity.StdSimplex ℝ Aᵢ,
     (∀ sOpp ∈ B, mixedPureExpPayoff p i m'ᵢ sOpp ≥ p i (joinStrategy i sᵢ sOpp)) ∧
@@ -256,7 +258,7 @@ theorem mixedWeakDomProp_iff {p : ι → (∀ j, X j) → ℝ} {i : ι} {sᵢ : 
   Iff.rfl
 
 /-- Expected payoff $p_i(s'_i, \mu_i)$ against a correlated belief $\mu_i \in \Delta B$. -/
-noncomputable def corrExpPayoff (p : ι → (∀ j, X j) → ℝ) (i : ι) (s'ᵢ : X i)
+@[expose] noncomputable def corrExpPayoff (p : ι → (∀ j, X j) → ℝ) (i : ι) (s'ᵢ : X i)
     {B : Set (OppStrategies X i)} (μᵢ : Convexity.StdSimplex ℝ B) : ℝ :=
   μᵢ.weights.sum (fun b r ↦ r * p i (joinStrategy i s'ᵢ b.1))
 
@@ -278,7 +280,7 @@ theorem corrExpPayoff_single (p : ι → (∀ j, X j) → ℝ) (i : ι) (s'ᵢ :
 
 /-- Point-belief best-response property $brp_i(s_i, A_i, B)$: there exists an opponent profile
 $s_{-i} \in B$ against which $s_i$ maximizes player $i$'s payoff over $A_i$. -/
-def bestRespPointProp (p : ι → (∀ j, X j) → ℝ) (i : ι) (sᵢ : X i) (Aᵢ : Set (X i))
+@[expose] def bestRespPointProp (p : ι → (∀ j, X j) → ℝ) (i : ι) (sᵢ : X i) (Aᵢ : Set (X i))
     (B : Set (OppStrategies X i)) : Prop :=
   ∃ sOpp ∈ B, ∀ s'ᵢ ∈ Aᵢ, p i (joinStrategy i sᵢ sOpp) ≥ p i (joinStrategy i s'ᵢ sOpp)
 
@@ -318,7 +320,7 @@ theorem bestRespPointProp_iff_exists_isBestResponseOn {p : ι → (∀ j, X j) �
 
 /-- Correlated-belief best-response property $brc_i(s_i, A_i, B)$: there exists a correlated belief
 $\mu_i \in \Delta B$ against which $s_i$ maximizes expected payoff over $A_i$. -/
-def bestRespCorrProp (p : ι → (∀ j, X j) → ℝ) (i : ι) (sᵢ : X i) (Aᵢ : Set (X i))
+@[expose] def bestRespCorrProp (p : ι → (∀ j, X j) → ℝ) (i : ι) (sᵢ : X i) (Aᵢ : Set (X i))
     (B : Set (OppStrategies X i)) : Prop :=
   ∃ μᵢ : Convexity.StdSimplex ℝ B,
     ∀ s'ᵢ ∈ Aᵢ, corrExpPayoff p i sᵢ μᵢ ≥ corrExpPayoff p i s'ᵢ μᵢ
@@ -342,7 +344,7 @@ theorem bestRespCorrProp_iff {p : ι → (∀ j, X j) → ℝ} {i : ι} {sᵢ : 
 
 /-- Expected payoff $p_i(s'_i, (m_j)_{j \neq i})$ against an independent mixed strategy profile
 of player $i$'s opponents in a finite game. -/
-noncomputable def indepExpPayoff [Fintype ι] [∀ j, Fintype (X j)] (p : ι → (∀ j, X j) → ℝ)
+@[expose] noncomputable def indepExpPayoff [Fintype ι] [∀ j, Fintype (X j)] (p : ι → (∀ j, X j) → ℝ)
     (i : ι) (s'ᵢ : X i) (mOpp : ∀ j : {j // j ≠ i}, Convexity.StdSimplex ℝ (X j.1)) : ℝ :=
   ∑ sOpp : OppStrategies X i,
     (∏ j : {j // j ≠ i}, (mOpp j).weights (sOpp j)) * p i (joinStrategy i s'ᵢ sOpp)
@@ -385,7 +387,7 @@ theorem indepExpPayoff_single [Fintype ι] [∀ j, Fintype (X j)] (p : ι → (�
     exact False.elim (hsOpp (Finset.mem_univ sOpp))
 
 /-- Product support of an independent mixed opponent profile `mOpp` lies in `B`. -/
-def IsSupportedInOppSet {i : ι}
+@[expose] def IsSupportedInOppSet {i : ι}
     (mOpp : ∀ j : {j // j ≠ i}, Convexity.StdSimplex ℝ (X j.1))
     (B : Set (OppStrategies X i)) : Prop :=
   ∀ sOpp : OppStrategies X i, (∀ j : {j // j ≠ i}, 0 < (mOpp j).weights (sOpp j)) → sOpp ∈ B
@@ -393,7 +395,7 @@ def IsSupportedInOppSet {i : ι}
 /-- Independent-belief best-response property $bri_i(s_i, A_i, B)$: there exists an independent
 mixed profile $(m_j)_{j \neq i}$ supported in $B$ against which $s_i$ maximizes expected payoff
 over $A_i$. -/
-def bestRespIndepProp [Fintype ι] [∀ j, Fintype (X j)] (p : ι → (∀ j, X j) → ℝ)
+@[expose] def bestRespIndepProp [Fintype ι] [∀ j, Fintype (X j)] (p : ι → (∀ j, X j) → ℝ)
     (i : ι) (sᵢ : X i) (Aᵢ : Set (X i)) (B : Set (OppStrategies X i)) : Prop :=
   ∃ mOpp : ∀ j : {j // j ≠ i}, Convexity.StdSimplex ℝ (X j.1),
     IsSupportedInOppSet mOpp B ∧
@@ -426,32 +428,37 @@ universe u v
 
 variable {ι : Type u} {X : ι → Type v} [DecidableEq ι]
 
-/-- **Lemma 2**: pure strict dominance $sd_i$ is monotonic. -/
+/-- **Lemma 2** (label: `lem:mono`, `az10-final.tex:927-931`): pure strict dominance $sd_i$ is
+monotonic. -/
 theorem isMonotonicProp_strictDomProp (p : ι → (∀ j, X j) → ℝ) (i : ι) :
     IsMonotonicProp (strictDomProp p i) := by
   intro B₁ B₂ sᵢ hsub hsd ⟨s'ᵢ, hs'ᵢ, hdom⟩
   exact hsd ⟨s'ᵢ, hs'ᵢ, fun sOpp hsOpp ↦ hdom sOpp (hsub hsOpp)⟩
 
-/-- **Lemma 2**: mixed strict dominance $msd_i$ is monotonic. -/
+/-- **Lemma 2** (label: `lem:mono`, `az10-final.tex:927-931`): mixed strict dominance $msd_i$ is
+monotonic. -/
 theorem isMonotonicProp_mixedStrictDomProp (p : ι → (∀ j, X j) → ℝ) (i : ι) :
     IsMonotonicProp (mixedStrictDomProp p i) := by
   intro B₁ B₂ sᵢ hsub hmsd ⟨m'ᵢ, hdom⟩
   exact hmsd ⟨m'ᵢ, fun sOpp hsOpp ↦ hdom sOpp (hsub hsOpp)⟩
 
-/-- **Lemma 2**: point-belief best response $brp_i$ is monotonic. -/
+/-- **Lemma 2** (label: `lem:mono`, `az10-final.tex:927-931`): point-belief best response $brp_i$
+is monotonic. -/
 theorem isMonotonicProp_bestRespPointProp (p : ι → (∀ j, X j) → ℝ) (i : ι) :
     IsMonotonicProp (bestRespPointProp p i) := by
   rintro B₁ B₂ sᵢ hsub ⟨sOpp, hsOpp, hbr⟩
   exact ⟨sOpp, hsub hsOpp, hbr⟩
 
-/-- **Lemma 2**: independent-belief best response $bri_i$ is monotonic. -/
+/-- **Lemma 2** (label: `lem:mono`, `az10-final.tex:927-931`): independent-belief best response
+$bri_i$ is monotonic. -/
 theorem isMonotonicProp_bestRespIndepProp [Fintype ι] [∀ j, Fintype (X j)]
     (p : ι → (∀ j, X j) → ℝ) (i : ι) :
     IsMonotonicProp (bestRespIndepProp p i) := by
   rintro B₁ B₂ sᵢ hsub ⟨mOpp, hsupp, hbr⟩
   exact ⟨mOpp, fun sOpp hs ↦ hsub (hsupp sOpp hs), hbr⟩
 
-/-- **Lemma 2**: correlated-belief best response $brc_i$ is monotonic. -/
+/-- **Lemma 2** (label: `lem:mono`, `az10-final.tex:927-931`): correlated-belief best response
+$brc_i$ is monotonic. -/
 theorem isMonotonicProp_bestRespCorrProp (p : ι → (∀ j, X j) → ℝ) (i : ι) :
     IsMonotonicProp (bestRespCorrProp p i) := by
   rintro B₁ B₂ sᵢ hsub ⟨μ₁, hbr⟩
@@ -544,7 +551,7 @@ theorem bestRespPointProp_imp_bestRespIndepProp [Fintype ι] [∀ j, Fintype (X 
 
 /-- Product correlated distribution induced by an independent mixed opponent profile `mOpp`
 supported in `B`. -/
-noncomputable def indepToCorrBelief [Fintype ι] [∀ j, Fintype (X j)] {i : ι}
+@[expose] noncomputable def indepToCorrBelief [Fintype ι] [∀ j, Fintype (X j)] {i : ι}
     {B : Set (OppStrategies X i)}
     (mOpp : ∀ j : {j // j ≠ i}, Convexity.StdSimplex ℝ (X j.1))
     (hsupp : IsSupportedInOppSet mOpp B) : Convexity.StdSimplex ℝ B := by
@@ -810,10 +817,10 @@ universe u v w
 
 variable {ι : Type u} {X : ι → Type v} [DecidableEq ι]
 
-/-- **Corollary 1(i)**: in an arbitrary strategic game, for every belief
-model, true common belief of point-belief best-response rationality implies that players only
-choose strategies surviving customary local iterated elimination of strictly dominated
-strategies:
+/-- **Corollary 1(i)** (label: `thm:just`, `az10-final.tex:1069-1093`): in an arbitrary strategic
+game, for every belief model, true common belief of point-belief best-response rationality implies
+that players only choose strategies surviving customary local iterated elimination of strictly
+dominated strategies:
 $$G_{\mathbf{RAT}(\mathit{brp}) \cap B^* \mathbf{RAT}(\mathit{brp})} \le U_{\mathit{sd}}^\infty.$$
 -/
 theorem corollary1_belief (p : ι → (∀ j, X j) → ℝ)
@@ -833,9 +840,10 @@ theorem corollary1_belief (p : ι → (∀ j, X j) → ℝ)
       (localElimOp_le (strictDomProp p))
   exact h1.trans h2
 
-/-- **Corollary 1(ii)**: in an arbitrary strategic game, for every knowledge
-model, common knowledge of point-belief best-response rationality implies that players only choose
-strategies surviving customary local iterated elimination of strictly dominated strategies:
+/-- **Corollary 1(ii)** (label: `thm:just`, `az10-final.tex:1069-1093`): in an arbitrary strategic
+game, for every knowledge model, common knowledge of point-belief best-response rationality implies
+that players only choose strategies surviving customary local iterated elimination of strictly
+dominated strategies:
 $$G_{K^* \mathbf{RAT}(\mathit{brp})} \le U_{\mathit{sd}}^\infty.$$ -/
 theorem corollary1_knowledge (p : ι → (∀ j, X j) → ℝ)
     (M : KnowledgeSpace.{u, v, w} X (fun _ ↦ Set.univ)) :
@@ -853,8 +861,9 @@ theorem corollary1_knowledge (p : ι → (∀ j, X j) → ℝ)
       (localElimOp_le (strictDomProp p))
   exact h1.trans h2
 
-/-- **Corollary 2(i)** (point beliefs): in a finite game, true common belief
-of point-belief best-response rationality implies survival under $U_{\mathit{msd}}^\infty$. -/
+/-- **Corollary 2(i)** (label: `thm:just1`, `az10-final.tex:1141-1156`; point beliefs): in a
+finite game, true common belief of point-belief best-response rationality implies survival under
+$U_{\mathit{msd}}^\infty$. -/
 theorem corollary2_belief_point [Finite ι] [∀ j, Finite (X j)] (p : ι → (∀ j, X j) → ℝ)
     (M : BeliefSpace.{u, v, w} X (fun _ ↦ Set.univ)) :
     restrictionOfEvent M.toPossibilitySpace
@@ -876,9 +885,9 @@ theorem corollary2_belief_point [Finite ι] [∀ j, Finite (X j)] (p : ι → (�
   rw [← outcome_localElimOp_bestRespCorr_eq_mixedStrictDom]
   exact h1.trans h2
 
-/-- **Corollary 2(i)** (independent beliefs): in a finite game, true common
-belief of independent-belief best-response rationality implies survival under
-$U_{\mathit{msd}}^\infty$. -/
+/-- **Corollary 2(i)** (label: `thm:just1`, `az10-final.tex:1141-1156`; independent beliefs): in a
+finite game, true common belief of independent-belief best-response rationality implies survival
+under $U_{\mathit{msd}}^\infty$. -/
 theorem corollary2_belief_indep [Fintype ι] [∀ j, Fintype (X j)] (p : ι → (∀ j, X j) → ℝ)
     (M : BeliefSpace.{u, v, w} X (fun _ ↦ Set.univ)) :
     restrictionOfEvent M.toPossibilitySpace
@@ -897,9 +906,9 @@ theorem corollary2_belief_indep [Fintype ι] [∀ j, Fintype (X j)] (p : ι → 
   rw [← outcome_localElimOp_bestRespCorr_eq_mixedStrictDom]
   exact h1.trans h2
 
-/-- **Corollary 2(i)** (correlated beliefs): in a finite game, true common
-belief of correlated-belief best-response rationality implies survival under
-$U_{\mathit{msd}}^\infty$. -/
+/-- **Corollary 2(i)** (label: `thm:just1`, `az10-final.tex:1141-1156`; correlated beliefs): in a
+finite game, true common belief of correlated-belief best-response rationality implies survival
+under $U_{\mathit{msd}}^\infty$. -/
 theorem corollary2_belief_corr [Finite ι] [∀ j, Finite (X j)] (p : ι → (∀ j, X j) → ℝ)
     (M : BeliefSpace.{u, v, w} X (fun _ ↦ Set.univ)) :
     restrictionOfEvent M.toPossibilitySpace
@@ -917,8 +926,9 @@ theorem corollary2_belief_corr [Finite ι] [∀ j, Finite (X j)] (p : ι → (�
   rw [← outcome_localElimOp_bestRespCorr_eq_mixedStrictDom]
   exact h1.trans h2
 
-/-- **Corollary 2(ii)** (point beliefs): in a finite game, common knowledge
-of point-belief best-response rationality implies survival under $U_{\mathit{msd}}^\infty$. -/
+/-- **Corollary 2(ii)** (label: `thm:just1`, `az10-final.tex:1141-1156`; point beliefs): in a
+finite game, common knowledge of point-belief best-response rationality implies survival under
+$U_{\mathit{msd}}^\infty$. -/
 theorem corollary2_knowledge_point [Finite ι] [∀ j, Finite (X j)] (p : ι → (∀ j, X j) → ℝ)
     (M : KnowledgeSpace.{u, v, w} X (fun _ ↦ Set.univ)) :
     restrictionOfEvent M.toPossibilitySpace
@@ -939,9 +949,9 @@ theorem corollary2_knowledge_point [Finite ι] [∀ j, Finite (X j)] (p : ι →
   rw [← outcome_localElimOp_bestRespCorr_eq_mixedStrictDom]
   exact h1.trans h2
 
-/-- **Corollary 2(ii)** (independent beliefs): in a finite game, common
-knowledge of independent-belief best-response rationality implies survival under
-$U_{\mathit{msd}}^\infty$. -/
+/-- **Corollary 2(ii)** (label: `thm:just1`, `az10-final.tex:1141-1156`; independent beliefs): in
+a finite game, common knowledge of independent-belief best-response rationality implies survival
+under $U_{\mathit{msd}}^\infty$. -/
 theorem corollary2_knowledge_indep [Fintype ι] [∀ j, Fintype (X j)] (p : ι → (∀ j, X j) → ℝ)
     (M : KnowledgeSpace.{u, v, w} X (fun _ ↦ Set.univ)) :
     restrictionOfEvent M.toPossibilitySpace
@@ -959,8 +969,8 @@ theorem corollary2_knowledge_indep [Fintype ι] [∀ j, Fintype (X j)] (p : ι �
   rw [← outcome_localElimOp_bestRespCorr_eq_mixedStrictDom]
   exact h1.trans h2
 
-/-- **Corollary 2(ii)** (correlated beliefs): in a finite game, common
-knowledge of correlated-belief best-response rationality implies survival under
+/-- **Corollary 2(ii)** (label: `thm:just1`, `az10-final.tex:1141-1156`; correlated beliefs): in a
+finite game, common knowledge of correlated-belief best-response rationality implies survival under
 $U_{\mathit{msd}}^\infty$. -/
 theorem corollary2_knowledge_corr [Finite ι] [∀ j, Finite (X j)] (p : ι → (∀ j, X j) → ℝ)
     (M : KnowledgeSpace.{u, v, w} X (fun _ ↦ Set.univ)) :

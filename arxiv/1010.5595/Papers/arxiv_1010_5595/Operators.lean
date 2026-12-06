@@ -24,36 +24,39 @@ Lean axioms: Note 1, Tarski's Fixpoint Theorem, Lemma 1, and Equation (3).
 
 ## Main declarations
 
-- `Papers.«arxiv-1010.5595».IsContracting`, `Papers.«arxiv-1010.5595».IsPostFixpoint`:
+- `Papers.arxiv_1010_5595.IsContracting`, `Papers.arxiv_1010_5595.IsPostFixpoint`:
   contracting operators (`∀ x, T x ≤ x`) and post-fixpoints (`x ≤ T x`), with `_def` and `_iff`
   characterizations.
-- `Papers.«arxiv-1010.5595».downIterate`: downward transfinite iteration starting from `⊤`
+- `Papers.arxiv_1010_5595.downIterate`: downward transfinite iteration starting from `⊤`
   (`downIterate_zero`, `downIterate_succ`, `downIterate_limit`), bridged to Mathlib's
   `OrdinalApprox.gfpApprox` via `downIterate_eq_gfpApprox`.
-- `Papers.«arxiv-1010.5595».HasOutcome`, `Papers.«arxiv-1010.5595».closureOrdinal`,
-  `Papers.«arxiv-1010.5595».outcome`: stabilization predicate, closure ordinal, and outcome of an
+- `Papers.arxiv_1010_5595.HasOutcome`, `Papers.arxiv_1010_5595.closureOrdinal`,
+  `Papers.arxiv_1010_5595.outcome`: stabilization predicate, closure ordinal, and outcome of an
   operator, with `isFixedPt_outcome`, `downIterate_eq_outcome_of_le`, and
   `outcome_eq_downIterate_of_isFixedPt`.
-- `Papers.«arxiv-1010.5595».hasOutcome_of_contracting`,
-  `Papers.«arxiv-1010.5595».isFixedPt_outcome_of_contracting`: existence of the outcome and
-  fixpoint property for every contracting operator.
-- `Papers.«arxiv-1010.5595».hasOutcome_of_monotone`,
-  `Papers.«arxiv-1010.5595».outcome_eq_gfp`,
-  `Papers.«arxiv-1010.5595».outcome_eq_sSup_postFixpoints`,
-  `Papers.«arxiv-1010.5595».le_outcome_of_isPostFixpoint`,
-  `Papers.«arxiv-1010.5595».isGreatest_outcome_fixpoints`: Tarski's fixpoint theorem identifying
-  the downward outcome of a monotone operator with its greatest fixpoint and the supremum of its
-  post-fixpoints.
-- `Papers.«arxiv-1010.5595».downIterate_le_downIterate`,
-  `Papers.«arxiv-1010.5595».outcome_le_of_le_of_monotone_of_contracting`: pointwise order
-  preservation from a monotone operator to a contracting majorant.
-- `Papers.«arxiv-1010.5595».witnessMonotoneOp`,
-  `Papers.«arxiv-1010.5595».witnessContractingOp`: concrete `Set Bool` witnesses illustrating
+- `Papers.arxiv_1010_5595.hasOutcome_of_contracting`,
+  `Papers.arxiv_1010_5595.isFixedPt_outcome_of_contracting`: Note 1 (label: `note:con`,
+  `az10-final.tex:479-483`), existence of the outcome and fixpoint property for every contracting
+  operator.
+- `Papers.arxiv_1010_5595.hasOutcome_of_monotone`,
+  `Papers.arxiv_1010_5595.outcome_eq_gfp`,
+  `Papers.arxiv_1010_5595.outcome_eq_sSup_postFixpoints`,
+  `Papers.arxiv_1010_5595.le_outcome_of_isPostFixpoint`,
+  `Papers.arxiv_1010_5595.isGreatest_outcome_fixpoints`: Tarski's fixpoint theorem
+  (`az10-final.tex:466-473`) identifying the downward outcome of a monotone operator with its
+  greatest fixpoint and the supremum of its post-fixpoints.
+- `Papers.arxiv_1010_5595.downIterate_le_downIterate`,
+  `Papers.arxiv_1010_5595.outcome_le_of_le_of_monotone_of_contracting`: Equation (3)
+  (label: `equ:inc`, `az10-final.tex:502-505`) and Lemma 1 (label: `lem:inc`,
+  `az10-final.tex:489-499`), pointwise order preservation from a monotone operator to a
+  contracting majorant.
+- `Papers.arxiv_1010_5595.witnessMonotoneOp`,
+  `Papers.arxiv_1010_5595.witnessContractingOp`: concrete `Set Bool` witnesses illustrating
   strict outcome comparison, non-monotonicity of contracting operators, and absence of a
   greatest fixpoint for contracting operators.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.arxiv_1010_5595
 
@@ -62,7 +65,7 @@ universe u
 section OperatorDefinitions
 
 /-- An operator `T : D → D` is contracting when `T x ≤ x` holds for every `x : D`. -/
-def IsContracting {D : Type u} [LE D] (T : D → D) : Prop :=
+@[expose] def IsContracting {D : Type u} [LE D] (T : D → D) : Prop :=
   ∀ x : D, T x ≤ x
 
 /-- Definitional equality for `IsContracting`. -/
@@ -77,7 +80,7 @@ theorem isContracting_iff {D : Type u} [LE D] {T : D → D} :
   Iff.rfl
 
 /-- An element `x : D` is a post-fixpoint of `T : D → D` when `x ≤ T x`. -/
-def IsPostFixpoint {D : Type u} [LE D] (T : D → D) (x : D) : Prop :=
+@[expose] def IsPostFixpoint {D : Type u} [LE D] (T : D → D) (x : D) : Prop :=
   x ≤ T x
 
 /-- Definitional equality for `IsPostFixpoint`. -/
@@ -99,7 +102,7 @@ variable {D : Type u} [CompleteLattice D]
 
 /-- Downward transfinite iteration of `T : D → D` starting at `⊤`, taking `T` at successor
 ordinals and infima over predecessors at limit ordinals. -/
-noncomputable def downIterate (T : D → D) (α : Ordinal.{u}) : D :=
+@[expose] noncomputable def downIterate (T : D → D) (α : Ordinal.{u}) : D :=
   infTransfiniteIterate T α ⊤
 
 /-- Definitional equality for `downIterate`. -/
@@ -137,7 +140,7 @@ theorem downIterate_eq_gfpApprox (T : D →o D) (α : Ordinal.{u}) :
     exact iInf_congr fun α ↦ ih α.1 α.2
 
 /-- Predicate asserting that downward iteration of `T` stabilizes at some ordinal. -/
-def HasOutcome (T : D → D) : Prop :=
+@[expose] def HasOutcome (T : D → D) : Prop :=
   ∃ α : Ordinal.{u}, downIterate T (α + 1) = downIterate T α
 
 /-- Definitional equality for `HasOutcome`. -/
@@ -153,7 +156,7 @@ theorem hasOutcome_iff {T : D → D} :
 
 /-- The closure ordinal of `T`: the least ordinal `α` where `downIterate T (α + 1)` equals
 `downIterate T α` (meaningful when `HasOutcome T` holds). -/
-noncomputable def closureOrdinal (T : D → D) : Ordinal.{u} :=
+@[expose] noncomputable def closureOrdinal (T : D → D) : Ordinal.{u} :=
   sInf {α : Ordinal.{u} | downIterate T (α + 1) = downIterate T α}
 
 /-- Definitional equality for `closureOrdinal`. -/
@@ -162,7 +165,7 @@ theorem closureOrdinal_def (T : D → D) :
   rfl
 
 /-- The outcome of downward transfinite iteration of `T`, evaluated at `closureOrdinal T`. -/
-noncomputable def outcome (T : D → D) : D :=
+@[expose] noncomputable def outcome (T : D → D) : D :=
   downIterate T (closureOrdinal T)
 
 /-- Definitional equality for `outcome`. -/
@@ -251,7 +254,8 @@ theorem antitone_downIterate_of_monotone {T : D → D} (hT : Monotone T) :
   rw [hα, hβ]
   exact OrdinalApprox.gfpApprox_anti_right (f := (⟨T, hT⟩ : D →o D)) (x := (⊤ : D)) hαβ
 
-/-- Every contracting operator on a complete lattice has an outcome. -/
+/-- **Note 1** (label: `note:con`, `az10-final.tex:479-483`): every contracting operator on a
+complete lattice has an outcome. -/
 theorem hasOutcome_of_contracting {T : D → D} (hT : IsContracting T) : HasOutcome T :=
   hasOutcome_of_antitone (antitone_downIterate_of_contracting hT)
 
@@ -309,8 +313,9 @@ theorem isGreatest_outcome_postFixpoints {T : D → D} (hT : Monotone T) :
   rw [h]
   exact (⟨T, hT⟩ : D →o D).isGreatest_gfp_le
 
-/-- If `T₁ ≤ T₂` pointwise and `T₁` is monotone, then every downward iterate of `T₁` lies below
-the corresponding downward iterate of `T₂`. -/
+/-- **Equation (3)** (label: `equ:inc`, `az10-final.tex:502-505`): if `T₁ ≤ T₂` pointwise and
+`T₁` is monotone, then every downward iterate of `T₁` lies below the corresponding downward
+iterate of `T₂`. -/
 theorem downIterate_le_downIterate {T₁ T₂ : D → D} (hle : ∀ x, T₁ x ≤ T₂ x) (h₁ : Monotone T₁)
     (α : Ordinal.{u}) :
     downIterate T₁ α ≤ downIterate T₂ α := by
@@ -323,8 +328,8 @@ theorem downIterate_le_downIterate {T₁ T₂ : D → D} (hle : ∀ x, T₁ x �
     rw [downIterate_limit T₁ hβ, downIterate_limit T₂ hβ]
     exact iInf_mono fun α ↦ ih α.1 α.2
 
-/-- If `T₁ ≤ T₂` pointwise with `T₁` monotone and `T₂` contracting, then the outcome of `T₁`
-lies below the outcome of `T₂`. -/
+/-- **Lemma 1** (label: `lem:inc`, `az10-final.tex:489-499`): if `T₁ ≤ T₂` pointwise with `T₁`
+monotone and `T₂` contracting, then the outcome of `T₁` lies below the outcome of `T₂`. -/
 theorem outcome_le_of_le_of_monotone_of_contracting {T₁ T₂ : D → D} (hle : ∀ x, T₁ x ≤ T₂ x)
     (h₁ : Monotone T₁) (h₂ : IsContracting T₂) :
     outcome T₁ ≤ outcome T₂ := by
@@ -343,12 +348,12 @@ end OutcomesAndFixpoints
 section OperatorWitnesses
 
 /-- A monotone operator on `Set Bool` reaching `∅` in two downward steps (`⊤ ↦ {true} ↦ ∅`). -/
-def witnessMonotoneOp (S : Set Bool) : Set Bool :=
+@[expose] def witnessMonotoneOp (S : Set Bool) : Set Bool :=
   {b | b = true ∧ false ∈ S ∧ true ∈ S}
 
 /-- A contracting, non-monotone operator on `Set Bool` above `witnessMonotoneOp` whose downward
 iteration stabilizes at `{true}` while leaving `{false}` as an incomparable fixpoint. -/
-def witnessContractingOp (S : Set Bool) : Set Bool :=
+@[expose] def witnessContractingOp (S : Set Bool) : Set Bool :=
   {b | (b = true ∧ true ∈ S) ∨ (b = false ∧ false ∈ S ∧ true ∉ S)}
 
 /-- `witnessMonotoneOp` is monotone. -/

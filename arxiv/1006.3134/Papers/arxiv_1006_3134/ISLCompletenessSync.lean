@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Kaustuv Chaudhuri, "Classical and
-   Intuitionistic Subexponential Logics are Equally Expressive", arXiv:1006.3134,
+   Intuitionistic Subexponential Logics are Equally Expressive", arXiv:1006.3134v1,
    https://arxiv.org/abs/1006.3134. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -213,7 +213,7 @@ private theorem iFocusL_replacePosRToNegL_allUnr (hMin : sig.IsLinMinimal) (hTop
       subst hEq₁; subst hEq₂
       rcases iFocusL_replacePosRToNegL_allUnr hMin hTop hAll P M r d₂ with ⟨d₂', h₂⟩
       refine ⟨.impL (.unr (.neg M) (hAll sig.lin) spL)
-        (iFocusR_weakL hTop (.neg M) (hAll sig.lin) d₁) d₂', fun S' hS' ↦ ?_⟩
+        (iFocusRWeakL hTop (.neg M) (hAll sig.lin) d₁) d₂', fun S' hS' ↦ ?_⟩
       rcases List.mem_append.mp hS' with hS' | hS'
       · rw [iFocusR_weakL_premises] at hS'
         rcases List.mem_map.mp hS' with ⟨S₀, hS₀, rfl⟩
@@ -454,7 +454,7 @@ private theorem iProv_impL_allUnr (hMin : sig.IsLinMinimal) (hTop : sig.IsUnrTop
                           rcases iFocusL_replaceNegL_allUnr hAll M (.imp P M) f₂ with ⟨f₂', hf₂'⟩
                           refine iProv_step (.udl (.here Γ) hu₂
                             (.impL (CtxSplit.ofAllUnr (fun x _ ↦ hAll x.1))
-                              (iFocusR_weakL hTop (.neg (.imp P M)) hu₂ f₁) f₂'))
+                              (iFocusRWeakL hTop (.neg (.imp P M)) hu₂ f₁) f₂'))
                             (fun S' hS' ↦ ?_)
                           rcases List.mem_append.mp hS' with hS' | hS'
                           · rw [iFocusR_weakL_premises] at hS'

@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Kaustuv Chaudhuri, "Classical and
-   Intuitionistic Subexponential Logics are Equally Expressive", arXiv:1006.3134,
+   Intuitionistic Subexponential Logics are Equally Expressive", arXiv:1006.3134v1,
    https://arxiv.org/abs/1006.3134. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -13,25 +13,25 @@ module
 public import Papers.arxiv_1006_3134.ClassicalToIntuitionisticBase
 
 /-!
-# Focal Adequacy of Classical in Intuitionistic Subexponential Logic (`thm:csl-isl`, Section 3.1)
+# Focal Adequacy of Classical in Intuitionistic Subexponential Logic (Theorem 12, Section 4.1)
 
-This module completes Section 3.1 of the paper (`main.tex:1095-1234`): it lifts the focused-phase
+This module completes Section 4.1 of the paper (`main.tex:1095-1234`): it lifts the focused-phase
 bijections of `ClassicalToIntuitionisticBase` to an exact synthetic-rule bijection
-(`cSynthRuleEquivI`), proves Theorem `thm:csl-isl` (`cslToIsl_focallyAdequate`) and its
-open-derivation, closed-proof, and raw-calculus adequacy consequences, instantiates the
-familiar-instance Corollary for MALL, CLL/ILL, and CL/IL (`main.tex:1215-1227`), and provides
-compiling counterexamples under standard Lean axioms showing why the naive extension
-`(!_z p)^= = !_z p` breaks both focal adequacy (MALL) and global adequacy (CLL).
+(`cSynthRuleEquivI`), proves Theorem 12 (`cslToIslFocallyAdequate`) and its open-derivation,
+closed-proof, and raw-calculus adequacy consequences, instantiates Corollary 13 for MALL, CLL/ILL,
+and CL/IL (`main.tex:1215-1227`), and provides compiling counterexamples under standard Lean axioms
+showing why the naive extension `(!_z p)^= = !_z p` breaks both focal adequacy (MALL) and global
+adequacy (CLL).
 
 ## Main results
 
-- `cslToIsl_focallyAdequate`: Theorem (`thm:csl-isl`, `main.tex:1095`) on full polarised syntax.
-- `cslToIsl_literal_ruleEquiv`: literal `defn:trans-csl-isl` synthetic-rule bijection on strictly
+- `cslToIslFocallyAdequate`: Theorem 12 (`main.tex:1095-1098`) on full polarised syntax.
+- `cslToIslLiteralRuleEquiv`: literal Definition 10 synthetic-rule bijection on strictly
   polarity-switching sequents.
-- `cslToIsl_openDerivEquiv`, `cslToIsl_openDeriv_leavesRel`, `cslToIsl_synthProofEquiv`,
-  `cslToIsl_globallyAdequate`, `cslToIsl_rawProof_iff`: adequacy hierarchy for `thm:csl-isl`.
-- `mall_cslToIsl_focallyAdequate`, `cll_cslToIsl_focallyAdequate`, `cl_cslToIsl_focallyAdequate`:
-  Corollary (`main.tex:1215-1222`).
+- `cslToIslOpenDerivEquiv`, `cslToIslOpenDerivLeavesRel`, `cslToIslSynthProofEquiv`,
+  `cslToIsl_globallyAdequate`, `cslToIsl_rawProof_iff`: adequacy hierarchy for Theorem 12.
+- `mallCslToIslFocallyAdequate`, `cllCslToIslFocallyAdequate`, `clCslToIslFocallyAdequate`:
+  Corollary 13 (`main.tex:1215-1222`).
 - `naiveBangPos_fails_focal_adequacy_mall`, `naiveBangPos_fails_global_adequacy_cll`: compiling
   counterexamples for the naive extension `(!_z p)^= = !_z p`.
 - `mall_cslToIsl_strict_witness`: concrete non-degenerate witness on a strictly polarity-switching
@@ -44,7 +44,7 @@ namespace Papers.arxiv_1006_3134
 
 universe u v w
 
-/-! ### Synthetic rule bijection and Theorem `thm:csl-isl` (`main.tex:1095-1227`) -/
+/-! ### Synthetic rule bijection and Theorem 12 (`main.tex:1095-1227`) -/
 
 section MainTheorem
 
@@ -689,7 +689,7 @@ public theorem cSynthRuleToI_iSynthRuleToC {S : CNeutral sig PA NA}
   exact cSynthRuleToI_iSynthRuleToC_aux Γ Δ r
 
 /-- Synthetic rule bijection between classical neutral sequents and their intuitionistic encodings
-(`thm:csl-isl`, `main.tex:1095-1210`). -/
+(Theorem 12, `main.tex:1095-1210`). -/
 public noncomputable def cSynthRuleEquivI (S : CNeutral sig PA NA) :
     CSynthRule sig S ≃ ISynthRule sig (encCslToIslNeutral sig S) where
   toFun := cSynthRuleToI
@@ -699,7 +699,7 @@ public noncomputable def cSynthRuleEquivI (S : CNeutral sig PA NA) :
 
 /-- Premise-list correspondence for `cSynthRuleEquivI` up to tracked passive permutation
 `INeutralPermT`. -/
-public noncomputable def cSynthRuleEquivI_premRel {S : CNeutral sig PA NA} (r : CSynthRule sig S) :
+public noncomputable def cSynthRuleEquivIPremRel {S : CNeutral sig PA NA} (r : CSynthRule sig S) :
     Forall₂T INeutralPermT
       (r.premises.map (encCslToIslNeutral sig))
       (cSynthRuleEquivI S r).premises := by
@@ -709,84 +709,87 @@ public noncomputable def cSynthRuleEquivI_premRel {S : CNeutral sig PA NA} (r : 
       change Forall₂T INeutralPermT (d.premises.map (encCslToIslNeutral sig))
         (iNegFocusLEquiv.symm (cFocusRToI d)).premises
       rw [← iNegFocusLEquiv_premises, iNegFocusLEquiv.apply_symm_apply]
-      exact cFocusRToI_premRel d
+      exact cFocusRToIPremRel d
   | udr mem hu d =>
       change Forall₂T INeutralPermT (d.premises.map (encCslToIslNeutral sig))
         (iNegFocusLEquiv.symm (cFocusRToI d)).premises
       rw [← iNegFocusLEquiv_premises, iNegFocusLEquiv.apply_symm_apply]
-      exact cFocusRToI_premRel d
+      exact cFocusRToIPremRel d
   | rdl sel hr d =>
       change Forall₂T INeutralPermT (d.premises.map (encCslToIslNeutral sig))
         (iNegFocusLEquiv.symm (cFocusLToI d)).premises
       rw [← iNegFocusLEquiv_premises, iNegFocusLEquiv.apply_symm_apply]
-      exact cFocusLToI_premRel d
+      exact cFocusLToIPremRel d
   | udl mem hu d =>
       change Forall₂T INeutralPermT (d.premises.map (encCslToIslNeutral sig))
         (iNegFocusLEquiv.symm (cFocusLToI d)).premises
       rw [← iNegFocusLEquiv_premises, iNegFocusLEquiv.apply_symm_apply]
-      exact cFocusLToI_premRel d
+      exact cFocusLToIPremRel d
 
-/-- **Theorem (`thm:csl-isl`, `main.tex:1095`)**: the CSL-to-ISL encoding is focally adequate for
-every subexponential signature `sig` and every formula of the full polarised classical syntax. -/
-public noncomputable def cslToIsl_focallyAdequate (sig : SubexpSig.{u})
+/-- **Theorem 12** (`main.tex:1095-1098`): the CSL-to-ISL encoding is focally
+adequate for every subexponential signature `sig` and every formula of the full polarised classical
+syntax. -/
+public noncomputable def cslToIslFocallyAdequate (sig : SubexpSig.{u})
     {PA : Type v} {NA : Type w} :
     FocallyAdequate (CSynthRule sig) CSynthRule.premises (ISynthRule sig) ISynthRule.premises
       (encCslToIslNeutral sig (PA := PA) (NA := NA)) INeutralPermT where
   ruleEquiv := cSynthRuleEquivI
-  premRel := cSynthRuleEquivI_premRel
+  premRel := cSynthRuleEquivIPremRel
 
-/-- Literal `defn:trans-csl-isl` focal adequacy (`main.tex:1038-1098`): on every strictly
+/-- Literal Definition 10 focal adequacy (`main.tex:1038-1098`): on every strictly
 polarity-switching classical neutral sequent `S`, `litCslToIslNeutral sig S` has an exact
 synthetic-rule bijection with `S`. -/
-public noncomputable def cslToIsl_literal_ruleEquiv (sig : SubexpSig.{u}) {PA : Type v}
+public noncomputable def cslToIslLiteralRuleEquiv (sig : SubexpSig.{u}) {PA : Type v}
     {NA : Type w} {S : CNeutral sig PA NA} (hS : S.IsStrictlyPolar) :
     CSynthRule sig S ≃ ISynthRule sig (litCslToIslNeutral sig S) :=
   (encCslToIslNeutral_eq_lit_of_strict sig hS) ▸ cSynthRuleEquivI S
 
-/-- Open-derivation bijection (`defn:focadq`, `main.tex:345-350`) induced by `thm:csl-isl`:
-partial classical synthetic derivations of `S` are in exact bijection with partial intuitionistic
-synthetic derivations of `encCslToIslNeutral sig S`. -/
-public noncomputable def cslToIsl_openDerivEquiv (sig : SubexpSig.{u}) {PA : Type v} {NA : Type w}
+/-- Open-derivation bijection induced by Theorem 12 (`main.tex:1095-1098`) via focal adequacy
+(Definition 2, `main.tex:364-368`): partial classical synthetic derivations of `S` are in exact
+bijection with partial intuitionistic synthetic derivations of `encCslToIslNeutral sig S`. -/
+public noncomputable def cslToIslOpenDerivEquiv (sig : SubexpSig.{u}) {PA : Type v} {NA : Type w}
     (S : CNeutral sig PA NA) :
     CSynthPartialDeriv sig S ≃ ISynthPartialDeriv sig (encCslToIslNeutral sig S) :=
-  focallyAdequate_openDerivEquiv (α := PUnit.{1}) (cslToIsl_focallyAdequate sig)
-    (tr := iSynthRule_permEquiv)
-    (trPrem := iSynthRule_permEquiv_premRel)
+  focallyAdequateOpenDerivEquiv (α := PUnit.{1}) (cslToIslFocallyAdequate sig)
+    (tr := iSynthRulePermEquiv)
+    (trPrem := iSynthRulePermEquivPremRel)
     (rRefl := fun T ↦ (PermT.refl T.left, ⟨rfl⟩))
     (rTrans := fun p q ↦ (PermT.trans p.1 q.1, ⟨p.2.down.trans q.2.down⟩))
     S
 
-/-- Open-leaf preservation for `cslToIsl_openDerivEquiv`: the leaves of a translated partial
+/-- Open-leaf preservation for `cslToIslOpenDerivEquiv`: the leaves of a translated partial
 derivation match the encoded source leaves up to `INeutralPermT`. -/
-public noncomputable def cslToIsl_openDeriv_leavesRel (sig : SubexpSig.{u}) {PA : Type v}
+public noncomputable def cslToIslOpenDerivLeavesRel (sig : SubexpSig.{u}) {PA : Type v}
     {NA : Type w} {S : CNeutral sig PA NA} (d : CSynthPartialDeriv sig S) :
     Forall₂T INeutralPermT
       (d.leaves.map (encCslToIslNeutral sig))
-      (cslToIsl_openDerivEquiv sig S d).leaves :=
-  focallyAdequateOpenLeavesRel (cslToIsl_focallyAdequate sig)
-    (tr := iSynthRule_permEquiv)
-    (trPrem := iSynthRule_permEquiv_premRel)
+      (cslToIslOpenDerivEquiv sig S d).leaves :=
+  focallyAdequateOpenLeavesRel (cslToIslFocallyAdequate sig)
+    (tr := iSynthRulePermEquiv)
+    (trPrem := iSynthRulePermEquivPremRel)
     (rTrans := fun p q ↦ (PermT.trans p.1 q.1, ⟨p.2.down.trans q.2.down⟩))
     (PermT.refl (encCslToIslNeutral sig S).left, ⟨rfl⟩) d
 
-/-- Full adequacy (`defn:adq`) on closed synthetic proofs induced by `thm:csl-isl`. -/
-public noncomputable def cslToIsl_synthProofEquiv (sig : SubexpSig.{u})
+/-- Full adequacy (Definition 1, `main.tex:338-340`) on closed synthetic proofs induced by
+Theorem 12 (`main.tex:1095-1098`). -/
+public noncomputable def cslToIslSynthProofEquiv (sig : SubexpSig.{u})
     {PA : Type v} {NA : Type w} :
     Adequate (CSynthProof sig) (ISynthProof sig)
       (encCslToIslNeutral sig (PA := PA) (NA := NA)) :=
-  focallyAdequate_synthProofEquiv (cslToIsl_focallyAdequate sig)
-    (tr := iSynthRule_permEquiv)
-    (trPrem := iSynthRule_permEquiv_premRel)
+  focallyAdequateSynthProofEquiv (cslToIslFocallyAdequate sig)
+    (tr := iSynthRulePermEquiv)
+    (trPrem := iSynthRulePermEquivPremRel)
     (rRefl := fun T ↦ (PermT.refl T.left, ⟨rfl⟩))
     (rTrans := fun p q ↦ (PermT.trans p.1 q.1, ⟨p.2.down.trans q.2.down⟩))
 
-/-- Global adequacy (`defn:gladq`) on synthetic proofs induced by `thm:csl-isl`. -/
+/-- Global adequacy (Definition 1, `main.tex:335-337`) on synthetic proofs induced by
+Theorem 12 (`main.tex:1095-1098`). -/
 public theorem cslToIsl_globallyAdequate (sig : SubexpSig.{u}) {PA : Type v} {NA : Type w} :
     GloballyAdequate (CSynthProof sig) (ISynthProof sig)
       (encCslToIslNeutral sig (PA := PA) (NA := NA)) :=
-  focallyAdequate_globallyAdequate (cslToIsl_focallyAdequate sig)
-    (tr := iSynthRule_permEquiv)
-    (trPrem := iSynthRule_permEquiv_premRel)
+  focallyAdequate_globallyAdequate (cslToIslFocallyAdequate sig)
+    (tr := iSynthRulePermEquiv)
+    (trPrem := iSynthRulePermEquivPremRel)
     (rRefl := fun T ↦ (PermT.refl T.left, ⟨rfl⟩))
     (rTrans := fun p q ↦ (PermT.trans p.1 q.1, ⟨p.2.down.trans q.2.down⟩))
 
@@ -799,32 +802,34 @@ public theorem cslToIsl_rawProof_iff (sig : SubexpSig.{u}) {PA : Type v} {NA : T
     ((cslToIsl_globallyAdequate sig S).trans
       (iProof_nonempty_iff_iSynthProof (encCslToIslNeutral sig S)).symm)
 
-/-! ### Familiar-instance Corollary (`main.tex:1215-1227`) -/
+/-! ### Familiar-instance Corollary 13 (`main.tex:1215-1227`) -/
 
 open SubexpSig in
-/-- **Corollary (part 1, `main.tex:1217-1218`)**: there is a focally adequate encoding of classical
-MALL in intuitionistic MALL. -/
-public noncomputable def mall_cslToIsl_focallyAdequate {PA : Type v} {NA : Type w} :
+/-- **Corollary 13** (part 1, `main.tex:1215-1222`): there is a focally adequate encoding of
+classical MALL in intuitionistic MALL. -/
+public noncomputable def mallCslToIslFocallyAdequate {PA : Type v} {NA : Type w} :
     FocallyAdequate (CSynthRule mallSig) CSynthRule.premises
       (ISynthRule mallSig) ISynthRule.premises
       (encCslToIslNeutral mallSig (PA := PA) (NA := NA)) INeutralPermT :=
-  cslToIsl_focallyAdequate mallSig
+  cslToIslFocallyAdequate mallSig
 
 open SubexpSig in
-/-- **Corollary (part 2, `main.tex:1219`)**: there is a focally adequate encoding of CLL in ILL. -/
-public noncomputable def cll_cslToIsl_focallyAdequate {PA : Type v} {NA : Type w} :
+/-- **Corollary 13** (part 2, `main.tex:1215-1222`): there is a focally adequate encoding of CLL
+in ILL. -/
+public noncomputable def cllCslToIslFocallyAdequate {PA : Type v} {NA : Type w} :
     FocallyAdequate (CSynthRule llSig) CSynthRule.premises
       (ISynthRule llSig) ISynthRule.premises
       (encCslToIslNeutral llSig (PA := PA) (NA := NA)) INeutralPermT :=
-  cslToIsl_focallyAdequate llSig
+  cslToIslFocallyAdequate llSig
 
 open SubexpSig in
-/-- **Corollary (part 3, `main.tex:1220`)**: there is a focally adequate encoding of CL in IL. -/
-public noncomputable def cl_cslToIsl_focallyAdequate {PA : Type v} {NA : Type w} :
+/-- **Corollary 13** (part 3, `main.tex:1215-1222`): there is a focally adequate encoding of CL
+in IL. -/
+public noncomputable def clCslToIslFocallyAdequate {PA : Type v} {NA : Type w} :
     FocallyAdequate (CSynthRule clSig) CSynthRule.premises
       (ISynthRule clSig) ISynthRule.premises
       (encCslToIslNeutral clSig (PA := PA) (NA := NA)) INeutralPermT :=
-  cslToIsl_focallyAdequate clSig
+  cslToIslFocallyAdequate clSig
 
 end MainTheorem
 
@@ -834,23 +839,23 @@ section Counterexamples
 
 open SubexpSig
 
-/-- Counterexample showing that extending `defn:trans-csl-isl` naively via `(!_z p)^= = !_z p`
-breaks focal adequacy even in MALL (`mallSig`): for `S = (· ; · ⊢ · ; l : !_l p)`, every
-classical synthetic rule has a premise whose literal encoding has RHS `l : k`, whereas every
-intuitionistic synthetic rule of `litCslToIslNeutral mallSig S` has a premise with RHS `l : p`
-(so no `INeutralPermT` can relate them). -/
+/-- Counterexample showing that extending Definition 10 (`main.tex:1038-1066`) naively via
+`(!_z p)^= = !_z p` breaks focal adequacy even in MALL (`mallSig`): for
+`S = (· ; · ⊢ · ; l : !_l p)`, every classical synthetic rule has a premise whose literal encoding
+has RHS `l : k`, whereas every intuitionistic synthetic rule of `litCslToIslNeutral mallSig S` has
+a premise with RHS `l : p` (so no `INeutralPermT` can relate them). -/
 public theorem naiveBangPos_fails_focal_adequacy_mall :
-    let S : CNeutral mallSig Unit Unit := ⟨[], [(PUnit.unit, .pos (.bang PUnit.unit (.patom ())))]⟩
+    let S : CNeutral mallSig Nat Nat := ⟨[], [(mallSig.lin, .pos (.bang mallSig.lin (.patom 0)))]⟩
     (∃ r : CSynthRule mallSig S, ∀ S' ∈ r.premises,
-      (litCslToIslNeutral mallSig S').right = (PUnit.unit, .natom none)) ∧
+      (litCslToIslNeutral mallSig S').right = (mallSig.lin, .natom none)) ∧
     (∀ r' : ISynthRule mallSig (litCslToIslNeutral mallSig S),
-      ∃ T' ∈ r'.premises, T'.right = (PUnit.unit, .pos (.atom (.inl ())))) := by
+      ∃ T' ∈ r'.premises, T'.right = (mallSig.lin, .pos (.atom (.inl 0)))) := by
   dsimp only
   constructor
   · refine ⟨.rdr (.here []) (fun h ↦ h) (.bangR (fun _ h ↦ nomatch h)
       (fun _ h ↦ nomatch h)), ?_⟩
     intro S' hS'
-    have hEq : S' = ⟨[], [(PUnit.unit, .pos (.atom ()))]⟩ := List.mem_singleton.mp hS'
+    have hEq : S' = ⟨[], [(mallSig.lin, .pos (.atom 0))]⟩ := List.mem_singleton.mp hS'
     subst hEq
     rfl
   · intro r'
@@ -865,40 +870,40 @@ public theorem naiveBangPos_fails_focal_adequacy_mall :
                 | nl _ =>
                     cases d₁ with
                     | bangR _ =>
-                        refine ⟨⟨[], (PUnit.unit, .pos (.atom (.inl ())))⟩, ?_, rfl⟩
+                        refine ⟨⟨[], (mallSig.lin, .pos (.atom (.inl 0)))⟩, ?_, rfl⟩
                         exact List.mem_singleton.mpr rfl
         | there _ s => exact nomatch s
     | udl _ hu _ => exact False.elim hu
 
-private def naiveCllF1 : llSig.Z × INPlus llSig.Z (CslToIslPA Unit Unit) (CslToIslNA Unit) :=
-  (.unr, .neg (c2iNeg (.bang .unr (.patom (.inl ())))))
+private def naiveCllF1 : llSig.Z × INPlus llSig.Z (CslToIslPA Nat Nat) (CslToIslNA Nat) :=
+  (.unr, .neg (c2iNeg (.bang .unr (.patom (.inl 0)))))
 
-private def naiveCllF2 : llSig.Z × INPlus llSig.Z (CslToIslPA Unit Unit) (CslToIslNA Unit) :=
-  (.unr, .neg (c2iNeg (.bang .lin (.neg (c2iNeg (.tens (.atom (.inl ())) .one))))))
+private def naiveCllF2 : llSig.Z × INPlus llSig.Z (CslToIslPA Nat Nat) (CslToIslNA Nat) :=
+  (.unr, .neg (c2iNeg (.bang .lin (.neg (c2iNeg (.tens (.atom (.inl 0)) .one))))))
 
-private def naiveCllAtom : llSig.Z × INPlus llSig.Z (CslToIslPA Unit Unit) (CslToIslNA Unit) :=
-  (.lin, .patom (.inl ()))
+private def naiveCllAtom : llSig.Z × INPlus llSig.Z (CslToIslPA Nat Nat) (CslToIslNA Nat) :=
+  (.lin, .patom (.inl 0))
 
 private def IsNaiveCllCtx
-    (Γ : List (llSig.Z × INPlus llSig.Z (CslToIslPA Unit Unit) (CslToIslNA Unit))) : Prop :=
+    (Γ : List (llSig.Z × INPlus llSig.Z (CslToIslPA Nat Nat) (CslToIslNA Nat))) : Prop :=
   ∀ x ∈ Γ, x = naiveCllF1 ∨ x = naiveCllF2 ∨ x = naiveCllAtom
 
 private theorem no_naiveCll_focusR_atom
-    {Γ : List (llSig.Z × INPlus llSig.Z (CslToIslPA Unit Unit) (CslToIslNA Unit))}
+    {Γ : List (llSig.Z × INPlus llSig.Z (CslToIslPA Nat Nat) (CslToIslNA Nat))}
     (hCtx : ∀ x ∈ Γ, x = naiveCllF1 ∨ x = naiveCllF2) :
-    IFocusR llSig Γ (.atom (.inl ())) → False
+    IFocusR llSig Γ (.atom (.inl 0)) → False
   | .pr sel _ => by rcases hCtx _ sel.mem with h | h <;> cases h
 
 private theorem no_naiveCll_focusL_c2iNeg
-    {Γ : List (llSig.Z × INPlus llSig.Z (CslToIslPA Unit Unit) (CslToIslNA Unit))}
-    {P : IPos llSig.Z (CslToIslPA Unit Unit) (CslToIslNA Unit)} :
-    IFocusL llSig Γ (c2iNeg P) (llSig.lin, .pos (.atom (.inl ()))) → False
+    {Γ : List (llSig.Z × INPlus llSig.Z (CslToIslPA Nat Nat) (CslToIslNA Nat))}
+    {P : IPos llSig.Z (CslToIslPA Nat Nat) (CslToIslNA Nat)} :
+    IFocusL llSig Γ (c2iNeg P) (llSig.lin, .pos (.atom (.inl 0))) → False
   | .impL _ _ f₂ => nomatch f₂
 
 private theorem no_naiveCll_neutral_atom
-    {Γ : List (llSig.Z × INPlus llSig.Z (CslToIslPA Unit Unit) (CslToIslNA Unit))}
+    {Γ : List (llSig.Z × INPlus llSig.Z (CslToIslPA Nat Nat) (CslToIslNA Nat))}
     (hCtx : ∀ x ∈ Γ, x = naiveCllF1 ∨ x = naiveCllF2)
-    (d : ISynthProof llSig ⟨Γ, (llSig.lin, .pos (.atom (.inl ())))⟩) : False := by
+    (d : ISynthProof llSig ⟨Γ, (llSig.lin, .pos (.atom (.inl 0)))⟩) : False := by
   cases d with
   | leaf h => exact nomatch h
   | step r _ =>
@@ -914,20 +919,20 @@ private theorem no_naiveCll_neutral_atom
           · cases h; exact no_naiveCll_focusL_c2iNeg f
 
 mutual
-  private def iSynthDepth {S : INeutral llSig (CslToIslPA Unit Unit) (CslToIslNA Unit)} :
+  private def iSynthDepth {S : INeutral llSig (CslToIslPA Nat Nat) (CslToIslNA Nat)} :
       SynthOpenDeriv (ISynthRule llSig) ISynthRule.premises (fun _ ↦ PEmpty.{1}) S → ℕ
     | .leaf _ => 0
     | .step _ cs => iSynthListDepth cs + 1
 
   private def iSynthListDepth
-      {Ss : List (INeutral llSig (CslToIslPA Unit Unit) (CslToIslNA Unit))} :
+      {Ss : List (INeutral llSig (CslToIslPA Nat Nat) (CslToIslNA Nat))} :
       SynthOpenDerivList (ISynthRule llSig) ISynthRule.premises (fun _ ↦ PEmpty.{1}) Ss → ℕ
     | .nil => 0
     | .cons hd tl => max (iSynthDepth hd) (iSynthListDepth tl)
 end
 
 private theorem no_naiveCll_synth_aux :
-    ∀ n {S : INeutral llSig (CslToIslPA Unit Unit) (CslToIslNA Unit)}
+    ∀ n {S : INeutral llSig (CslToIslPA Nat Nat) (CslToIslNA Nat)}
       (d : SynthOpenDeriv (ISynthRule llSig) ISynthRule.premises (fun _ ↦ PEmpty.{1}) S),
       iSynthDepth d ≤ n → IsNaiveCllCtx S.left → S.right = (llSig.lin, .natom none) → False
   | 0, _, .leaf h, _, _, _ => nomatch h
@@ -964,7 +969,7 @@ private theorem no_naiveCll_synth_aux :
                         cases cs with
                         | cons hd _ =>
                             have hd' : ISynthProof llSig
-                                ⟨Γ, (llSig.lin, .pos (.atom (.inl ())))⟩ := by
+                                ⟨Γ, (llSig.lin, .pos (.atom (.inl 0)))⟩ := by
                               simpa only [List.append_nil] using hd
                             exact no_naiveCll_neutral_atom hOnly hd'
           · cases h
@@ -992,26 +997,26 @@ private theorem no_naiveCll_synth_aux :
           · cases h
 
 private theorem no_naiveCll_synth
-    {S : INeutral llSig (CslToIslPA Unit Unit) (CslToIslNA Unit)}
+    {S : INeutral llSig (CslToIslPA Nat Nat) (CslToIslNA Nat)}
     (d : SynthOpenDeriv (ISynthRule llSig) ISynthRule.premises (fun _ ↦ PEmpty.{1}) S)
     (hCtx : IsNaiveCllCtx S.left) (hRhs : S.right = (llSig.lin, .natom none)) : False :=
   no_naiveCll_synth_aux (iSynthDepth d) d (Nat.le_refl _) hCtx hRhs
 
-/-- Counterexample showing that extending `defn:trans-csl-isl` naively via `(!_z p)^= = !_z p`
-breaks global adequacy / provability in CLL (`llSig`): the sequent
+/-- Counterexample showing that extending Definition 10 (`main.tex:1038-1066`) naively via
+`(!_z p)^= = !_z p` breaks global adequacy / provability in CLL (`llSig`): the sequent
 `· ; · ⊢ · ; u : !_u p, u : !_l (p ⊸ ⊥)` is derivable in classical CLL (and its repaired
 `encCslToIslNeutral` encoding is derivable in intuitionistic CLL), whereas its literal naive
 encoding `litCslToIslNeutral llSig S` is unprovable in intuitionistic CLL. -/
 public theorem naiveBangPos_fails_global_adequacy_cll :
-    let S : CNeutral llSig Unit Unit :=
-      ⟨[], [(.unr, .pos (.bang .unr (.patom ()))),
-            (.unr, .pos (.bang .lin (.neg (.imp (.atom ()) .bot))))]⟩
+    let S : CNeutral llSig Nat Nat :=
+      ⟨[], [(.unr, .pos (.bang .unr (.patom 0))),
+            (.unr, .pos (.bang .lin (.neg (.imp (.atom 0) .bot))))]⟩
     Nonempty (CProof llSig (.neutral S)) ∧
     Nonempty (IProof llSig (.neutral (encCslToIslNeutral llSig S))) ∧
     IsEmpty (IProof llSig (.neutral (litCslToIslNeutral llSig S))) := by
-  let S : CNeutral llSig Unit Unit :=
-    ⟨[], [(.unr, .pos (.bang .unr (.patom ()))),
-          (.unr, .pos (.bang .lin (.neg (.imp (.atom ()) .bot))))]⟩
+  let S : CNeutral llSig Nat Nat :=
+    ⟨[], [(.unr, .pos (.bang .unr (.patom 0))),
+          (.unr, .pos (.bang .lin (.neg (.imp (.atom 0) .bot))))]⟩
   have hC : Nonempty (CProof llSig (.neutral S)) := by
     refine ⟨.udr (.here _) rfl (.bangR (fun _ h ↦ nomatch h) ?_ ?_)⟩
     · intro y hy
@@ -1041,18 +1046,18 @@ public theorem naiveBangPos_fails_global_adequacy_cll :
     exact Or.inr (Or.inl rfl)
 
 /-- Concrete non-degenerate witness on a strictly polarity-switching classical theorem in MALL:
-`l : n ; · ⊢ · ; l : !_l n` is provable in both classical MALL and its literal `defn:csl-isl`
-intuitionistic MALL encoding via `cslToIsl_globallyAdequate`. -/
+`l : n ; · ⊢ · ; l : !_l n` is provable in both classical MALL and its literal Definition 11
+(`main.tex:1070-1087`) intuitionistic MALL encoding via `cslToIsl_globallyAdequate`. -/
 public theorem mall_cslToIsl_strict_witness :
-    let S : CNeutral mallSig Unit Unit :=
-      ⟨[(PUnit.unit, .neg (.atom ()))],
-       [(PUnit.unit, .pos (.bang PUnit.unit (.neg (.atom ()))))]⟩
+    let S : CNeutral mallSig Nat Nat :=
+      ⟨[(mallSig.lin, .neg (.atom 0))],
+       [(mallSig.lin, .pos (.bang mallSig.lin (.neg (.atom 0))))]⟩
     S.IsStrictlyPolar ∧
     Nonempty (CSynthProof mallSig S) ∧
     Nonempty (ISynthProof mallSig (litCslToIslNeutral mallSig S)) := by
-  let S : CNeutral mallSig Unit Unit :=
-    ⟨[(PUnit.unit, .neg (.atom ()))],
-     [(PUnit.unit, .pos (.bang PUnit.unit (.neg (.atom ()))))]⟩
+  let S : CNeutral mallSig Nat Nat :=
+    ⟨[(mallSig.lin, .neg (.atom 0))],
+     [(mallSig.lin, .pos (.bang mallSig.lin (.neg (.atom 0))))]⟩
   have hStr : S.IsStrictlyPolar := by
     refine ⟨?_, ?_⟩
     · intro x hx; rcases List.mem_singleton.mp hx with rfl; trivial

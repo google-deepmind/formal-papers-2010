@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Kaustuv Chaudhuri, "Classical and
-   Intuitionistic Subexponential Logics are Equally Expressive", arXiv:1006.3134,
+   Intuitionistic Subexponential Logics are Equally Expressive", arXiv:1006.3134v1,
    https://arxiv.org/abs/1006.3134. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -361,8 +361,8 @@ public theorem cProvN_perm :
       | @step n₀ _ r hp =>
           exact (exists_permT_of_perm hL).elim fun pL ↦
             (exists_permT_of_perm hR).elim fun pR ↦ by
-              refine .step (cSynthRule_permEquiv (pL, pR) r) (fun S₂' hS₂' ↦ ?_)
-              have hRel := cSynthRule_permEquiv_premRel (pL, pR) r
+              refine .step (cSynthRulePermEquiv (pL, pR) r) (fun S₂' hS₂' ↦ ?_)
+              have hRel := cSynthRulePermEquivPremRel (pL, pR) r
               rcases forall₂T_mem_right hRel S₂' hS₂' with ⟨S₁', hS₁', ⟨π'⟩⟩
               exact ih n₀ (Nat.lt_succ_self _) π'.1.toPerm π'.2.toPerm (hp S₁' hS₁')
 
@@ -389,34 +389,34 @@ variable {sig : SubexpSig.{u}} {PA : Type v} {NA : Type w}
 
 mutual
   /-- Weaken a right-focused derivation on the left by an unrestricted formula. -/
-  @[expose] public def cFocusR_weakL (hTop : sig.IsUnrTop)
+  @[expose] public def cFocusRWeakL (hTop : sig.IsUnrTop)
       {u : sig.Z} (A : CNPlus sig.Z PA NA) (hu : u ∈ sig.unr) :
       {Γ : List (sig.Z × CNPlus sig.Z PA NA)} → {P : CPos sig.Z PA NA} →
       {Δ : List (sig.Z × CPMinus sig.Z PA NA)} →
       CFocusR sig Γ P Δ → CFocusR sig ((u, A) :: Γ) P Δ
     | _, _, _, .pr sel hΓ hΔ => .pr (.there (u, A) sel) (AllUnr.cons hu hΓ) hΔ
     | _, _, _, .tensR spL spR d₁ d₂ =>
-        .tensR (.unr A hu spL) spR (cFocusR_weakL hTop A hu d₁) (cFocusR_weakL hTop A hu d₂)
+        .tensR (.unr A hu spL) spR (cFocusRWeakL hTop A hu d₁) (cFocusRWeakL hTop A hu d₂)
     | _, _, _, .oneR hΓ hΔ => .oneR (AllUnr.cons hu hΓ) hΔ
-    | _, _, _, .plusR₁ d => .plusR₁ (cFocusR_weakL hTop A hu d)
-    | _, _, _, .plusR₂ d => .plusR₂ (cFocusR_weakL hTop A hu d)
+    | _, _, _, .plusR₁ d => .plusR₁ (cFocusRWeakL hTop A hu d)
+    | _, _, _, .plusR₂ d => .plusR₂ (cFocusRWeakL hTop A hu d)
     | _, _, _, .bangR hΓ hΔ =>
         .bangR (fun x hx ↦ (List.mem_cons.mp hx).elim (fun h ↦ h ▸ hTop _ u hu) (hΓ x)) hΔ
 
   /-- Weaken a left-focused derivation on the left by an unrestricted formula. -/
-  @[expose] public def cFocusL_weakL (hTop : sig.IsUnrTop)
+  @[expose] public def cFocusLWeakL (hTop : sig.IsUnrTop)
       {u : sig.Z} (A : CNPlus sig.Z PA NA) (hu : u ∈ sig.unr) :
       {Γ : List (sig.Z × CNPlus sig.Z PA NA)} → {N : CNeg sig.Z PA NA} →
       {Δ : List (sig.Z × CPMinus sig.Z PA NA)} →
       CFocusL sig Γ N Δ → CFocusL sig ((u, A) :: Γ) N Δ
     | _, _, _, .nl sel hΓ hΔ => .nl sel (AllUnr.cons hu hΓ) hΔ
-    | _, _, _, .withL₁ d => .withL₁ (cFocusL_weakL hTop A hu d)
-    | _, _, _, .withL₂ d => .withL₂ (cFocusL_weakL hTop A hu d)
+    | _, _, _, .withL₁ d => .withL₁ (cFocusLWeakL hTop A hu d)
+    | _, _, _, .withL₂ d => .withL₂ (cFocusLWeakL hTop A hu d)
     | _, _, _, .parL spL spR d₁ d₂ =>
-        .parL (.unr A hu spL) spR (cFocusL_weakL hTop A hu d₁) (cFocusL_weakL hTop A hu d₂)
+        .parL (.unr A hu spL) spR (cFocusLWeakL hTop A hu d₁) (cFocusLWeakL hTop A hu d₂)
     | _, _, _, .botL hΓ hΔ => .botL (AllUnr.cons hu hΓ) hΔ
     | _, _, _, .impL spL spR d₁ d₂ =>
-        .impL (.unr A hu spL) spR (cFocusR_weakL hTop A hu d₁) (cFocusL_weakL hTop A hu d₂)
+        .impL (.unr A hu spL) spR (cFocusRWeakL hTop A hu d₁) (cFocusLWeakL hTop A hu d₂)
     | _, _, _, .qmarkL hΓ hΔ =>
         .qmarkL (fun x hx ↦ (List.mem_cons.mp hx).elim (fun h ↦ h ▸ hTop _ u hu) (hΓ x)) hΔ
 end
@@ -426,11 +426,11 @@ mutual
       {u : sig.Z} (A : CNPlus sig.Z PA NA) (hu : u ∈ sig.unr) :
       ∀ {Γ : List (sig.Z × CNPlus sig.Z PA NA)} {P : CPos sig.Z PA NA}
         {Δ : List (sig.Z × CPMinus sig.Z PA NA)} (d : CFocusR sig Γ P Δ),
-        (cFocusR_weakL hTop A hu d).premises =
+        (cFocusRWeakL hTop A hu d).premises =
           d.premises.map (fun S ↦ ⟨(u, A) :: S.left, S.right⟩)
     | _, _, _, .pr _ _ _ => rfl
     | _, _, _, .tensR _ _ d₁ d₂ => by
-        change (cFocusR_weakL hTop A hu d₁).premises ++ (cFocusR_weakL hTop A hu d₂).premises =
+        change (cFocusRWeakL hTop A hu d₁).premises ++ (cFocusRWeakL hTop A hu d₂).premises =
           (d₁.premises ++ d₂.premises).map _
         rw [cFocusR_weakL_premises hTop A hu d₁, cFocusR_weakL_premises hTop A hu d₂,
           List.map_append]
@@ -446,19 +446,19 @@ mutual
       {u : sig.Z} (A : CNPlus sig.Z PA NA) (hu : u ∈ sig.unr) :
       ∀ {Γ : List (sig.Z × CNPlus sig.Z PA NA)} {N : CNeg sig.Z PA NA}
         {Δ : List (sig.Z × CPMinus sig.Z PA NA)} (d : CFocusL sig Γ N Δ),
-        (cFocusL_weakL hTop A hu d).premises =
+        (cFocusLWeakL hTop A hu d).premises =
           d.premises.map (fun S ↦ ⟨(u, A) :: S.left, S.right⟩)
     | _, _, _, .nl _ _ _ => rfl
     | _, _, _, .withL₁ d => cFocusL_weakL_premises hTop A hu d
     | _, _, _, .withL₂ d => cFocusL_weakL_premises hTop A hu d
     | _, _, _, .parL _ _ d₁ d₂ => by
-        change (cFocusL_weakL hTop A hu d₁).premises ++ (cFocusL_weakL hTop A hu d₂).premises =
+        change (cFocusLWeakL hTop A hu d₁).premises ++ (cFocusLWeakL hTop A hu d₂).premises =
           (d₁.premises ++ d₂.premises).map _
         rw [cFocusL_weakL_premises hTop A hu d₁, cFocusL_weakL_premises hTop A hu d₂,
           List.map_append]
     | _, _, _, .botL _ _ => rfl
     | _, _, _, .impL _ _ d₁ d₂ => by
-        change (cFocusR_weakL hTop A hu d₁).premises ++ (cFocusL_weakL hTop A hu d₂).premises =
+        change (cFocusRWeakL hTop A hu d₁).premises ++ (cFocusLWeakL hTop A hu d₂).premises =
           (d₁.premises ++ d₂.premises).map _
         rw [cFocusR_weakL_premises hTop A hu d₁, cFocusL_weakL_premises hTop A hu d₂,
           List.map_append]
@@ -470,34 +470,34 @@ end
 
 mutual
   /-- Weaken a right-focused derivation on the right by an unrestricted formula. -/
-  @[expose] public def cFocusR_weakR (hTop : sig.IsUnrTop)
+  @[expose] public def cFocusRWeakR (hTop : sig.IsUnrTop)
       {u : sig.Z} (B : CPMinus sig.Z PA NA) (hu : u ∈ sig.unr) :
       {Γ : List (sig.Z × CNPlus sig.Z PA NA)} → {P : CPos sig.Z PA NA} →
       {Δ : List (sig.Z × CPMinus sig.Z PA NA)} →
       CFocusR sig Γ P Δ → CFocusR sig Γ P ((u, B) :: Δ)
     | _, _, _, .pr sel hΓ hΔ => .pr sel hΓ (AllUnr.cons hu hΔ)
     | _, _, _, .tensR spL spR d₁ d₂ =>
-        .tensR spL (.unr B hu spR) (cFocusR_weakR hTop B hu d₁) (cFocusR_weakR hTop B hu d₂)
+        .tensR spL (.unr B hu spR) (cFocusRWeakR hTop B hu d₁) (cFocusRWeakR hTop B hu d₂)
     | _, _, _, .oneR hΓ hΔ => .oneR hΓ (AllUnr.cons hu hΔ)
-    | _, _, _, .plusR₁ d => .plusR₁ (cFocusR_weakR hTop B hu d)
-    | _, _, _, .plusR₂ d => .plusR₂ (cFocusR_weakR hTop B hu d)
+    | _, _, _, .plusR₁ d => .plusR₁ (cFocusRWeakR hTop B hu d)
+    | _, _, _, .plusR₂ d => .plusR₂ (cFocusRWeakR hTop B hu d)
     | _, _, _, .bangR hΓ hΔ =>
         .bangR hΓ (fun y hy ↦ (List.mem_cons.mp hy).elim (fun h ↦ h ▸ hTop _ u hu) (hΔ y))
 
   /-- Weaken a left-focused derivation on the right by an unrestricted formula. -/
-  @[expose] public def cFocusL_weakR (hTop : sig.IsUnrTop)
+  @[expose] public def cFocusLWeakR (hTop : sig.IsUnrTop)
       {u : sig.Z} (B : CPMinus sig.Z PA NA) (hu : u ∈ sig.unr) :
       {Γ : List (sig.Z × CNPlus sig.Z PA NA)} → {N : CNeg sig.Z PA NA} →
       {Δ : List (sig.Z × CPMinus sig.Z PA NA)} →
       CFocusL sig Γ N Δ → CFocusL sig Γ N ((u, B) :: Δ)
     | _, _, _, .nl sel hΓ hΔ => .nl (.there (u, B) sel) hΓ (AllUnr.cons hu hΔ)
-    | _, _, _, .withL₁ d => .withL₁ (cFocusL_weakR hTop B hu d)
-    | _, _, _, .withL₂ d => .withL₂ (cFocusL_weakR hTop B hu d)
+    | _, _, _, .withL₁ d => .withL₁ (cFocusLWeakR hTop B hu d)
+    | _, _, _, .withL₂ d => .withL₂ (cFocusLWeakR hTop B hu d)
     | _, _, _, .parL spL spR d₁ d₂ =>
-        .parL spL (.unr B hu spR) (cFocusL_weakR hTop B hu d₁) (cFocusL_weakR hTop B hu d₂)
+        .parL spL (.unr B hu spR) (cFocusLWeakR hTop B hu d₁) (cFocusLWeakR hTop B hu d₂)
     | _, _, _, .botL hΓ hΔ => .botL hΓ (AllUnr.cons hu hΔ)
     | _, _, _, .impL spL spR d₁ d₂ =>
-        .impL spL (.unr B hu spR) (cFocusR_weakR hTop B hu d₁) (cFocusL_weakR hTop B hu d₂)
+        .impL spL (.unr B hu spR) (cFocusRWeakR hTop B hu d₁) (cFocusLWeakR hTop B hu d₂)
     | _, _, _, .qmarkL hΓ hΔ =>
         .qmarkL hΓ (fun y hy ↦ (List.mem_cons.mp hy).elim (fun h ↦ h ▸ hTop _ u hu) (hΔ y))
 end
@@ -507,11 +507,11 @@ mutual
       {u : sig.Z} (B : CPMinus sig.Z PA NA) (hu : u ∈ sig.unr) :
       ∀ {Γ : List (sig.Z × CNPlus sig.Z PA NA)} {P : CPos sig.Z PA NA}
         {Δ : List (sig.Z × CPMinus sig.Z PA NA)} (d : CFocusR sig Γ P Δ),
-        (cFocusR_weakR hTop B hu d).premises =
+        (cFocusRWeakR hTop B hu d).premises =
           d.premises.map (fun S ↦ ⟨S.left, (u, B) :: S.right⟩)
     | _, _, _, .pr _ _ _ => rfl
     | _, _, _, .tensR _ _ d₁ d₂ => by
-        change (cFocusR_weakR hTop B hu d₁).premises ++ (cFocusR_weakR hTop B hu d₂).premises =
+        change (cFocusRWeakR hTop B hu d₁).premises ++ (cFocusRWeakR hTop B hu d₂).premises =
           (d₁.premises ++ d₂.premises).map _
         rw [cFocusR_weakR_premises hTop B hu d₁, cFocusR_weakR_premises hTop B hu d₂,
           List.map_append]
@@ -527,19 +527,19 @@ mutual
       {u : sig.Z} (B : CPMinus sig.Z PA NA) (hu : u ∈ sig.unr) :
       ∀ {Γ : List (sig.Z × CNPlus sig.Z PA NA)} {N : CNeg sig.Z PA NA}
         {Δ : List (sig.Z × CPMinus sig.Z PA NA)} (d : CFocusL sig Γ N Δ),
-        (cFocusL_weakR hTop B hu d).premises =
+        (cFocusLWeakR hTop B hu d).premises =
           d.premises.map (fun S ↦ ⟨S.left, (u, B) :: S.right⟩)
     | _, _, _, .nl _ _ _ => rfl
     | _, _, _, .withL₁ d => cFocusL_weakR_premises hTop B hu d
     | _, _, _, .withL₂ d => cFocusL_weakR_premises hTop B hu d
     | _, _, _, .parL _ _ d₁ d₂ => by
-        change (cFocusL_weakR hTop B hu d₁).premises ++ (cFocusL_weakR hTop B hu d₂).premises =
+        change (cFocusLWeakR hTop B hu d₁).premises ++ (cFocusLWeakR hTop B hu d₂).premises =
           (d₁.premises ++ d₂.premises).map _
         rw [cFocusL_weakR_premises hTop B hu d₁, cFocusL_weakR_premises hTop B hu d₂,
           List.map_append]
     | _, _, _, .botL _ _ => rfl
     | _, _, _, .impL _ _ d₁ d₂ => by
-        change (cFocusR_weakR hTop B hu d₁).premises ++ (cFocusL_weakR hTop B hu d₂).premises =
+        change (cFocusRWeakR hTop B hu d₁).premises ++ (cFocusLWeakR hTop B hu d₂).premises =
           (d₁.premises ++ d₂.premises).map _
         rw [cFocusR_weakR_premises hTop B hu d₁, cFocusL_weakR_premises hTop B hu d₂,
           List.map_append]
@@ -563,28 +563,28 @@ public theorem cProvN_weakL (hTop : sig.IsUnrTop)
       | @step n₀ _ r hp =>
           cases r with
           | rdr sel hr f =>
-              refine .step (.rdr sel hr (cFocusR_weakL hTop A hu f)) (fun S' hS' ↦ ?_)
-              change S' ∈ (cFocusR_weakL hTop A hu f).premises at hS'
+              refine .step (.rdr sel hr (cFocusRWeakL hTop A hu f)) (fun S' hS' ↦ ?_)
+              change S' ∈ (cFocusRWeakL hTop A hu f).premises at hS'
               rw [cFocusR_weakL_premises] at hS'
               rcases List.mem_map.mp hS' with ⟨S, hS, rfl⟩
               exact ih n₀ (Nat.lt_succ_self _) (hp S hS)
           | udr mem hu' f =>
-              refine .step (.udr mem hu' (cFocusR_weakL hTop A hu f)) (fun S' hS' ↦ ?_)
-              change S' ∈ (cFocusR_weakL hTop A hu f).premises at hS'
+              refine .step (.udr mem hu' (cFocusRWeakL hTop A hu f)) (fun S' hS' ↦ ?_)
+              change S' ∈ (cFocusRWeakL hTop A hu f).premises at hS'
               rw [cFocusR_weakL_premises] at hS'
               rcases List.mem_map.mp hS' with ⟨S, hS, rfl⟩
               exact ih n₀ (Nat.lt_succ_self _) (hp S hS)
           | rdl sel hr f =>
-              refine .step (.rdl (.there (u, A) sel) hr (cFocusL_weakL hTop A hu f))
+              refine .step (.rdl (.there (u, A) sel) hr (cFocusLWeakL hTop A hu f))
                 (fun S' hS' ↦ ?_)
-              change S' ∈ (cFocusL_weakL hTop A hu f).premises at hS'
+              change S' ∈ (cFocusLWeakL hTop A hu f).premises at hS'
               rw [cFocusL_weakL_premises] at hS'
               rcases List.mem_map.mp hS' with ⟨S, hS, rfl⟩
               exact ih n₀ (Nat.lt_succ_self _) (hp S hS)
           | udl mem hu' f =>
-              refine .step (.udl (.there (u, A) mem) hu' (cFocusL_weakL hTop A hu f))
+              refine .step (.udl (.there (u, A) mem) hu' (cFocusLWeakL hTop A hu f))
                 (fun S' hS' ↦ ?_)
-              change S' ∈ (cFocusL_weakL hTop A hu f).premises at hS'
+              change S' ∈ (cFocusLWeakL hTop A hu f).premises at hS'
               rw [cFocusL_weakL_premises] at hS'
               rcases List.mem_map.mp hS' with ⟨S, hS, rfl⟩
               exact ih n₀ (Nat.lt_succ_self _) (hp S hS)
@@ -603,28 +603,28 @@ public theorem cProvN_weakR (hTop : sig.IsUnrTop)
       | @step n₀ _ r hp =>
           cases r with
           | rdr sel hr f =>
-              refine .step (.rdr (.there (u, B) sel) hr (cFocusR_weakR hTop B hu f))
+              refine .step (.rdr (.there (u, B) sel) hr (cFocusRWeakR hTop B hu f))
                 (fun S' hS' ↦ ?_)
-              change S' ∈ (cFocusR_weakR hTop B hu f).premises at hS'
+              change S' ∈ (cFocusRWeakR hTop B hu f).premises at hS'
               rw [cFocusR_weakR_premises] at hS'
               rcases List.mem_map.mp hS' with ⟨S, hS, rfl⟩
               exact ih n₀ (Nat.lt_succ_self _) (hp S hS)
           | udr mem hu' f =>
-              refine .step (.udr (.there (u, B) mem) hu' (cFocusR_weakR hTop B hu f))
+              refine .step (.udr (.there (u, B) mem) hu' (cFocusRWeakR hTop B hu f))
                 (fun S' hS' ↦ ?_)
-              change S' ∈ (cFocusR_weakR hTop B hu f).premises at hS'
+              change S' ∈ (cFocusRWeakR hTop B hu f).premises at hS'
               rw [cFocusR_weakR_premises] at hS'
               rcases List.mem_map.mp hS' with ⟨S, hS, rfl⟩
               exact ih n₀ (Nat.lt_succ_self _) (hp S hS)
           | rdl sel hr f =>
-              refine .step (.rdl sel hr (cFocusL_weakR hTop B hu f)) (fun S' hS' ↦ ?_)
-              change S' ∈ (cFocusL_weakR hTop B hu f).premises at hS'
+              refine .step (.rdl sel hr (cFocusLWeakR hTop B hu f)) (fun S' hS' ↦ ?_)
+              change S' ∈ (cFocusLWeakR hTop B hu f).premises at hS'
               rw [cFocusL_weakR_premises] at hS'
               rcases List.mem_map.mp hS' with ⟨S, hS, rfl⟩
               exact ih n₀ (Nat.lt_succ_self _) (hp S hS)
           | udl mem hu' f =>
-              refine .step (.udl mem hu' (cFocusL_weakR hTop B hu f)) (fun S' hS' ↦ ?_)
-              change S' ∈ (cFocusL_weakR hTop B hu f).premises at hS'
+              refine .step (.udl mem hu' (cFocusLWeakR hTop B hu f)) (fun S' hS' ↦ ?_)
+              change S' ∈ (cFocusLWeakR hTop B hu f).premises at hS'
               rw [cFocusL_weakR_premises] at hS'
               rcases List.mem_map.mp hS' with ⟨S, hS, rfl⟩
               exact ih n₀ (Nat.lt_succ_self _) (hp S hS)
@@ -673,7 +673,7 @@ public theorem cFocusR_weakL_list (hTop : sig.IsUnrTop)
   | nil => exact ⟨f, hf⟩
   | cons x xs ih =>
       rcases ih (fun y hy ↦ hU y (List.mem_cons_of_mem _ hy)) with ⟨f₁, hf₁⟩
-      refine ⟨cFocusR_weakL hTop x.2 (hU x List.mem_cons_self) f₁, fun S' hS' ↦ ?_⟩
+      refine ⟨cFocusRWeakL hTop x.2 (hU x List.mem_cons_self) f₁, fun S' hS' ↦ ?_⟩
       rw [cFocusR_weakL_premises] at hS'
       rcases List.mem_map.mp hS' with ⟨S, hS, rfl⟩
       exact cProv_weakL hTop x.2 (hU x List.mem_cons_self) (hf₁ S hS)
@@ -688,7 +688,7 @@ public theorem cFocusR_weakR_list (hTop : sig.IsUnrTop)
   | nil => exact ⟨f, hf⟩
   | cons x xs ih =>
       rcases ih (fun y hy ↦ hU y (List.mem_cons_of_mem _ hy)) with ⟨f₁, hf₁⟩
-      refine ⟨cFocusR_weakR hTop x.2 (hU x List.mem_cons_self) f₁, fun S' hS' ↦ ?_⟩
+      refine ⟨cFocusRWeakR hTop x.2 (hU x List.mem_cons_self) f₁, fun S' hS' ↦ ?_⟩
       rw [cFocusR_weakR_premises] at hS'
       rcases List.mem_map.mp hS' with ⟨S, hS, rfl⟩
       exact cProv_weakR hTop x.2 (hU x List.mem_cons_self) (hf₁ S hS)
@@ -703,7 +703,7 @@ public theorem cFocusL_weakL_list (hTop : sig.IsUnrTop)
   | nil => exact ⟨f, hf⟩
   | cons x xs ih =>
       rcases ih (fun y hy ↦ hU y (List.mem_cons_of_mem _ hy)) with ⟨f₁, hf₁⟩
-      refine ⟨cFocusL_weakL hTop x.2 (hU x List.mem_cons_self) f₁, fun S' hS' ↦ ?_⟩
+      refine ⟨cFocusLWeakL hTop x.2 (hU x List.mem_cons_self) f₁, fun S' hS' ↦ ?_⟩
       rw [cFocusL_weakL_premises] at hS'
       rcases List.mem_map.mp hS' with ⟨S, hS, rfl⟩
       exact cProv_weakL hTop x.2 (hU x List.mem_cons_self) (hf₁ S hS)
@@ -718,7 +718,7 @@ public theorem cFocusL_weakR_list (hTop : sig.IsUnrTop)
   | nil => exact ⟨f, hf⟩
   | cons x xs ih =>
       rcases ih (fun y hy ↦ hU y (List.mem_cons_of_mem _ hy)) with ⟨f₁, hf₁⟩
-      refine ⟨cFocusL_weakR hTop x.2 (hU x List.mem_cons_self) f₁, fun S' hS' ↦ ?_⟩
+      refine ⟨cFocusLWeakR hTop x.2 (hU x List.mem_cons_self) f₁, fun S' hS' ↦ ?_⟩
       rw [cFocusL_weakR_premises] at hS'
       rcases List.mem_map.mp hS' with ⟨S, hS, rfl⟩
       exact cProv_weakR hTop x.2 (hU x List.mem_cons_self) (hf₁ S hS)

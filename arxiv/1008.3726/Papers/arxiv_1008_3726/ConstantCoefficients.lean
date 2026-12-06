@@ -34,40 +34,40 @@ contains `b` (and with an explicit boundary correction when `b ∉ [a, b]_𝕋^�
 
 ## Main declarations
 
-* `Papers.«arxiv-1008.3726».hyersUlamStabilityConstInhom2_of_hasTwoDistinctPosRoots`: Theorem 1.3 of
-  `arXiv:1008.3726v1`, establishing Hyers–Ulam stability of the inhomogeneous constant-coefficient
-  equation `x^{ΔΔ}(t) + α * x^Δ(t) + β * x(t) = f(t)` on `[a, b]_𝕋`.
-* `Papers.«arxiv-1008.3726».hyersUlamStabilityConst2_of_hasTwoDistinctPosRoots`: Theorem 1.2 of
-  `arXiv:1008.3726v1`, establishing Hyers–Ulam stability of the homogeneous constant-coefficient
-  equation `x^{ΔΔ}(t) + α * x^Δ(t) + β * x(t) = 0` on `[a, b]_𝕋`.
-* `Papers.«arxiv-1008.3726».hyersUlamStabilityConstInhom2_of_discriminant` and
-  `Papers.«arxiv-1008.3726».hyersUlamStabilityConst2_of_discriminant`: discriminant-criterion
+* `Papers.arxiv_1008_3726.hyersUlamStabilityConstInhom2_of_hasTwoDistinctPosRoots`: Theorem 1.3 of
+  `arXiv:1008.3726v1` (`main.tex:136-142`), establishing Hyers–Ulam stability of the inhomogeneous
+  constant-coefficient equation `x^{ΔΔ}(t) + α * x^Δ(t) + β * x(t) = f(t)` on `[a, b]_𝕋`.
+* `Papers.arxiv_1008_3726.hyersUlamStabilityConst2_of_hasTwoDistinctPosRoots`: Theorem 1.2 of
+  `arXiv:1008.3726v1` (`main.tex:90-92`), establishing Hyers–Ulam stability of the homogeneous
+  constant-coefficient equation `x^{ΔΔ}(t) + α * x^Δ(t) + β * x(t) = 0` on `[a, b]_𝕋`.
+* `Papers.arxiv_1008_3726.hyersUlamStabilityConstInhom2_of_discriminant` and
+  `Papers.arxiv_1008_3726.hyersUlamStabilityConst2_of_discriminant`: discriminant-criterion
   corollaries under `α < 0`, `0 < β`, and `0 < α ^ 2 - 4 * β`.
-* `Papers.«arxiv-1008.3726».hyersUlamStabilityConstInhom2_real`,
-  `Papers.«arxiv-1008.3726».hyersUlamStabilityConst2_real`,
-  `Papers.«arxiv-1008.3726».hyersUlamStabilityConstInhom2_step`,
-  `Papers.«arxiv-1008.3726».hyersUlamStabilityConst2_step`,
-  `Papers.«arxiv-1008.3726».hyersUlamStabilityConstInhom2_int`, and
-  `Papers.«arxiv-1008.3726».hyersUlamStabilityConst2_int`: canonical specializations to continuous
+* `Papers.arxiv_1008_3726.hyersUlamStabilityConstInhom2_real`,
+  `Papers.arxiv_1008_3726.hyersUlamStabilityConst2_real`,
+  `Papers.arxiv_1008_3726.hyersUlamStabilityConstInhom2_step`,
+  `Papers.arxiv_1008_3726.hyersUlamStabilityConst2_step`,
+  `Papers.arxiv_1008_3726.hyersUlamStabilityConstInhom2_int`, and
+  `Papers.arxiv_1008_3726.hyersUlamStabilityConst2_int`: canonical specializations to continuous
   ODEs on `ℝ` and uniform forward-difference equations on `hℤ` and `ℤ`.
 
 ## Source correspondence
 
 * `arXiv:1008.3726v1`, Section 1:
-  - Theorem 1.2 (Constant Coefficients, Eq. (1.1)):
+  - Theorem 1.2 (Constant Coefficients, `main.tex:90-92`, Eq. (1.1) at `main.tex:80-82`):
     `hyersUlamStabilityConst2_of_hasTwoDistinctPosRoots`.
-  - Theorem 1.3 (Inhomogeneous with Constant Coefficients, Eq. (1.2)):
-    `hyersUlamStabilityConstInhom2_of_hasTwoDistinctPosRoots`.
+  - Theorem 1.3 (Inhomogeneous with Constant Coefficients, `main.tex:136-142`, Eq. (1.2) at
+    `main.tex:130-132`): `hyersUlamStabilityConstInhom2_of_hasTwoDistinctPosRoots`.
 
 ## Formalization notes
 
-* `arXiv:1008.3726v1`, Theorem 1.3 (Eq. (1.2)): when `[a, b]_𝕋` has a left-dense point
-  `t ∈ [a, b]_𝕋^{κ²}` whose forward jump `σ_{[a, b]_𝕋}(t)` is a left-scattered maximum of
-  `[a, b]_𝕋` (`σ_{[a, b]_𝕋}(t) ∉ [a, b]_𝕋^κ`), a forcing term `f ∈ C_rd[a, b]_𝕋` need not remain
-  right-dense continuous on `[a, b]_𝕋^κ` (and no solution `u ∈ C_rd^{Δ²}[a, b]_𝕋` need exist; see
-  `Papers.«arxiv-1008.3726».Errata`). The theorem holds whenever
-  `∀ t ∈ [a, b]_𝕋^{κ²}, σ_{[a, b]_𝕋}(t) ∈ [a, b]_𝕋^κ`, which is automatic on `ℝ`, `[a, b]`,
-  `hℤ`, and `ℤ`.
+* `arXiv:1008.3726v1`, Theorem 1.3 (`main.tex:136-142`, Eq. (1.2) at `main.tex:130-132`): when
+  `[a, b]_𝕋` has a left-dense point `t ∈ [a, b]_𝕋^{κ²}` whose forward jump `σ_{[a, b]_𝕋}(t)` is
+  a left-scattered maximum of `[a, b]_𝕋` (`σ_{[a, b]_𝕋}(t) ∉ [a, b]_𝕋^κ`), a forcing term
+  `f ∈ C_rd[a, b]_𝕋` need not remain right-dense continuous on `[a, b]_𝕋^κ` (and no solution
+  `u ∈ C_rd^{Δ²}[a, b]_𝕋` need exist; see `Papers.arxiv_1008_3726.Errata`). The theorem holds
+  whenever `∀ t ∈ [a, b]_𝕋^{κ²}, σ_{[a, b]_𝕋}(t) ∈ [a, b]_𝕋^κ`, which is automatic on `ℝ`,
+  `[a, b]`, `hℤ`, and `ℤ`.
 -/
 
 public section
@@ -550,10 +550,11 @@ private theorem hyersUlamStabilityConstInhom2_of_kappaTimeScale
         exact h1.trans (mul_le_mul_of_nonneg_right
           (le_add_of_nonneg_right (div_nonneg (by linarith) hr₂.le)) hε.le)
 
-/-- **Theorem 1.3** (`arXiv:1008.3726v1`): if the characteristic equation `λ ^ 2 + α * λ + β = 0`
-has two distinct positive real roots, `f ∈ C_rd[a, b]_𝕋`, and the forward jump `σ` maps
-`[a, b]_𝕋^{κ²}` into `[a, b]_𝕋^κ`, then the inhomogeneous constant-coefficient linear dynamic
-equation `x^{ΔΔ}(t) + α * x^Δ(t) + β * x(t) = f(t)` has Hyers–Ulam stability on `[a, b]_𝕋`. -/
+/-- **Theorem 1.3** (`arXiv:1008.3726v1`, `main.tex:136-142`, Eq. (1.2) at `main.tex:130-132`): if
+the characteristic equation `λ ^ 2 + α * λ + β = 0` has two distinct positive real roots,
+`f ∈ C_rd[a, b]_𝕋`, and the forward jump `σ` maps `[a, b]_𝕋^{κ²}` into `[a, b]_𝕋^κ`, then the
+inhomogeneous constant-coefficient linear dynamic equation
+`x^{ΔΔ}(t) + α * x^Δ(t) + β * x(t) = f(t)` has Hyers–Ulam stability on `[a, b]_𝕋`. -/
 theorem hyersUlamStabilityConstInhom2_of_hasTwoDistinctPosRoots
     (T : TimeScale) {a b : ℝ} (ha : a ∈ T) (hb : b ∈ T) (hab : a ≤ b)
     {α β : ℝ} (hroots : HasTwoDistinctPosRoots α β)
@@ -564,9 +565,10 @@ theorem hyersUlamStabilityConstInhom2_of_hasTwoDistinctPosRoots
   hyersUlamStabilityConstInhom2_of_kappaTimeScale T ha hb hab hroots
     fun h ↦ hf.kappaTimeScale h hσ
 
-/-- **Theorem 1.2** (`arXiv:1008.3726v1`): if the characteristic equation `λ ^ 2 + α * λ + β = 0`
-has two distinct positive real roots, then the homogeneous constant-coefficient linear dynamic
-equation `x^{ΔΔ}(t) + α * x^Δ(t) + β * x(t) = 0` has Hyers–Ulam stability on `[a, b]_𝕋`. -/
+/-- **Theorem 1.2** (`arXiv:1008.3726v1`, `main.tex:90-92`, Eq. (1.1) at `main.tex:80-82`): if the
+characteristic equation `λ ^ 2 + α * λ + β = 0` has two distinct positive real roots, then the
+homogeneous constant-coefficient linear dynamic equation `x^{ΔΔ}(t) + α * x^Δ(t) + β * x(t) = 0`
+has Hyers–Ulam stability on `[a, b]_𝕋`. -/
 theorem hyersUlamStabilityConst2_of_hasTwoDistinctPosRoots
     (T : TimeScale) {a b : ℝ} (ha : a ∈ T) (hb : b ∈ T) (hab : a ≤ b)
     {α β : ℝ} (hroots : HasTwoDistinctPosRoots α β) :

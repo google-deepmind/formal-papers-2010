@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Kaustuv Chaudhuri, "Classical and
-   Intuitionistic Subexponential Logics are Equally Expressive", arXiv:1006.3134,
+   Intuitionistic Subexponential Logics are Equally Expressive", arXiv:1006.3134v1,
    https://arxiv.org/abs/1006.3134. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -967,7 +967,7 @@ private theorem isValidILeft_map_active (Γ : List (sig.Z × INPlus sig.Z PA NA)
   · rcases List.mem_map.mp hx with ⟨_, _, rfl⟩
     exact Or.inr (Or.inr rfl)
 
-/-- **Fact (synthetic completeness for ISL, passive right)** (`main.tex:967-968`, part 2): under
+/-- **Fact 9** (synthetic completeness for ISL, passive right, `main.tex:961-971`, part 2): under
 `SubexpSig.IsLinMinimal` and `SubexpSig.IsUnrTop`, every unfocused derivation
 `Γ, lin:Ω ⊩ z:Q⁻` translates to a Figure 2 focused derivation `Γ ; Ω ⊢ · ; z:Q⁻`. -/
 public theorem isl_synthetic_completeness_passive (hMin : sig.IsLinMinimal) (hTop : sig.IsUnrTop)
@@ -988,7 +988,7 @@ public theorem isl_synthetic_completeness_passive (hMin : sig.IsLinMinimal) (hTo
   rw [hR] at h2
   exact iProof_active_of_iActiveProv h2
 
-/-- **Fact (synthetic completeness for ISL, active right)** (`main.tex:969`, part 3): under
+/-- **Fact 9** (synthetic completeness for ISL, active right, `main.tex:961-971`, part 3): under
 `SubexpSig.IsLinMinimal` and `SubexpSig.IsUnrTop`, every unfocused derivation
 `Γ, lin:Ω ⊩ lin:N` translates to a Figure 2 focused derivation `Γ ; Ω ⊢ N ; ·`. -/
 public theorem isl_synthetic_completeness_activeR (hMin : sig.IsLinMinimal) (hTop : sig.IsUnrTop)
@@ -1004,7 +1004,7 @@ public theorem isl_synthetic_completeness_activeR (hMin : sig.IsLinMinimal) (hTo
   simp only [splitILeft_map_passive, List.append_nil] at h2
   exact iProof_active_of_iActiveProv (iActiveProv_of_splitIRight_neg N h2)
 
-/-- Neutral-sequent synthetic completeness for ISL (`main.tex:967-968`). -/
+/-- **Fact 9** (neutral-sequent synthetic completeness for ISL, `main.tex:961-971`). -/
 public theorem isl_synthetic_completeness_neutral (hMin : sig.IsLinMinimal) (hTop : sig.IsUnrTop)
     {Γ : List (sig.Z × INPlus sig.Z PA NA)} {z : sig.Z} {Q : IPMinus sig.Z PA NA}
     (h : IUnfocused sig (Γ.map (Prod.map id INPlus.toFormula)) (z, Q.toFormula)) :
@@ -1026,7 +1026,7 @@ public theorem isl_synthetic_completeness_neutral (hMin : sig.IsLinMinimal) (hTo
     simp only [iActivePremises_inr, iActivePremisesL_nil, List.mem_singleton])
   exact (iProof_nonempty_iff_iSynthProof ⟨Γ, (z, Q)⟩).mpr h0
 
-/-- **Fact (synthetic soundness and completeness for ISL)** (`main.tex:961-971`): under
+/-- **Fact 9** (synthetic soundness and completeness for ISL, `main.tex:961-971`): under
 `SubexpSig.IsLinMinimal` and `SubexpSig.IsUnrTop`, unfocused provability, focused Figure 2
 provability, and synthetic provability coincide on every neutral sequent. -/
 public theorem isl_sound_and_complete_iff (hMin : sig.IsLinMinimal) (hTop : sig.IsUnrTop)

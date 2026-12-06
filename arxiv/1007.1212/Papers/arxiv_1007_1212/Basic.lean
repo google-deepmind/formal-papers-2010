@@ -49,11 +49,12 @@ Korteweg-de Vries (KdV) type equation on real spacetime functions `u : ℝ × �
 
 ## Source correspondence
 
-* Section 1, eq. (1.1): `bbmResidual`, `IsBBMSolutionOn`, `IsBBMSolution`.
-* Section 1, eq. (1.2): `kdvTypeResidual`, `IsKdVTypeSolutionOn`, `IsKdVTypeSolution`.
-* Section 4.1, eqs. (4.3)–(4.4) and prolongation formulas: `PointVectorField`,
-  `SatisfiesInvariantSurfaceOn`, `lieChar`, `prolongX`, `prolongT`, `prolongXX`, `prolongXXX`,
-  `prolongXXT`, `prolongX_eq_lieChar`, and `prolongT_eq_lieChar`.
+* Section 1, eq. (1.1) (`Ma-0901.tex:47–49`): `bbmResidual`, `IsBBMSolutionOn`, `IsBBMSolution`.
+* Section 1, eq. (1.2) (`Ma-0901.tex:52–54`): `kdvTypeResidual`, `IsKdVTypeSolutionOn`,
+  `IsKdVTypeSolution`.
+* Section 4.1, eqs. (4.3)–(4.4) and prolongation formulas (`Ma-0901.tex:195–216`):
+  `PointVectorField`, `SatisfiesInvariantSurfaceOn`, `lieChar`, `prolongX`, `prolongT`,
+  `prolongXX`, `prolongXXX`, `prolongXXT`, `prolongX_eq_lieChar`, and `prolongT_eq_lieChar`.
 -/
 
 public section
@@ -447,13 +448,11 @@ theorem partialXXT_eq_partialXX_partialT {u : ℝ × ℝ → ℝ} {p : ℝ × �
 /-- If `F : ℝ → ℝ` is `C^(n + 1)` at `x`, then `deriv F` is `C^n` at `x`. -/
 theorem deriv_contDiffAt {n : ℕ∞ω} {F : ℝ → ℝ} {x : ℝ}
     (hF : ContDiffAt ℝ (n + 1) F x) : ContDiffAt ℝ n (deriv F) x := by
-  have heq : deriv F = fun y ↦ fderiv ℝ F y 1 := by
-    ext y
-    by_cases hd : DifferentiableAt ℝ F y
-    · simp
-    · simp [deriv_zero_of_not_differentiableAt hd, fderiv_zero_of_not_differentiableAt hd]
-  rw [heq]
-  exact (hF.fderiv_right (m := n) le_rfl).clm_apply contDiffAt_const
+  have hev : deriv F =ᶠ[𝓝 x] fun y ↦ fderiv ℝ F y 1 := by
+    obtain ⟨V, hV, hFV⟩ := (hF.of_le le_add_self).contDiffOn (m := 1) le_rfl (by simp)
+    filter_upwards [(hFV.differentiableOn one_ne_zero).eventually_differentiableAt hV] with y hy
+    exact hy.hasFDerivAt.hasDerivAt.deriv
+  exact ((hF.fderiv_right (m := n) le_rfl).clm_apply contDiffAt_const).congr_of_eventuallyEq hev
 
 /-- Chain rule for scaling the input of a 1D differentiable function:
 `d/dr g(a * r) = a * g'(a * r)`. -/

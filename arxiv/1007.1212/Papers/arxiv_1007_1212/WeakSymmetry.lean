@@ -56,16 +56,19 @@ standard Lean axioms.
 
 ## Source correspondence
 
-* Section 3, Definitions (strong and weak symmetry groups): `OneParamPointGroup`,
-  `IsGroupInvariantOn`, `IsGraphTransformOf`, `PreservesBBMSolutions`,
-  `AdmitsBBMSimilarityReduction`, `IsStrongBBMSymmetry`, `IsWeakBBMSymmetry`.
-* Section 3.1: `shiftGroup`, `bbmResidual_shiftGroup_ansatz`, `isStrongBBMSymmetry_shiftGroup`.
-* Section 3.2: `scalingWeakGroup`, `bbmResidual_scalingWeakGroup_ansatz`,
+* Section 3, Definitions (strong and weak symmetry groups, `Ma-0901.tex:126–143`):
+  `OneParamPointGroup`, `IsGroupInvariantOn`, `IsGraphTransformOf`, `PreservesBBMSolutions`,
+  `AdmitsBBMSimilarityReduction`, `IsStrongBBMSymmetry` (`Ma-0901.tex:126–138`),
+  `IsWeakBBMSymmetry` (`Ma-0901.tex:140–143`).
+* Section 3.1 (`Ma-0901.tex:156–161`): `shiftGroup`, `bbmResidual_shiftGroup_ansatz`,
+  `isStrongBBMSymmetry_shiftGroup`.
+* Section 3.2 (`Ma-0901.tex:162–168`): `scalingWeakGroup`, `bbmResidual_scalingWeakGroup_ansatz`,
   `isWeakBBMSymmetry_scalingWeakGroup`.
-* Section 3.3: `parabolicWeakGroup`, `bbmResidual_parabolicWeakGroup_ansatz`,
-  `parabolicWeakGroup_ansatz_incompatible`, `parabolicWeakGroup_printed_sign_counterexample`.
-* Section 5, Theorem and examples: `isBBMSolution_spatialShift`,
-  `isBBMSolution_galileanShift`, `isBBMSolution_scalingShiftRepair`,
+* Section 3.3 (`Ma-0901.tex:169–178`): `parabolicWeakGroup`,
+  `bbmResidual_parabolicWeakGroup_ansatz`, `parabolicWeakGroup_ansatz_incompatible`,
+  `parabolicWeakGroup_printed_sign_counterexample`.
+* Section 5, Theorem (`Ma-0901.tex:375–382`) and examples (`Ma-0901.tex:384–396`):
+  `isBBMSolution_spatialShift`, `isBBMSolution_galileanShift`, `isBBMSolution_scalingShiftRepair`,
   `printed_third_transform_counterexample`, `isBBMSolutionOn_rational_repair`,
   `printed_rational_example_counterexample`.
 -/
@@ -262,7 +265,7 @@ theorem isGroupInvariantOn_iff (G : OneParamPointGroup) (u : ℝ × ℝ → ℝ)
         ((G.act lam (p.1, p.2, u p)).1, (G.act lam (p.1, p.2, u p)).2.1) ∈ Ω →
           u ((G.act lam (p.1, p.2, u p)).1, (G.act lam (p.1, p.2, u p)).2.1) =
             (G.act lam (p.1, p.2, u p)).2.2 :=
-  Iff.rfl
+  by rfl
 
 /-- `uTilde` on `Ω'` is the graph transform of `u` on `Ω` under `Ψ : ℝ × ℝ × ℝ → ℝ × ℝ × ℝ` via a
 `C³` pullback bijection `τ : ℝ × ℝ → ℝ × ℝ` sending `Ω'` onto `Ω`. -/

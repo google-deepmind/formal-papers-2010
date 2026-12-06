@@ -46,10 +46,11 @@ This module formalizes the classical symmetry classification of the KdV-type equ
 
 ## Source correspondence
 
-* Section 4.2, Theorem & eq. (4.9): `kdvSymmetry`, `prolongKdVType_kdvSymmetry`,
-  `kdvSymmetry_isClassicalSymmetry`, `classicalKdVSymmetry_classification`.
-* Section 4.2, Corollary & eq. (4.10): `kdvX1`, `kdvX2`, `kdvX3`, `kdvX4`,
-  `kdvSymmetry_eq_linearComb`, `kdvGenerators_linearIndependent`,
+* Section 4.2, Theorem & eq. (4.9) (`Ma-0901.tex:301–309`): `kdvSymmetry`,
+  `prolongKdVType_kdvSymmetry`, `kdvSymmetry_isClassicalSymmetry`,
+  `classicalKdVSymmetry_classification`.
+* Section 4.2, Corollary & eq. (4.10) (`Ma-0901.tex:313–320`): `kdvX1`, `kdvX2`, `kdvX3`,
+  `kdvX4`, `kdvSymmetry_eq_linearComb`, `kdvGenerators_linearIndependent`,
   `kdvGenerators_linearIndependent_family`, `lieBracket`, and `lieBracket_kdvX*`.
 -/
 

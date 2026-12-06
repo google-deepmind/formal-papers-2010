@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Kaustuv Chaudhuri, "Classical and
-   Intuitionistic Subexponential Logics are Equally Expressive", arXiv:1006.3134,
+   Intuitionistic Subexponential Logics are Equally Expressive", arXiv:1006.3134v1,
    https://arxiv.org/abs/1006.3134. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -22,7 +22,7 @@ import Mathlib.Logic.Equiv.Basic
 This module provides proof-relevant list permutations (`PermT`), occurrence membership (`MemT`),
 occurrence extraction (`Select`), unrestricted context predicates (`AllUnr`), and
 restricted-context splittings (`CtxSplit`) for the formalization of Kaustuv Chaudhuri,
-*"Classical and Intuitionistic Subexponential Logics are Equally Expressive"* (`arXiv:1006.3134`).
+*"Classical and Intuitionistic Subexponential Logics are Equally Expressive"* (`arXiv:1006.3134v1`).
 
 Tracking explicit formula occurrences (rather than unindexed multisets) is essential for exact
 derivation-level bijections (`Equiv`) in focal adequacy, because distinct classical formulas

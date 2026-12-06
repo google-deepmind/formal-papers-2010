@@ -45,7 +45,7 @@ Analysis of Strategic Games*, `arXiv:1010.5595v1`):
   and the rationality predicate `IsRationalAt` and event `ratEvent` ($\mathbf{RAT}(\phi)$).
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.arxiv_1010_5595
 
@@ -61,7 +61,7 @@ abbrev OppStrategies {ι : Type u} (X : ι → Type v) (i : ι) : Type (max u v)
 
 /-- Joint strategy profile $(s_i, s_{-i}) \in \prod_j X_j$ obtained by combining player $i$'s
 strategy $s_i$ with an opponent profile $s_{-i}$. -/
-def joinStrategy [DecidableEq ι] {X : ι → Type v} (i : ι) (sᵢ : X i)
+@[expose] def joinStrategy [DecidableEq ι] {X : ι → Type v} (i : ι) (sᵢ : X i)
     (sOpp : OppStrategies X i) : ∀ j, X j :=
   fun j ↦ if h : j = i then h ▸ sᵢ else sOpp ⟨j, h⟩
 
@@ -102,7 +102,7 @@ theorem joinStrategy_update_self [DecidableEq ι] (i : ι) (sᵢ sᵢ' : X i)
   · simp only [Function.update_of_ne h, joinStrategy_ne _ _ h]
 
 /-- Projection $s \mapsto s_{-i}$ of a joint strategy profile onto player $i$'s opponents. -/
-def oppProj {X : ι → Type v} (i : ι) (s : ∀ j, X j) : OppStrategies X i :=
+@[expose] def oppProj {X : ι → Type v} (i : ι) (s : ∀ j, X j) : OppStrategies X i :=
   fun j ↦ s j.1
 
 /-- Definitional expansion of `oppProj`. -/
@@ -150,7 +150,7 @@ theorem oppProj_update [DecidableEq ι] (i : ι) (s : ∀ j, X j) (sᵢ : X i) :
   simp only [oppProj_apply, Function.update_of_ne j.2]
 
 /-- Rectangular opponent restriction $G_{-i} = \prod_{j \neq i} G_j \subseteq S_{-i}$. -/
-def oppRestriction {X : ι → Type v} (G : ∀ j, Set (X j)) (i : ι) :
+@[expose] def oppRestriction {X : ι → Type v} (G : ∀ j, Set (X j)) (i : ι) :
     Set (OppStrategies X i) :=
   Set.pi Set.univ fun j ↦ G j.1
 
@@ -202,7 +202,7 @@ theorem joinStrategy_mem_pi_iff [DecidableEq ι] {G : ∀ j, Set (X j)} {i : ι}
       exact mem_oppRestriction_iff.mp hsOpp ⟨j, h⟩
 
 /-- Singleton opponent restriction $(\{s_j\})_{j \neq i}$. -/
-def singletonOppSet {X : ι → Type*} (i : ι) (s : ∀ j, X j) : Set (OppStrategies X i) :=
+@[expose] def singletonOppSet {X : ι → Type*} (i : ι) (s : ∀ j, X j) : Set (OppStrategies X i) :=
   oppRestriction (fun j ↦ {s j}) i
 
 /-- Definitional expansion of `singletonOppSet`. -/
@@ -221,7 +221,7 @@ theorem singletonOppSet_eq_singleton (i : ι) (s : ∀ j, X j) :
 /-- Monotonicity of a player optimality property $\phi_i$: whenever $G_{-i} \subseteq G'_{-i}$,
 $\phi_i(s_i, H_i, G_{-i})$ implies $\phi_i(s_i, H_i, G'_{-i})$, with $H_i$ represented as
 `Set.univ`. -/
-def IsMonotonicProp {ι : Type*} {X : ι → Type*} {i : ι}
+@[expose] def IsMonotonicProp {ι : Type*} {X : ι → Type*} {i : ι}
     (φ : X i → Set (X i) → Set (OppStrategies X i) → Prop) : Prop :=
   ∀ ⦃G₁ G₂ : Set (OppStrategies X i)⦄ ⦃sᵢ : X i⦄,
     G₁ ⊆ G₂ → φ sᵢ Set.univ G₁ → φ sᵢ Set.univ G₂
@@ -252,7 +252,7 @@ theorem IsMonotonicProp.mono {i : ι}
 
 /-- Global elimination operator $T_\phi$: retains $s_i \in G_i$ satisfying
 $\phi_i(s_i, H_i, G_{-i})$. -/
-def globalElimOp {ι : Type*} {X : ι → Type*}
+@[expose] def globalElimOp {ι : Type*} {X : ι → Type*}
     (φ : ∀ i, X i → Set (X i) → Set (OppStrategies X i) → Prop)
     (G : ∀ i, Set (X i)) (i : ι) : Set (X i) :=
   {sᵢ ∈ G i | φ i sᵢ Set.univ (oppRestriction G i)}
@@ -306,7 +306,7 @@ theorem globalElimOp_eq_self_iff
 
 /-- Local elimination operator $U_\phi$: retains $s_i \in G_i$ satisfying
 $\phi_i(s_i, G_i, G_{-i})$. -/
-def localElimOp {ι : Type*} {X : ι → Type*}
+@[expose] def localElimOp {ι : Type*} {X : ι → Type*}
     (φ : ∀ i, X i → Set (X i) → Set (OppStrategies X i) → Prop)
     (G : ∀ i, Set (X i)) (i : ι) : Set (X i) :=
   {sᵢ ∈ G i | φ i sᵢ (G i) (oppRestriction G i)}
@@ -351,7 +351,7 @@ section PossibilityCorrespondences
 /-- A possibility correspondence $P : \Omega \to \mathcal{P}(\Omega)$ is a **belief
 correspondence** if $P(\omega) \neq \emptyset$ for all $\omega$ and $\omega' \in P(\omega)$
 implies $P(\omega') = P(\omega)$. -/
-def IsPossibilityBelief {Ω : Type*} (P : Ω → Set Ω) : Prop :=
+@[expose] def IsPossibilityBelief {Ω : Type*} (P : Ω → Set Ω) : Prop :=
   (∀ ω, (P ω).Nonempty) ∧ ∀ ω ω', ω' ∈ P ω → P ω' = P ω
 
 /-- Definitional expansion of `IsPossibilityBelief`. -/
@@ -377,7 +377,7 @@ theorem IsPossibilityBelief.eq_of_mem {Ω : Type*} {P : Ω → Set Ω}
 
 /-- A possibility correspondence $P : \Omega \to \mathcal{P}(\Omega)$ is a **knowledge
 correspondence** if it is a belief correspondence and $\omega \in P(\omega)$ for all $\omega$. -/
-def IsPossibilityKnowledge {Ω : Type*} (P : Ω → Set Ω) : Prop :=
+@[expose] def IsPossibilityKnowledge {Ω : Type*} (P : Ω → Set Ω) : Prop :=
   IsPossibilityBelief P ∧ ∀ ω, ω ∈ P ω
 
 /-- Definitional expansion of `IsPossibilityKnowledge`. -/
@@ -413,7 +413,7 @@ theorem isPossibilityKnowledge_iff_mem_self_and_eq {Ω : Type*} {P : Ω → Set 
 
 /-- Relational Kripke frame `SetRel Ω Ω` associated with a possibility correspondence
 $P : \Omega \to \mathcal{P}(\Omega)$. -/
-def toSetRel {Ω : Type*} (P : Ω → Set Ω) : SetRel Ω Ω :=
+@[expose] def toSetRel {Ω : Type*} (P : Ω → Set Ω) : SetRel Ω Ω :=
   {p : Ω × Ω | p.2 ∈ P p.1}
 
 /-- Definitional expansion of `toSetRel`. -/
@@ -509,7 +509,7 @@ theorem isPossibilityKnowledge_iff_partition {Ω : Type*} {P : Ω → Set Ω} :
   exact Set.not_disjoint_iff.mpr ⟨ω', hrefl ω', hmem⟩
 
 /-- Joint necessity modality $\square E := \{\omega \mid \forall i,\, P_i(\omega) \subseteq E\}$. -/
-def modalBox {ι Ω : Type*} (P : ι → Ω → Set Ω) (E : Set Ω) : Set Ω :=
+@[expose] def modalBox {ι Ω : Type*} (P : ι → Ω → Set Ω) (E : Set Ω) : Set Ω :=
   {ω | ∀ i, P i ω ⊆ E}
 
 /-- Definitional expansion of `modalBox`. -/
@@ -536,7 +536,7 @@ theorem modalBox_subset_self {ι Ω : Type*} {P : ι → Ω → Set Ω}
 
 /-- Common modality $\square^* E := \bigcap_{k \ge 1} \square^k E$ (representing common belief
 $B^* E$ or common knowledge $K^* E$). -/
-def commonModal {ι Ω : Type*} (P : ι → Ω → Set Ω) (E : Set Ω) : Set Ω :=
+@[expose] def commonModal {ι Ω : Type*} (P : ι → Ω → Set Ω) (E : Set Ω) : Set Ω :=
   ⋂ k : ℕ, (modalBox P)^[k + 1] E
 
 /-- Definitional expansion of `commonModal`. -/
@@ -570,7 +570,7 @@ theorem commonModal_subset_self {ι Ω : Type*} {P : ι → Ω → Set Ω}
   (commonModal_subset_modalBox P E).trans (modalBox_subset_self hrefl E i)
 
 /-- An event $F \subseteq \Omega$ is **evident** under $P$ if $F \subseteq \square F$. -/
-def IsEvident {ι Ω : Type*} (P : ι → Ω → Set Ω) (F : Set Ω) : Prop :=
+@[expose] def IsEvident {ι Ω : Type*} (P : ι → Ω → Set Ω) (F : Set Ω) : Prop :=
   F ⊆ modalBox P F
 
 /-- Definitional expansion of `IsEvident`. -/
@@ -631,7 +631,7 @@ structure KnowledgeSpace {ι : Type u} (X : ι → Type v) (G : ∀ i, Set (X i)
   isKnowledge : ∀ i, IsPossibilityKnowledge (poss i)
 
 /-- Every knowledge model induces an underlying belief model on the same possibility space. -/
-def KnowledgeSpace.toBeliefSpace {ι : Type u} {X : ι → Type v} {G : ∀ i, Set (X i)}
+@[expose] def KnowledgeSpace.toBeliefSpace {ι : Type u} {X : ι → Type v} {G : ∀ i, Set (X i)}
     (M : KnowledgeSpace.{u, v, w} X G) : BeliefSpace.{u, v, w} X G where
   toPossibilitySpace := M.toPossibilitySpace
   isBelief i := (M.isKnowledge i).isPossibilityBelief
@@ -645,7 +645,7 @@ theorem KnowledgeSpace.toBeliefSpace_toPossibilitySpace {ι : Type u} {X : ι �
 
 /-- Game restriction $G_{\overline{E}} = (\overline{s_1}(E_1), \dots, \overline{s_n}(E_n))$
 induced by an $n$-tuple of events $\overline{E} : \iota \to \mathcal{P}(\Omega)$. -/
-def restrictionOfEvents {ι : Type u} {X : ι → Type v} {G : ∀ i, Set (X i)}
+@[expose] def restrictionOfEvents {ι : Type u} {X : ι → Type v} {G : ∀ i, Set (X i)}
     (M : PossibilitySpace.{u, v, w} X G) (E : ι → Set M.Ω) : ∀ i, Set (X i) :=
   fun i ↦ M.strategy i '' E i
 
@@ -671,8 +671,9 @@ theorem mem_restrictionOfEvents_iff {ι : Type u} {X : ι → Type v} {G : ∀ i
 /-- `restrictionOfEvents M` is monotone in the event tuple $E$. -/
 theorem restrictionOfEvents_mono {ι : Type u} {X : ι → Type v} {G : ∀ i, Set (X i)}
     (M : PossibilitySpace.{u, v, w} X G) {E₁ E₂ : ι → Set M.Ω} (h : E₁ ≤ E₂) :
-    restrictionOfEvents M E₁ ≤ restrictionOfEvents M E₂ :=
-  fun i ↦ Set.image_mono (h i)
+    restrictionOfEvents M E₁ ≤ restrictionOfEvents M E₂ := fun i ↦ by
+  rw [restrictionOfEvents_apply M, restrictionOfEvents_apply M]
+  exact Set.image_mono (h i)
 
 /-- Any event-tuple restriction lies within the ambient game restriction $G$. -/
 theorem restrictionOfEvents_le {ι : Type u} {X : ι → Type v} {G : ∀ i, Set (X i)}
@@ -683,7 +684,7 @@ theorem restrictionOfEvents_le {ι : Type u} {X : ι → Type v} {G : ∀ i, Set
 
 /-- Game restriction $G_E = (\overline{s_1}(E), \dots, \overline{s_n}(E))$ induced by a single
 event $E \subseteq \Omega$. -/
-def restrictionOfEvent {ι : Type u} {X : ι → Type v} {G : ∀ i, Set (X i)}
+@[expose] def restrictionOfEvent {ι : Type u} {X : ι → Type v} {G : ∀ i, Set (X i)}
     (M : PossibilitySpace.{u, v, w} X G) (E : Set M.Ω) : ∀ i, Set (X i) :=
   fun i ↦ M.strategy i '' E
 
@@ -715,8 +716,9 @@ theorem restrictionOfEvent_eq_restrictionOfEvents {ι : Type u} {X : ι → Type
 /-- `restrictionOfEvent M` is monotone in the event $E$. -/
 theorem restrictionOfEvent_mono {ι : Type u} {X : ι → Type v} {G : ∀ i, Set (X i)}
     (M : PossibilitySpace.{u, v, w} X G) {E₁ E₂ : Set M.Ω} (h : E₁ ⊆ E₂) :
-    restrictionOfEvent M E₁ ≤ restrictionOfEvent M E₂ :=
-  fun _ ↦ Set.image_mono h
+    restrictionOfEvent M E₁ ≤ restrictionOfEvent M E₂ := fun i ↦ by
+  rw [restrictionOfEvent_apply M, restrictionOfEvent_apply M]
+  exact Set.image_mono h
 
 /-- Any single-event restriction lies within the ambient game restriction $G$. -/
 theorem restrictionOfEvent_le {ι : Type u} {X : ι → Type v} {G : ∀ i, Set (X i)}
@@ -730,7 +732,7 @@ theorem restrictionOfEvent_empty {ι : Type u} {X : ι → Type v} {G : ∀ i, S
     (M : PossibilitySpace.{u, v, w} X G) :
     restrictionOfEvent M ∅ = fun _ ↦ ∅ := by
   funext i
-  simp only [restrictionOfEvent_apply, Set.image_empty]
+  simp only [restrictionOfEvent_apply M, Set.image_empty]
 
 /-- The restriction of a model to a singleton event $\{\omega\}$ has component
 $\{\overline{s_i}(\omega)\}$. -/
@@ -739,11 +741,11 @@ theorem restrictionOfEvent_singleton {ι : Type u} {X : ι → Type v} {G : ∀ 
     (M : PossibilitySpace.{u, v, w} X G) (ω : M.Ω) :
     restrictionOfEvent M {ω} = fun i ↦ {M.strategy i ω} := by
   funext i
-  simp only [restrictionOfEvent_apply, Set.image_singleton]
+  simp only [restrictionOfEvent_apply M, Set.image_singleton]
 
 /-- Standard possibility model for the initial game $(X_i)_{i \in \iota}$ (with full strategy
 sets `fun _ ↦ Set.univ`), state space $\Omega = \prod_j X_j$, and coordinate projections. -/
-def standardPossibilitySpace {ι : Type u} (X : ι → Type v) [∀ i, Nonempty (X i)]
+@[expose] def standardPossibilitySpace {ι : Type u} (X : ι → Type v) [∀ i, Nonempty (X i)]
     (P : ι → (∀ j, X j) → Set (∀ j, X j)) :
     PossibilitySpace.{u, v, max u v} X (fun _ ↦ Set.univ) where
   Ω := ∀ j, X j
@@ -767,7 +769,7 @@ theorem standardPossibilitySpace_poss {ι : Type u} (X : ι → Type v) [∀ i, 
   rfl
 
 /-- Standard belief model for the initial game with belief correspondences $P_i$. -/
-def standardBeliefSpace {ι : Type u} (X : ι → Type v) [∀ i, Nonempty (X i)]
+@[expose] def standardBeliefSpace {ι : Type u} (X : ι → Type v) [∀ i, Nonempty (X i)]
     (P : ι → (∀ j, X j) → Set (∀ j, X j)) (hP : ∀ i, IsPossibilityBelief (P i)) :
     BeliefSpace.{u, v, max u v} X (fun _ ↦ Set.univ) where
   toPossibilitySpace := standardPossibilitySpace X P
@@ -782,7 +784,7 @@ theorem standardBeliefSpace_toPossibilitySpace {ι : Type u} (X : ι → Type v)
   rfl
 
 /-- Standard knowledge model for the initial game with knowledge correspondences $P_i$. -/
-def standardKnowledgeSpace {ι : Type u} (X : ι → Type v) [∀ i, Nonempty (X i)]
+@[expose] def standardKnowledgeSpace {ι : Type u} (X : ι → Type v) [∀ i, Nonempty (X i)]
     (P : ι → (∀ j, X j) → Set (∀ j, X j)) (hP : ∀ i, IsPossibilityKnowledge (P i)) :
     KnowledgeSpace.{u, v, max u v} X (fun _ ↦ Set.univ) where
   toPossibilitySpace := standardPossibilitySpace X P
@@ -799,7 +801,7 @@ theorem standardKnowledgeSpace_toPossibilitySpace {ι : Type u} (X : ι → Type
 
 /-- Player $i$ is $\phi_i$-rational in state $\omega$ if $\phi_i(\overline{s_i}(\omega), H_i,
 (G_{P_i(\omega)})_{-i})$ holds. -/
-def IsRationalAt {ι : Type u} {X : ι → Type v} {G : ∀ i, Set (X i)}
+@[expose] def IsRationalAt {ι : Type u} {X : ι → Type v} {G : ∀ i, Set (X i)}
     (M : PossibilitySpace.{u, v, w} X G)
     (φ : ∀ i, X i → Set (X i) → Set (OppStrategies X i) → Prop) (ω : M.Ω) (i : ι) : Prop :=
   φ i (M.strategy i ω) Set.univ (oppRestriction (restrictionOfEvent M (M.poss i ω)) i)
@@ -823,7 +825,7 @@ theorem isRationalAt_iff {ι : Type u} {X : ι → Type v} {G : ∀ i, Set (X i)
 
 /-- The rationality event $\mathbf{RAT}(\phi) := \{\omega \in \Omega \mid \forall i,\,
 \text{player } i \text{ is } \phi_i\text{-rational in } \omega\}$. -/
-def ratEvent {ι : Type u} {X : ι → Type v} {G : ∀ i, Set (X i)}
+@[expose] def ratEvent {ι : Type u} {X : ι → Type v} {G : ∀ i, Set (X i)}
     (M : PossibilitySpace.{u, v, w} X G)
     (φ : ∀ i, X i → Set (X i) → Set (OppStrategies X i) → Prop) : Set M.Ω :=
   {ω | ∀ i, IsRationalAt M φ ω i}

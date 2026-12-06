@@ -27,43 +27,46 @@ subinterval `[a, b]_𝕋 = T.subinterval a b ha hb hab` under standard Lean axio
 
 ## Main declarations
 
-* `Papers.«arxiv-1008.3726».hyersUlamStabilityVar1_of_bddAbove_duhamel`: Lemma 1.4
-  (Eq. (1.5)), establishing Hyers–Ulam stability of the first-order variable-coefficient
-  dynamic equation `x^Δ(t) - d(t) * x(t) - f(t) = 0` on `[a, b]_𝕋` whenever `d, f ∈ C_rd([a, b]_𝕋)`,
-  `d` is regressive on `[a, b]_𝕋`, and the Duhamel factor `|e_d(t, a)| * ∫_a^t |e_d(a, σ(s))| Δs`
-  is bounded above on `[a, b]_𝕋`.
-* `Papers.«arxiv-1008.3726».hyersUlamStabilityVar1_of_isRegressive`: compact-interval
+* `Papers.arxiv_1008_3726.hyersUlamStabilityVar1_of_bddAbove_duhamel`: Lemma 1.4
+  (`main.tex:152-162`, Eq. (1.5) at `main.tex:156-158`), establishing Hyers–Ulam stability of the
+  first-order variable-coefficient dynamic equation `x^Δ(t) - d(t) * x(t) - f(t) = 0` on
+  `[a, b]_𝕋` whenever `d, f ∈ C_rd([a, b]_𝕋)`, `d` is regressive on `[a, b]_𝕋`, and the Duhamel
+  factor `|e_d(t, a)| * ∫_a^t |e_d(a, σ(s))| Δs` is bounded above on `[a, b]_𝕋`.
+* `Papers.arxiv_1008_3726.hyersUlamStabilityVar1_of_isRegressive`: compact-interval
   corollary discharging the Duhamel supremum bound via
   `PaperLib.Analysis.TimeScale.IsRegressive.bddAbove_duhamel`, with specialization
   `hyersUlamStabilityVar1_real`.
-* `Papers.«arxiv-1008.3726».hyersUlamStabilityVar2_of_riccati_of_bddAbove`: Theorem 1.5
-  (Eqs. (1.4), (1.6), (1.7)), establishing Hyers–Ulam stability of the inhomogeneous
-  second-order variable-coefficient dynamic equation
-  `x^{ΔΔ}(t) + p(t) * x^Δ(t) + q(t) * x(t) = f(t)` on `[a, b]_𝕋` via Riccati factorization
-  `z^Δ(t) + p(t) * z(t) - z(t) * z(σ(t)) = q(t)` and cascaded first-order variation of parameters.
-* `Papers.«arxiv-1008.3726».hyersUlamStabilityVar2_of_riccati` and
-  `Papers.«arxiv-1008.3726».hyersUlamStabilityVar2_of_riccati_of_kappa_eq_self`: compact-interval
+* `Papers.arxiv_1008_3726.hyersUlamStabilityVar2_of_riccati_of_bddAbove`: Theorem 1.5
+  (`main.tex:187-199`, Eq. (1.4) at `main.tex:145-147`, Eqs. (1.6)–(1.7) at `main.tex:191-197`),
+  establishing Hyers–Ulam stability of the inhomogeneous second-order variable-coefficient dynamic
+  equation `x^{ΔΔ}(t) + p(t) * x^Δ(t) + q(t) * x(t) = f(t)` on `[a, b]_𝕋` via Riccati
+  factorization `z^Δ(t) + p(t) * z(t) - z(t) * z(σ(t)) = q(t)` and cascaded first-order variation
+  of parameters.
+* `Papers.arxiv_1008_3726.hyersUlamStabilityVar2_of_riccati` and
+  `Papers.arxiv_1008_3726.hyersUlamStabilityVar2_of_riccati_of_kappa_eq_self`: compact-interval
   corollaries discharging both Duhamel bounds automatically.
-* `Papers.«arxiv-1008.3726».hasHyersUlamStabilityVar2_euler_witness` and
-  `Papers.«arxiv-1008.3726».hasHyersUlamStabilityVar2_euler_hom_witness`: concrete non-vacuous
+* `Papers.arxiv_1008_3726.hasHyersUlamStabilityVar2_euler_witness` and
+  `Papers.arxiv_1008_3726.hasHyersUlamStabilityVar2_euler_hom_witness`: concrete non-vacuous
   variable-coefficient stability witnesses on `[0, 1]_ℝ` (`q(t) = -2 / (t + 1)^2`,
   `z(t) = 1 / (t + 1)`).
 
 ## Source correspondence
 
 * `arXiv:1008.3726v1`, Section 1:
-  - Lemma 1.4 (Eq. (1.5)):
+  - Lemma 1.4 (`main.tex:152-162`, Eq. (1.5) at `main.tex:156-158`):
     `hyersUlamStabilityVar1_of_bddAbove_duhamel`, `hyersUlamStabilityVar1_of_isRegressive`.
-  - Theorem 1.5 (Eqs. (1.4), (1.6), (1.7)):
+  - Theorem 1.5 (`main.tex:187-199`, Eq. (1.4) at `main.tex:145-147`, Eqs. (1.6)–(1.7) at
+    `main.tex:191-197`):
     `hyersUlamStabilityVar2_of_riccati_of_bddAbove`, `hyersUlamStabilityVar2_of_riccati`.
 
 ## Formalization notes
 
-* `arXiv:1008.3726v1`, Theorem 1.5 (Eq. (1.4)): when `[a, b]_𝕋` has a left-dense point
-  `t ∈ [a, b]_𝕋^{κ²}` whose forward jump `σ_{[a, b]_𝕋}(t)` is a left-scattered maximum of
-  `[a, b]_𝕋` (`σ_{[a, b]_𝕋}(t) ∉ [a, b]_𝕋^κ`), an inhomogeneous forcing term `f ∈ C_rd[a, b]_𝕋`
-  need not remain right-dense continuous on `[a, b]_𝕋^κ` (see `Papers.«arxiv-1008.3726».Errata`).
-  Theorem 1.5 holds whenever `∀ t ∈ [a, b]_𝕋^{κ²}, σ_{[a, b]_𝕋}(t) ∈ [a, b]_𝕋^κ`.
+* `arXiv:1008.3726v1`, Theorem 1.5 (`main.tex:187-199`, Eq. (1.4) at `main.tex:145-147`): when
+  `[a, b]_𝕋` has a left-dense point `t ∈ [a, b]_𝕋^{κ²}` whose forward jump `σ_{[a, b]_𝕋}(t)` is
+  a left-scattered maximum of `[a, b]_𝕋` (`σ_{[a, b]_𝕋}(t) ∉ [a, b]_𝕋^κ`), an inhomogeneous
+  forcing term `f ∈ C_rd[a, b]_𝕋` need not remain right-dense continuous on `[a, b]_𝕋^κ` (see
+  `Papers.arxiv_1008_3726.Errata`). Theorem 1.5 holds whenever
+  `∀ t ∈ [a, b]_𝕋^{κ²}, σ_{[a, b]_𝕋}(t) ∈ [a, b]_𝕋^κ`.
 -/
 
 public section
@@ -138,12 +141,12 @@ private lemma abs_vopForward_sub_le {S : TimeScale} {d f : ℝ → ℝ}
 
 /-! ### 2. Lemma 1.4: First-order variable-coefficient Hyers–Ulam stability -/
 
-/-- **Lemma 1.4** (Eq. (1.5) in `arXiv:1008.3726v1`): let `S = T.subinterval a b ha hb hab`
-be a compact time-scale subinterval `[a, b]_𝕋`, let `d, f ∈ C_rd([a, b]_𝕋)` with `1 + μ(t) d(t) ≠ 0`
-for all `t ∈ [a, b]_𝕋`, and assume the Duhamel kernel factor
-`|e_d(t, a)| * ∫_a^t |e_d(a, σ(s))| Δs` is bounded above on `[a, b]_𝕋`. Then the first-order
-variable-coefficient linear dynamic equation `x^Δ(t) - d(t) * x(t) - f(t) = 0` has Hyers–Ulam
-stability on `[a, b]_𝕋`. -/
+/-- **Lemma 1.4** (`arXiv:1008.3726v1`, `main.tex:152-162`, Eq. (1.5) at `main.tex:156-158`): let
+`S = T.subinterval a b ha hb hab` be a compact time-scale subinterval `[a, b]_𝕋`, let
+`d, f ∈ C_rd([a, b]_𝕋)` with `1 + μ(t) d(t) ≠ 0` for all `t ∈ [a, b]_𝕋`, and assume the Duhamel
+kernel factor `|e_d(t, a)| * ∫_a^t |e_d(a, σ(s))| Δs` is bounded above on `[a, b]_𝕋`. Then the
+first-order variable-coefficient linear dynamic equation `x^Δ(t) - d(t) * x(t) - f(t) = 0` has
+Hyers–Ulam stability on `[a, b]_𝕋`. -/
 theorem hyersUlamStabilityVar1_of_bddAbove_duhamel
     (T : TimeScale) {a b : ℝ} (ha : a ∈ T) (hb : b ∈ T) (hab : a ≤ b)
     {d f : ℝ → ℝ}
@@ -356,7 +359,8 @@ private lemma riccati_residual_eq {S : TimeScale} (hκ : S.kappa.Nonempty)
 
 /-! ### 4. Theorem 1.5: Second-order variable-coefficient Hyers–Ulam stability -/
 
-/-- **Theorem 1.5** (Eqs. (1.4), (1.6), (1.7) in `arXiv:1008.3726v1`):
+/-- **Theorem 1.5** (`arXiv:1008.3726v1`, `main.tex:187-199`, Eq. (1.4) at `main.tex:145-147`,
+Eqs. (1.6)–(1.7) at `main.tex:191-197`):
 let `S = T.subinterval a b ha hb hab` be a compact time-scale subinterval `[a, b]_𝕋` with
 `S.sigma` mapping `S.kappa2` into `S.kappa`, let `p, f ∈ C_rd([a, b]_𝕋)` and `q : ℝ → ℝ`, and
 assume the dynamic Riccati equation `z^Δ(t) + p(t) z(t) - z(t) z(σ(t)) = q(t)` on `S.kappa`
@@ -623,9 +627,9 @@ theorem hyersUlamStabilityVar2_of_riccati
   exact hyersUlamStabilityVar2_of_riccati_of_bddAbove T ha hb hab hp hf hz hσ hriccati
     hd_reg hz_reg hbdd₁ hbdd₂
 
-/-- Specialization of Theorem 1.5 to compact subintervals `[a, b]_𝕋` satisfying `S.kappa = S`
-(such as `[a, b]_ℝ`, `[a, b]_{hℤ}`, and `[a, b]_ℤ`), discharging `S.sigma t ∈ S.kappa`
-automatically. -/
+/-- Specialization of Theorem 1.5 (`main.tex:187-199`) to compact subintervals `[a, b]_𝕋`
+satisfying `S.kappa = S` (such as nondegenerate real intervals `[a, b]_ℝ` with `a < b`),
+discharging `S.sigma t ∈ S.kappa` automatically. -/
 theorem hyersUlamStabilityVar2_of_riccati_of_kappa_eq_self
     (T : TimeScale) {a b : ℝ} (ha : a ∈ T) (hb : b ∈ T) (hab : a ≤ b)
     (hκ : (T.subinterval a b ha hb hab).kappa = (T.subinterval a b ha hb hab : Set ℝ))

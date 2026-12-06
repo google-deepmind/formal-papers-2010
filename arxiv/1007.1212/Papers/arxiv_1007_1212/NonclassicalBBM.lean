@@ -47,12 +47,17 @@ ODE-reduction, and rational-solution claims.
 
 ## Source correspondence
 
-* Section 4.1, eqs. (4.4)–(4.6): `prolongBBM_eq_zero_iff`, `IsNonclassicalBBMSymmetryOn`.
-* Section 4.1, Case I (`η = 1`), eq. (4.7) and items 1)–3): `bbmSigma1`, `bbmSigma2`, `bbmSigma3`,
-  `bbmScalingEtaOne`, `isBBMSolution_sub_travelingWave_iff`, `isBBMSolution_timeOnly_iff`,
-  `isBBMSolution_spaceOnly_iff`.
-* Section 4.1, Case II (`η = 0`, `ξ = 1`): `not_isBBMSolutionOn_caseTwo_paperFormula`,
-  `bbmResidual_caseTwo_sharpAnsatz`, `bbmLinearShiftSolution_isBBMSolutionOn`.
+* Section 4.1, eqs. (4.4)–(4.6) (`Ma-0901.tex:204–238`): `prolongBBM_eq_zero_iff`,
+  `IsNonclassicalBBMSymmetryOn`.
+* Section 4.1, Case I (`η = 1`), Proposition & eq. (4.7) (`Ma-0901.tex:248–261`) and items
+  1)–3) (`Ma-0901.tex:266–275`): `bbmSigma1`, `bbmSigma2`, `bbmSigma3`,
+  `isNonclassicalBBMSymmetryOn_bbmSigma1`, `isNonclassicalBBMSymmetryOn_bbmSigma2`,
+  `isNonclassicalBBMSymmetryOn_bbmSigma3`, `bbmScalingEtaOne`,
+  `isNonclassicalBBMSymmetryOn_bbmScalingEtaOne`, `isBBMSolution_sub_travelingWave_iff`,
+  `isBBMSolution_timeOnly_iff`, `isBBMSolution_spaceOnly_iff`.
+* Section 4.1, Case II (`η = 0`, `ξ = 1`, `Ma-0901.tex:276–289`):
+  `not_isBBMSolutionOn_caseTwo_paperFormula`, `bbmResidual_caseTwo_sharpAnsatz`,
+  `bbmLinearShiftSolution_isBBMSolutionOn`.
 -/
 
 public section

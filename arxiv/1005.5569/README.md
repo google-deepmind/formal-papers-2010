@@ -28,7 +28,6 @@ quasi-isometry carriers from `Mathlib`, `TauCeti`, and `PaperLib` under standard
 
 ## Module Map
 
-- [Papers/arxiv-1005.5569.lean](Papers/arxiv_1005_5569/): Root umbrella exporting all submodules.
 - [CoarseGeometry.lean](Papers/arxiv_1005_5569/CoarseGeometry.lean): Coarse nearness (`AreNear`), `ε`-surjectivity
   (`IsCoarseSurjective`), pair-based `(L, C)`-quasi-isometries (`IsQuasiIsometricPair`), and
   `ε`-rough isometries (`IsRoughIsometry`, `IsRoughlyIsometric`) (Section 1.1, Definitions 1–3).
@@ -74,6 +73,45 @@ quasi-isometry carriers from `Mathlib`, `TauCeti`, and `PaperLib` under standard
   Standalone genuine-carrier counterexamples for the five statement discrepancies documented in
   [Formalization Notes](#formalization-notes).
 
+## Statement Correspondence
+
+All 31 active compiled items in `main.tex` (excluding blocks hidden inside `\ig{...}`) are
+formalized under `namespace Papers.arxiv_1005_5569`:
+
+| Compiled TeX Item | TeX Location (Label) | Lean Declaration(s) |
+|---|---|---|
+| Definition 1 | `main.tex:166-174` (`DEF_near`) | `AreNear`, `IsCoarseSurjective` (`CoarseGeometry.lean`) |
+| Definition 2 | `main.tex:176-195` (`DEF_quasi_isometry`) | `IsQuasiIsometricPair`, `isQuasiIsometric_iff_exists_quasiIsometricPair` (`CoarseGeometry.lean`) |
+| Definition 3 | `main.tex:197-211` (`DEF_rough_isometry`) | `IsRoughIsometry`, `AreRoughIsometric`, `IsRoughlyIsometric` (`CoarseGeometry.lean`) |
+| Definition 4 | `main.tex:259-277` (`DEF_commensurable`) | `AreCommensurable`, `CommensurableUpToFiniteKernels`, `AlternatingCommensurableChain` (`Commensurability.lean`) |
+| Proposition 5 | `main.tex:284-287` | `areCommensurable_iff_commensurableUpToFiniteKernels` (`Commensurability.lean`) |
+| Proposition 6 | `main.tex:289-301` (`PRO_homomorphism_and_qi`) | `commensurableUpToFiniteKernels_of_isQuasiIsometry`, `commensurableUpToFiniteKernels_of_isQuasiIsometricPair` (`Commensurability.lean`) |
+| Definition 7 | `main.tex:358-368` | `minGrowthRate`, `HasUniformExponentialGrowth` (`ExponentialGrowth.lean`) |
+| Proposition 8 | `main.tex:370-381` | `minGrowthRate_freeGroup`, `growthRate_stdGenFinset_eq` (`ExponentialGrowth.lean`) |
+| Lemma 9 | `main.tex:383-402` | `growthRate_eq_of_isRoughIsometry_of_uniformExponentialGrowth`, `growthRate_eq_of_isRoughIsometry` (`ExponentialGrowth.lean`) |
+| Example 10 | `main.tex:404-416` (`EXA_free_groups_roughly_isometric`) | `not_isRoughlyIsometric_stdGenFinset_finTwo_finFour` (`ExponentialGrowth.lean`), `exists_isRoughIsometry_freeGroup_finTwo_finFour` (`FreeGroupsRoughIsometry.lean`), `not_isRoughIsometry_schreierF4ToF2` (`ErrataWitnesses.lean`) |
+| Proposition 11 | `main.tex:567-593` (`PRO_normal_subgroup`) | `exists_isRoughIsometry_quotient_one`, `exists_isRoughIsometry_quotient_of_gen` (`FiniteKernelQuotients.lean`) |
+| Proposition 12 | `main.tex:595-609` (`PRO_larger_generating_set`) | `id_isRoughIsometry_union`, `diam_subgroup_withWordDist_eq_sup_wordLength` (`FiniteKernelQuotients.lean`) |
+| Definition 13 | `main.tex:614-646` | `UniformQuasiIsomSet`, `UniformRoughIsomSet`, `SharedIsomSet`, `UQIsom`, `URIsom`, `Iden` (`SharedDefs.lean`), `UQIsomQuotient`, `URIsomQuotient`, `uQIsomQuotientGroupOfFinite`, `uQIsomQuotientMulEquivQuasiIsometryGroup` (`UniformQuotients.lean`), `uQIsomQuotient_not_group_general` (`ErrataWitnesses.lean`) |
+| Theorem 14 | `main.tex:652-777` (`THE_bartholdi`) | `asymSharedIsomMulEquiv` (A), `sharedSymmIsomMulEquivOfBartholdi` (B), `sharedSymmIsomMulEquivOfCommNoTwoTorsion` (C), `sharedSymmIsomMulEquivOfOrderTwoGen` (D) (`SharedIsometries.lean`) |
+| Example 15 | `main.tex:781-790` | `Exa15Group`, `isBartholdiGenSet_exa15GenSet`, `exa15SharedIsomMulEquiv` (`SharedIsometriesExamples.lean`) |
+| Example 16 | `main.tex:792-802` | `sharedIsomSubgroupZModTwoMulEquiv`, `sharedIsomSubgroupFunZModTwoMulEquiv` (`SharedIsometriesExamples.lean`) |
+| Example 17 | `main.tex:804-824` (`EXA_inverting_group_1`) | `invActionSharedIsomMulEquiv`, `inv_notMem_sharedIsomSubgroup_invAction` (`SharedIsometriesExamples.lean`) |
+| Example 18 | `main.tex:826-850` (`EXA_inverting_group_2`) | `ZSemiZ`, `zSemiZSharedIsomMulEquiv` (`SharedIsometriesExamples.lean`), `ex18Counter_sharedIsomSubgroup_not_mulEquiv`, `not_isBartholdiGenSet_zSemiZLiteralGenSet` (`ErrataWitnesses.lean`) |
+| Lemma 19 | `main.tex:867-897` (`LEM_fine_transfer`) | `sharedIsomSubgroupMulEquivOfIsometryFamily`, `asymSharedIsomSubgroupMulEquivOfIsometryFamily`, `mulEquivOfAsymIsometryFamily`, `mulEquivOfBartholdiIsometryFamily`, `mulEquivOfCommNoTwoTorsionIsometryFamily`, `mulEquivOfOrderTwoGenIsometryFamily` (`SharedIsometries.lean`) |
+| Example 20 | `main.tex:899-922` | `ex20G1SharedIsomMulEquiv`, `ex20G2SharedIsomMulEquiv`, `ex20G3SharedIsomMulEquiv`, `not_exists_fine_transfer_int_invAction` (`SharedIsometriesExamples.lean`) |
+| Definition 21 | `main.tex:930-934` (`DEF_optimal`) | `IsOptimal`, `IsQuasiOptimal`, `IsQuasiOptimal.isOptimal`, `IsOptimal.iden_eq_singleton` (`UniformQuotients.lean`) |
+| Lemma 22 | `main.tex:948-1014` (`LEM_optimal`) | `HasOptimalSeparation` (`UniformQuotients.lean`), `mem_uQIsom_eq_mulLeft_or_inv`, `isQuasiOptimal_of_hasOptimalSeparation`, `optimality_classification_of_hasOptimalSeparation` (`OptimalFamilies.lean`) |
+| Example 23 | `main.tex:1016-1026` (`EXA_torsion_vs_optimality`) | `not_hasOptimalSeparation_of_finite`, `orderOf_mem_of_hasOptimalSeparation` (`OptimalFamilies.lean`) |
+| Example 24 | `main.tex:1028-1047` (`EXA_optimal_free`) | `freeGroupOptimalFamily`, `hasOptimalSeparation_freeGroup`, `isQuasiOptimal_freeGroup` (`OptimalFreeGroup.lean`), `freeGroupErrA_wordLength_lt`, `freeGroupErrB_wordLength_lt` (`ErrataWitnesses.lean`) |
+| Example 25 | `main.tex:1049-1058` (`EXA_optimal_free_abelian`) | `freeAbelianOptimalFamily`, `hasOptimalSeparation_freeAbelian`, `freeAbelianPiOptimalFamily`, `hasOptimalSeparation_freeAbelian_pi` (`OptimalFamilies.lean`) |
+| Definition 26 | `main.tex:1076-1088` (`DEF_semishared`) | `IsSemiSharedQuasiIsometryPair`, `IsSemiSharedQuasiIsometry` (`UniformQuotients.lean`) |
+| Theorem 27 | `main.tex:1090-1140` (`THE_semishared_isomorph`) | `mulEquivOfBiSemiSharedOfIsQuasiOptimal`, `mulEquivOfBiSemiShared` (`SemiShared.lean`) |
+| Lemma 28 | `main.tex:1148-1183` (`LEM_generalized_shared_isometry`) | `semiShared_mul_eq_mul_or_mul_inv`, `exists_semiShared_map_one` (`SemiShared.lean`) |
+| Theorem 29 | `main.tex:1185-1301` (`THE_semishared_commensurable`) | `hom_of_semiShared_orderTwo`, `commensurableUpToFiniteKernels_of_semiShared_orderTwo`, `IsSemiSharedCommensurableGenSet`, `hom_of_semiShared_caseTwo`, `commensurableUpToFiniteKernels_of_semiShared_caseTwo` (`SemiShared.lean`), `erratum4A_abelian_literalCaseTwo`, `erratum4B_not_monoidHom_literalCaseTwo` (`ErrataSemiShared.lean`) |
+| Corollary 30 | `main.tex:1303-1316` (`COR_semishared_quotient`) | `quotientKerMulEquiv_of_semiShared_hom`, `quotientKerMulEquiv_of_semiShared_orderTwo`, `quotientKerMulEquiv_of_semiShared_caseTwo` (`SemiShared.lean`) |
+| Example 31 | `main.tex:1418-1466` | `ZSemiC4`, `zSemiC4_isSemiSharedQuasiIsometryPair`, `witness_commensurableUpToFiniteKernels`, `witness_quotientKerMulEquiv` (`SemiShared.lean`), `not_literalSemiSharedCaseTwo_semiSharedErr4CS` (`ErrataSemiShared.lean`) |
+
 ## Formalization Notes
 
 The following notes record statement discrepancies and boundary/formulation adjustments between
@@ -96,10 +134,10 @@ hidden inside `\ig{...}`).
   additive distortion $\ge 2n - 2$.
 - **Formalization**:
   - Counterexample: [`not_isRoughIsometry_schreierF4ToF2`](Papers/arxiv_1005_5569/ErrataWitnesses.lean) in
-    `Papers/arxiv-1005.5569/ErrataWitnesses.lean`.
+    `Papers/arxiv_1005_5569/ErrataWitnesses.lean`.
   - Repair for $F_2$ and $F_4$: [`exists_isRoughIsometry_freeGroup_finTwo_finFour`](Papers/arxiv_1005_5569/FreeGroupsRoughIsometry.lean)
     and [`exists_isRoughlyIsometric_freeGroup_finTwo_finFour`](Papers/arxiv_1005_5569/FreeGroupsRoughIsometry.lean) in
-    `Papers/arxiv-1005.5569/FreeGroupsRoughIsometry.lean` establish the existential rough-isometry
+    `Papers/arxiv_1005_5569/FreeGroupsRoughIsometry.lean` establish the existential rough-isometry
     claim via `finTwoCubeGenFinset = {a^{±1}, a^{±2}, a^{±3}, b^{±1}, b^{±2}, b^{±3}}` and a
     $5$-isometry through `Tree47`.
   - Additional sibling for $F_2$ and $F_3$:
@@ -129,10 +167,10 @@ hidden inside `\ig{...}`).
     [`ex18Counter_sharedIsomSubgroup_not_mulEquiv`](Papers/arxiv_1005_5569/ErrataWitnesses.lean),
     [`zSemiZLiteralGenSet_symm_minimal`](Papers/arxiv_1005_5569/ErrataWitnesses.lean), and
     [`not_isBartholdiGenSet_zSemiZLiteralGenSet`](Papers/arxiv_1005_5569/ErrataWitnesses.lean) in
-    `Papers/arxiv-1005.5569/ErrataWitnesses.lean`.
-  - Repair on $\mathbb{Z} \rtimes \mathbb{Z}$: [`zSemiZ_sharedIsomMulEquiv`](Papers/arxiv_1005_5569/SharedIsometriesExamples.lean)
+    `Papers/arxiv_1005_5569/ErrataWitnesses.lean`.
+  - Repair on $\mathbb{Z} \rtimes \mathbb{Z}$: [`zSemiZSharedIsomMulEquiv`](Papers/arxiv_1005_5569/SharedIsometriesExamples.lean)
     verifies Theorem 14(B) using $S' = \{y^{\pm 1}, (x y^2)^{\pm 1}\}$ in
-    `Papers/arxiv-1005.5569/SharedIsometriesExamples.lean`.
+    `Papers/arxiv_1005_5569/SharedIsometriesExamples.lean`.
 
 ### 3. Example 24 — One-Sided Delayed Generation in Free Groups (Section 5, lines 1028–1047)
 
@@ -149,13 +187,13 @@ hidden inside `\ig{...}`).
 - **Formalization**:
   - Counterexamples: [`freeGroupErrA_wordLength_lt`](Papers/arxiv_1005_5569/ErrataWitnesses.lean) and
     [`freeGroupErrB_wordLength_lt`](Papers/arxiv_1005_5569/ErrataWitnesses.lean) in
-    `Papers/arxiv-1005.5569/ErrataWitnesses.lean`.
+    `Papers/arxiv_1005_5569/ErrataWitnesses.lean`.
   - Repair: [`hasOptimalSeparation_freeGroup`](Papers/arxiv_1005_5569/OptimalFreeGroup.lean),
     [`isQuasiOptimal_freeGroup`](Papers/arxiv_1005_5569/OptimalFreeGroup.lean), and
     [`exists_isQuasiOptimal_freeGroup`](Papers/arxiv_1005_5569/OptimalFreeGroup.lean) prove `HasOptimalSeparation` and
     `IsQuasiOptimal` for $F_n$ ($n \ge 2$) via the two-sided delayed-generation family
     $\{g, x\} \cup \{x^{M(a)} s_a x^{M(a)}\}$ with $M(a) = N \cdot (2R + 3)^{e(a)}$ across
-    `Papers/arxiv-1005.5569/FreeGroupCommuting.lean`, `FreeGroupNonCommuting.lean`, and
+    `Papers/arxiv_1005_5569/FreeGroupCommuting.lean`, `FreeGroupNonCommuting.lean`, and
     `OptimalFreeGroup.lean`.
 
 ### 4. Theorem 29(2) and Example 31 — Commensurability Criterion and `ℤ ⋊ C₄` (Section 5, lines 1185–1206, 1258, 1418–1466)
@@ -183,14 +221,16 @@ hidden inside `\ig{...}`).
   - Counterexamples: [`erratum4A_abelian_literalCaseTwo`](Papers/arxiv_1005_5569/ErrataSemiShared.lean),
     [`erratum4B_not_monoidHom_literalCaseTwo`](Papers/arxiv_1005_5569/ErrataSemiShared.lean), and
     [`not_literalSemiSharedCaseTwo_semiSharedErr4CS`](Papers/arxiv_1005_5569/ErrataSemiShared.lean) in
-    `Papers/arxiv-1005.5569/ErrataSemiShared.lean`.
+    `Papers/arxiv_1005_5569/ErrataSemiShared.lean`.
   - Repair: [`IsSemiSharedCommensurableGenSet`](Papers/arxiv_1005_5569/SemiShared.lean),
     [`hom_of_semiShared_caseTwo`](Papers/arxiv_1005_5569/SemiShared.lean),
     [`commensurableUpToFiniteKernels_of_semiShared_caseTwo`](Papers/arxiv_1005_5569/SemiShared.lean), and
     [`quotientKerMulEquiv_of_semiShared_caseTwo`](Papers/arxiv_1005_5569/SemiShared.lean) (Corollary 30) in
-    `Papers/arxiv-1005.5569/SemiShared.lean` add `φ s⁻¹ ≠ φ s` for `s ∈ S` and image-level
-    separation `∀ s ∈ S, ∃ t ∈ S, φ s ≠ φ t ∧ φ s ≠ (φ t)⁻¹`, completing the 16-case proof and
-    instantiating Theorem 29(2) and Corollary 30 jointly on `(FreeGroup (Fin 2) × C₂, FreeGroup (Fin 2))`.
+    `Papers/arxiv_1005_5569/SemiShared.lean` replace condition (f) on $S$ with its image-level
+    counterpart `∃ x ∈ φ '' (S ∪ S⁻¹), ∃ y ∈ φ '' (S ∪ S⁻¹), x ≠ y ∧ x ≠ y⁻¹` (matching the
+    domain of (a)–(e); `φ s⁻¹ ≠ φ s` and full elementwise image separation then follow directly
+    from (a)–(e) and Lemma 28), completing the 16-case proof and instantiating Theorem 29(2) and
+    Corollary 30 jointly on `(FreeGroup (Fin 2) × C₂, FreeGroup (Fin 2))`.
     The positive semi-shared $(1, 1)$-quasi-isometry claim of Example 31 for $\mathbb{Z} \rtimes C_4$
     is verified independently in [`zSemiC4_isSemiSharedQuasiIsometryPair`](Papers/arxiv_1005_5569/SemiShared.lean).
 
@@ -218,7 +258,7 @@ hidden inside `\ig{...}`).
     [`zzErrDouble_no_right_inverse_uQIsomQuotient`](Papers/arxiv_1005_5569/ErrataWitnesses.lean),
     [`zzErrDouble_not_isUnit_uQIsomQuotient`](Papers/arxiv_1005_5569/ErrataWitnesses.lean), and
     [`uQIsomQuotient_not_group_general`](Papers/arxiv_1005_5569/ErrataWitnesses.lean) in
-    `Papers/arxiv-1005.5569/ErrataWitnesses.lean`.
+    `Papers/arxiv_1005_5569/ErrataWitnesses.lean`.
   - Valid scope: [`instMonoidUQIsomQuotient`](Papers/arxiv_1005_5569/UniformQuotients.lean) and
     [`instMonoidURIsomQuotient`](Papers/arxiv_1005_5569/UniformQuotients.lean) establish the monoid structure for arbitrary
     families $\mathfrak{S}$, while [`uQIsomQuotientGroupOfFinite`](Papers/arxiv_1005_5569/UniformQuotients.lean) and
@@ -243,7 +283,7 @@ hidden inside `\ig{...}`).
   $|\mathrm{Isom}_{\mathfrak{S}_{\mathrm{sym}}}(G)| = 1$ (the source itself includes "non-trivial"
   in its summary remark on lines 857–860). Accordingly,
   [`sharedSymmIsomMulEquivOfCommNoTwoTorsion`](Papers/arxiv_1005_5569/SharedIsometries.lean) includes `[Nontrivial G]`.
-  In Lemma 19 Case (C), [`mulEquiv_of_commNoTwoTorsion_isometry_family`](Papers/arxiv_1005_5569/SharedIsometries.lean)
+  In Lemma 19 Case (C), [`mulEquivOfCommNoTwoTorsionIsometryFamily`](Papers/arxiv_1005_5569/SharedIsometries.lean)
   handles the trivial case directly via a subsingleton case split and requires no `[Nontrivial]`
   guard.
 

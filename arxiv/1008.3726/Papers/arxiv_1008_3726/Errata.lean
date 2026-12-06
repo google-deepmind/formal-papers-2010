@@ -34,30 +34,32 @@ on `S^{κ²}`.
 
 ## Main declarations
 
-* `Papers.«arxiv-1008.3726».counterexampleTimeScale`: the compact time scale
+* `Papers.arxiv_1008_3726.counterexampleTimeScale`: the compact time scale
   `S = {0} ∪ {1 - 1 / (n + 2) | n ∈ ℕ} ∪ {1, 2}`.
-* `Papers.«arxiv-1008.3726».one_mem_kappa2_counterexampleTimeScale` and
-  `Papers.«arxiv-1008.3726».sigma_one_notMem_kappa_counterexampleTimeScale`: proof that
+* `Papers.arxiv_1008_3726.one_mem_kappa2_counterexampleTimeScale` and
+  `Papers.arxiv_1008_3726.sigma_one_notMem_kappa_counterexampleTimeScale`: proof that
   `1 ∈ S^{κ²}` while `σ_S(1) = 2 ∉ S^κ`.
-* `Papers.«arxiv-1008.3726».isRdContinuous_indicator_one`: proof that `Set.indicator {1} 1` belongs
+* `Papers.arxiv_1008_3726.isRdContinuous_indicator_one`: proof that `Set.indicator {1} 1` belongs
   to `C_rd(S)`.
-* `Papers.«arxiv-1008.3726».not_exists_sol_constInhom2_counterexample`,
-  `Papers.«arxiv-1008.3726».not_hasHyersUlamStabilityConstInhom2_counterexample`,
-  `Papers.«arxiv-1008.3726».not_hasHyersUlamStabilityVar2_counterexample`,
-  `Papers.«arxiv-1008.3726».errata_constInhom2_counterexample`, and
-  `Papers.«arxiv-1008.3726».errata_var2_counterexample`: nonexistence of a `C_rd^{Δ²}(S)` solution
+* `Papers.arxiv_1008_3726.not_exists_sol_constInhom2_counterexample`,
+  `Papers.arxiv_1008_3726.not_hasHyersUlamStabilityConstInhom2_counterexample`,
+  `Papers.arxiv_1008_3726.not_hasHyersUlamStabilityVar2_counterexample`,
+  `Papers.arxiv_1008_3726.errata_constInhom2_counterexample`, and
+  `Papers.arxiv_1008_3726.errata_var2_counterexample`: nonexistence of a `C_rd^{Δ²}(S)` solution
   and joint-hypothesis counterexamples refuting Theorems 1.3 and 1.5 without `σ_S(S^{κ²}) ⊆ S^κ`.
 
 ## Source correspondence
 
-* `arXiv:1008.3726v1`, Section 1, Theorems 1.3 (Eq. (1.2)) and 1.5 (Eq. (1.4)).
+* `arXiv:1008.3726v1`, Section 1:
+  - Theorem 1.3 (`main.tex:136-142`, Eq. (1.2) at `main.tex:130-132`).
+  - Theorem 1.5 (`main.tex:187-199`, Eq. (1.4) at `main.tex:145-147`).
 
 ## Formalization notes
 
-* `arXiv:1008.3726v1`, Theorems 1.3 and 1.5: omitting the derived-set forward-jump condition
-  `σ_{[a, b]_𝕋}([a, b]_𝕋^{κ²}) ⊆ [a, b]_𝕋^κ` allows a forcing function `f ∈ C_rd[a, b]_𝕋` to jump
-  discontinuously at a left-dense point of `[a, b]_𝕋^{κ²}` whose forward jump is removed in
-  `[a, b]_𝕋^κ`.
+* `arXiv:1008.3726v1`, Theorems 1.3 (`main.tex:136-142`) and 1.5 (`main.tex:187-199`): omitting
+  the derived-set forward-jump condition `σ_{[a, b]_𝕋}([a, b]_𝕋^{κ²}) ⊆ [a, b]_𝕋^κ` allows a
+  forcing function `f ∈ C_rd[a, b]_𝕋` to jump discontinuously at a left-dense point of
+  `[a, b]_𝕋^{κ²}` whose forward jump is removed in `[a, b]_𝕋^κ`.
 -/
 
 public section
@@ -120,6 +122,7 @@ private lemma isClosed_counterexampleCarrier : IsClosed counterexampleCarrier :=
   exact (isClosed_singleton.union isClosed_singleton).union hcomp.isClosed
 
 /-- The compact time scale `S = {0} ∪ {1 - 1 / (n + 2) | n ∈ ℕ} ∪ {1, 2}` on `[0, 2]`. -/
+@[nolint defsWithUnderscore]
 noncomputable def counterexampleTimeScale : TimeScale :=
   ⟨counterexampleCarrier, isClosed_counterexampleCarrier, ⟨0, Or.inl (Or.inl rfl)⟩⟩
 

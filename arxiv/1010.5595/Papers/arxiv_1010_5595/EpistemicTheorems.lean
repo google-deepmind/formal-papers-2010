@@ -23,43 +23,50 @@ Epistemic Analysis of Strategic Games*, `arXiv:1010.5595v1`) under standard Lean
 
 ## Main declarations
 
-- `Papers.«arxiv-1010.5595».isEvident_commonModal`,
-  `Papers.«arxiv-1010.5595».mem_commonModal_iff_exists_isEvident`,
-  `Papers.«arxiv-1010.5595».mem_commonModal_iff_exists_isEvident_of_refl`: evident-event
+- `Papers.arxiv_1010_5595.isEvident_commonModal`,
+  `Papers.arxiv_1010_5595.mem_commonModal_iff_exists_isEvident`,
+  `Papers.arxiv_1010_5595.mem_commonModal_iff_exists_isEvident_of_refl`: evident-event
   characterizations of common belief and common knowledge.
-- `Papers.«arxiv-1010.5595».restrictionOfEvent_le_globalElimOp_of_isEvident`: post-fixpoint
+- `Papers.arxiv_1010_5595.restrictionOfEvent_le_globalElimOp_of_isEvident`: post-fixpoint
   property $G_F \le T_\phi(G_F)$ for an evident subset $F \subseteq \mathbf{RAT}(\phi)$ under
   monotonic optimality properties.
-- `Papers.«arxiv-1010.5595».restrictionOfEvent_ratEvent_inter_commonModal_le_outcome`:
-  soundness of true common belief of monotonic rationality across all belief models.
-- `Papers.«arxiv-1010.5595».restrictionOfEvent_commonModal_ratEvent_le_outcome`:
-  soundness of common knowledge of monotonic rationality across all knowledge models.
-- `Papers.«arxiv-1010.5595».outcome_le_restrictionOfEvent_commonModal_ratEvent`,
-  `Papers.«arxiv-1010.5595».outcome_eq_restrictionOfEvent_commonModal_ratEvent`,
-  `Papers.«arxiv-1010.5595».exists_knowledgeSpace_outcome_le_iff`: completeness of common
-  knowledge of rationality in a standard knowledge model under the uniform nonemptiness or
-  emptiness condition on $T_\phi^\infty$, together with necessity for monotonic $\phi$.
-- `Papers.«arxiv-1010.5595».not_restrictionOfEvent_commonModal_ratEvent_le_outcome`: failure
-  of epistemic soundness in a singleton-partition standard knowledge model whenever some joint
-  strategy outside $T_\phi^\infty$ is locally rational against singleton opponent beliefs.
+- `Papers.arxiv_1010_5595.restrictionOfEvent_ratEvent_inter_commonModal_le_outcome`:
+  Theorem 1(i) (label: `thm:epist1`), soundness of true common belief of monotonic rationality
+  across all belief models.
+- `Papers.arxiv_1010_5595.restrictionOfEvent_commonModal_ratEvent_le_outcome`:
+  Theorem 1(ii) (label: `thm:epist1`), soundness of common knowledge of monotonic rationality
+  across all knowledge models.
+- `Papers.arxiv_1010_5595.outcome_le_restrictionOfEvent_commonModal_ratEvent`,
+  `Papers.arxiv_1010_5595.outcome_eq_restrictionOfEvent_commonModal_ratEvent`,
+  `Papers.arxiv_1010_5595.exists_knowledgeSpace_outcome_le_iff`: Theorem 1(iii)
+  (label: `thm:epist1`, repaired), completeness of common knowledge of rationality in a standard
+  knowledge model under the uniform nonemptiness or emptiness condition on $T_\phi^\infty$, together
+  with necessity for monotonic $\phi$.
+- `Papers.arxiv_1010_5595.not_restrictionOfEvent_commonModal_ratEvent_le_outcome`: Theorem 2
+  (label: `thm:epist`), failure of epistemic soundness in a singleton-partition standard knowledge
+  model whenever some joint strategy outside $T_\phi^\infty$ is locally rational against singleton
+  opponent beliefs.
 
 ## Source correspondence
 
-- Section 2.2, Equation (1): `mem_commonModal_iff_exists_isEvident`.
-- Section 2.2, Equation (2): `mem_commonModal_iff_exists_isEvident_of_refl`.
-- Section 3, Theorem 1:
+- Section 2.2, Equation (1) (label: `equ:cb`, `az10-final.tex:362-367`):
+  `mem_commonModal_iff_exists_isEvident`.
+- Section 2.2, Equation (2) (label: `equ:ck`, `az10-final.tex:370-374`):
+  `mem_commonModal_iff_exists_isEvident_of_refl`.
+- Section 3, Theorem 1 (label: `thm:epist1`, `az10-final.tex:633-651`):
   - `(i)`: `restrictionOfEvent_ratEvent_inter_commonModal_le_outcome`.
   - `(ii)`: `restrictionOfEvent_commonModal_ratEvent_le_outcome`.
   - `(iii)` (repaired): `outcome_le_restrictionOfEvent_commonModal_ratEvent`,
     `outcome_eq_restrictionOfEvent_commonModal_ratEvent`,
     `exists_knowledgeSpace_outcome_le_iff`.
-- Section 3, Theorem 2:
+- Section 3, Theorem 2 (label: `thm:epist`, `az10-final.tex:803-814`):
   `not_restrictionOfEvent_commonModal_ratEvent_le_outcome`.
 
 ## Formalization notes
 
-In Theorem 1(iii) (Section 3), the source states unconditionally that for some standard knowledge
-model for $H$, $T_\phi^\infty \subseteq G_{K^* \mathbf{RAT}(\phi)}$, asserting in the proof that
+In Theorem 1(iii) (Section 3, `az10-final.tex:646-649`), the source states unconditionally that for
+some standard knowledge model for $H$, $T_\phi^\infty \subseteq G_{K^* \mathbf{RAT}(\phi)}$,
+asserting in the proof (`az10-final.tex:711-713`) that
 $G_{G_1 \times \dots \times G_n} = (G_1, \dots, G_n)$ for $T_\phi^\infty = (G_1, \dots, G_n)$.
 When at least one component $G_i$ is nonempty and another component $G_j$ is empty, the Cartesian
 product $F = \prod_k G_k$ is empty, so $G_F = G_\emptyset = (\emptyset, \dots, \emptyset) \neq
@@ -71,7 +78,7 @@ $T_\phi^\infty \subseteq G_{K^* \mathbf{RAT}(\phi)}$ fails. Requiring
 the statement and is both sufficient (for arbitrary $\phi$) and necessary (for monotonic $\phi$).
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.arxiv_1010_5595
 
@@ -98,8 +105,9 @@ theorem isEvident_commonModal {ι : Type u} {Ω : Type v} (P : ι → Ω → Set
   rw [Function.iterate_succ_apply'] at hk
   exact hk i hω'
 
-/-- Evident-event characterization of common modality: `ω ∈ □^* E` iff there exists an evident
-event `F` with `ω ∈ F` and `F ⊆ □ E`. -/
+/-- **Equation (1)** (label: `equ:cb`, `az10-final.tex:362-367`): evident-event
+characterization of common modality: `ω ∈ □^* E` iff there exists an evident event `F` with
+`ω ∈ F` and `F ⊆ □ E`. -/
 theorem mem_commonModal_iff_exists_isEvident {ι : Type u} {Ω : Type v} {P : ι → Ω → Set Ω}
     {E : Set Ω} {ω : Ω} :
     ω ∈ commonModal P E ↔ ∃ F, IsEvident P F ∧ ω ∈ F ∧ F ⊆ modalBox P E := by
@@ -115,9 +123,9 @@ theorem mem_commonModal_iff_exists_isEvident {ι : Type u} {Ω : Type v} {P : ι
       rw [Function.iterate_succ_apply]
       exact subset_modalBox_iterate_of_isEvident hF hFE k hωF
 
-/-- Evident-event characterization of common knowledge: when `ι` is nonempty and every
-correspondence `P i` is reflexive, `ω ∈ K^* E` iff there exists an evident event `F` with `ω ∈ F`
-and `F ⊆ E`. -/
+/-- **Equation (2)** (label: `equ:ck`, `az10-final.tex:370-374`): evident-event
+characterization of common knowledge: when `ι` is nonempty and every correspondence `P i` is
+reflexive, `ω ∈ K^* E` iff there exists an evident event `F` with `ω ∈ F` and `F ⊆ E`. -/
 theorem mem_commonModal_iff_exists_isEvident_of_refl {ι : Type u} {Ω : Type v} [Nonempty ι]
     {P : ι → Ω → Set Ω} (hrefl : ∀ i ω, ω ∈ P i ω) {E : Set Ω} {ω : Ω} :
     ω ∈ commonModal P E ↔ ∃ F, IsEvident P F ∧ ω ∈ F ∧ F ⊆ E := by
@@ -180,9 +188,9 @@ theorem restrictionOfEvent_pi_eq_of_nonempty {ι : Type u} (X : ι → Type v)
     · rw [Function.update_of_ne hji]
       exact hs₀ j
 
-/-- **Theorem 1(i)**: if each optimality property $\phi_i$ is monotonic,
-then in every belief model for $H$, true common belief of $\phi$-rationality implies that players
-only choose strategies surviving $T_\phi^\infty$:
+/-- **Theorem 1(i)** (label: `thm:epist1`, `az10-final.tex:633-639`): if each optimality property
+$\phi_i$ is monotonic, then in every belief model for $H$, true common belief of $\phi$-rationality
+implies that players only choose strategies surviving $T_\phi^\infty$:
 $$G_{\mathbf{RAT}(\phi) \cap B^* \mathbf{RAT}(\phi)} \le T_\phi^\infty.$$ -/
 theorem restrictionOfEvent_ratEvent_inter_commonModal_le_outcome {ι : Type u} {X : ι → Type v}
     (M : BeliefSpace.{u, v, w} X (fun _ ↦ Set.univ))
@@ -205,9 +213,9 @@ theorem restrictionOfEvent_ratEvent_inter_commonModal_le_outcome {ι : Type u} {
     le_outcome_of_isPostFixpoint (globalElimOp_mono hφ) hpostfix
   exact hle i ⟨ω, ⟨hωF, hωR⟩, rfl⟩
 
-/-- **Theorem 1(ii)**: if each optimality property $\phi_i$ is monotonic,
-then in every knowledge model for $H$, common knowledge of $\phi$-rationality implies that players
-only choose strategies surviving $T_\phi^\infty$:
+/-- **Theorem 1(ii)** (label: `thm:epist1`, `az10-final.tex:641-644`): if each optimality property
+$\phi_i$ is monotonic, then in every knowledge model for $H$, common knowledge of $\phi$-rationality
+implies that players only choose strategies surviving $T_\phi^\infty$:
 $$G_{K^* \mathbf{RAT}(\phi)} \le T_\phi^\infty.$$ -/
 theorem restrictionOfEvent_commonModal_ratEvent_le_outcome {ι : Type u} {X : ι → Type v}
     (M : KnowledgeSpace.{u, v, w} X (fun _ ↦ Set.univ))
@@ -225,9 +233,9 @@ theorem restrictionOfEvent_commonModal_ratEvent_le_outcome {ι : Type u} {X : ι
     restrictionOfEvent_mono M.toPossibilitySpace hsub i hsᵢ
   exact restrictionOfEvent_ratEvent_inter_commonModal_le_outcome M.toBeliefSpace hφ i hsᵢ'
 
-/-- **Theorem 1(iii)** (repaired): whenever $T_\phi^\infty$ has either all
-components nonempty or all components empty, there exists a standard knowledge model for $H$
-(defined via the two-cell partition $\{F, \Omega \setminus F\}$ for
+/-- **Theorem 1(iii)** (label: `thm:epist1`, repaired; `az10-final.tex:646-649`): whenever
+$T_\phi^\infty$ has either all components nonempty or all components empty, there exists a standard
+knowledge model for $H$ (defined via the two-cell partition $\{F, \Omega \setminus F\}$ for
 $F = \prod_i (T_\phi^\infty)_i$) such that
 $$T_\phi^\infty \le G_{K^* \mathbf{RAT}(\phi)}.$$
 Note that monotonicity of $\phi$ is not required for this direction. -/
@@ -301,9 +309,10 @@ theorem outcome_le_restrictionOfEvent_commonModal_ratEvent {ι : Type u} (X : ι
     rw [hemp i] at hsᵢ
     exact False.elim hsᵢ
 
-/-- Exact equality $G_{K^* \mathbf{RAT}(\phi)} = T_\phi^\infty$ in the two-cell standard knowledge
-model when each $\phi_i$ is monotonic and $T_\phi^\infty$ has either all components nonempty or all
-components empty. -/
+/-- **Theorem 1(iii)** (label: `thm:epist1`, equality; `az10-final.tex:646-649`): exact equality
+$G_{K^* \mathbf{RAT}(\phi)} = T_\phi^\infty$ in the two-cell standard knowledge model when each
+$\phi_i$ is monotonic and $T_\phi^\infty$ has either all components nonempty or all components
+empty. -/
 theorem outcome_eq_restrictionOfEvent_commonModal_ratEvent {ι : Type u} (X : ι → Type v)
     [∀ i, Nonempty (X i)]
     {φ : ∀ i, X i → Set (X i) → Set (OppStrategies X i) → Prop}
@@ -319,8 +328,8 @@ theorem outcome_eq_restrictionOfEvent_commonModal_ratEvent {ι : Type u} (X : ι
   refine ⟨P, hP, le_antisymm ?_ hle⟩
   exact restrictionOfEvent_commonModal_ratEvent_le_outcome (standardKnowledgeSpace X P hP) hφ
 
-/-- Necessity and sufficiency of the uniform nonemptiness/emptiness condition in Theorem 1(iii)
-for monotonic optimality properties: there exists a knowledge model $M$ with
+/-- **Theorem 1(iii)** (label: `thm:epist1`, necessity and sufficiency; `az10-final.tex:646-649`):
+for monotonic optimality properties, there exists a knowledge model $M$ with
 $T_\phi^\infty \le G_{K^* \mathbf{RAT}(\phi)}$ if and only if $T_\phi^\infty$ has either all
 components nonempty or all components empty. -/
 theorem exists_knowledgeSpace_outcome_le_iff {ι : Type u} (X : ι → Type v)
@@ -352,10 +361,10 @@ theorem exists_knowledgeSpace_outcome_le_iff {ι : Type u} (X : ι → Type v)
     obtain ⟨P, hP, hle⟩ := outcome_le_restrictionOfEvent_commonModal_ratEvent X φ hunif
     exact ⟨standardKnowledgeSpace X P hP, hle⟩
 
-/-- **Theorem 2**: if there exists a joint strategy $s \notin T_\phi^\infty$
-such that $\phi_i(s_i, H_i, (\{s_j\}_{j \neq i}))$ holds for every player $i$, then in the
-singleton-partition standard knowledge model ($P_i(\omega) = \{\omega\}$), the inclusion
-$G_{K^* \mathbf{RAT}(\phi)} \le T_\phi^\infty$ fails. -/
+/-- **Theorem 2** (label: `thm:epist`, `az10-final.tex:803-814`): if there exists a joint strategy
+$s \notin T_\phi^\infty$ such that $\phi_i(s_i, H_i, (\{s_j\}_{j \neq i}))$ holds for every player
+$i$, then in the singleton-partition standard knowledge model ($P_i(\omega) = \{\omega\}$), the
+inclusion $G_{K^* \mathbf{RAT}(\phi)} \le T_\phi^\infty$ fails. -/
 theorem not_restrictionOfEvent_commonModal_ratEvent_le_outcome {ι : Type u} (X : ι → Type v)
     [∀ i, Nonempty (X i)]
     (φ : ∀ i, X i → Set (X i) → Set (OppStrategies X i) → Prop)

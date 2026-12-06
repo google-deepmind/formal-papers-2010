@@ -491,7 +491,7 @@ private lemma image_mem_symmGenFamilies_of_mulEquiv {G H : Type*} [Group G] [Gro
 
 private def sharedIsomSubgroupMulEquivOfMulEquiv {G H : Type*} [Group G] [Group H] (e : G ≃* H) :
     SharedIsomSubgroup G (symmGenFamilies G) ≃* SharedIsomSubgroup H (symmGenFamilies H) :=
-  sharedIsomSubgroup_mulEquiv_of_isometry_family e.toEquiv
+  sharedIsomSubgroupMulEquivOfIsometryFamily e.toEquiv
     (fun S hS ↦ ⟨e '' S, image_mem_symmGenFamilies_of_mulEquiv e hS, fun x y ↦ by
       rw [wordDist_def, wordDist_def]
       congr 1
@@ -503,11 +503,11 @@ private def sharedIsomSubgroupMulEquivOfMulEquiv {G H : Type*} [Group G] [Group 
 
 /-- The shared isometry group of `Ex18CounterGroup` is isomorphic to
 `InvAction (Multiplicative ℤ) × Multiplicative (ZMod 2)`. -/
-noncomputable def ex18Counter_sharedIsomMulEquiv :
+noncomputable def ex18CounterSharedIsomMulEquiv :
     SharedIsomSubgroup Ex18CounterGroup (symmGenFamilies Ex18CounterGroup) ≃*
       (InvAction (Multiplicative ℤ) × Multiplicative (ZMod 2)) :=
   (sharedIsomSubgroupMulEquivOfMulEquiv ex18CounterGroupMulEquiv).trans
-    ex20_G3_sharedIsomMulEquiv
+    ex20G3SharedIsomMulEquiv
 
 /-- Counterexample to Example 18 (general semidirect claim):
 `SharedIsomSubgroup Ex18CounterGroup (symmGenFamilies Ex18CounterGroup)` is non-abelian while
@@ -517,7 +517,7 @@ theorem ex18Counter_sharedIsomSubgroup_not_mulEquiv :
       Ex18CounterGroup) := by
   rintro ⟨ψ⟩
   let φ : (InvAction (Multiplicative ℤ) × Multiplicative (ZMod 2)) ≃* Ex18CounterGroup :=
-    ex18Counter_sharedIsomMulEquiv.symm.trans ψ
+    ex18CounterSharedIsomMulEquiv.symm.trans ψ
   let a : InvAction (Multiplicative ℤ) × Multiplicative (ZMod 2) :=
     (⟨Multiplicative.ofAdd 1, 1⟩, 1)
   let b : InvAction (Multiplicative ℤ) × Multiplicative (ZMod 2) :=
@@ -724,20 +724,20 @@ section Erratum3
 
 /-- Witness element `g = a` in `FreeGroup (Fin 2)` for the first counterexample to
 Example 24. -/
-def freeGroupErrA_g : FreeGroup (Fin 2) := FreeGroup.of 0
+def freeGroupErrAG : FreeGroup (Fin 2) := FreeGroup.of 0
 
 /-- Witness element `h = a ^ 8 * b` in `FreeGroup (Fin 2)` for the first counterexample to
 Example 24. -/
-def freeGroupErrA_h : FreeGroup (Fin 2) := FreeGroup.of 0 ^ 8 * FreeGroup.of 1
+def freeGroupErrAH : FreeGroup (Fin 2) := FreeGroup.of 0 ^ 8 * FreeGroup.of 1
 
 /-- Literal separating set `{a, a ^ 10 * b}` produced by `P = max 5 ‖h‖ = 9`. -/
-def freeGroupErrA_S : Set (FreeGroup (Fin 2)) :=
+def freeGroupErrAS : Set (FreeGroup (Fin 2)) :=
   {FreeGroup.of 0, FreeGroup.of 0 ^ 10 * FreeGroup.of 1}
 
-lemma freeGroupErrA_g_def : freeGroupErrA_g = FreeGroup.of 0 := by rfl
-lemma freeGroupErrA_h_def : freeGroupErrA_h = FreeGroup.of 0 ^ 8 * FreeGroup.of 1 := by rfl
+lemma freeGroupErrA_g_def : freeGroupErrAG = FreeGroup.of 0 := by rfl
+lemma freeGroupErrA_h_def : freeGroupErrAH = FreeGroup.of 0 ^ 8 * FreeGroup.of 1 := by rfl
 lemma freeGroupErrA_S_def :
-    freeGroupErrA_S = {FreeGroup.of 0, FreeGroup.of 0 ^ 10 * FreeGroup.of 1} := by rfl
+    freeGroupErrAS = {FreeGroup.of 0, FreeGroup.of 0 ^ 10 * FreeGroup.of 1} := by rfl
 
 private def projFin2One : FreeGroup (Fin 2) →* Multiplicative ℤ :=
   FreeGroup.lift fun i : Fin 2 ↦ if i = 1 then Multiplicative.ofAdd 1 else 1
@@ -749,29 +749,29 @@ private def projFin2One : FreeGroup (Fin 2) →* Multiplicative ℤ :=
     projFin2One (FreeGroup.of 1) = Multiplicative.ofAdd 1 := by
   simp [projFin2One]
 
-/-- `freeGroupErrA_g ≠ freeGroupErrA_h` and `freeGroupErrA_g ≠ freeGroupErrA_h⁻¹`. -/
+/-- `freeGroupErrAG ≠ freeGroupErrAH` and `freeGroupErrAG ≠ freeGroupErrAH⁻¹`. -/
 theorem freeGroupErrA_ne :
-    freeGroupErrA_g ≠ freeGroupErrA_h ∧ freeGroupErrA_g ≠ freeGroupErrA_h⁻¹ := by
+    freeGroupErrAG ≠ freeGroupErrAH ∧ freeGroupErrAG ≠ freeGroupErrAH⁻¹ := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have hp := congrArg (fun x ↦ Multiplicative.toAdd (projFin2One x)) h
     simp [freeGroupErrA_g_def, freeGroupErrA_h_def] at hp
   · have hp := congrArg (fun x ↦ Multiplicative.toAdd (projFin2One x)) h
     simp [freeGroupErrA_g_def, freeGroupErrA_h_def, toAdd_inv] at hp
 
-/-- `freeGroupErrA_h ≠ 1` and `freeGroupErrA_h` is not a power of `freeGroupErrA_g`. -/
+/-- `freeGroupErrAH ≠ 1` and `freeGroupErrAH` is not a power of `freeGroupErrAG`. -/
 theorem freeGroupErrA_not_zpow :
-    freeGroupErrA_h ≠ 1 ∧ ∀ k : ℤ, freeGroupErrA_h ≠ freeGroupErrA_g ^ k := by
+    freeGroupErrAH ≠ 1 ∧ ∀ k : ℤ, freeGroupErrAH ≠ freeGroupErrAG ^ k := by
   refine ⟨fun h ↦ ?_, fun k h ↦ ?_⟩
   · have hp := congrArg (fun x ↦ Multiplicative.toAdd (projFin2One x)) h
     simp [freeGroupErrA_h_def] at hp
   · have hp := congrArg (fun x ↦ Multiplicative.toAdd (projFin2One x)) h
     simp [freeGroupErrA_g_def, freeGroupErrA_h_def] at hp
 
-/-- The standard word length of `freeGroupErrA_h = a^8 * b` is `9`. -/
+/-- The standard word length of `freeGroupErrAH = a^8 * b` is `9`. -/
 theorem freeGroupErrA_wordLength_std :
-    wordLength (FreeGroup.stdGenFinset (Fin 2) : Set (FreeGroup (Fin 2))) freeGroupErrA_h = 9 := by
+    wordLength (FreeGroup.stdGenFinset (Fin 2) : Set (FreeGroup (Fin 2))) freeGroupErrAH = 9 := by
   let L : List (Fin 2 × Bool) := List.replicate 8 (0, true) ++ [(1, true)]
-  have hmk : freeGroupErrA_h = FreeGroup.mk L := by
+  have hmk : freeGroupErrAH = FreeGroup.mk L := by
     have hpow : ∀ m : ℕ, (FreeGroup.of (0 : Fin 2)) ^ m =
         FreeGroup.mk (List.replicate m ((0 : Fin 2), true)) := fun m ↦ by
       induction m with
@@ -790,69 +790,69 @@ theorem freeGroupErrA_wordLength_std :
   rw [FreeGroup.wordLength_stdGenFinset, hmk, FreeGroup.toWord_mk, hred]
   decide
 
-/-- The literal set `freeGroupErrA_S` equals `{g, g ^ (max 5 ‖h‖ + 1) * b}`. -/
+/-- The literal set `freeGroupErrAS` equals `{g, g ^ (max 5 ‖h‖ + 1) * b}`. -/
 theorem freeGroupErrA_S_eq_literal :
-    ({freeGroupErrA_g,
-      freeGroupErrA_g ^
+    ({freeGroupErrAG,
+      freeGroupErrAG ^
         (max 5 (wordLength (FreeGroup.stdGenFinset (Fin 2) : Set (FreeGroup (Fin 2)))
-          freeGroupErrA_h) + 1) * FreeGroup.of 1} : Set (FreeGroup (Fin 2))) =
-      freeGroupErrA_S := by
+          freeGroupErrAH) + 1) * FreeGroup.of 1} : Set (FreeGroup (Fin 2))) =
+      freeGroupErrAS := by
   rw [freeGroupErrA_wordLength_std]; simp [freeGroupErrA_g_def, freeGroupErrA_S_def]
 
-/-- `freeGroupErrA_S` generates `FreeGroup (Fin 2)` and is finite. -/
+/-- `freeGroupErrAS` generates `FreeGroup (Fin 2)` and is finite. -/
 theorem freeGroupErrA_S_mem_gen :
-    Subgroup.closure freeGroupErrA_S = ⊤ ∧ freeGroupErrA_S.Finite := by
+    Subgroup.closure freeGroupErrAS = ⊤ ∧ freeGroupErrAS.Finite := by
   refine ⟨?_, (Set.finite_singleton _).insert _⟩
   rw [eq_top_iff, ← FreeGroup.closure_stdGenFinset_eq_top (Fin 2), Subgroup.closure_le]
   intro x hx
   obtain ⟨i, rfl⟩ := FreeGroup.mem_stdGenFinset_iff.mp (Finset.mem_coe.mp hx)
-  have ha : FreeGroup.of (0 : Fin 2) ∈ Subgroup.closure freeGroupErrA_S :=
+  have ha : FreeGroup.of (0 : Fin 2) ∈ Subgroup.closure freeGroupErrAS :=
     Subgroup.subset_closure (by simp [freeGroupErrA_S_def])
   rcases fin2_cases i with rfl | rfl
   · exact ha
-  · have hab : FreeGroup.of (0 : Fin 2) ^ 10 * FreeGroup.of 1 ∈ Subgroup.closure freeGroupErrA_S :=
+  · have hab : FreeGroup.of (0 : Fin 2) ^ 10 * FreeGroup.of 1 ∈ Subgroup.closure freeGroupErrAS :=
       Subgroup.subset_closure (by simp [freeGroupErrA_S_def])
     have hb : (FreeGroup.of (0 : Fin 2) ^ 10)⁻¹ * (FreeGroup.of 0 ^ 10 * FreeGroup.of 1) =
         FreeGroup.of 1 := by group
     exact hb ▸ Subgroup.mul_mem _ (Subgroup.inv_mem _ (Subgroup.pow_mem _ ha 10)) hab
 
 /-- Counterexample to Example 24 (literal `P = max R ‖h‖` case): with `g = a`,
-`h = a^8 b`, `R = 5`, `freeGroupErrA_S` gives `wordLength freeGroupErrA_S h < 5`. -/
+`h = a^8 b`, `R = 5`, `freeGroupErrAS` gives `wordLength freeGroupErrAS h < 5`. -/
 theorem freeGroupErrA_wordLength_lt :
-    wordLength freeGroupErrA_S freeGroupErrA_h < 5 := by
-  have ha_inv : (FreeGroup.of (0 : Fin 2))⁻¹ ∈ symmUnit freeGroupErrA_S :=
+    wordLength freeGroupErrAS freeGroupErrAH < 5 := by
+  have ha_inv : (FreeGroup.of (0 : Fin 2))⁻¹ ∈ symmUnit freeGroupErrAS :=
     inv_mem_symmUnit_of_mem (subset_symmUnit _ (by simp [freeGroupErrA_S_def]))
-  have h10 : FreeGroup.of (0 : Fin 2) ^ 10 * FreeGroup.of 1 ∈ symmUnit freeGroupErrA_S :=
+  have h10 : FreeGroup.of (0 : Fin 2) ^ 10 * FreeGroup.of 1 ∈ symmUnit freeGroupErrAS :=
     subset_symmUnit _ (by simp [freeGroupErrA_S_def])
   have heq : (FreeGroup.of (0 : Fin 2))⁻¹ * (FreeGroup.of 0)⁻¹ *
-      (FreeGroup.of 0 ^ 10 * FreeGroup.of 1) = freeGroupErrA_h := by
+      (FreeGroup.of 0 ^ 10 * FreeGroup.of 1) = freeGroupErrAH := by
     rw [freeGroupErrA_h_def, show (10 : ℕ) = 2 + 8 by rfl, pow_add, pow_two]; group
-  have hmem : freeGroupErrA_h ∈ symmUnit freeGroupErrA_S ^ 3 := by
+  have hmem : freeGroupErrAH ∈ symmUnit freeGroupErrAS ^ 3 := by
     rw [← heq, show (3 : ℕ) = 1 + 1 + 1 by rfl, pow_add, pow_add, pow_one]
     exact Set.mul_mem_mul (Set.mul_mem_mul ha_inv ha_inv) h10
-  have hle : wordLength freeGroupErrA_S freeGroupErrA_h ≤ 3 :=
+  have hle : wordLength freeGroupErrAS freeGroupErrAH ≤ 3 :=
     wordLength_le_of_mem_symmUnit_pow hmem
   omega
 
 /-- Witness element `g = a * b * a⁻¹` in `FreeGroup (Fin 2)` for the universal one-sided
 counterexample to Example 24. -/
-def freeGroupErrB_g : FreeGroup (Fin 2) := FreeGroup.of 0 * FreeGroup.of 1 * (FreeGroup.of 0)⁻¹
+def freeGroupErrBG : FreeGroup (Fin 2) := FreeGroup.of 0 * FreeGroup.of 1 * (FreeGroup.of 0)⁻¹
 
 /-- Witness element `h = b` in `FreeGroup (Fin 2)` for the universal one-sided counterexample to
 Example 24. -/
-def freeGroupErrB_h : FreeGroup (Fin 2) := FreeGroup.of 1
+def freeGroupErrBH : FreeGroup (Fin 2) := FreeGroup.of 1
 
 /-- One-sided delayed generating set `{g, g ^ N_a * a, g ^ N_b * b}` for arbitrary `N_a, N_b`. -/
-def freeGroupErrB_S (N_a N_b : ℕ) : Set (FreeGroup (Fin 2)) :=
-  {freeGroupErrB_g, freeGroupErrB_g ^ N_a * FreeGroup.of 0, freeGroupErrB_g ^ N_b * FreeGroup.of 1}
+def freeGroupErrBS (N_a N_b : ℕ) : Set (FreeGroup (Fin 2)) :=
+  {freeGroupErrBG, freeGroupErrBG ^ N_a * FreeGroup.of 0, freeGroupErrBG ^ N_b * FreeGroup.of 1}
 
 lemma freeGroupErrB_g_def :
-    freeGroupErrB_g = FreeGroup.of 0 * FreeGroup.of 1 * (FreeGroup.of 0)⁻¹ := by rfl
-lemma freeGroupErrB_h_def : freeGroupErrB_h = FreeGroup.of 1 := by rfl
+    freeGroupErrBG = FreeGroup.of 0 * FreeGroup.of 1 * (FreeGroup.of 0)⁻¹ := by rfl
+lemma freeGroupErrB_h_def : freeGroupErrBH = FreeGroup.of 1 := by rfl
 lemma freeGroupErrB_S_def (N_a N_b : ℕ) :
-    freeGroupErrB_S N_a N_b =
-      {freeGroupErrB_g, freeGroupErrB_g ^ N_a * FreeGroup.of 0,
-        freeGroupErrB_g ^ N_b * FreeGroup.of 1} := by rfl
+    freeGroupErrBS N_a N_b =
+      {freeGroupErrBG, freeGroupErrBG ^ N_a * FreeGroup.of 0,
+        freeGroupErrBG ^ N_b * FreeGroup.of 1} := by rfl
 
 private def fin2ToPerm3 : FreeGroup (Fin 2) →* Equiv.Perm (Fin 3) :=
   FreeGroup.lift fun i : Fin 2 ↦ match i with
@@ -865,15 +865,15 @@ private def fin2ToPerm3 : FreeGroup (Fin 2) →* Equiv.Perm (Fin 3) :=
 @[simp] private lemma fin2ToPerm3_of_one :
     fin2ToPerm3 (FreeGroup.of 1) = Equiv.swap 1 2 := by simp [fin2ToPerm3]
 
-private lemma fin2ToPerm3_g : fin2ToPerm3 freeGroupErrB_g = Equiv.swap 0 2 := by
+private lemma fin2ToPerm3_g : fin2ToPerm3 freeGroupErrBG = Equiv.swap 0 2 := by
   rw [freeGroupErrB_g_def, map_mul, map_mul, map_inv, fin2ToPerm3_of_zero, fin2ToPerm3_of_one]
   decide
 
-/-- `freeGroupErrB_g ≠ freeGroupErrB_h`, `freeGroupErrB_g ≠ freeGroupErrB_h⁻¹`,
-`freeGroupErrB_h ≠ 1`, and `freeGroupErrB_h` is not a power of `freeGroupErrB_g`. -/
+/-- `freeGroupErrBG ≠ freeGroupErrBH`, `freeGroupErrBG ≠ freeGroupErrBH⁻¹`,
+`freeGroupErrBH ≠ 1`, and `freeGroupErrBH` is not a power of `freeGroupErrBG`. -/
 theorem freeGroupErrB_hypotheses :
-    freeGroupErrB_g ≠ freeGroupErrB_h ∧ freeGroupErrB_g ≠ freeGroupErrB_h⁻¹ ∧
-      freeGroupErrB_h ≠ 1 ∧ ∀ k : ℤ, freeGroupErrB_h ≠ freeGroupErrB_g ^ k := by
+    freeGroupErrBG ≠ freeGroupErrBH ∧ freeGroupErrBG ≠ freeGroupErrBH⁻¹ ∧
+      freeGroupErrBH ≠ 1 ∧ ∀ k : ℤ, freeGroupErrBH ≠ freeGroupErrBG ^ k := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_, fun h ↦ ?_, fun k hk ↦ ?_⟩
   · have hp := congrArg fin2ToPerm3 h
     rw [fin2ToPerm3_g, freeGroupErrB_h_def, fin2ToPerm3_of_one] at hp; revert hp; decide
@@ -894,54 +894,54 @@ theorem freeGroupErrB_hypotheses :
       · exact Or.inr (zpow_one _)
     rcases hzpow with h | h <;> (rw [h] at hp; revert hp; decide)
 
-/-- `freeGroupErrB_S N_a N_b` generates `FreeGroup (Fin 2)` and is finite for all `N_a, N_b`. -/
+/-- `freeGroupErrBS N_a N_b` generates `FreeGroup (Fin 2)` and is finite for all `N_a, N_b`. -/
 theorem freeGroupErrB_S_mem_gen (N_a N_b : ℕ) :
-    Subgroup.closure (freeGroupErrB_S N_a N_b) = ⊤ ∧ (freeGroupErrB_S N_a N_b).Finite := by
+    Subgroup.closure (freeGroupErrBS N_a N_b) = ⊤ ∧ (freeGroupErrBS N_a N_b).Finite := by
   refine ⟨?_, ((Set.finite_singleton _).insert _).insert _⟩
   rw [eq_top_iff, ← FreeGroup.closure_stdGenFinset_eq_top (Fin 2), Subgroup.closure_le]
   intro x hx
   obtain ⟨i, rfl⟩ := FreeGroup.mem_stdGenFinset_iff.mp (Finset.mem_coe.mp hx)
-  have hg : freeGroupErrB_g ∈ Subgroup.closure (freeGroupErrB_S N_a N_b) :=
+  have hg : freeGroupErrBG ∈ Subgroup.closure (freeGroupErrBS N_a N_b) :=
     Subgroup.subset_closure (by simp [freeGroupErrB_S_def])
   rcases fin2_cases i with rfl | rfl
-  · have ha : freeGroupErrB_g ^ N_a * FreeGroup.of 0 ∈ Subgroup.closure (freeGroupErrB_S N_a N_b) :=
+  · have ha : freeGroupErrBG ^ N_a * FreeGroup.of 0 ∈ Subgroup.closure (freeGroupErrBS N_a N_b) :=
       Subgroup.subset_closure (by simp [freeGroupErrB_S_def])
-    have heq : (freeGroupErrB_g ^ N_a)⁻¹ * (freeGroupErrB_g ^ N_a * FreeGroup.of 0) =
+    have heq : (freeGroupErrBG ^ N_a)⁻¹ * (freeGroupErrBG ^ N_a * FreeGroup.of 0) =
         FreeGroup.of 0 := by group
     exact heq ▸ Subgroup.mul_mem _ (Subgroup.inv_mem _ (Subgroup.pow_mem _ hg N_a)) ha
-  · have hb : freeGroupErrB_g ^ N_b * FreeGroup.of 1 ∈ Subgroup.closure (freeGroupErrB_S N_a N_b) :=
+  · have hb : freeGroupErrBG ^ N_b * FreeGroup.of 1 ∈ Subgroup.closure (freeGroupErrBS N_a N_b) :=
       Subgroup.subset_closure (by simp [freeGroupErrB_S_def])
-    have heq : (freeGroupErrB_g ^ N_b)⁻¹ * (freeGroupErrB_g ^ N_b * FreeGroup.of 1) =
+    have heq : (freeGroupErrBG ^ N_b)⁻¹ * (freeGroupErrBG ^ N_b * FreeGroup.of 1) =
         FreeGroup.of 1 := by group
     exact heq ▸ Subgroup.mul_mem _ (Subgroup.inv_mem _ (Subgroup.pow_mem _ hg N_b)) hb
 
 /-- Counterexample to Example 24 (all positive one-sided exponents): for
-`g = a * b * a⁻¹`, `h = b`, and all `N_a, N_b : ℕ`, `wordLength (freeGroupErrB_S N_a N_b) h ≤ 3`
+`g = a * b * a⁻¹`, `h = b`, and all `N_a, N_b : ℕ`, `wordLength (freeGroupErrBS N_a N_b) h ≤ 3`
 and `< 4`. -/
 theorem freeGroupErrB_wordLength_lt (N_a N_b : ℕ) :
-    wordLength (freeGroupErrB_S N_a N_b) freeGroupErrB_h ≤ 3 ∧
-      wordLength (freeGroupErrB_S N_a N_b) freeGroupErrB_h < 4 := by
-  let u : FreeGroup (Fin 2) := freeGroupErrB_g ^ N_a * FreeGroup.of 0
-  have hu : u ∈ symmUnit (freeGroupErrB_S N_a N_b) :=
+    wordLength (freeGroupErrBS N_a N_b) freeGroupErrBH ≤ 3 ∧
+      wordLength (freeGroupErrBS N_a N_b) freeGroupErrBH < 4 := by
+  let u : FreeGroup (Fin 2) := freeGroupErrBG ^ N_a * FreeGroup.of 0
+  have hu : u ∈ symmUnit (freeGroupErrBS N_a N_b) :=
     subset_symmUnit _ (by simp [freeGroupErrB_S_def, u])
-  have hg : freeGroupErrB_g ∈ symmUnit (freeGroupErrB_S N_a N_b) :=
+  have hg : freeGroupErrBG ∈ symmUnit (freeGroupErrBS N_a N_b) :=
     subset_symmUnit _ (by simp [freeGroupErrB_S_def])
-  have hc : (freeGroupErrB_g ^ N_a)⁻¹ * freeGroupErrB_g * freeGroupErrB_g ^ N_a =
-      freeGroupErrB_g := by
-    rw [mul_assoc, (Commute.self_pow freeGroupErrB_g N_a).eq, inv_mul_cancel_left]
-  have heq : u⁻¹ * freeGroupErrB_g * u = freeGroupErrB_h := by
+  have hc : (freeGroupErrBG ^ N_a)⁻¹ * freeGroupErrBG * freeGroupErrBG ^ N_a =
+      freeGroupErrBG := by
+    rw [mul_assoc, (Commute.self_pow freeGroupErrBG N_a).eq, inv_mul_cancel_left]
+  have heq : u⁻¹ * freeGroupErrBG * u = freeGroupErrBH := by
     dsimp only [u]
-    calc (freeGroupErrB_g ^ N_a * FreeGroup.of 0)⁻¹ * freeGroupErrB_g *
-            (freeGroupErrB_g ^ N_a * FreeGroup.of 0)
-        = (FreeGroup.of 0)⁻¹ * ((freeGroupErrB_g ^ N_a)⁻¹ * freeGroupErrB_g *
-            freeGroupErrB_g ^ N_a) * FreeGroup.of 0 := by
+    calc (freeGroupErrBG ^ N_a * FreeGroup.of 0)⁻¹ * freeGroupErrBG *
+            (freeGroupErrBG ^ N_a * FreeGroup.of 0)
+        = (FreeGroup.of 0)⁻¹ * ((freeGroupErrBG ^ N_a)⁻¹ * freeGroupErrBG *
+            freeGroupErrBG ^ N_a) * FreeGroup.of 0 := by
           rw [mul_inv_rev]; simp only [mul_assoc]
-      _ = (FreeGroup.of 0)⁻¹ * freeGroupErrB_g * FreeGroup.of 0 := by rw [hc]
-      _ = freeGroupErrB_h := by rw [freeGroupErrB_g_def, freeGroupErrB_h_def]; group
-  have hmem : freeGroupErrB_h ∈ symmUnit (freeGroupErrB_S N_a N_b) ^ 3 := by
+      _ = (FreeGroup.of 0)⁻¹ * freeGroupErrBG * FreeGroup.of 0 := by rw [hc]
+      _ = freeGroupErrBH := by rw [freeGroupErrB_g_def, freeGroupErrB_h_def]; group
+  have hmem : freeGroupErrBH ∈ symmUnit (freeGroupErrBS N_a N_b) ^ 3 := by
     rw [← heq, show (3 : ℕ) = 1 + 1 + 1 by rfl, pow_add, pow_add, pow_one]
     exact Set.mul_mem_mul (Set.mul_mem_mul (inv_mem_symmUnit_of_mem hu) hg) hu
-  have hle : wordLength (freeGroupErrB_S N_a N_b) freeGroupErrB_h ≤ 3 :=
+  have hle : wordLength (freeGroupErrBS N_a N_b) freeGroupErrBH ≤ 3 :=
     wordLength_le_of_mem_symmUnit_pow hmem
   exact ⟨hle, by omega⟩
 

@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Kaustuv Chaudhuri, "Classical and
-   Intuitionistic Subexponential Logics are Equally Expressive", arXiv:1006.3134,
+   Intuitionistic Subexponential Logics are Equally Expressive", arXiv:1006.3134v1,
    https://arxiv.org/abs/1006.3134. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -451,9 +451,9 @@ private theorem csl_soundness_aux {sig : SubexpSig.{u}} {PA : Type v} {NA : Type
       refine .perm hPerm.symm (List.Perm.refl _) (.contrL _ hu ?_)
       exact .derL _ (.perm (List.Perm.cons _ hPerm) (List.Perm.refl _) ih)
 
-/-- **Fact (synthetic soundness for CSL)** (`main.tex:729`, part 1): every focused CSL derivation
-of a neutral sequent `Γ ; · ⊢ · ; Δ` translates to an unfocused derivation `Γ ⊩ Δ`. Holds
-unconditionally for every subexponential signature `sig`. -/
+/-- **Fact 6** (synthetic soundness for CSL, `main.tex:723-733`, part 1): every focused CSL
+derivation of a neutral sequent `Γ ; · ⊢ · ; Δ` translates to an unfocused derivation `Γ ⊩ Δ`.
+Holds unconditionally for every subexponential signature `sig`. -/
 public theorem csl_synthetic_soundness {sig : SubexpSig.{u}} {PA : Type v} {NA : Type w}
     {Γ : List (sig.Z × CNPlus sig.Z PA NA)} {Δ : List (sig.Z × CPMinus sig.Z PA NA)}
     (d : CProof sig (.neutral ⟨Γ, Δ⟩)) :
@@ -506,10 +506,10 @@ public inductive IncompUnrZone : Type
 weakening without `IsUnrTop`: `· ; · ⊢ · ; u₂ : !_{u₂} ⊤` is derivable, whereas
 `u₁ : n ; · ⊢ · ; u₂ : !_{u₂} ⊤` is not derivable (even though `u₁ ∈ U`). -/
 public theorem csl_unrestricted_weakening_counterexample :
-    Nonempty (CProof incompUnrSig (PA := Unit) (NA := Unit)
+    Nonempty (CProof incompUnrSig (PA := Nat) (NA := Nat)
       (.neutral ⟨[], [(.unr₂, .pos (.bang .unr₂ (.neg .top)))]⟩)) ∧
-    IsEmpty (CProof incompUnrSig (PA := Unit) (NA := Unit)
-      (.neutral ⟨[(.unr₁, .neg (.atom ()))], [(.unr₂, .pos (.bang .unr₂ (.neg .top)))]⟩)) := by
+    IsEmpty (CProof incompUnrSig (PA := Nat) (NA := Nat)
+      (.neutral ⟨[(.unr₁, .neg (.atom 0))], [(.unr₂, .pos (.bang .unr₂ (.neg .top)))]⟩)) := by
   constructor
   · refine ⟨.udr (.here []) (Or.inr rfl) (.bangR (fun _ h ↦ nomatch h) ?_ ?_)⟩
     · intro y hy
@@ -526,7 +526,7 @@ public theorem csl_unrestricted_weakening_counterexample :
         cases mem with
         | here =>
             cases d' with
-            | bangR hΓ _ _ => exact hΓ (.unr₁, .neg (.atom ())) List.mem_cons_self
+            | bangR hΓ _ _ => exact hΓ (.unr₁, .neg (.atom 0)) List.mem_cons_self
         | there _ m => exact nomatch m
     | rdl sel hr _ =>
         cases sel with
@@ -573,12 +573,12 @@ public inductive NonMinZone : Type
 `· ; !_below (?_below p) ⊢ · ; lin : !_lin p` are derivable, yet
 `below : p ; · ⊢ · ; lin : !_lin p` is not derivable. -/
 public theorem csl_cut_counterexample_nonminimal_lin :
-    let A : CPos NonMinZone Unit Unit := .bang .below (.neg (.qmark .below (.pos (.atom ()))))
-    Nonempty (CProof nonMinLinSig (.focusR [(.below, .patom ())] A [])) ∧
+    let A : CPos NonMinZone Nat Nat := .bang .below (.neg (.qmark .below (.pos (.atom 0))))
+    Nonempty (CProof nonMinLinSig (.focusR [(.below, .patom 0)] A [])) ∧
     Nonempty (CProof nonMinLinSig
-      (.active [] [.pos A] [] [(.lin, .pos (.bang .lin (.patom ())))])) ∧
-    IsEmpty (CProof nonMinLinSig (PA := Unit) (NA := Unit)
-      (.neutral ⟨[(.below, .patom ())], [(.lin, .pos (.bang .lin (.patom ())))]⟩)) := by
+      (.active [] [.pos A] [] [(.lin, .pos (.bang .lin (.patom 0)))])) ∧
+    IsEmpty (CProof nonMinLinSig (PA := Nat) (NA := Nat)
+      (.neutral ⟨[(.below, .patom 0)], [(.lin, .pos (.bang .lin (.patom 0)))]⟩)) := by
   refine ⟨⟨?_⟩, ⟨?_⟩, ⟨?_⟩⟩
   · refine .bangR (fun x hx ↦ ?_) (fun _ h ↦ nomatch h) ?_
     · rcases List.mem_singleton.mp hx with rfl; trivial
@@ -598,7 +598,7 @@ public theorem csl_cut_counterexample_nonminimal_lin :
         cases sel with
         | here =>
             cases d' with
-            | bangR hΓ _ _ => exact hΓ (.below, .patom ()) List.mem_cons_self
+            | bangR hΓ _ _ => exact hΓ (.below, .patom 0) List.mem_cons_self
         | there _ s => exact nomatch s
     | udr _ hu _ => exact hu
     | rdl sel _ _ =>

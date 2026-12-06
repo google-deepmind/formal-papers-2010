@@ -23,51 +23,52 @@ Theorem 1(iii), under standard Lean axioms:
 
 ## Main declarations
 
-- `Papers.«arxiv-1010.5595».weakDomFailurePayoff`: the $2 \times 2$ game from Section 4
+- `Papers.arxiv_1010_5595.weakDomFailurePayoff`: the $2 \times 2$ game from Section 4
   demonstrating non-monotonicity of pure and mixed weak dominance
   (`not_isMonotonicProp_weakDomProp`, `not_isMonotonicProp_mixedWeakDomProp`) and failure of
   Theorem 1 for $wd$ and $mwd$ via Theorem 2 (`weakDom_fails_theorem1`,
   `mixedWeakDom_fails_theorem1`).
-- `Papers.«arxiv-1010.5595».not_monotone_localElimOp`,
-  `Papers.«arxiv-1010.5595».not_monotone_localElimOp_strictDom_prisonersDilemma`,
-  `Papers.«arxiv-1010.5595».not_monotone_localElimOp_bestRespPoint_prisonersDilemma`:
+- `Papers.arxiv_1010_5595.not_monotone_localElimOp`,
+  `Papers.arxiv_1010_5595.not_monotone_localElimOp_strictDom_prisonersDilemma`,
+  `Papers.arxiv_1010_5595.not_monotone_localElimOp_bestRespPoint_prisonersDilemma`:
   non-monotonicity of the local elimination operator $U_\phi$ for any non-trivial optimality
   property $\phi$ satisfied on singleton restrictions, instantiated on Prisoner's Dilemma.
-- `Papers.«arxiv-1010.5595».weakDomCorollaryFailurePayoff`: the $2 \times 2$ game from Section 5
+- `Papers.arxiv_1010_5595.weakDomCorollaryFailurePayoff`: the $2 \times 2$ game from Section 5
   demonstrating that common knowledge of best-response rationality does not imply survival under
   iterated elimination of weakly dominated strategies (`weakDom_fails_corollary1`).
-- `Papers.«arxiv-1010.5595».erratumMonotonicPhi`,
-  `Papers.«arxiv-1010.5595».erratumInfinitePayoff`,
-  `Papers.«arxiv-1010.5595».theorem1_iii_counterexample_monotonic`,
-  `Papers.«arxiv-1010.5595».theorem1_iii_counterexample_weakDom`: counterexamples to the
+- `Papers.arxiv_1010_5595.erratumMonotonicPhi`,
+  `Papers.arxiv_1010_5595.erratumInfinitePayoff`,
+  `Papers.arxiv_1010_5595.theorem1_iii_counterexample_monotonic`,
+  `Papers.arxiv_1010_5595.theorem1_iii_counterexample_weakDom`: counterexamples to the
   unguarded statement of Theorem 1(iii) when $T_\phi^\infty$ has both nonempty and empty
   components.
 
 ## Source correspondence
 
-- Section 4 $2 \times 2$ game (lines 938–976): `weakDomFailurePayoff`,
+- Section 4 $2 \times 2$ game (`az10-final.tex:938-976`): `weakDomFailurePayoff`,
   `not_isMonotonicProp_weakDomProp`, `not_isMonotonicProp_mixedWeakDomProp`,
   `weakDom_fails_theorem1`, `mixedWeakDom_fails_theorem1`.
-- Section 5 non-monotonicity of $U_\phi$ (lines 1050–1060): `not_monotone_localElimOp`,
+- Section 5 non-monotonicity of $U_\phi$ (`az10-final.tex:1050-1060`): `not_monotone_localElimOp`,
   `not_monotone_localElimOp_strictDom_prisonersDilemma`,
   `not_monotone_localElimOp_bestRespPoint_prisonersDilemma`.
-- Section 5 $2 \times 2$ game (lines 1193–1213): `weakDomCorollaryFailurePayoff`,
+- Section 5 $2 \times 2$ game (`az10-final.tex:1193-1213`): `weakDomCorollaryFailurePayoff`,
   `weakDom_fails_corollary1`.
-- Section 3, Theorem 1(iii) (empty-product boundary case): `erratumMonotonicPhi`,
+- Section 3, Theorem 1(iii) (`az10-final.tex:646-649, 711-713`): `erratumMonotonicPhi`,
   `erratumInfinitePayoff`, `theorem1_iii_counterexample_monotonic`,
   `theorem1_iii_counterexample_weakDom`.
 
 ## Formalization notes
 
-Documents and disproves the unguarded statement of Theorem 1(iii) (Section 3): whenever each
-$\phi_i$ is monotonic and $T_\phi^\infty$ has at least one nonempty component and at least one
-empty component, Theorem 1(ii) forces $K^* \mathbf{RAT}(\phi) = \emptyset$ and hence
+Documents and disproves the unguarded statement of Theorem 1(iii) (Section 3,
+`az10-final.tex:646-649, 711-713`): whenever each $\phi_i$ is monotonic and $T_\phi^\infty$ has
+at least one nonempty component and at least one empty component, Theorem 1(ii) forces
+$K^* \mathbf{RAT}(\phi) = \emptyset$ and hence
 $G_{K^* \mathbf{RAT}(\phi)} = G_\emptyset = (\emptyset, \dots, \emptyset)$ in every knowledge
 model (formalized in `theorem1_iii_counterexample_monotonic`, alongside an analogous failure for
 pure weak dominance on an infinite game in `theorem1_iii_counterexample_weakDom`).
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.arxiv_1010_5595
 
@@ -391,9 +392,9 @@ section Section5NonMonotonicityAndWeakDomFailure
 
 universe u v
 
-/-- **Section 5 non-monotonicity of $U_\phi$** (lines 1050–1060): whenever every strategy profile
-$s$ satisfies $\phi_i(s_i, \{s_i\}, (\{s_j\}_{j \neq i}))$ for all $i$ and $U_\phi(H) \neq H$,
-the local elimination operator $U_\phi$ is not monotonic. -/
+/-- **Section 5 non-monotonicity of $U_\phi$** (`az10-final.tex:1050-1060`): whenever every strategy
+profile $s$ satisfies $\phi_i(s_i, \{s_i\}, (\{s_j\}_{j \neq i}))$ for all $i$ and
+$U_\phi(H) \neq H$, the local elimination operator $U_\phi$ is not monotonic. -/
 theorem not_monotone_localElimOp {ι : Type u} {X : ι → Type v}
     (φ : ∀ i, X i → Set (X i) → Set (OppStrategies X i) → Prop)
     (hsingle : ∀ (s : ∀ j, X j) (i : ι), φ i (s i) {s i} (singletonOppSet i s))

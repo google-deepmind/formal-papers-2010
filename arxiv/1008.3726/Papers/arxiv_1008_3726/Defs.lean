@@ -28,25 +28,25 @@ and uniform approximation bounds `|y(t) - u(t)| ≤ K * ε` hold across all `t �
 
 ## Main declarations
 
-* `Papers.«arxiv-1008.3726».HasHyersUlamStabilityConst2`: Hyers–Ulam stability of the homogeneous
+* `Papers.arxiv_1008_3726.HasHyersUlamStabilityConst2`: Hyers–Ulam stability of the homogeneous
   second-order constant-coefficient dynamic equation `x^{ΔΔ}(t) + α * x^Δ(t) + β * x(t) = 0` on
   `[a, b]_𝕋`, with `hasHyersUlamStabilityConst2_iff_nonneg` and
   `hasHyersUlamStabilityConst2_of_kappa2_eq_empty`.
-* `Papers.«arxiv-1008.3726».HasHyersUlamStabilityConstInhom2`: Hyers–Ulam stability of the
+* `Papers.arxiv_1008_3726.HasHyersUlamStabilityConstInhom2`: Hyers–Ulam stability of the
   inhomogeneous second-order constant-coefficient dynamic equation
   `x^{ΔΔ}(t) + α * x^Δ(t) + β * x(t) = f(t)` on `[a, b]_𝕋`, with
   `hasHyersUlamStabilityConstInhom2_zero_iff`, `hasHyersUlamStabilityConstInhom2_iff_nonneg`, and
   `hasHyersUlamStabilityConstInhom2_congr`.
-* `Papers.«arxiv-1008.3726».HasHyersUlamStabilityVar1`: Hyers–Ulam stability of the first-order
+* `Papers.arxiv_1008_3726.HasHyersUlamStabilityVar1`: Hyers–Ulam stability of the first-order
   variable-coefficient dynamic equation `x^Δ(t) - d(t) * x(t) - f(t) = 0` on `[a, b]_𝕋`, with
   `hasHyersUlamStabilityVar1_iff_nonneg`, `hasHyersUlamStabilityVar1_congr`, and
   `hasHyersUlamStabilityVar1_of_kappa_eq_empty`.
-* `Papers.«arxiv-1008.3726».HasHyersUlamStabilityVar2`: Hyers–Ulam stability of the inhomogeneous
+* `Papers.arxiv_1008_3726.HasHyersUlamStabilityVar2`: Hyers–Ulam stability of the inhomogeneous
   second-order variable-coefficient dynamic equation
   `x^{ΔΔ}(t) + p(t) * x^Δ(t) + q(t) * x(t) = f(t)` on `[a, b]_𝕋`, with
   `hasHyersUlamStabilityVar2_iff_nonneg`, `hasHyersUlamStabilityVar2_const_iff`,
   `hasHyersUlamStabilityVar2_congr`, and `hasHyersUlamStabilityVar2_of_kappa2_eq_empty`.
-* `Papers.«arxiv-1008.3726».HasTwoDistinctPosRoots`, `vieta_of_two_roots`,
+* `Papers.arxiv_1008_3726.HasTwoDistinctPosRoots`, `vieta_of_two_roots`,
   `hasTwoDistinctPosRoots_iff_vieta`, `HasTwoDistinctPosRoots.exists_lt`,
   `hasTwoDistinctPosRoots_iff_discriminant`, `hasTwoDistinctPosRoots_neg_three_two`,
   `not_hasTwoDistinctPosRoots_neg_two_one`, `not_hasTwoDistinctPosRoots_three_two`, and
@@ -57,12 +57,17 @@ and uniform approximation bounds `|y(t) - u(t)| ≤ K * ε` hold across all `t �
 ## Source correspondence
 
 * `arXiv:1008.3726v1`, Section 1:
-  - Definition 1.1 and Eq. (1.1): `HasHyersUlamStabilityConst2`.
-  - Eq. (1.2) (Theorem 1.3): `HasHyersUlamStabilityConstInhom2`.
-  - Eq. (1.5) (Lemma 1.4): `HasHyersUlamStabilityVar1`.
-  - Eq. (1.4) (Theorem 1.5): `HasHyersUlamStabilityVar2`.
-  - Characteristic equation `λ^2 + α λ + β = 0` in Theorems 1.2 and 1.3:
-    `HasTwoDistinctPosRoots`, `vieta_of_two_roots`, `hasTwoDistinctPosRoots_iff_discriminant`.
+  - Definition 1.1 (`main.tex:78-86`, Eq. (1.1) at `main.tex:80-82`):
+    `HasHyersUlamStabilityConst2`.
+  - Eq. (1.2) (`main.tex:130-132`) and Theorem 1.3 (`main.tex:136-142`):
+    `HasHyersUlamStabilityConstInhom2`.
+  - Lemma 1.4 (`main.tex:152-162`) and Eq. (1.5) (`main.tex:156-158`):
+    `HasHyersUlamStabilityVar1`.
+  - Eq. (1.4) (`main.tex:145-147`) and Theorem 1.5 (`main.tex:187-199`):
+    `HasHyersUlamStabilityVar2`.
+  - Characteristic equation `λ^2 + α λ + β = 0` in Theorems 1.2 (`main.tex:90-92`) and 1.3
+    (`main.tex:136-142`): `HasTwoDistinctPosRoots`, `vieta_of_two_roots`,
+    `hasTwoDistinctPosRoots_iff_discriminant`.
 -/
 
 public section
@@ -74,13 +79,15 @@ open PaperLib.Analysis.TimeScale
 
 /-! ### 1. Second-order constant-coefficient Hyers–Ulam stability -/
 
-/-- Hyers–Ulam stability of the homogeneous second-order constant-coefficient linear dynamic
-equation `x^{ΔΔ}(t) + α * x^Δ(t) + β * x(t) = 0` on the compact time-scale subinterval
+/-- **Definition 1.1** (`main.tex:78-86`, Eq. (1.1) at `main.tex:80-82`): Hyers–Ulam stability of
+the homogeneous second-order constant-coefficient linear dynamic equation
+`x^{ΔΔ}(t) + α * x^Δ(t) + β * x(t) = 0` on the compact time-scale subinterval
 `S = T.subinterval a b ha hb hab`: there exists `K > 0` such that for every `ε > 0` and every
 `y ∈ C_rd^{Δ²}[a, b]_𝕋` satisfying `|y^{ΔΔ}(t) + α * y^Δ(t) + β * y(t)| ≤ ε` for all
 `t ∈ S.kappa2`, there exists `u ∈ C_rd^{Δ²}[a, b]_𝕋` satisfying
 `u^{ΔΔ}(t) + α * u^Δ(t) + β * u(t) = 0` on `S.kappa2` and `|y(t) - u(t)| ≤ K * ε` on `T.icc a b`. -/
-@[expose] def HasHyersUlamStabilityConst2 (T : TimeScale) {a b : ℝ} (ha : a ∈ T) (hb : b ∈ T)
+@[expose, nolint defsWithUnderscore]
+def HasHyersUlamStabilityConst2 (T : TimeScale) {a b : ℝ} (ha : a ∈ T) (hb : b ∈ T)
     (hab : a ≤ b) (α β : ℝ) : Prop :=
   let S := T.subinterval a b ha hb hab
   ∃ K > 0, ∀ ε > 0, ∀ y : ℝ → ℝ, S.IsCrdDelta2 y →
@@ -112,13 +119,14 @@ theorem hasHyersUlamStabilityConst2_def (T : TimeScale) {a b : ℝ} (ha : a ∈ 
           ∀ t ∈ T.icc a b, |y t - u t| ≤ K * ε := Iff.rfl
 
 /-- Hyers–Ulam stability of the inhomogeneous second-order constant-coefficient linear dynamic
-equation `x^{ΔΔ}(t) + α * x^Δ(t) + β * x(t) = f(t)` on the compact time-scale subinterval
-`S = T.subinterval a b ha hb hab`: there exists `K > 0` such that for every `ε > 0` and every
-`y ∈ C_rd^{Δ²}[a, b]_𝕋` satisfying `|y^{ΔΔ}(t) + α * y^Δ(t) + β * y(t) - f(t)| ≤ ε` for all
-`t ∈ S.kappa2`, there exists `u ∈ C_rd^{Δ²}[a, b]_𝕋` satisfying
-`u^{ΔΔ}(t) + α * u^Δ(t) + β * u(t) = f(t)` on `S.kappa2` and `|y(t) - u(t)| ≤ K * ε` on
-`T.icc a b`. -/
-@[expose] def HasHyersUlamStabilityConstInhom2 (T : TimeScale) {a b : ℝ} (ha : a ∈ T) (hb : b ∈ T)
+equation `x^{ΔΔ}(t) + α * x^Δ(t) + β * x(t) = f(t)` (Eq. (1.2) at `main.tex:130-132`, Theorem 1.3
+at `main.tex:136-142`) on the compact time-scale subinterval `S = T.subinterval a b ha hb hab`:
+there exists `K > 0` such that for every `ε > 0` and every `y ∈ C_rd^{Δ²}[a, b]_𝕋` satisfying
+`|y^{ΔΔ}(t) + α * y^Δ(t) + β * y(t) - f(t)| ≤ ε` for all `t ∈ S.kappa2`, there exists
+`u ∈ C_rd^{Δ²}[a, b]_𝕋` satisfying `u^{ΔΔ}(t) + α * u^Δ(t) + β * u(t) = f(t)` on `S.kappa2` and
+`|y(t) - u(t)| ≤ K * ε` on `T.icc a b`. -/
+@[expose, nolint defsWithUnderscore]
+def HasHyersUlamStabilityConstInhom2 (T : TimeScale) {a b : ℝ} (ha : a ∈ T) (hb : b ∈ T)
     (hab : a ≤ b) (α β : ℝ) (f : ℝ → ℝ) : Prop :=
   let S := T.subinterval a b ha hb hab
   ∃ K > 0, ∀ ε > 0, ∀ y : ℝ → ℝ, S.IsCrdDelta2 y →
@@ -152,12 +160,14 @@ theorem hasHyersUlamStabilityConstInhom2_def (T : TimeScale) {a b : ℝ} (ha : a
 /-! ### 2. First- and second-order variable-coefficient Hyers–Ulam stability -/
 
 /-- Hyers–Ulam stability of the first-order variable-coefficient linear dynamic equation
-`x^Δ(t) - d(t) * x(t) - f(t) = 0` on the compact time-scale subinterval
-`S = T.subinterval a b ha hb hab`: there exists `L > 0` such that for every `ε > 0` and every
-`g ∈ C_rd^Δ[a, b]_𝕋` satisfying `|g^Δ(t) - d(t) * g(t) - f(t)| ≤ ε` for all `t ∈ S.kappa`, there
-exists `w ∈ C_rd^Δ[a, b]_𝕋` satisfying `w^Δ(t) - d(t) * w(t) - f(t) = 0` on `S.kappa` and
-`|g(t) - w(t)| ≤ L * ε` on `T.icc a b`. -/
-@[expose] def HasHyersUlamStabilityVar1 (T : TimeScale) {a b : ℝ} (ha : a ∈ T) (hb : b ∈ T)
+`x^Δ(t) - d(t) * x(t) - f(t) = 0` (Lemma 1.4 at `main.tex:152-162`, Eq. (1.5) at
+`main.tex:156-158`) on the compact time-scale subinterval `S = T.subinterval a b ha hb hab`:
+there exists `L > 0` such that for every `ε > 0` and every `g ∈ C_rd^Δ[a, b]_𝕋` satisfying
+`|g^Δ(t) - d(t) * g(t) - f(t)| ≤ ε` for all `t ∈ S.kappa`, there exists `w ∈ C_rd^Δ[a, b]_𝕋`
+satisfying `w^Δ(t) - d(t) * w(t) - f(t) = 0` on `S.kappa` and `|g(t) - w(t)| ≤ L * ε` on
+`T.icc a b`. -/
+@[expose, nolint defsWithUnderscore]
+def HasHyersUlamStabilityVar1 (T : TimeScale) {a b : ℝ} (ha : a ∈ T) (hb : b ∈ T)
     (hab : a ≤ b) (d f : ℝ → ℝ) : Prop :=
   let S := T.subinterval a b ha hb hab
   ∃ L > 0, ∀ ε > 0, ∀ g : ℝ → ℝ, S.IsCrdDelta g →
@@ -240,13 +250,15 @@ theorem hasHyersUlamStabilityVar1_congr_icc {T : TimeScale} {a b : ℝ}
   exact hasHyersUlamStabilityVar1_congr (hd.mono hsub) (hf.mono hsub)
 
 /-- Hyers–Ulam stability of the inhomogeneous second-order variable-coefficient linear dynamic
-equation `x^{ΔΔ}(t) + p(t) * x^Δ(t) + q(t) * x(t) = f(t)` on the compact time-scale subinterval
+equation `x^{ΔΔ}(t) + p(t) * x^Δ(t) + q(t) * x(t) = f(t)` (Eq. (1.4) at `main.tex:145-147`,
+Theorem 1.5 at `main.tex:187-199`) on the compact time-scale subinterval
 `S = T.subinterval a b ha hb hab`: there exists `K > 0` such that for every `ε > 0` and every
 `y ∈ C_rd^{Δ²}[a, b]_𝕋` satisfying `|y^{ΔΔ}(t) + p(t) * y^Δ(t) + q(t) * y(t) - f(t)| ≤ ε` for all
 `t ∈ S.kappa2`, there exists `u ∈ C_rd^{Δ²}[a, b]_𝕋` satisfying
 `u^{ΔΔ}(t) + p(t) * u^Δ(t) + q(t) * u(t) = f(t)` on `S.kappa2` and `|y(t) - u(t)| ≤ K * ε` on
 `T.icc a b`. -/
-@[expose] def HasHyersUlamStabilityVar2 (T : TimeScale) {a b : ℝ} (ha : a ∈ T) (hb : b ∈ T)
+@[expose, nolint defsWithUnderscore]
+def HasHyersUlamStabilityVar2 (T : TimeScale) {a b : ℝ} (ha : a ∈ T) (hb : b ∈ T)
     (hab : a ≤ b) (p q f : ℝ → ℝ) : Prop :=
   let S := T.subinterval a b ha hb hab
   ∃ K > 0, ∀ ε > 0, ∀ y : ℝ → ℝ, S.IsCrdDelta2 y →
@@ -474,7 +486,8 @@ theorem hasHyersUlamStabilityVar2_self {T : TimeScale} {a : ℝ} (ha : a ∈ T) 
 
 /-- The characteristic quadratic equation `λ ^ 2 + α * λ + β = 0` admits two distinct strictly
 positive real roots `r₁ > 0` and `r₂ > 0` (`r₁ ≠ r₂`). -/
-@[expose] def HasTwoDistinctPosRoots (α β : ℝ) : Prop :=
+@[expose, nolint defsWithUnderscore]
+def HasTwoDistinctPosRoots (α β : ℝ) : Prop :=
   ∃ r₁ > 0, ∃ r₂ > 0, r₁ ≠ r₂ ∧ r₁ ^ 2 + α * r₁ + β = 0 ∧ r₂ ^ 2 + α * r₂ + β = 0
 
 /-- Explicit unfolding of `HasTwoDistinctPosRoots`. -/

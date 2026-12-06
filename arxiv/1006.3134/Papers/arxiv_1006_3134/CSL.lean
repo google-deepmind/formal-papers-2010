@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Kaustuv Chaudhuri, "Classical and
-   Intuitionistic Subexponential Logics are Equally Expressive", arXiv:1006.3134,
+   Intuitionistic Subexponential Logics are Equally Expressive", arXiv:1006.3134v1,
    https://arxiv.org/abs/1006.3134. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -20,7 +20,7 @@ import Mathlib.Tactic.Common
 
 This module formalizes Section 2 of Kaustuv Chaudhuri,
 *"Classical and Intuitionistic Subexponential Logics are Equally Expressive"*
-(`arXiv:1006.3134`, `main.tex:394-755`).
+(`arXiv:1006.3134v1`, `main.tex:394-755`).
 
 ## Main definitions
 
@@ -35,7 +35,7 @@ This module formalizes Section 2 of Kaustuv Chaudhuri,
 
 ## Main results
 
-- `cSynthRule_permEquiv`: tracked-permutation invariance of classical synthetic rules.
+- `cSynthRulePermEquiv`: tracked-permutation invariance of classical synthetic rules.
 - `cProof_nonempty_iff_cSynthProof`: exact provability equivalence between the full unordered
   Figure 1 focused sequent calculus (`CProof`) and synthetic derivations (`CSynthProof`).
 - `csl_synthetic_soundness`: synthetic soundness (`main.tex:729`, Fact part 1), proved
@@ -357,6 +357,7 @@ public theorem cDecompR_patom (sig : SubexpSig.{u}) {PA : Type v} {NA : Type w} 
 public theorem cActivePremises_nil (sig : SubexpSig.{u}) {PA : Type v} {NA : Type w}
     (Γ : List (sig.Z × CNPlus sig.Z PA NA)) (Δ : List (sig.Z × CPMinus sig.Z PA NA)) :
     cActivePremises sig Γ [] [] Δ = [⟨Γ, Δ⟩] := by
+  show cActivePremises sig Γ [] [] Δ = [⟨Γ, Δ⟩]
   simp only [cActivePremises, List.map_nil, List.append_nil, prodIncList, List.map_cons]
 
 /-- Helper expressing `cActivePremises` for a single left-active formula `A`. -/
@@ -365,6 +366,7 @@ public theorem cActivePremises_singleL (sig : SubexpSig.{u}) {PA : Type v} {NA :
     (Δ : List (sig.Z × CPMinus sig.Z PA NA)) :
     cActivePremises sig Γ [A] [] Δ =
       (cDecompL sig A).map (fun p ↦ ⟨Γ ++ p.1, Δ ++ p.2⟩) := by
+  show cActivePremises sig Γ [A] [] Δ = (cDecompL sig A).map (fun p ↦ ⟨Γ ++ p.1, Δ ++ p.2⟩)
   simp only [cActivePremises, List.map_cons, List.map_nil, List.append_nil, prodIncList,
     prodInc_singleton_right]
 
@@ -374,6 +376,7 @@ public theorem cActivePremises_singleR (sig : SubexpSig.{u}) {PA : Type v} {NA :
     (Δ : List (sig.Z × CPMinus sig.Z PA NA)) :
     cActivePremises sig Γ [] [A] Δ =
       (cDecompR sig A).map (fun p ↦ ⟨Γ ++ p.1, Δ ++ p.2⟩) := by
+  show cActivePremises sig Γ [] [A] Δ = (cDecompR sig A).map (fun p ↦ ⟨Γ ++ p.1, Δ ++ p.2⟩)
   simp only [cActivePremises, List.map_nil, List.nil_append, List.map_cons, prodIncList,
     prodInc_singleton_right]
 
@@ -664,7 +667,7 @@ mutual
 end
 
 /-- Pointwise tracked permutation on `cActivePremises` induced by passive-context permutations. -/
-@[expose] public def cActivePremises_permRel
+@[expose] public def cActivePremisesPermRel
     {Γ₁ Γ₂ : List (sig.Z × CNPlus sig.Z PA NA)} {Ω : List (CPMinus sig.Z PA NA)}
     {Ξ : List (CNPlus sig.Z PA NA)} {Δ₁ Δ₂ : List (sig.Z × CPMinus sig.Z PA NA)}
     (pL : PermT Γ₁ Γ₂) (pR : PermT Δ₁ Δ₂) :
@@ -677,7 +680,7 @@ end
 
 mutual
   /-- Premise-list correspondence for `CFocusR.permFwd`. -/
-  @[expose] public def CFocusR.permFwd_premRel :
+  @[expose] public def CFocusR.permFwdPremRel :
       {Γ₁ Γ₂ : List (sig.Z × CNPlus sig.Z PA NA)} → {P : CPos sig.Z PA NA} →
       {Δ₁ Δ₂ : List (sig.Z × CPMinus sig.Z PA NA)} →
       (pL : PermT Γ₁ Γ₂) → (pR : PermT Δ₁ Δ₂) → (d : CFocusR sig Γ₁ P Δ₁) →
@@ -685,35 +688,35 @@ mutual
     | _, _, _, _, _, _, _, .pr _ _ _ => .nil
     | _, _, _, _, _, pL, pR, .tensR spL spR d₁ d₂ => by
         simp only [CFocusR.permFwd, CFocusR.premises]
-        exact (d₁.permFwd_premRel _ _).append (d₂.permFwd_premRel _ _)
+        exact (d₁.permFwdPremRel _ _).append (d₂.permFwdPremRel _ _)
     | _, _, _, _, _, _, _, .oneR _ _ => .nil
     | _, _, _, _, _, pL, pR, .plusR₁ d => by
-        simpa only [CFocusR.permFwd, CFocusR.premises] using d.permFwd_premRel pL pR
+        simpa only [CFocusR.permFwd, CFocusR.premises] using d.permFwdPremRel pL pR
     | _, _, _, _, _, pL, pR, .plusR₂ d => by
-        simpa only [CFocusR.permFwd, CFocusR.premises] using d.permFwd_premRel pL pR
+        simpa only [CFocusR.permFwd, CFocusR.premises] using d.permFwdPremRel pL pR
     | _, _, _, _, _, pL, pR, .bangR _ _ => by
-        simpa only [CFocusR.permFwd, CFocusR.premises] using cActivePremises_permRel pL pR
+        simpa only [CFocusR.permFwd, CFocusR.premises] using cActivePremisesPermRel pL pR
 
   /-- Premise-list correspondence for `CFocusL.permFwd`. -/
-  @[expose] public def CFocusL.permFwd_premRel :
+  @[expose] public def CFocusL.permFwdPremRel :
       {Γ₁ Γ₂ : List (sig.Z × CNPlus sig.Z PA NA)} → {N : CNeg sig.Z PA NA} →
       {Δ₁ Δ₂ : List (sig.Z × CPMinus sig.Z PA NA)} →
       (pL : PermT Γ₁ Γ₂) → (pR : PermT Δ₁ Δ₂) → (d : CFocusL sig Γ₁ N Δ₁) →
       Forall₂T CNeutralPermT d.premises (d.permFwd pL pR).premises
     | _, _, _, _, _, _, _, .nl _ _ _ => .nil
     | _, _, _, _, _, pL, pR, .withL₁ d => by
-        simpa only [CFocusL.permFwd, CFocusL.premises] using d.permFwd_premRel pL pR
+        simpa only [CFocusL.permFwd, CFocusL.premises] using d.permFwdPremRel pL pR
     | _, _, _, _, _, pL, pR, .withL₂ d => by
-        simpa only [CFocusL.permFwd, CFocusL.premises] using d.permFwd_premRel pL pR
+        simpa only [CFocusL.permFwd, CFocusL.premises] using d.permFwdPremRel pL pR
     | _, _, _, _, _, pL, pR, .parL spL spR d₁ d₂ => by
         simp only [CFocusL.permFwd, CFocusL.premises]
-        exact (d₁.permFwd_premRel _ _).append (d₂.permFwd_premRel _ _)
+        exact (d₁.permFwdPremRel _ _).append (d₂.permFwdPremRel _ _)
     | _, _, _, _, _, _, _, .botL _ _ => .nil
     | _, _, _, _, _, pL, pR, .impL spL spR d₁ d₂ => by
         simp only [CFocusL.permFwd, CFocusL.premises]
-        exact (d₁.permFwd_premRel _ _).append (d₂.permFwd_premRel _ _)
+        exact (d₁.permFwdPremRel _ _).append (d₂.permFwdPremRel _ _)
     | _, _, _, _, _, pL, pR, .qmarkL _ _ => by
-        simpa only [CFocusL.permFwd, CFocusL.premises] using cActivePremises_permRel pL pR
+        simpa only [CFocusL.permFwd, CFocusL.premises] using cActivePremisesPermRel pL pR
 end
 
 /-- Transport a classical synthetic rule across a tracked neutral-sequent permutation. -/
@@ -775,7 +778,7 @@ public theorem CSynthRule.permFwd_symm {S₁ S₂ : CNeutral sig PA NA}
       simp only [CSynthRule.permFwd, MemT.permFwd_symm, d.permFwd_symm]
 
 /-- Bijection on classical synthetic rules induced by a tracked passive-context permutation. -/
-@[expose] public def cSynthRule_permEquiv {S₁ S₂ : CNeutral sig PA NA}
+@[expose] public def cSynthRulePermEquiv {S₁ S₂ : CNeutral sig PA NA}
     (π : CNeutralPermT S₁ S₂) : CSynthRule sig S₁ ≃ CSynthRule sig S₂ where
   toFun := CSynthRule.permFwd π
   invFun := CSynthRule.permFwd (π.1.symm, π.2.symm)
@@ -784,25 +787,25 @@ public theorem CSynthRule.permFwd_symm {S₁ S₂ : CNeutral sig PA NA}
     have h := CSynthRule.permFwd_symm (π.1.symm, π.2.symm) r
     simpa only [PermT.symm_symm] using h
 
-/-- Premise-list correspondence for `cSynthRule_permEquiv`. -/
-@[expose] public def cSynthRule_permEquiv_premRel {S₁ S₂ : CNeutral sig PA NA}
+/-- Premise-list correspondence for `cSynthRulePermEquiv`. -/
+@[expose] public def cSynthRulePermEquivPremRel {S₁ S₂ : CNeutral sig PA NA}
     (π : CNeutralPermT S₁ S₂) (r : CSynthRule sig S₁) :
-    Forall₂T CNeutralPermT r.premises (cSynthRule_permEquiv π r).premises := by
+    Forall₂T CNeutralPermT r.premises (cSynthRulePermEquiv π r).premises := by
   cases r with
-  | rdr sel _ d => exact d.permFwd_premRel π.1 (Select.permFwd π.2 sel).perm
-  | udr _ _ d => exact d.permFwd_premRel π.1 π.2
-  | rdl sel _ d => exact d.permFwd_premRel (Select.permFwd π.1 sel).perm π.2
-  | udl _ _ d => exact d.permFwd_premRel π.1 π.2
+  | rdr sel _ d => exact d.permFwdPremRel π.1 (Select.permFwd π.2 sel).perm
+  | udr _ _ d => exact d.permFwdPremRel π.1 π.2
+  | rdl sel _ d => exact d.permFwdPremRel (Select.permFwd π.1 sel).perm π.2
+  | udl _ _ d => exact d.permFwdPremRel π.1 π.2
 
 /-- Transport a closed classical synthetic proof across a tracked passive-context permutation. -/
-@[expose] public def cSynthProof_perm {S₁ S₂ : CNeutral sig PA NA}
+@[expose] public def cSynthProofPerm {S₁ S₂ : CNeutral sig PA NA}
     (π : CNeutralPermT S₁ S₂) (d : CSynthProof sig S₁) : CSynthProof sig S₂ :=
   focallyAdequateOpenToTarget
     (fa := ⟨fun _ ↦ Equiv.refl _,
       fun _ ↦ Forall₂T.ofEq (fun (S : CNeutral sig PA NA) ↦ (PermT.refl S.left, PermT.refl S.right))
         (List.map_id _)⟩)
-    (tr := fun p ↦ cSynthRule_permEquiv p)
-    (trPrem := fun p r ↦ cSynthRule_permEquiv_premRel p r)
+    (tr := fun p ↦ cSynthRulePermEquiv p)
+    (trPrem := fun p r ↦ cSynthRulePermEquivPremRel p r)
     (rTrans := fun p q ↦ (PermT.trans p.1 q.1, PermT.trans p.2 q.2))
     π d
 
@@ -821,7 +824,7 @@ public theorem cSynthProof_nonempty_of_perm {S₁ S₂ : CNeutral sig PA NA}
     (h : Nonempty (CSynthProof sig S₁)) : Nonempty (CSynthProof sig S₂) :=
   (exists_permT_of_perm hL).elim fun pL ↦
     (exists_permT_of_perm hR).elim fun pR ↦
-      h.elim fun d ↦ ⟨cSynthProof_perm (pL, pR) d⟩
+      h.elim fun d ↦ ⟨cSynthProofPerm (pL, pR) d⟩
 
 end CPermTransport
 

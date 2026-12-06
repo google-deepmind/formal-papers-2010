@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Kaustuv Chaudhuri, "Classical and
-   Intuitionistic Subexponential Logics are Equally Expressive", arXiv:1006.3134,
+   Intuitionistic Subexponential Logics are Equally Expressive", arXiv:1006.3134v1,
    https://arxiv.org/abs/1006.3134. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -1344,7 +1344,7 @@ private theorem cActiveProv_of_cUnfocused (hMin : sig.IsLinMinimal) (hTop : sig.
         · rw [List.append_assoc, List.append_assoc]
           exact List.Perm.append_left _ List.perm_append_comm
 
-/-- **Fact (synthetic completeness for CSL)** (`main.tex:730-731`, part 2): under
+/-- **Fact 6** (synthetic completeness for CSL, `main.tex:723-733`, part 2): under
 `SubexpSig.IsLinMinimal` and `SubexpSig.IsUnrTop`, every unfocused derivation
 `Γ, lin:Ω ⊩ lin:Ξ, Δ` translates to a Figure 1 focused derivation `Γ ; Ω ⊢ Ξ ; Δ`. -/
 public theorem csl_synthetic_completeness (hMin : sig.IsLinMinimal) (hTop : sig.IsUnrTop)
@@ -1380,7 +1380,7 @@ public theorem csl_synthetic_completeness (hMin : sig.IsLinMinimal) (hTop : sig.
   simp only [splitULeft_map_passive, splitURight_map_passive, List.append_nil] at h3
   exact cProof_active_of_cActiveProv h3
 
-/-- Neutral-sequent synthetic completeness for CSL (`main.tex:730-731`). -/
+/-- **Fact 6** (neutral-sequent synthetic completeness for CSL, `main.tex:723-733`, part 2). -/
 public theorem csl_synthetic_completeness_neutral (hMin : sig.IsLinMinimal) (hTop : sig.IsUnrTop)
     {Γ : List (sig.Z × CNPlus sig.Z PA NA)} {Δ : List (sig.Z × CPMinus sig.Z PA NA)}
     (h : CUnfocused sig
@@ -1404,7 +1404,7 @@ public theorem csl_synthetic_completeness_neutral (hMin : sig.IsLinMinimal) (hTo
     simp only [cActivePremises_nil, List.mem_singleton])
   exact (cProof_nonempty_iff_cSynthProof ⟨Γ, Δ⟩).mpr h0
 
-/-- **Fact (synthetic soundness and completeness for CSL)** (`main.tex:723-733`): under
+/-- **Fact 6** (synthetic soundness and completeness for CSL, `main.tex:723-733`): under
 `SubexpSig.IsLinMinimal` and `SubexpSig.IsUnrTop`, unfocused provability, focused Figure 1
 provability, and synthetic provability coincide on every neutral sequent. -/
 public theorem csl_sound_and_complete_iff (hMin : sig.IsLinMinimal) (hTop : sig.IsUnrTop)

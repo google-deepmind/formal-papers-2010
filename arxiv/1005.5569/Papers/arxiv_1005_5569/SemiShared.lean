@@ -11,7 +11,6 @@ module
 
 public import Papers.arxiv_1005_5569.OptimalFamilies
 public import Papers.arxiv_1005_5569.OptimalFreeGroup
-public import Papers.arxiv_1005_5569.SharedIsometries
 
 /-!
 # Semi-Shared Quasi-Isometries, Commensurability, and Quotients
@@ -20,8 +19,8 @@ This module formalizes Section 5B of Andreas Lochmann's *"Shared Rough and Quasi
 Groups"* (`arXiv:1005.5569v1`, `main.tex`, lines 1090–1467) under standard Lean axioms:
 
 1. **Isomorphism from bidirectional semi-shared quasi-isometries
-   (Theorem 27)**: `mulEquiv_of_biSemiShared_of_isQuasiOptimal` and
-   `mulEquiv_of_biSemiShared`.
+   (Theorem 27)**: `mulEquivOfBiSemiSharedOfIsQuasiOptimal` and
+   `mulEquivOfBiSemiShared`.
 2. **Generalized shared isometries (Lemma 28)**:
    `semiShared_mul_eq_mul_or_mul_inv` and `exists_semiShared_map_one`.
 3. **Commensurability up to finite kernels (Theorem 29)**:
@@ -35,13 +34,12 @@ Groups"* (`arXiv:1005.5569v1`, `main.tex`, lines 1090–1467) under standard Lea
 5. **Examples**: the semidirect product `ℤ ⋊ C₄` (`ZSemiC4`,
    `zSemiC4_isSemiSharedQuasiIsometryPair`) from `main.tex` lines 1417–1467, and a joint
    non-vacuous intended-domain witness `(FreeGroup (Fin 2) × C₂, FreeGroup (Fin 2))` satisfying all
-   hypotheses of repaired Theorem 29(2) and Corollary
-   Corollary 30.
+   hypotheses of repaired Theorem 29(2) and Corollary 30.
 
 ## Source correspondence
 
 - Theorem 27 (`main.tex`, lines 1090–1140):
-  `mulEquiv_of_biSemiShared_of_isQuasiOptimal`, `mulEquiv_of_biSemiShared`.
+  `mulEquivOfBiSemiSharedOfIsQuasiOptimal`, `mulEquivOfBiSemiShared`.
 - Lemma 28 (`main.tex`, lines 1148–1183):
   `semiShared_mul_eq_mul_or_mul_inv`, `exists_semiShared_map_one`.
 - Theorem 29 (`main.tex`, lines 1185–1301):
@@ -56,14 +54,14 @@ Groups"* (`arXiv:1005.5569v1`, `main.tex`, lines 1090–1467) under standard Lea
 
 ## Formalization notes
 
-In Theorem 29(2) (`main.tex`, lines 1192–1206), two additional
-assumptions are needed as stated: (i) `φ s⁻¹ ≠ φ s` for `s ∈ S` (ensuring `φ s⁻¹ = (φ s)⁻¹` and
-inversion-closure of `φ '' (S ∪ S⁻¹)`), and (ii) strengthening condition (f) to image-level
-separation `∀ s ∈ S, ∃ t ∈ S, φ s ≠ φ t ∧ φ s ≠ (φ t)⁻¹`. Additionally, in the semidirect
-example (`main.tex`, lines 1417–1467), the claimed Case (2) property on `ZSemiC4` fails because
-`zSemiC4Proj` is not a homomorphism and `φ(S)` commutes, while the semi-shared quasi-isometry
-claim `zSemiC4_isSemiSharedQuasiIsometryPair` holds. See `Papers/arxiv-1005.5569/README.md`
-(`Formalization Notes`).
+In Theorem 29(2) (`main.tex`, lines 1192–1206), condition (f) on `S` is sharpened to its
+image-level counterpart on `φ '' (S ∪ S⁻¹)` (`∃ x ∈ φ '' (S ∪ S⁻¹), ∃ y ∈ φ '' (S ∪ S⁻¹),
+x ≠ y ∧ x ≠ y⁻¹`), matching the domain of conditions (a)–(e); `φ s⁻¹ ≠ φ s` and full
+elementwise image separation then follow directly from (a)–(e) and Lemma 28. Additionally, in the
+semidirect example (`main.tex`, lines 1417–1467), the claimed Case (2) property on `ZSemiC4` fails
+because `zSemiC4Proj` is not a homomorphism and `φ(S)` commutes, while the semi-shared
+quasi-isometry claim `zSemiC4_isSemiSharedQuasiIsometryPair` holds. See `README.md` (`Formalization
+Notes`).
 -/
 
 public section
@@ -237,7 +235,7 @@ private lemma exists_shifted_semiShared_equiv {G H : Type*} [Group G] [Group H]
 /-- Generalized form of Theorem 27 (`main.tex`, lines 1090–1140):
 if `𝔖_G` and `𝔖_H` are quasi-optimal generating families and `η : G → H`, `η' : H → G` are
 semi-shared quasi-isometries relative to `𝔖_H` and `𝔖_G` respectively, then `G ≃* H`. -/
-noncomputable def mulEquiv_of_biSemiShared_of_isQuasiOptimal {G H : Type*} [Group G] [Group H]
+noncomputable def mulEquivOfBiSemiSharedOfIsQuasiOptimal {G H : Type*} [Group G] [Group H]
     {𝔖_G : GeneratingFamily G} {𝔖_H : GeneratingFamily H}
     (hG : IsQuasiOptimal G 𝔖_G) (hH : IsQuasiOptimal H 𝔖_H)
     {L_H C_H : ℝ} {η : G → H} {η' : H → G}
@@ -324,7 +322,7 @@ noncomputable def mulEquiv_of_biSemiShared_of_isQuasiOptimal {G H : Type*} [Grou
 under generator separation, no nontrivial element conjugate to its inverse, and each group being
 non-abelian or of exponent `2`, semi-shared quasi-isometries `η` (with quasi-inverse `η'`) and `η'`
 induce `G ≃* H`. -/
-noncomputable def mulEquiv_of_biSemiShared {G H : Type*} [Group G] [Group H]
+noncomputable def mulEquivOfBiSemiShared {G H : Type*} [Group G] [Group H]
     {𝔖_G : GeneratingFamily G} {𝔖_H : GeneratingFamily H}
     (hconjG : ∀ x y : G, y⁻¹ * x * y = x⁻¹ → x = x⁻¹)
     (hconjH : ∀ x y : H, y⁻¹ * x * y = x⁻¹ → x = x⁻¹)
@@ -335,7 +333,7 @@ noncomputable def mulEquiv_of_biSemiShared {G H : Type*} [Group G] [Group H]
     {L_H C_H : ℝ} {η : G → H} {η' : H → G}
     (hη : IsSemiSharedQuasiIsometryPair 𝔖_H L_H C_H η η')
     (hη' : IsSemiSharedQuasiIsometry 𝔖_G η') : G ≃* H :=
-  mulEquiv_of_biSemiShared_of_isQuasiOptimal
+  mulEquivOfBiSemiSharedOfIsQuasiOptimal
     (isQuasiOptimal_of_hasOptimalSeparation hconjG hsepG hcaseG)
     (isQuasiOptimal_of_hasOptimalSeparation hconjH hsepH hcaseH) hη hη'
 
@@ -542,10 +540,9 @@ theorem commensurableUpToFiniteKernels_of_semiShared_orderTwo {G H : Type u} [Gr
   rw [← hf] at hφ
   exact commensurableUpToFiniteKernels_of_semiShared_hom f hφ
 
-/-- Repaired generating-set hypotheses for Theorem 29(2)
-(`main.tex`, lines 1192–1206): conditions (a)–(e) on `φ '' (S ∪ S⁻¹)`, together with `φ s⁻¹ ≠ φ s`
-for `s ∈ S` (ensuring `φ s⁻¹ = (φ s)⁻¹`) and image-level separation
-`∀ s ∈ S, ∃ t ∈ S, φ s ≠ φ t ∧ φ s ≠ (φ t)⁻¹`. -/
+/-- Repaired generating-set hypotheses for Theorem 29(2) (`THE_semishared_commensurable`,
+`main.tex`, lines 1192–1206): conditions (a)–(e) on `φ '' (S ∪ S⁻¹)` together with the image-level
+form of condition (f), `∃ x ∈ φ '' (S ∪ S⁻¹), ∃ y ∈ φ '' (S ∪ S⁻¹), x ≠ y ∧ x ≠ y⁻¹`. -/
 def IsSemiSharedCommensurableGenSet {G H : Type*} [Group G] [Group H]
     (φ : G → H) (S : Set G) : Prop :=
   Subgroup.closure S = ⊤ ∧
@@ -554,8 +551,7 @@ def IsSemiSharedCommensurableGenSet {G H : Type*} [Group G] [Group H]
     (∀ x ∈ φ '' (S ∪ S⁻¹), ∀ y ∈ φ '' (S ∪ S⁻¹), x ≠ y → x ≠ y⁻¹ → (x * y) ^ 2 ≠ 1) ∧
     (∀ x ∈ φ '' (S ∪ S⁻¹), ∀ y ∈ φ '' (S ∪ S⁻¹), x ≠ y → x ≠ y⁻¹ → y⁻¹ * x * y ≠ x) ∧
     (∀ x ∈ φ '' (S ∪ S⁻¹), ∀ y ∈ φ '' (S ∪ S⁻¹), x ≠ y → x ≠ y⁻¹ → y⁻¹ * x * y ≠ x⁻¹) ∧
-    (∀ s ∈ S, φ s⁻¹ ≠ φ s) ∧
-    (∀ s ∈ S, ∃ t ∈ S, φ s ≠ φ t ∧ φ s ≠ (φ t)⁻¹)
+    (∃ x ∈ φ '' (S ∪ S⁻¹), ∃ y ∈ φ '' (S ∪ S⁻¹), x ≠ y ∧ x ≠ y⁻¹)
 
 lemma isSemiSharedCommensurableGenSet_def {G H : Type*} [Group G] [Group H]
     (φ : G → H) (S : Set G) :
@@ -566,10 +562,9 @@ lemma isSemiSharedCommensurableGenSet_def {G H : Type*} [Group G] [Group H]
         (∀ x ∈ φ '' (S ∪ S⁻¹), ∀ y ∈ φ '' (S ∪ S⁻¹), x ≠ y → x ≠ y⁻¹ → (x * y) ^ 2 ≠ 1) ∧
         (∀ x ∈ φ '' (S ∪ S⁻¹), ∀ y ∈ φ '' (S ∪ S⁻¹), x ≠ y → x ≠ y⁻¹ → y⁻¹ * x * y ≠ x) ∧
         (∀ x ∈ φ '' (S ∪ S⁻¹), ∀ y ∈ φ '' (S ∪ S⁻¹), x ≠ y → x ≠ y⁻¹ → y⁻¹ * x * y ≠ x⁻¹) ∧
-        (∀ s ∈ S, φ s⁻¹ ≠ φ s) ∧
-        (∀ s ∈ S, ∃ t ∈ S, φ s ≠ φ t ∧ φ s ≠ (φ t)⁻¹)) := by rfl
+        (∃ x ∈ φ '' (S ∪ S⁻¹), ∃ y ∈ φ '' (S ∪ S⁻¹), x ≠ y ∧ x ≠ y⁻¹)) := by rfl
 
-@[simp, grind =] lemma isSemiSharedCommensurableGenSet_iff {G H : Type*} [Group G] [Group H]
+lemma isSemiSharedCommensurableGenSet_iff {G H : Type*} [Group G] [Group H]
     {φ : G → H} {S : Set G} :
     IsSemiSharedCommensurableGenSet φ S ↔
       Subgroup.closure S = ⊤ ∧
@@ -578,8 +573,7 @@ lemma isSemiSharedCommensurableGenSet_def {G H : Type*} [Group G] [Group H]
         (∀ x ∈ φ '' (S ∪ S⁻¹), ∀ y ∈ φ '' (S ∪ S⁻¹), x ≠ y → x ≠ y⁻¹ → (x * y) ^ 2 ≠ 1) ∧
         (∀ x ∈ φ '' (S ∪ S⁻¹), ∀ y ∈ φ '' (S ∪ S⁻¹), x ≠ y → x ≠ y⁻¹ → y⁻¹ * x * y ≠ x) ∧
         (∀ x ∈ φ '' (S ∪ S⁻¹), ∀ y ∈ φ '' (S ∪ S⁻¹), x ≠ y → x ≠ y⁻¹ → y⁻¹ * x * y ≠ x⁻¹) ∧
-        (∀ s ∈ S, φ s⁻¹ ≠ φ s) ∧
-        (∀ s ∈ S, ∃ t ∈ S, φ s ≠ φ t ∧ φ s ≠ (φ t)⁻¹) := by rfl
+        (∃ x ∈ φ '' (S ∪ S⁻¹), ∃ y ∈ φ '' (S ∪ S⁻¹), x ≠ y ∧ x ≠ y⁻¹) := by rfl
 
 private def signedPow {H : Type*} [Group H] (x : H) (b : Bool) : H :=
   if b then x else x⁻¹
@@ -705,8 +699,44 @@ theorem hom_of_semiShared_caseTwo {G H : Type*} [Group G] [Group H]
     (hφ : IsSemiSharedQuasiIsometryPair 𝔖_H L C φ φ') (hφ1 : φ 1 = 1)
     {S : Set G} (hS : IsSemiSharedCommensurableGenSet φ S) :
     ∃ f : G →* H, (f : G → H) = φ := by
-  obtain ⟨hS_cl, ha, hb, hc, hd, he, hinv_ne, hsep_im⟩ :=
+  obtain ⟨hS_cl, ha, hb, hc, hd, he, x₀, ⟨u₀, hu₀, rfl⟩, y₀, ⟨v₀, hv₀, rfl⟩, hxy₀, hxy₀i⟩ :=
     isSemiSharedCommensurableGenSet_iff.mp hS
+  have hsep_im : ∀ s ∈ S, ∃ w ∈ S ∪ S⁻¹, φ s ≠ φ w ∧ φ s ≠ (φ w)⁻¹ := fun s _ ↦ by
+    by_cases h1 : φ s = φ u₀
+    · refine ⟨v₀, hv₀, ?_, ?_⟩
+      · intro h; exact hxy₀ (h1.symm.trans h)
+      · intro h; exact hxy₀i (h1.symm.trans h)
+    · by_cases h2 : φ s = (φ u₀)⁻¹
+      · refine ⟨v₀, hv₀, ?_, ?_⟩
+        · intro h; exact hxy₀i (inv_eq_iff_eq_inv.mp (h2.symm.trans h))
+        · intro h; exact hxy₀ (inv_injective (h2.symm.trans h))
+      · exact ⟨u₀, hu₀, h1, h2⟩
+  have hinv_ne : ∀ s ∈ S, φ s⁻¹ ≠ φ s := fun s hs heq ↦ by
+    obtain ⟨w, hw, hsw, hswi⟩ := hsep_im s hs
+    have hs_mem : φ s ∈ φ '' (S ∪ S⁻¹) := ⟨s, Or.inl hs, rfl⟩
+    have hw_mem : φ w ∈ φ '' (S ∪ S⁻¹) := ⟨w, hw, rfl⟩
+    have hws : φ w ≠ φ s := hsw.symm
+    have hwsi : φ w ≠ (φ s)⁻¹ := fun h ↦ hswi (by rw [h, inv_inv])
+    obtain ⟨β, hβ⟩ := semiShared_pair_signedPow hsep hφ hφ1 s⁻¹ w
+    obtain ⟨δ, hδ⟩ := semiShared_pair_signedPow hsep hφ hφ1 s (s⁻¹ * w)
+    rw [heq] at hβ
+    rw [mul_inv_cancel_left, hβ] at hδ
+    cases β <;> cases δ <;> simp only [signedPow_true, signedPow_false] at hδ
+    · refine hd (φ w) hw_mem (φ s) hs_mem hws hwsi ?_
+      rw [mul_inv_rev, inv_inv] at hδ
+      have h1 := congrArg (fun u ↦ (φ s)⁻¹ * u * φ s) hδ
+      simpa [mul_assoc] using h1
+    · refine hb (φ s) hs_mem (φ w) hw_mem hsw hswi ?_
+      have h1 : φ s * (φ s * (φ w)⁻¹) * φ w = φ w * φ w := by rw [← hδ]
+      simpa [pow_two, mul_assoc] using h1
+    · refine he (φ w) hw_mem (φ s) hs_mem hws hwsi ?_
+      rw [mul_inv_rev] at hδ
+      have h1 := congrArg (fun u ↦ (φ s)⁻¹ * u * φ s) hδ
+      simpa [mul_assoc] using h1
+    · refine ha (φ s) hs_mem ?_
+      have h1 : φ s * φ s * φ w = 1 * φ w := by
+        simpa [mul_assoc] using hδ.symm
+      simpa [pow_two] using mul_right_cancel h1
   have hφ_inv : ∀ s ∈ S, φ s⁻¹ = (φ s)⁻¹ := fun s hs ↦ by
     rcases semiShared_mul_eq_mul_or_mul_inv hsep hφ hφ1 s s⁻¹ with hm | hi
     · rw [mul_inv_cancel, hφ1] at hm
@@ -737,7 +767,7 @@ theorem hom_of_semiShared_caseTwo {G H : Type*} [Group G] [Group H]
       signedPow (φ s * signedPow (φ t) γ) δ :=
     mul_left_cancel (hleft.symm.trans (by rw [mul_assoc, hright]))
   have hα_true := (table1_case_analysis hinvA ha hb hc hd he
-    ⟨s, Or.inl hs, rfl⟩ ⟨t, Or.inl ht, rfl⟩ hst hsti α β γ δ hmul).1
+    ⟨s, Or.inl hs, rfl⟩ ⟨t, ht, rfl⟩ hst hsti α β γ δ hmul).1
   subst hα_true
   simpa using hα
 
@@ -1261,7 +1291,7 @@ theorem witness_isSemiSharedCommensurableGenSet :
     · exact h2 (by simp [signedPow])
     · exact h2 (by simp [signedPow])
     · exact h1 rfl
-  refine isSemiSharedCommensurableGenSet_iff.mpr ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine isSemiSharedCommensurableGenSet_iff.mpr ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [eq_top_iff]
     rintro ⟨x, t⟩ -
     have h0 : (FreeGroup.of (0 : Fin 2), (1 : Multiplicative (ZMod 2))) ∈
@@ -1337,35 +1367,19 @@ theorem witness_isSemiSharedCommensurableGenSet :
           = -witnessVec j b₂ + witnessVec i b₁ + witnessVec j b₂ := by abel
         _ = -witnessVec i b₁ := hpi
     exact witness_vec_check_e i b₁ hpi'
-  · intro s hs heq
-    have hpi : (witnessPi1 (φ s)).toAdd = -(witnessPi1 (φ s)).toAdd := by
-      have h1 := congrArg (fun z ↦ (witnessPi1 z).toAdd) heq
-      have hinv : φ s⁻¹ = (φ s)⁻¹ := map_inv φ s
-      rw [hinv, map_inv, toAdd_inv] at h1
-      exact h1.symm
-    have hs_mem : φ s ∈ φ '' (witnessGenSet ∪ witnessGenSet⁻¹) := ⟨s, Or.inl hs, rfl⟩
-    obtain ⟨i, b, hi⟩ := hmem_rep (φ s) hs_mem
-    rw [hi, witnessPi1_signedPow] at hpi
-    exact witness_vec_check_e i b hpi
-  · intro s hs
-    have hpair_ne : ∀ (i j : Fin 3), i ≠ j →
-        witnessU i ≠ witnessU j ∧ witnessU i ≠ (witnessU j)⁻¹ := fun i j hij ↦ by
-      refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-      · have hpi := congrArg (fun z ↦ (witnessPi1 z).toAdd) h
-        change (witnessPi1 (signedPow (witnessU i) true)).toAdd =
-          (witnessPi1 (signedPow (witnessU j) true)).toAdd at hpi
-        rw [witnessPi1_signedPow, witnessPi1_signedPow] at hpi
-        exact witness_vec_check_sep i j true true hij hpi
-      · have hpi := congrArg (fun z ↦ (witnessPi1 z).toAdd) h
-        change (witnessPi1 (signedPow (witnessU i) true)).toAdd =
-          (witnessPi1 (signedPow (witnessU j) false)).toAdd at hpi
-        rw [witnessPi1_signedPow, witnessPi1_signedPow] at hpi
-        exact witness_vec_check_sep i j true false hij hpi
-    simp only [witnessGenSet, Set.mem_insert_iff, Set.mem_singleton_iff] at hs
-    rcases hs with rfl | rfl | rfl
-    · exact ⟨(FreeGroup.of 1, 1), Or.inr (Or.inl rfl), hpair_ne 0 1 (by decide)⟩
-    · exact ⟨(FreeGroup.of 0, 1), Or.inl rfl, hpair_ne 1 0 (by decide)⟩
-    · exact ⟨(FreeGroup.of 0, 1), Or.inl rfl, hpair_ne 2 0 (by decide)⟩
+  · refine ⟨witnessU 0, ⟨(FreeGroup.of 0, 1), Or.inl (Or.inl rfl), rfl⟩,
+      witnessU 1, ⟨(FreeGroup.of 1, 1), Or.inl (Or.inr (Or.inl rfl)), rfl⟩, ?_⟩
+    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+    · have hpi := congrArg (fun z ↦ (witnessPi1 z).toAdd) h
+      change (witnessPi1 (signedPow (witnessU 0) true)).toAdd =
+        (witnessPi1 (signedPow (witnessU 1) true)).toAdd at hpi
+      rw [witnessPi1_signedPow, witnessPi1_signedPow] at hpi
+      exact witness_vec_check_sep 0 1 true true (by decide) hpi
+    · have hpi := congrArg (fun z ↦ (witnessPi1 z).toAdd) h
+      change (witnessPi1 (signedPow (witnessU 0) true)).toAdd =
+        (witnessPi1 (signedPow (witnessU 1) false)).toAdd at hpi
+      rw [witnessPi1_signedPow, witnessPi1_signedPow] at hpi
+      exact witness_vec_check_sep 0 1 true false (by decide) hpi
 
 /-- Instantiation of repaired Theorem 29(2) on the non-vacuous
 witness `(FreeGroup (Fin 2) × Multiplicative (ZMod 2), FreeGroup (Fin 2))`. -/

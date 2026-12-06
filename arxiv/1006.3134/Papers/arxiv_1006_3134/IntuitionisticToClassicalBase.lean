@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Kaustuv Chaudhuri, "Classical and
-   Intuitionistic Subexponential Logics are Equally Expressive", arXiv:1006.3134,
+   Intuitionistic Subexponential Logics are Equally Expressive", arXiv:1006.3134v1,
    https://arxiv.org/abs/1006.3134. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -16,19 +16,19 @@ public import Papers.arxiv_1006_3134.ISL
 /-!
 # Intuitionistic-in-Classical Subexponential Encoding: Splitting and Focused Bijections
 
-This module builds the foundation for Section 3.2 of the paper (`main.tex:1235-1572`):
+This module builds the foundation for Section 4.2 of the paper (`main.tex:1235-1572`):
 
-1. **Signature splitting (`defn:sig-split`, `main.tex:1279-1300`)**: `SplitSide` (`right < left`),
+1. **Signature splitting (Definition 14, `main.tex:1279-1300`)**: `SplitSide` (`right < left`),
    the product preorder `splitPreorder` proved equal to `Relation.ReflTransGen (SplitStep sig)`,
    and `splitSigWithLin` parameterized by target working zone `lin₀`, with specializations
    `splitSig` (`lin := (sig.lin, .left)`, literal `main.tex:1288`) and `splitSigRight`
    (`lin := (sig.lin, .right)`).
-2. **Working-zone analysis for `thm:il-cll`**: a compiling counterexample
+2. **Working-zone analysis for Corollary 18 (`main.tex:1551-1571`)**: a compiling counterexample
    `splitSig_isEmpty_iso_llSig` showing `splitSig clSig` is not isomorphic to `llSig` (since its
    working zone `(l, l)` is unrestricted), together with the explicit isomorphism
    `splitSigRightClIsoLL : SigIso (splitSigRight clSig) llSig` and preservation of
    `IsLinMinimal` / `IsUnrTop`.
-3. **Six-part context translation (`defn:trans-isl-csl`, `defn:isl-csl`, `main.tex:1321-1408`)**:
+3. **Six-part context translation (Definitions 15 and 16, `main.tex:1321-1408`)**:
    `trRF`, `trLF`, `trLP`, `trRP`, `trLAPos`, `trLA`, `trRANeg`, `trRA`, and
    `encIslToCslNeutralWithLin` / `encIslToCslNeutral`, noting the polarity repair
    `(a)^ra = ?_{(l, r)} a` for the typo `!_{(l, r)} a` at `main.tex:1365`.
@@ -59,11 +59,11 @@ namespace Papers.arxiv_1006_3134
 
 universe u v w
 
-/-! ### Signature splitting (`defn:sig-split`, `main.tex:1279-1300`) -/
+/-! ### Signature splitting (Definition 14, `main.tex:1279-1300`) -/
 
 section SignatureSplitting
 
-/-- Sequent-side tag for signature splitting (`defn:sig-split`, `main.tex:1283-1286`): `right`
+/-- Sequent-side tag for signature splitting (Definition 14, `main.tex:1283-1286`): `right`
 (restricted right form `r`) lies strictly below `left` (left form `l`). -/
 public inductive SplitSide : Type
   | right
@@ -77,7 +77,7 @@ public inductive SplitSide : Type
   | .left, .left => True
   | .left, .right => False
 
-/-- Product preorder `≤̂` on `sig.Z × SplitSide` (`defn:sig-split`, `main.tex:1289-1295`). -/
+/-- Product preorder `≤̂` on `sig.Z × SplitSide` (Definition 14, `main.tex:1289-1295`). -/
 @[expose, instance_reducible] public def splitPreorder (sig : SubexpSig.{u}) :
     Preorder (sig.Z × SplitSide) where
   le a b := sig.preorder.le a.1 b.1 ∧ SplitSide.le a.2 b.2
@@ -89,7 +89,7 @@ public inductive SplitSide : Type
     refine ⟨sig.preorder.le_trans a₁ b₁ c₁ hab.1 hbc.1, ?_⟩
     cases sa <;> cases sb <;> cases sc <;> simp_all [SplitSide.le]
 
-/-- The three generating clauses of `≤̂` in `defn:sig-split` (`main.tex:1292-1294`). -/
+/-- The three generating clauses of `≤̂` in Definition 14 (`main.tex:1292-1294`). -/
 public inductive SplitStep (sig : SubexpSig.{u}) :
     (sig.Z × SplitSide) → (sig.Z × SplitSide) → Prop
   | leftMono {x y : sig.Z} (h : sig.preorder.le x y) : SplitStep sig (x, .left) (y, .left)
@@ -97,7 +97,7 @@ public inductive SplitStep (sig : SubexpSig.{u}) :
   | rightToLeft (x : sig.Z) : SplitStep sig (x, .right) (x, .left)
 
 /-- The product preorder `splitPreorder sig` is the reflexive-transitive closure of the three
-generating clauses of `defn:sig-split` (`main.tex:1289-1295`). -/
+generating clauses of Definition 14 (`main.tex:1289-1295`). -/
 public theorem splitLe_iff_reflTransGen (sig : SubexpSig.{u}) (a b : sig.Z × SplitSide) :
     (splitPreorder sig).le a b ↔ Relation.ReflTransGen (SplitStep sig) a b := by
   constructor
@@ -122,10 +122,11 @@ public theorem splitLe_iff_reflTransGen (sig : SubexpSig.{u}) (a b : sig.Z × Sp
 /-- Left-form zones are never `≤̂`-below right-form zones (`main.tex:1294`). -/
 public theorem splitPreorder_not_left_le_right (sig : SubexpSig.{u}) (x y : sig.Z) :
     ¬ (splitPreorder sig).le (x, .left) (y, .right) :=
-  fun h ↦ h.2
+  fun (h : (splitPreorder sig).le (x, .left) (y, .right)) ↦ h.2
 
 /-- Split signature parameterized by its target working zone `lin₀`. Since the encoding of
-`defn:trans-isl-csl` never triggers `c/al` or `c/ar`, focal adequacy holds for every `lin₀`. -/
+Definition 15 (`main.tex:1321-1379`) never triggers `c/al` or `c/ar`, focal adequacy holds for
+every `lin₀`. -/
 @[expose] public def splitSigWithLin (sig : SubexpSig.{u}) (lin₀ : sig.Z × SplitSide) :
     SubexpSig.{u} where
   Z := sig.Z × SplitSide
@@ -144,8 +145,8 @@ public theorem splitPreorder_not_left_le_right (sig : SubexpSig.{u}) (x y : sig.
         | left => rfl
         | right => exact False.elim hle.2
 
-/-- Literal split signature `Σ̂ = ⟨Ẑ, ≤̂, (l, l), U × {l}⟩`
-(`defn:sig-split`, `main.tex:1281-1299`). -/
+/-- **Definition 14** (`main.tex:1279-1300`): literal split signature
+`Σ̂ = ⟨Ẑ, ≤̂, (l, l), U × {l}⟩` (`main.tex:1281-1299`). -/
 @[expose] public def splitSig (sig : SubexpSig.{u}) : SubexpSig.{u} :=
   splitSigWithLin sig (sig.lin, .left)
 
@@ -199,15 +200,16 @@ public theorem splitSig_isEmpty_iso_llSig :
 
 end SignatureSplitting
 
-/-! ### Context-indexed intuitionistic-to-classical translation (`defn:trans-isl-csl`,
-`defn:isl-csl`) -/
+/-! ### Context-indexed intuitionistic-to-classical translation (Definitions 15 and 16,
+`main.tex:1321-1408`) -/
 
 section Translation
 
 variable {sig : SubexpSig.{u}} {PA : Type v} {NA : Type w}
 
 mutual
-  /-- Right-focused translation `(P)^rf` (`defn:trans-isl-csl`, `main.tex:1345-1350`). -/
+  /-- **Definition 15** (`main.tex:1321-1379`): right-focused
+  translation `(P)^rf` (`main.tex:1345-1350`). -/
   @[expose] public def trRF (sig : SubexpSig.{u}) :
       IPos sig.Z PA NA → CPos (sig.Z × SplitSide) PA NA
     | .atom p => .atom p
@@ -217,7 +219,7 @@ mutual
     | .zero => .zero
     | .bang z A => .bang (z, .left) (trRA sig A)
 
-  /-- Left-focused translation `(N)^lf` (`defn:trans-isl-csl`, `main.tex:1336-1340`). -/
+  /-- Left-focused translation `(N)^lf` (Definition 15, `main.tex:1336-1340`). -/
   @[expose] public def trLF (sig : SubexpSig.{u}) :
       INeg sig.Z PA NA → CNeg (sig.Z × SplitSide) PA NA
     | .atom n => .atom n
@@ -226,19 +228,19 @@ mutual
     | .imp P N => .imp (trRF sig P) (trLF sig N)
     | .qmark z A => .qmark (z, .right) (trLA sig A)
 
-  /-- Left-passive formula translation `(A)^lp` (`defn:trans-isl-csl`, `main.tex:1329-1331`). -/
+  /-- Left-passive formula translation `(A)^lp` (Definition 15, `main.tex:1329-1331`). -/
   @[expose] public def trLP (sig : SubexpSig.{u}) :
       INPlus sig.Z PA NA → CNPlus (sig.Z × SplitSide) PA NA
     | .patom p => .patom p
     | .neg N => .neg (trLF sig N)
 
-  /-- Right-passive formula translation `(Q⁻)^rp` (`defn:trans-isl-csl`, `main.tex:1374-1376`). -/
+  /-- Right-passive formula translation `(Q⁻)^rp` (Definition 15, `main.tex:1374-1376`). -/
   @[expose] public def trRP (sig : SubexpSig.{u}) :
       IPMinus sig.Z PA NA → CPMinus (sig.Z × SplitSide) PA NA
     | .natom n => .natom n
     | .pos P => .pos (trRF sig P)
 
-  /-- Left-active positive translation `(P)^la` (`defn:trans-isl-csl`, `main.tex:1355-1360`). -/
+  /-- Left-active positive translation `(P)^la` (Definition 15, `main.tex:1355-1360`). -/
   @[expose] public def trLAPos (sig : SubexpSig.{u}) :
       IPos sig.Z PA NA → CPos (sig.Z × SplitSide) PA NA
     | .atom p => .bang (sig.lin, .left) (.patom p)
@@ -248,13 +250,13 @@ mutual
     | .zero => .zero
     | .bang z A => .bang (z, .left) (trLP sig A)
 
-  /-- Left-active `P⁻` translation `(A)^la` (`defn:trans-isl-csl`, `main.tex:1355-1360`). -/
+  /-- Left-active `P⁻` translation `(A)^la` (Definition 15, `main.tex:1355-1360`). -/
   @[expose] public def trLA (sig : SubexpSig.{u}) :
       IPMinus sig.Z PA NA → CPMinus (sig.Z × SplitSide) PA NA
     | .natom n => .pos (.bang (sig.lin, .left) (.neg (.atom n)))
     | .pos P => .pos (trLAPos sig P)
 
-  /-- Right-active negative translation `(N)^ra` (`defn:trans-isl-csl`, `main.tex:1365-1369`,
+  /-- Right-active negative translation `(N)^ra` (Definition 15, `main.tex:1365-1369`,
   with `?_{(l, r)} n` repairing the typo `!_{(l, r)} a` at `main.tex:1365`). -/
   @[expose] public def trRANeg (sig : SubexpSig.{u}) :
       INeg sig.Z PA NA → CNeg (sig.Z × SplitSide) PA NA
@@ -264,7 +266,7 @@ mutual
     | .imp P N => .imp (trLAPos sig P) (trRANeg sig N)
     | .qmark z A => .qmark (z, .right) (trRP sig A)
 
-  /-- Right-active `N⁺` translation `(A)^ra` (`defn:trans-isl-csl`, `main.tex:1365-1369`). -/
+  /-- Right-active `N⁺` translation `(A)^ra` (Definition 15, `main.tex:1365-1369`). -/
   @[expose] public def trRA (sig : SubexpSig.{u}) :
       INPlus sig.Z PA NA → CNPlus (sig.Z × SplitSide) PA NA
     | .patom p => .neg (.qmark (sig.lin, .right) (.pos (.atom p)))
@@ -290,14 +292,14 @@ public abbrev trRPEntry (sig : SubexpSig.{u}) {PA : Type v} {NA : Type w}
   ((r.1, .right), trRP sig r.2)
 
 /-- Encoding of an intuitionistic neutral sequent into `splitSigWithLin sig lin₀`
-(`defn:isl-csl`, `main.tex:1388-1408`). -/
+(Definition 16, `main.tex:1388-1408`). -/
 @[expose] public def encIslToCslNeutralWithLin (sig : SubexpSig.{u}) (lin₀ : sig.Z × SplitSide)
     {PA : Type v} {NA : Type w} (S : INeutral sig PA NA) :
     CNeutral (splitSigWithLin sig lin₀) PA NA :=
   ⟨trLPList sig S.left, [trRPEntry sig S.right]⟩
 
-/-- Encoding of an intuitionistic neutral sequent into literal `splitSig sig`
-(`defn:isl-csl`, `main.tex:1388-1408`). -/
+/-- **Definition 16** (`main.tex:1388-1408`): encoding of an intuitionistic
+neutral sequent into literal `splitSig sig`. -/
 @[expose] public def encIslToCslNeutral (sig : SubexpSig.{u}) {PA : Type v} {NA : Type w}
     (S : INeutral sig PA NA) : CNeutral (splitSig sig) PA NA :=
   encIslToCslNeutralWithLin sig (sig.lin, .left) S
@@ -831,7 +833,7 @@ mutual
 end
 
 /-- Helper decoding `CFocusL.nl` on a singleton right-form context `[trRPEntry (y, Q)]`. -/
-@[expose] public def cFocusLToI_nl {Γ : List (sig.Z × INPlus sig.Z PA NA)} {y : sig.Z}
+@[expose] public def cFocusLToINl {Γ : List (sig.Z × INPlus sig.Z PA NA)} {y : sig.Z}
     {Δ' : List ((sig.Z × SplitSide) × CPMinus (sig.Z × SplitSide) PA NA)} :
     ∀ {w : sig.Z × SplitSide} {n : NA} {Q : IPMinus sig.Z PA NA},
       Select (w, CPMinus.natom n) [trRPEntry sig (y, Q)] Δ' →
@@ -870,7 +872,7 @@ mutual
         {r : sig.Z × IPMinus sig.Z PA NA} →
         CFocusL (splitSigWithLin sig lin₀) (trLPList sig Γ) (trLF sig N) [trRPEntry sig r] →
         IFocusL sig Γ N r
-    | _, .atom _, (_, _), .nl sel hΓ _ => cFocusLToI_nl (lin₀ := lin₀) sel hΓ
+    | _, .atom _, (_, _), .nl sel hΓ _ => cFocusLToINl (lin₀ := lin₀) sel hΓ
     | _, .with_ N _, _, .withL₁ d => .withL₁ (i2cFocusLFromC N d)
     | _, .with_ _ M, _, .withL₂ d => .withL₂ (i2cFocusLFromC M d)
     | _, .top, _, d => nomatch d

@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Kaustuv Chaudhuri, "Classical and
-   Intuitionistic Subexponential Logics are Equally Expressive", arXiv:1006.3134,
+   Intuitionistic Subexponential Logics are Equally Expressive", arXiv:1006.3134v1,
    https://arxiv.org/abs/1006.3134. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -22,7 +22,7 @@ import Mathlib.Logic.Equiv.Basic
 This module defines subexponential signatures, polarised classical and intuitionistic syntax,
 and the general adequacy and focal-adequacy framework for Kaustuv Chaudhuri,
 *"Classical and Intuitionistic Subexponential Logics are Equally Expressive"*
-(`arXiv:1006.3134`, `main.tex`).
+(`arXiv:1006.3134v1`, `main.tex`).
 
 ## Main definitions
 
@@ -40,7 +40,7 @@ and the general adequacy and focal-adequacy framework for Kaustuv Chaudhuri,
 
 ## Main results
 
-- `focallyAdequate_openDerivEquiv`, `focallyAdequate_synthProofEquiv`,
+- `focallyAdequateOpenDerivEquiv`, `focallyAdequateSynthProofEquiv`,
   `focallyAdequate_globallyAdequate`: focal adequacy together with target neutral-sequent
   transport yields an exact bijection of open (partial) synthetic derivations preserving leaves,
   full adequacy on closed synthetic proofs, and global provability equivalence.
@@ -91,8 +91,8 @@ namespace SubexpSig
 @[expose] public def IsUnrTop (sig : SubexpSig.{u}) : Prop :=
   ∀ z u : sig.Z, u ∈ sig.unr → sig.preorder.le z u
 
-/-- Familiar instance: polarised multiplicative additive linear logic
-`mall = ⟨{l}, ·, l, ∅⟩` (`main.tex:740-743`). -/
+/-- **Fact 7** (`main.tex:738-750`): familiar instance for polarised
+multiplicative additive linear logic `mall = ⟨{l}, ·, l, ∅⟩` (`main.tex:740-743`). -/
 @[expose] public def mallSig : SubexpSig.{0} where
   Z := PUnit
   preorder := inferInstance
@@ -265,7 +265,8 @@ end
   | .natom _ => True
 
 mutual
-  /-- Positive formulas `P, Q` of intuitionistic subexponential logic (`main.tex:769-775`). -/
+  /-- **Definition 8** (`main.tex:762-792`): positive formulas `P, Q` of
+  intuitionistic subexponential logic (`main.tex:769-775`). -/
   public inductive IPos (Z : Type u) (PA : Type v) (NA : Type w) : Type (max u v w)
     | atom (p : PA)
     | tens (P Q : IPos Z PA NA)
@@ -481,23 +482,23 @@ public abbrev SynthPartialDeriv {Seq : Type u} (Rule : Seq → Type v)
     (prem : ∀ {S : Seq}, Rule S → List Seq) (S : Seq) : Type (max u v) :=
   SynthOpenDeriv Rule prem (fun _ ↦ PUnit.{1}) S
 
-/-- Global adequacy (`main.tex:335-337`): source sequents are derivable iff their encodings are
-derivable. -/
+/-- **Definition 1** (levels of adequacy: global adequacy, `main.tex:331-345`): source sequents are
+derivable iff their encodings are derivable (`main.tex:335-337`). -/
 @[expose] public def GloballyAdequate {Seq₁ : Type u} {Seq₂ : Type u'}
     (Deriv₁ : Seq₁ → Type v) (Deriv₂ : Seq₂ → Type v') (enc : Seq₁ → Seq₂) : Prop :=
   ∀ S : Seq₁, Nonempty (Deriv₁ S) ↔ Nonempty (Deriv₂ (enc S))
 
-/-- Full adequacy (`main.tex:338-340`): source derivations are in bijection with target
-derivations of the encoding. -/
+/-- **Definition 1** (levels of adequacy: full adequacy, `main.tex:331-345`): source derivations
+are in bijection with target derivations of the encoding (`main.tex:338-340`). -/
 @[expose] public def Adequate {Seq₁ : Type u} {Seq₂ : Type u'}
     (Deriv₁ : Seq₁ → Type v) (Deriv₂ : Seq₂ → Type v') (enc : Seq₁ → Seq₂) :
     Type (max u v v') :=
   ∀ S : Seq₁, Deriv₁ S ≃ Deriv₂ (enc S)
 
-/-- Focal adequacy (`main.tex:364-368`): for every source neutral sequent
-`S`, the synthetic inference rules of `S` are in bijection with the synthetic inference rules of
-`enc S`, with premise lists matching element-by-element up to the target neutral-sequent
-equivalence `R` (tracked context permutation, or literal equality). -/
+/-- **Definition 2** (focal adequacy, `main.tex:364-368`): for every source
+neutral sequent `S`, the synthetic inference rules of `S` are in bijection with the synthetic
+inference rules of `enc S`, with premise lists matching element-by-element up to the target
+neutral-sequent equivalence `R` (tracked context permutation, or literal equality). -/
 public structure FocallyAdequate {Seq₁ : Type u} {Seq₂ : Type u'}
     (Rule₁ : Seq₁ → Type v) (prem₁ : ∀ {S : Seq₁}, Rule₁ S → List Seq₁)
     (Rule₂ : Seq₂ → Type v') (prem₂ : ∀ {T : Seq₂}, Rule₂ T → List Seq₂)
@@ -636,7 +637,8 @@ mutual
       (rTrans : ∀ {A B C}, R A B → R B C → R A C) :
       ∀ {S : Seq₁} {T : Seq₂} (π : R (enc S) T) (d : SynthOpenDeriv Rule₁ prem₁ (fun _ ↦ α) S),
         focallyAdequateOpenToSource fa tr trPrem rTrans π
-          (focallyAdequateOpenToTarget fa tr trPrem rTrans π d) = d
+          (focallyAdequateOpenToTarget fa tr trPrem rTrans π d) = d := fun {S} {T} π d ↦
+    match S, T, π, d with
     | _, _, _, .leaf _ => by simp only [focallyAdequateOpenToTarget, focallyAdequateOpenToSource]
     | S, _, π, .step r children => by
         simp only [focallyAdequateOpenToTarget, focallyAdequateOpenToSource]
@@ -656,7 +658,8 @@ mutual
       ∀ {Ss : List Seq₁} {Ts : List Seq₂} (hP : Forall₂T R (Ss.map enc) Ts)
         (cs : SynthOpenDerivList Rule₁ prem₁ (fun _ ↦ α) Ss),
         focallyAdequateOpenToSourceList fa tr trPrem rTrans hP
-          (focallyAdequateOpenToTargetList fa tr trPrem rTrans hP cs) = cs
+          (focallyAdequateOpenToTargetList fa tr trPrem rTrans hP cs) = cs := fun {Ss} {Ts} hP cs ↦
+    match Ss, Ts, hP, cs with
     | [], [], .nil, .nil => by
         simp only [focallyAdequateOpenToTargetList, focallyAdequateOpenToSourceList]
     | _ :: _, _ :: _, .cons π hRest, .cons hd tl => by
@@ -675,7 +678,8 @@ mutual
       (rTrans : ∀ {A B C}, R A B → R B C → R A C) :
       ∀ {S : Seq₁} {T : Seq₂} (π : R (enc S) T) (d : SynthOpenDeriv Rule₂ prem₂ (fun _ ↦ α) T),
         focallyAdequateOpenToTarget fa tr trPrem rTrans π
-          (focallyAdequateOpenToSource fa tr trPrem rTrans π d) = d
+          (focallyAdequateOpenToSource fa tr trPrem rTrans π d) = d := fun {S} {T} π d ↦
+    match S, T, π, d with
     | _, _, _, .leaf _ => by simp only [focallyAdequateOpenToSource, focallyAdequateOpenToTarget]
     | S, _, π, .step r' children => by
         simp only [focallyAdequateOpenToSource, focallyAdequateOpenToTarget]
@@ -695,7 +699,8 @@ mutual
       ∀ {Ss : List Seq₁} {Ts : List Seq₂} (hP : Forall₂T R (Ss.map enc) Ts)
         (cs : SynthOpenDerivList Rule₂ prem₂ (fun _ ↦ α) Ts),
         focallyAdequateOpenToTargetList fa tr trPrem rTrans hP
-          (focallyAdequateOpenToSourceList fa tr trPrem rTrans hP cs) = cs
+          (focallyAdequateOpenToSourceList fa tr trPrem rTrans hP cs) = cs := fun {Ss} {Ts} hP cs ↦
+    match Ss, Ts, hP, cs with
     | [], [], .nil, .nil => by
         simp only [focallyAdequateOpenToSourceList, focallyAdequateOpenToTargetList]
     | _ :: _, _ :: _, .cons π hRest, .cons hd tl => by
@@ -746,7 +751,7 @@ end
 
 /-- Focal adequacy together with target `R`-transport induces an exact bijection on open
 (partial) synthetic derivations (`main.tex:285-286`). -/
-@[expose] public def focallyAdequate_openDerivEquiv
+@[expose] public def focallyAdequateOpenDerivEquiv
     (fa : FocallyAdequate Rule₁ prem₁ Rule₂ prem₂ enc R)
     (tr : ∀ {T₁ T₂}, R T₁ T₂ → Rule₂ T₁ ≃ Rule₂ T₂)
     (trPrem : ∀ {T₁ T₂} (π : R T₁ T₂) (r : Rule₂ T₁),
@@ -762,14 +767,14 @@ end
 
 /-- Focal adequacy together with target `R`-transport induces full adequacy (an exact bijection)
 on closed synthetic proofs. -/
-@[expose] public def focallyAdequate_synthProofEquiv
+@[expose] public def focallyAdequateSynthProofEquiv
     (fa : FocallyAdequate Rule₁ prem₁ Rule₂ prem₂ enc R)
     (tr : ∀ {T₁ T₂}, R T₁ T₂ → Rule₂ T₁ ≃ Rule₂ T₂)
     (trPrem : ∀ {T₁ T₂} (π : R T₁ T₂) (r : Rule₂ T₁),
       Forall₂T R (prem₂ r) (prem₂ (tr π r)))
     (rRefl : ∀ T, R T T) (rTrans : ∀ {A B C}, R A B → R B C → R A C) :
     Adequate (SynthProof Rule₁ prem₁) (SynthProof Rule₂ prem₂) enc :=
-  fun S ↦ focallyAdequate_openDerivEquiv (α := PEmpty.{1}) fa tr trPrem rRefl rTrans S
+  fun S ↦ focallyAdequateOpenDerivEquiv (α := PEmpty.{1}) fa tr trPrem rRefl rTrans S
 
 /-- Focal adequacy together with target `R`-transport implies global adequacy on synthetic
 proofs. -/
@@ -780,7 +785,7 @@ public theorem focallyAdequate_globallyAdequate
       Forall₂T R (prem₂ r) (prem₂ (tr π r)))
     (rRefl : ∀ T, R T T) (rTrans : ∀ {A B C}, R A B → R B C → R A C) :
     GloballyAdequate (SynthProof Rule₁ prem₁) (SynthProof Rule₂ prem₂) enc :=
-  fun S ↦ (focallyAdequate_synthProofEquiv fa tr trPrem rRefl rTrans S).nonempty_congr
+  fun S ↦ (focallyAdequateSynthProofEquiv fa tr trPrem rRefl rTrans S).nonempty_congr
 
 end AdequacyTransfer
 

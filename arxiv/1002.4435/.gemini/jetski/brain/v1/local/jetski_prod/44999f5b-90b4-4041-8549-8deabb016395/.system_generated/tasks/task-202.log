@@ -1,0 +1,5 @@
+✔ [11276/11280] Built Papers.arxiv_1002_4435.PermutationGroups (10s)
+Build completed successfully (11280 jobs).
+duplicate-declarations: checked 14 local modules and 8042 dependency modules; no duplicate declarations.
+axioms: audited 1187 declaration(s) in [Papers]; all within foundational axioms [propext, Classical.choice, Quot.sound] + 0 valid PaperLib megatheorem(s).
+axioms-used: ["propext","Classical.choice","Quot.sound"]

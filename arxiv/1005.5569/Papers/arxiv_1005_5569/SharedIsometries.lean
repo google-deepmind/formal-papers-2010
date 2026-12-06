@@ -32,8 +32,8 @@ Example 20 are formalized in `Papers.«arxiv-1005.5569».SharedIsometriesExample
   `Papers.«arxiv-1005.5569».sharedSymmIsomMulEquivOfCommNoTwoTorsion`: Theorem 14(C).
 - `Papers.«arxiv-1005.5569».IsMinimalGenSet`,
   `Papers.«arxiv-1005.5569».sharedSymmIsomMulEquivOfOrderTwoGen`: Theorem 14(D).
-- `Papers.«arxiv-1005.5569».sharedIsomSubgroup_mulEquiv_of_isometry_family`,
-  `Papers.«arxiv-1005.5569».asymSharedIsomSubgroup_mulEquiv_of_isometry_family`,
+- `Papers.«arxiv-1005.5569».sharedIsomSubgroupMulEquivOfIsometryFamily`,
+  `Papers.«arxiv-1005.5569».asymSharedIsomSubgroupMulEquivOfIsometryFamily`,
   and the four transfer corollaries (A)–(D): Lemma 19.
 
 ## Source correspondence
@@ -777,7 +777,7 @@ section Lemma19
 /-- **Lemma 19** (Lemma 19): A bijection `η : G ≃ H` inducing bidirectional `wordDist`
 isometries across generating families `𝔖_G` and `𝔖_H` induces a group isomorphism
 `SharedIsomSubgroup G 𝔖_G ≃* SharedIsomSubgroup H 𝔖_H`. -/
-def sharedIsomSubgroup_mulEquiv_of_isometry_family {G H : Type*} [Group G] [Group H]
+def sharedIsomSubgroupMulEquivOfIsometryFamily {G H : Type*} [Group G] [Group H]
     {𝔖_G : GeneratingFamily G} {𝔖_H : GeneratingFamily H} (η : G ≃ H)
     (hfwd : ∀ S_G ∈ 𝔖_G, ∃ S_H ∈ 𝔖_H,
       ∀ x y : G, wordDist S_H (η x) (η y) = wordDist S_G x y)
@@ -808,7 +808,7 @@ def sharedIsomSubgroup_mulEquiv_of_isometry_family {G H : Type*} [Group G] [Grou
   map_mul' φ₁ φ₂ := Subtype.ext (Equiv.ext fun y ↦ by simp)
 
 /-- Asymmetric counterpart of Lemma 19 for `AsymSharedIsomSubgroup`. -/
-def asymSharedIsomSubgroup_mulEquiv_of_isometry_family {G H : Type*} [Group G] [Group H]
+def asymSharedIsomSubgroupMulEquivOfIsometryFamily {G H : Type*} [Group G] [Group H]
     {𝔖_G : GeneratingFamily G} {𝔖_H : GeneratingFamily H} (η : G ≃ H)
     (hfwd : ∀ S_G ∈ 𝔖_G, ∃ S_H ∈ 𝔖_H,
       ∀ x y : G, asymWordDist S_H (η x) (η y) = asymWordDist S_G x y)
@@ -843,7 +843,7 @@ def asymSharedIsomSubgroup_mulEquiv_of_isometry_family {G H : Type*} [Group G] [
 
 /-- Lemma 19, Corollary (A): Groups admitting a bidirectional asymmetric isometry family
 bijection are isomorphic. -/
-def mulEquiv_of_asym_isometry_family {G H : Type*} [Group G] [Group H]
+def mulEquivOfAsymIsometryFamily {G H : Type*} [Group G] [Group H]
     [Group.FG G] [Group.FG H] (η : G ≃ H)
     (hfwd : ∀ S_G ∈ asymGenFamilies G, ∃ S_H ∈ asymGenFamilies H,
       ∀ x y : G, asymWordDist S_H (η x) (η y) = asymWordDist S_G x y)
@@ -851,12 +851,12 @@ def mulEquiv_of_asym_isometry_family {G H : Type*} [Group G] [Group H]
       ∀ x y : H, asymWordDist S_G (η.symm x) (η.symm y) = asymWordDist S_H x y) :
     G ≃* H :=
   (asymSharedIsomMulEquiv G).trans
-    ((asymSharedIsomSubgroup_mulEquiv_of_isometry_family η hfwd hbwd).trans
+    ((asymSharedIsomSubgroupMulEquivOfIsometryFamily η hfwd hbwd).trans
       (asymSharedIsomMulEquiv H).symm)
 
 /-- Lemma 19, Corollary (B): Bartholdi groups admitting a bidirectional symmetric isometry family
 bijection are isomorphic. -/
-def mulEquiv_of_bartholdi_isometry_family {G H : Type*} [Group G] [Group H]
+def mulEquivOfBartholdiIsometryFamily {G H : Type*} [Group G] [Group H]
     {S_G : Set G} {S_H : Set H} (hSG : IsBartholdiGenSet S_G) (hSH : IsBartholdiGenSet S_H)
     (η : G ≃ H)
     (hfwd : ∀ S ∈ symmGenFamilies G, ∃ S' ∈ symmGenFamilies H,
@@ -865,12 +865,12 @@ def mulEquiv_of_bartholdi_isometry_family {G H : Type*} [Group G] [Group H]
       ∀ x y : H, wordDist S (η.symm x) (η.symm y) = wordDist S' x y) :
     G ≃* H :=
   (sharedSymmIsomMulEquivOfBartholdi hSG).trans
-    ((sharedIsomSubgroup_mulEquiv_of_isometry_family η hfwd hbwd).trans
+    ((sharedIsomSubgroupMulEquivOfIsometryFamily η hfwd hbwd).trans
       (sharedSymmIsomMulEquivOfBartholdi hSH).symm)
 
 /-- Lemma 19, Corollary (D): Groups with minimal order-2 generating sets admitting a
 bidirectional symmetric isometry family bijection are isomorphic. -/
-def mulEquiv_of_orderTwoGen_isometry_family {G H : Type*} [Group G] [Group H]
+def mulEquivOfOrderTwoGenIsometryFamily {G H : Type*} [Group G] [Group H]
     {S_G : Set G} {S_H : Set H}
     (hminG : IsMinimalGenSet S_G) (hordG : ∀ s ∈ S_G, s ^ 2 = 1)
     (hminH : IsMinimalGenSet S_H) (hordH : ∀ s ∈ S_H, s ^ 2 = 1)
@@ -881,7 +881,7 @@ def mulEquiv_of_orderTwoGen_isometry_family {G H : Type*} [Group G] [Group H]
       ∀ x y : H, wordDist S (η.symm x) (η.symm y) = wordDist S' x y) :
     G ≃* H :=
   (sharedSymmIsomMulEquivOfOrderTwoGen hminG hordG).trans
-    ((sharedIsomSubgroup_mulEquiv_of_isometry_family η hfwd hbwd).trans
+    ((sharedIsomSubgroupMulEquivOfIsometryFamily η hfwd hbwd).trans
       (sharedSymmIsomMulEquivOfOrderTwoGen hminH hordH).symm)
 
 private lemma right_eq_one_iff_of_commNoTwoTorsion {G : Type*} [CommGroup G]
@@ -954,7 +954,7 @@ def mulEquivOfInvActionMulEquiv {G H : Type*} [CommGroup G] [CommGroup H]
 
 /-- Lemma 19, Corollary (C): Finitely generated abelian groups without 2-torsion
 admitting a bidirectional symmetric isometry family bijection are isomorphic. -/
-noncomputable def mulEquiv_of_commNoTwoTorsion_isometry_family {G H : Type*} [CommGroup G]
+noncomputable def mulEquivOfCommNoTwoTorsionIsometryFamily {G H : Type*} [CommGroup G]
     [CommGroup H] [Group.FG G] [Group.FG H]
     (hno2G : ∀ x : G, x ^ 2 = 1 → x = 1) (hno2H : ∀ y : H, y ^ 2 = 1 → y = 1)
     (η : G ≃ H)
@@ -968,7 +968,7 @@ noncomputable def mulEquiv_of_commNoTwoTorsion_isometry_family {G H : Type*} [Co
   · have : Nontrivial H := η.injective.nontrivial
     exact mulEquivOfInvActionMulEquiv hno2G hno2H
       ((sharedSymmIsomMulEquivOfCommNoTwoTorsion hno2G).trans
-        ((sharedIsomSubgroup_mulEquiv_of_isometry_family η hfwd hbwd).trans
+        ((sharedIsomSubgroupMulEquivOfIsometryFamily η hfwd hbwd).trans
           (sharedSymmIsomMulEquivOfCommNoTwoTorsion hno2H).symm))
   · have : Subsingleton G := not_nontrivial_iff_subsingleton.mp hG
     have : Subsingleton H := η.symm.injective.subsingleton

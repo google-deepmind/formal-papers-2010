@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Kaustuv Chaudhuri, "Classical and
-   Intuitionistic Subexponential Logics are Equally Expressive", arXiv:1006.3134,
+   Intuitionistic Subexponential Logics are Equally Expressive", arXiv:1006.3134v1,
    https://arxiv.org/abs/1006.3134. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -31,7 +31,7 @@ unconditional synthetic soundness (Fact part 1, `main.tex:966`).
   decomposition.
 - `IFocusR`, `IFocusL`, `ISynthRule`, `ISynthProof`, `ISynthPartialDeriv`: focused phases and
   synthetic rules (`dr`, `rdl`, `udl`).
-- `iSynthRule_permEquiv`, `iSynthProof_perm`: proof-relevant `PermT` transport on neutral sequents.
+- `iSynthRulePermEquiv`, `iSynthProofPerm`: proof-relevant `PermT` transport on neutral sequents.
 - `IUnfocused`: unfocused single-conclusion subexponential sequent calculus (`main.tex:962-964`).
 
 ## Main results
@@ -350,17 +350,20 @@ public theorem iActivePremises_inr (sig : SubexpSig.{u}) {PA : Type v} {NA : Typ
 public theorem iActivePremisesL_nil (sig : SubexpSig.{u}) {PA : Type v} {NA : Type w}
     (Γ : List (sig.Z × INPlus sig.Z PA NA)) (r : sig.Z × IPMinus sig.Z PA NA) :
     iActivePremisesL sig Γ [] r = [⟨Γ, r⟩] := by
+  show iActivePremisesL sig Γ [] r = [⟨Γ, r⟩]
   simp only [iActivePremisesL, List.map_nil, prodIncLList, List.map_cons, List.append_nil]
 
 public theorem iActivePremisesL_single (sig : SubexpSig.{u}) {PA : Type v} {NA : Type w}
     (Γ : List (sig.Z × INPlus sig.Z PA NA)) (A : IPMinus sig.Z PA NA)
     (r : sig.Z × IPMinus sig.Z PA NA) :
     iActivePremisesL sig Γ [A] r = (iDecompL sig A).map fun g ↦ ⟨Γ ++ g, r⟩ := by
+  show iActivePremisesL sig Γ [A] r = (iDecompL sig A).map fun g ↦ ⟨Γ ++ g, r⟩
   simp only [iActivePremisesL, List.map_cons, List.map_nil, prodIncLList, prodIncL_singleton_right]
 
 public theorem iActivePremisesR_nil (sig : SubexpSig.{u}) {PA : Type v} {NA : Type w}
     (Γ : List (sig.Z × INPlus sig.Z PA NA)) (A : INPlus sig.Z PA NA) :
     iActivePremisesR sig Γ [] A = (iDecompR sig A).map fun p ↦ ⟨Γ ++ p.1, p.2⟩ := by
+  show iActivePremisesR sig Γ [] A = (iDecompR sig A).map fun p ↦ ⟨Γ ++ p.1, p.2⟩
   simp only [iActivePremisesR, List.map_nil, prodIncLList, List.flatMap_cons, List.flatMap_nil,
     List.append_nil, List.nil_append]
 
@@ -560,7 +563,7 @@ public theorem IFocusL.permFwd_symm :
   | _, _, _, _, _, .qmarkL _ _ => by simp only [IFocusL.permFwd]
 
 /-- Auxiliary `Forall₂T` transport for right-active ISL premise lists. -/
-@[expose] public def forall₂T_iActiveR_perm {Γ₁ Γ₂ : List (sig.Z × INPlus sig.Z PA NA)}
+@[expose] public def forall₂TIActiveRPerm {Γ₁ Γ₂ : List (sig.Z × INPlus sig.Z PA NA)}
     (pL : PermT Γ₁ Γ₂)
     (ps : List (List (sig.Z × INPlus sig.Z PA NA) × (sig.Z × IPMinus sig.Z PA NA))) :
     Forall₂T INeutralPermT
@@ -568,10 +571,10 @@ public theorem IFocusL.permFwd_symm :
       (ps.map fun p ↦ (⟨Γ₂ ++ p.1, p.2⟩ : INeutral sig PA NA)) :=
   match ps with
   | [] => .nil
-  | p :: ps' => .cons (pL.appendRight p.1, ⟨rfl⟩) (forall₂T_iActiveR_perm pL ps')
+  | p :: ps' => .cons (pL.appendRight p.1, ⟨rfl⟩) (forall₂TIActiveRPerm pL ps')
 
 /-- Auxiliary `Forall₂T` transport for left-active ISL premise lists. -/
-@[expose] public def forall₂T_iActiveL_perm {Γ₁ Γ₂ : List (sig.Z × INPlus sig.Z PA NA)}
+@[expose] public def forall₂TIActiveLPerm {Γ₁ Γ₂ : List (sig.Z × INPlus sig.Z PA NA)}
     (pL : PermT Γ₁ Γ₂) (r : sig.Z × IPMinus sig.Z PA NA)
     (gs : List (List (sig.Z × INPlus sig.Z PA NA))) :
     Forall₂T INeutralPermT
@@ -579,40 +582,40 @@ public theorem IFocusL.permFwd_symm :
       (gs.map fun g ↦ (⟨Γ₂ ++ g, r⟩ : INeutral sig PA NA)) :=
   match gs with
   | [] => .nil
-  | g :: gs' => .cons (pL.appendRight g, ⟨rfl⟩) (forall₂T_iActiveL_perm pL r gs')
+  | g :: gs' => .cons (pL.appendRight g, ⟨rfl⟩) (forall₂TIActiveLPerm pL r gs')
 
 /-- Premise correspondence for `IFocusR.permFwd`. -/
-@[expose] public def IFocusR.permFwd_premRel :
+@[expose] public def IFocusR.permFwdPremRel :
     {Γ₁ Γ₂ : List (sig.Z × INPlus sig.Z PA NA)} → {P : IPos sig.Z PA NA} →
     (pL : PermT Γ₁ Γ₂) → (d : IFocusR sig Γ₁ P) →
     Forall₂T INeutralPermT d.premises (d.permFwd pL).premises
   | _, _, _, _, .pr _ _ => .nil
   | _, _, _, pL, .tensR spL d₁ d₂ =>
       let rL := CtxSplit.permFwd pL spL
-      Forall₂T.append (d₁.permFwd_premRel rL.permLeft) (d₂.permFwd_premRel rL.permRight)
+      Forall₂T.append (d₁.permFwdPremRel rL.permLeft) (d₂.permFwdPremRel rL.permRight)
   | _, _, _, _, .oneR _ => .nil
-  | _, _, _, pL, .plusR₁ d => d.permFwd_premRel pL
-  | _, _, _, pL, .plusR₂ d => d.permFwd_premRel pL
+  | _, _, _, pL, .plusR₁ d => d.permFwdPremRel pL
+  | _, _, _, pL, .plusR₂ d => d.permFwdPremRel pL
   | Γ₁, Γ₂, .bang _ A, pL, .bangR _ => by
       simp only [IFocusR.premises, IFocusR.permFwd, iActivePremisesR_nil]
-      exact forall₂T_iActiveR_perm pL (iDecompR sig A)
+      exact forall₂TIActiveRPerm pL (iDecompR sig A)
 
 /-- Premise correspondence for `IFocusL.permFwd`. -/
-@[expose] public def IFocusL.permFwd_premRel :
+@[expose] public def IFocusL.permFwdPremRel :
     {Γ₁ Γ₂ : List (sig.Z × INPlus sig.Z PA NA)} → {N : INeg sig.Z PA NA} →
     {r : sig.Z × IPMinus sig.Z PA NA} →
     (pL : PermT Γ₁ Γ₂) → (d : IFocusL sig Γ₁ N r) →
     Forall₂T INeutralPermT d.premises (d.permFwd pL).premises
   | _, _, _, _, _, .nl _ => .nil
-  | _, _, _, _, pL, .withL₁ d => d.permFwd_premRel pL
-  | _, _, _, _, pL, .withL₂ d => d.permFwd_premRel pL
+  | _, _, _, _, pL, .withL₁ d => d.permFwdPremRel pL
+  | _, _, _, _, pL, .withL₂ d => d.permFwdPremRel pL
   | _, _, _, _, pL, .impL spL d₁ d₂ =>
       let rL := CtxSplit.permFwd pL spL
-      Forall₂T.append (d₁.permFwd_premRel rL.permLeft) (d₂.permFwd_premRel rL.permRight)
+      Forall₂T.append (d₁.permFwdPremRel rL.permLeft) (d₂.permFwdPremRel rL.permRight)
   | Γ₁, Γ₂, .qmark _ A, (y, Q), pL, .qmarkL _ _ => by
       dsimp only [IFocusL.premises, IFocusL.permFwd]
       rw [iActivePremisesL_single, iActivePremisesL_single]
-      exact forall₂T_iActiveL_perm pL (y, Q) (iDecompL sig A)
+      exact forall₂TIActiveLPerm pL (y, Q) (iDecompL sig A)
 
 /-- Transport an intuitionistic synthetic rule across a left-context permutation with fixed RHS. -/
 @[expose] public def ISynthRule.permFwdSameRight {Γ₁ Γ₂ : List (sig.Z × INPlus sig.Z PA NA)}
@@ -670,7 +673,7 @@ public theorem ISynthRule.permFwd_symm {S₁ S₂ : INeutral sig PA NA}
         MemT.permFwd_symm, d.permFwd_symm]
 
 /-- Bijection on intuitionistic synthetic rules induced by a tracked neutral permutation. -/
-@[expose] public def iSynthRule_permEquiv {S₁ S₂ : INeutral sig PA NA}
+@[expose] public def iSynthRulePermEquiv {S₁ S₂ : INeutral sig PA NA}
     (π : INeutralPermT S₁ S₂) : ISynthRule sig S₁ ≃ ISynthRule sig S₂ where
   toFun := ISynthRule.permFwd π
   invFun := ISynthRule.permFwd π.symm
@@ -684,29 +687,29 @@ public theorem ISynthRule.permFwd_symm {S₁ S₂ : INeutral sig PA NA}
     have h := ISynthRule.permFwd_symm (S₁ := ⟨Γ₂, rhs₁⟩) (S₂ := ⟨Γ₁, rhs₁⟩) (pL.symm, ⟨rfl⟩) r
     simpa only [INeutralPermT.symm, PermT.symm_symm] using h
 
-/-- Premise-list correspondence for `iSynthRule_permEquiv`. -/
-@[expose] public def iSynthRule_permEquiv_premRel {S₁ S₂ : INeutral sig PA NA}
+/-- Premise-list correspondence for `iSynthRulePermEquiv`. -/
+@[expose] public def iSynthRulePermEquivPremRel {S₁ S₂ : INeutral sig PA NA}
     (π : INeutralPermT S₁ S₂) (r : ISynthRule sig S₁) :
-    Forall₂T INeutralPermT r.premises (iSynthRule_permEquiv π r).premises := by
+    Forall₂T INeutralPermT r.premises (iSynthRulePermEquiv π r).premises := by
   rcases S₁ with ⟨Γ₁, rhs₁⟩
   rcases S₂ with ⟨Γ₂, rhs₂⟩
   rcases π with ⟨pL, ⟨hR⟩⟩
   dsimp only at pL hR
   subst hR
   cases r with
-  | dr d => exact d.permFwd_premRel pL
-  | rdl sel _ d => exact d.permFwd_premRel (Select.permFwd pL sel).perm
-  | udl _ _ d => exact d.permFwd_premRel pL
+  | dr d => exact d.permFwdPremRel pL
+  | rdl sel _ d => exact d.permFwdPremRel (Select.permFwd pL sel).perm
+  | udl _ _ d => exact d.permFwdPremRel pL
 
 /-- Transport a closed intuitionistic synthetic proof across a tracked neutral permutation. -/
-@[expose] public def iSynthProof_perm {S₁ S₂ : INeutral sig PA NA}
+@[expose] public def iSynthProofPerm {S₁ S₂ : INeutral sig PA NA}
     (π : INeutralPermT S₁ S₂) (d : ISynthProof sig S₁) : ISynthProof sig S₂ :=
   focallyAdequateOpenToTarget
     (fa := ⟨fun _ ↦ Equiv.refl _,
       fun _ ↦ Forall₂T.ofEq (fun (S : INeutral sig PA NA) ↦ (PermT.refl S.left, ⟨rfl⟩))
         (List.map_id _)⟩)
-    (tr := fun p ↦ iSynthRule_permEquiv p)
-    (trPrem := fun p r ↦ iSynthRule_permEquiv_premRel p r)
+    (tr := fun p ↦ iSynthRulePermEquiv p)
+    (trPrem := fun p r ↦ iSynthRulePermEquivPremRel p r)
     (rTrans := fun p q ↦ (PermT.trans p.1 q.1, ⟨p.2.down.trans q.2.down⟩))
     π d
 
@@ -724,7 +727,7 @@ public theorem iSynthProof_nonempty_of_perm {S₁ S₂ : INeutral sig PA NA}
     (hL : S₁.left.Perm S₂.left) (hR : S₁.right = S₂.right)
     (h : Nonempty (ISynthProof sig S₁)) : Nonempty (ISynthProof sig S₂) :=
   (iExists_permT_of_perm hL).elim fun pL ↦
-    h.elim fun d ↦ ⟨iSynthProof_perm (pL, ⟨hR⟩) d⟩
+    h.elim fun d ↦ ⟨iSynthProofPerm (pL, ⟨hR⟩) d⟩
 
 end IPermTransport
 
@@ -1349,9 +1352,9 @@ private theorem isl_soundness_aux {sig : SubexpSig.{u}} {PA : Type v} {NA : Type
       refine .perm hPerm.symm (.contrL _ hu ?_)
       exact .derL _ (.perm (List.Perm.cons _ hPerm) ih)
 
-/-- **Fact (synthetic soundness for ISL)** (`main.tex:966`, part 1): every focused ISL derivation
-of a neutral sequent `Γ ; · ⊢ · ; z : Q⁻` translates to an unfocused derivation `Γ ⊩ z : Q⁻`.
-Holds unconditionally for every subexponential signature `sig`. -/
+/-- **Fact 9** (synthetic soundness for ISL, `main.tex:961-971`, part 1): every focused ISL
+derivation of a neutral sequent `Γ ; · ⊢ · ; z : Q⁻` translates to an unfocused derivation
+`Γ ⊩ z : Q⁻`. Holds unconditionally for every subexponential signature `sig`. -/
 public theorem isl_synthetic_soundness {sig : SubexpSig.{u}} {PA : Type v} {NA : Type w}
     {Γ : List (sig.Z × INPlus sig.Z PA NA)} {z : sig.Z} {Q : IPMinus sig.Z PA NA}
     (d : IProof sig (.neutral ⟨Γ, (z, Q)⟩)) :
