@@ -1,5 +1,7 @@
 # Formalization of Vladimir V. Kisil, *"Covariant Transform"* (`arXiv:1011.3947v2`)
 
+> This formalization is of v2 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 This directory contains a complete, `sorry`-free Lean 4 formalization of Vladimir V. Kisil's paper
 *"Covariant Transform"* (`arXiv:1011.3947v2`, published in *J. Phys.: Conf. Ser.* **284** (2011),
 012038, DOI `10.1088/1742-6596/284/1/012038`), verified under **standard Lean axioms** (`propext`,

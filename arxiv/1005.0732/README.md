@@ -1,5 +1,7 @@
 # Outage Rates and Outage Durations of Opportunistic Relaying Systems (`arXiv:1005.0732v1`)
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`) of the analytical results in:
 
 > Zoran Hadzi-Velkov and Nikola Zlatanov, *"Outage Rates and Outage Durations of Opportunistic Relaying Systems"*, `arXiv:1005.0732v1`, *IEEE Communications Letters*, vol. 14, no. 2, pp. 148–150, February 2010.

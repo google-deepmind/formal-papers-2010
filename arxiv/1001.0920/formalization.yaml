@@ -25,7 +25,7 @@ sources:
     url: "https://arxiv.org/abs/1001.0920"
     source_category: "arxiv"
     arxiv: "1001.0920"
-    arxiv_version: "v1"
+    arxiv_version: "v2"
     language: "en"
     note: "Published in STACS 2010 (pp. 573-584); arXiv open-access under CC-BY-3.0."
 

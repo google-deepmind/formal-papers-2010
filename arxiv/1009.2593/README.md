@@ -1,8 +1,10 @@
 # Formalization of *Remarks on the Sequential Products* (`arXiv:1009.2593v1`)
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 This folder contains a Lean 4 formalization of Liu Weihua, Wu Zhaoqi, and Wu Junde, *Remarks on the Sequential Products* (`arXiv:1009.2593v1`), formalized under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`) on canonical `Mathlib`, `TauCeti`, and `PaperLib` carriers.
 
-All sound preliminaries, `Lemma 1.1`, Shen and Wu's characterization (`Theorem 1`), the Liu–Wu non-standard sequential product family, and the pointwise unitary conjugation identity from the proof of `Theorem 2` (`main.tex:232-243`) are proved in Lean 4. However, **`Theorem 2` (`main.tex:224-227`) is false** and has been formally refuted on `EuclideanSpace ℂ (Fin 2)` under all standing and local hypotheses of the paper (see [`## Refuted Key Results`](#refuted-key-results) and [Formalization Notes](#formalization-notes)). An unqualified background Lüders composition formula (`main.tex:97-98`) is also refuted by a two-dimensional counterexample (including on a unit-trace density operator) and repaired under commutativity.
+All sound preliminaries, `Lemma 1.1`, Shen and Wu's characterization (`Theorem 1`), the Liu–Wu non-standard sequential product family, and the pointwise unitary conjugation identity from the proof of `Theorem 2` (`main.tex:232-243`) are proved in Lean 4. However, **`Theorem 2` (`main.tex:224-227`) is false** and has been formally refuted on `EuclideanSpace ℂ (Fin 2)` under all standing and local hypotheses of the paper (see [Formalization Notes](#formalization-notes)). An unqualified background Lüders composition formula (`main.tex:97-98`) is also refuted by a two-dimensional counterexample (including on a unit-trace density operator) and repaired under commutativity.
 
 ## Source & Attribution
 
@@ -13,13 +15,6 @@ All sound preliminaries, `Lemma 1.1`, Shen and Wu's characterization (`Theorem 1
 - **Source Paper License**: Creative Commons Attribution 3.0 Unported (CC BY 3.0) (https://creativecommons.org/licenses/by/3.0/, legal code: https://creativecommons.org/licenses/by/3.0/legalcode)
 - **Disclaimer of Warranties**: Provided as-is without warranties of any kind (Sections 5–6 of CC BY 3.0; see https://creativecommons.org/licenses/by/3.0/legalcode).
 - **Modifications / Adaptation Notice**: These Lean 4 modules and companion [Formalization Notes](#formalization-notes) files are an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.
-
-## Refuted Key Results
-
-- **`Theorem 2`** (`main.tex:224-227`, `arXiv:1009.2593v1`; proof at `main.tex:232-243`): refuted on `EuclideanSpace ℂ (Fin 2)` under all standing and local hypotheses of the paper (jointly witnessed by `Papers.arxiv_1009_2593.nonvacuity_theorem2_standing_hypotheses`) via `Papers.arxiv_1009_2593.refute_theorem2_unitary_conj` (no single unitary `U` satisfies `(liuWuSeqProd A B).1 = U ∘L (standardSeqProd A B).1 ∘L U.adjoint` for all `A, B`), `Papers.arxiv_1009_2593.refute_theorem2_unitary_equiv` (no unitary `U` satisfies `U ∘L (standardSeqProd A B).1 ∘L U.adjoint = (liuWuSeqProd (U A U^*) (U B U^*)).1` for all `A, B`), and `Papers.arxiv_1009_2593.refute_theorem2_sequentialEquiv` (no bijective `QuantumLogic.SequentialHom` exists from `(HilbertEffect (EuclideanSpace ℂ (Fin 2)), standardSeqProd)` to `(HilbertEffect (EuclideanSpace ℂ (Fin 2)), liuWuSeqProd)`). While the proof establishes $A \diamond B = U_A (A \circ B) U_A^*$ for each fixed $A$ and an $A$-dependent unitary operator $U_A$ (`Papers.arxiv_1009_2593.generalSeqProd_eq_pointwise_unitary_conj`, `Papers.arxiv_1009_2593.exists_pointwise_unitary_conj`), $U_A$ varies with $A$ and no uniform unitary equivalence or abstract sequential isomorphism exists. See [Formalization Notes](#formalization-notes).
-- **Unqualified Lüders composition formula** (`main.tex:97-98`, `arXiv:1009.2593v1`): the unconditioned claim $\Phi_L^B \circ \Phi_L^A = \Phi_L^{A^{1/2} B A^{1/2}}$ is refuted for non-commuting effects in `Papers.arxiv_1009_2593.luedersOp_comp_ne_example` (and on a unit-trace density operator in `Papers.arxiv_1009_2593.luedersOp_comp_ne_density_example`) and repaired under `Commute A.1 B.1` in `Papers.arxiv_1009_2593.luedersOp_comp_eq_of_commute`. See [Formalization Notes](#formalization-notes).
-
-Downstream results not formalized (depend on refuted `Theorem 2`): none (`Theorem 2` is the final numbered result of `main.tex`).
 
 ## Module Map & Key Declarations
 

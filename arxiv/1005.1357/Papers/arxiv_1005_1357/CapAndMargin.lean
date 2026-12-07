@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Shuqing Jiang, Zongxia Liang, Weiming Wu,
-   "Stock loan with Automatic termination clause, cap and margin", arXiv:1005.1357 (v2),
+   "Stock loan with Automatic termination clause, cap and margin", arXiv:1005.1357 (v3),
    https://arxiv.org/abs/1005.1357. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -32,7 +32,7 @@ for `L ≥ b` and `r ≤ γ` and of `cappedValueLow` (`\label{solution12}`) for 
 sharp non-domination margin condition, together with Case-2 standard-Lean-axioms disproofs of
 literal Theorem 5.1 (`\label{wuweiming4}`, `\label{equivalent31}`, `\label{equivalent32}`) and
 Theorem 5.2 (`\label{wuweiming5}`, `\label{solution11}`, `\label{solution12}`) for
-Jiang–Liang–Wu (`arXiv:1005.1357v2`).
+Jiang–Liang–Wu (`arXiv:1005.1357v3`).
 
 ## Main declarations
 

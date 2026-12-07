@@ -26,7 +26,7 @@ import TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic
 
 This module formalizes the remaining Section 4.2 results of J. A. De Loera, C. Hillar, P. N. Malkin,
 and M. Omar, *"Recognizing Graph Theoretic Properties with Polynomial Ideals"*
-(`arXiv:1002.4435v1`, `ejc.tex:1015-1030`):
+(`arXiv:1002.4435v3`, `ejc.tex:1015-1030`):
 
 1. **Binary & finite-indexed direct products (`ejc.tex:1015-1016`)**:
    - Binary: `prodPermSubgroup`, `mem_prodPermSubgroup_iff`, `isPermutationSummableOn_prod`, and

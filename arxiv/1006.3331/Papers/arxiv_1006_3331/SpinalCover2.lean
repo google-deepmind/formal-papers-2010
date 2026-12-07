@@ -69,7 +69,7 @@ $\Gamma_2 = \mathrm{PU}(2, 1; \mathcal{O}_2)$ in Heisenberg coordinates:
 
 ## Source correspondence
 
-- Section 5 and Subsection 5.1 (`arXiv:1006.3331v1`,
+- Section 5 and Subsection 5.1 (`arXiv:1006.3331v2`,
   `generators-version.tex`, lines 639–729):
   - Eq. (5.1) (line 644): `spinalS0`, `mem_spinalS0_iff`, `openSpinalInterior_I0_eq`.
   - Prism vertices outside $\mathcal{S}_0$ (line 653): `v1Minus2_notMem_closedCyganBall` through
@@ -82,7 +82,7 @@ $\Gamma_2 = \mathrm{PU}(2, 1; \mathcal{O}_2)$ in Heisenberg coordinates:
 
 ## Formalization Notes
 
-- In `arXiv:1006.3331v1`, Section 2.1 (`generators-version.tex`, lines 160–167), the displayed
+- In `arXiv:1006.3331v2`, Section 2.1 (`generators-version.tex`, lines 160–167), the displayed
   formulas for $\rho_0$ and $\tilde{\rho}_0$ omit the exponent $1/2$ (giving the squared Cygan
   gauge rather than the metric, compare lines 257, 582, and 748); `cyganSqDist_not_triangle` proves
   that the un-square-rooted gauge fails the triangle inequality along $(0, 0), (1, 0), (2, 0)$,

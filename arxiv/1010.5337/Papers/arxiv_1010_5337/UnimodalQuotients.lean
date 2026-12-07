@@ -11,8 +11,8 @@ module
 -/
 
 public import PaperLib.Analysis.Calculus.MonotoneRatio.BiernackiKrzyz
-public import Papers.arxiv_1010_5337.Basic
 
+import Papers.arxiv_1010_5337.Basic
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -429,11 +429,12 @@ private lemma no_strict_valley_unimodal_quot {a b : ℕ → ℝ} {r : ℝ}
 
 /-! ### Main Repaired Theorem -/
 
-/-- If the real power series `∑' n, a n * x ^ n` and `∑' n, b n * x ^ n` converge on `(-r, r)`
-with `r > 0`, `b n > 0` for all `n`, and the coefficient ratio `n ↦ a n / b n` is unimodal
-(monotone on `Set.Iic n₀` and antitone on `Set.Ici n₀` for some `n₀ : ℕ`), then there exists
-`x₀ ∈ [0, r]` such that the quotient `(∑' n, a n * x ^ n) / (∑' n, b n * x ^ n)` is monotone on
-`(0, x₀)` and antitone on `(x₀, r)`. -/
+/-- **Theorem 4.6** (`main.tex:845-854`): if the real power series `∑' n, a n * x ^ n` and
+`∑' n, b n * x ^ n` converge on `(-r, r)` with `r > 0`, `b n > 0` for all `n`, and the coefficient
+ratio `n ↦ a n / b n` is unimodal (monotone on `Set.Iic n₀` and antitone on `Set.Ici n₀` for some
+`n₀ : ℕ`), then there exists `x₀ ∈ [0, r]` such that the quotient
+`(∑' n, a n * x ^ n) / (∑' n, b n * x ^ n)` is monotone on `(0, x₀)` and antitone on
+`(x₀, r)`. -/
 theorem unimodal_powerSeries_quot_exists_peak {a b : ℕ → ℝ} {r : ℝ} (hr : 0 < r)
     (ha : ∀ x : ℝ, |x| < r → Summable (fun n : ℕ ↦ a n * x ^ n))
     (hb : ∀ x : ℝ, |x| < r → Summable (fun n : ℕ ↦ b n * x ^ n))

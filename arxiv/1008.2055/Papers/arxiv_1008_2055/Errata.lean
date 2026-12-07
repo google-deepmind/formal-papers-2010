@@ -20,11 +20,11 @@ import Papers.arxiv_1008_2055.Density
 import Papers.arxiv_1008_2055.PSLTwo
 
 /-!
-# Counterexamples for Source Discrepancies (`arXiv:1008.2055v1`)
+# Counterexamples for Source Discrepancies (`arXiv:1008.2055v4`)
 
 This module supplies compiling counterexamples on canonical Mathlib groups and fields for each
 discrepancy identified in E. Khamseh, M. R. R. Moghaddam, F. G. Russo, and F. Saeedi,
-*Elements with $r$--th roots in finite groups* (`arXiv:1008.2055v1`):
+*Elements with $r$--th roots in finite groups* (`arXiv:1008.2055v4`):
 
 1. **Abelian prime-exponent root probabilities (Remark 2.1(ii) & Proposition 2.2(ii))**:
    - Any nontrivial finite abelian group $G$ of order coprime to $r$ satisfies
@@ -79,7 +79,7 @@ All declarations live in `namespace Papers.arxiv_1008_2055`:
 
 ## Source correspondence
 
-* `main.tex` (`arXiv:1008.2055v1`):
+* `main.tex` (`arXiv:1008.2055v4`):
   * Remark 2.1(ii) & Proposition 2.2(ii):
     `rootProb_two_multiplicative_zmod_three`, `exists_commGroup_rootProb_notMem_posPow`,
     `abelianRootProbSet_ne_posPow`.
@@ -97,7 +97,7 @@ All declarations live in `namespace Papers.arxiv_1008_2055`:
 ## Formalization notes
 
 Documents and witnesses the five statement and proof discrepancies listed above on genuine finite
-groups and finite fields satisfying all standing assumptions of `arXiv:1008.2055v1`. See
+groups and finite fields satisfying all standing assumptions of `arXiv:1008.2055v4`. See
 `Papers/arxiv_1008_2055/README.md#formalization-notes`.
 -/
 

@@ -4,7 +4,7 @@ version: "v0.4"
 
 project:
   name: "arxiv-1011.4651"
-  description: "Lean 4 formalization of \"Characterization of polytopes via tilings with similar pieces\" (arXiv:1011.4651v1)."
+  description: "Lean 4 formalization of \"Characterization of polytopes via tilings with similar pieces\" (arXiv:1011.4651v4)."
   authors:
     - "Google DeepMind"
   license: "Apache-2.0"
@@ -23,7 +23,7 @@ sources:
     url: "https://arxiv.org/abs/1011.4651"
     source_category: "arxiv"
     arxiv: "1011.4651"
-    arxiv_version: "v1"
+    arxiv_version: "v4"
     submitted_date: "2010-11-21"
 
 classification:

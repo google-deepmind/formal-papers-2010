@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Barkat A. Bhayo, Vladimir Božin, David Kalaj,
-   and Matti Vuorinen, "Norm inequalities for vector functions", arXiv:1008.4254 (v1),
+   and Matti Vuorinen, "Norm inequalities for vector functions", arXiv:1008.4254 (v3),
    https://arxiv.org/abs/1008.4254. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -20,7 +20,7 @@ public import TauCeti.Analysis.SpecialFunctions.Artanh
 
 Core constants, radial mappings, ray comparison quotients, boundary distance, distance-ratio
 metric, and curvature-$(-1)$ Poincaré ball distance formulas for Barkat A. Bhayo, Vladimir Božin,
-David Kalaj, and Matti Vuorinen, *Norm inequalities for vector functions* (`arXiv:1008.4254v1`),
+David Kalaj, and Matti Vuorinen, *Norm inequalities for vector functions* (`arXiv:1008.4254v3`),
 formalized in Lean with standard axioms.
 
 ## Main declarations
@@ -50,7 +50,7 @@ formalized in Lean with standard axioms.
 
 ## Source correspondence
 
-Read against `main.tex` (`arXiv:1008.4254v1`):
+Read against `main.tex` (`arXiv:1008.4254v3`):
 - Eq. (1.5) and Section 4 Definition 4.1(2), Remark 4.2: `radialTwoExp`, `radialTwoExp_def`,
   `radialTwoExp_eq_ite_le`, `radialTwoExp_comp_of_norm_lt_one`,
   `radialTwoExp_comp_of_one_lt_norm`, `radialTwoExp_comp_radialTwoExp`,

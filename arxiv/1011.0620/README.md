@@ -1,5 +1,7 @@
 # Formalization of `arXiv:1011.0620` — *Rainbow Connection Number and Radius*
 
+> This formalization is of v2 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 ## Formalization Notes
 
 - **Section 1.1 (`IsBridgeless.three_le_iso`, `main.tex:111`)**: Section 1.1 states $3 \le \mathrm{iso}(G) \le 2 \cdot \mathrm{diam}(G) + 1$ for every bridgeless graph $G$. Since the single-vertex graph $K_1$ is finite, connected, and has no bridge edges yet contains no cycles ($\mathrm{iso}(K_1) = 0$), `IsBridgeless.three_le_iso` explicitly records the standard non-degeneracy hypothesis `[Nontrivial V]` ($|V| \ge 2$). The upper bound `IsBridgeless.iso_le_two_mul_diam_add_one` holds unconditionally for all finite bridgeless graphs.

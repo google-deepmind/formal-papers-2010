@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Karim Adiprasito, "Characterization of
-   polytopes via tilings with similar pieces", arXiv:1011.4651 (v1),
+   polytopes via tilings with similar pieces", arXiv:1011.4651 (v4),
    https://arxiv.org/abs/1011.4651. Original paper copyright (c) 2010 Karim Adiprasito, licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see Sections 5-6 of https://creativecommons.org/licenses/by/3.0/legalcode). Modifications:
@@ -20,7 +20,7 @@ import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 
 Formalization of Subsection *Sharpness of results* (`main.tex` lines 170–180) and the dimension
 $\ge 4$ unbounded-tile-count remark (`main.tex` lines 79–80) of Karim Adiprasito,
-*Characterization of polytopes via tilings with similar pieces* (`arXiv:1011.4651v1`).
+*Characterization of polytopes via tilings with similar pieces* (`arXiv:1011.4651v4`).
 
 ## Main declarations
 
@@ -49,7 +49,7 @@ $\ge 4$ unbounded-tile-count remark (`main.tex` lines 79–80) of Karim Adiprasi
 
 ## Source correspondence
 
-Corresponds to `main.tex` (`arXiv:1011.4651v1`):
+Corresponds to `main.tex` (`arXiv:1011.4651v4`):
 - Line 171: `exists_isProperTiling_ncard_similar_ge`,
   `exists_isProperTiling_homothety_tipSimplex_subset`,
   `exists_isProperTiling_card_similar_ge_preserving_tipSimplex`.

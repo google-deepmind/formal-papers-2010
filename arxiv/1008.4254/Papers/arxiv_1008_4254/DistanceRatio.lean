@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Barkat A. Bhayo, Vladimir Božin, David Kalaj,
-   and Matti Vuorinen, "Norm inequalities for vector functions", arXiv:1008.4254 (v1),
+   and Matti Vuorinen, "Norm inequalities for vector functions", arXiv:1008.4254 (v3),
    https://arxiv.org/abs/1008.4254. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -25,7 +25,7 @@ Euclidean specializations of $p$-angular distance inequalities, quasiinvariance 
 distance-ratio metric under the two-exponent radial mapping $\mathcal{A}_{1/K, K}$, and exterior
 power radial bounds together with their spherical-inversion corollaries for Barkat A. Bhayo,
 Vladimir Božin, David Kalaj, and Matti Vuorinen, *Norm inequalities for vector functions*
-(`arXiv:1008.4254v1`), formalized under standard Lean axioms.
+(`arXiv:1008.4254v3`), formalized under standard Lean axioms.
 
 ## Main declarations
 
@@ -68,7 +68,7 @@ Vladimir Božin, David Kalaj, and Matti Vuorinen, *Norm inequalities for vector 
 
 ## Source correspondence
 
-Read against `main.tex` (`arXiv:1008.4254v1`):
+Read against `main.tex` (`arXiv:1008.4254v3`):
 - Section 1 (Eq. (1.1)): `pAngularDist_zero_euclidean`.
 - Theorem 1.2: `pAngularDist_le_maligranda_euclidean`.
 - Theorem 1.3: `pAngularDist_le_dragomir_euclidean`.

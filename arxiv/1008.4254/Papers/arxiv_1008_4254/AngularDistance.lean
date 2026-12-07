@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Barkat A. Bhayo, Vladimir Božin, David Kalaj,
-   and Matti Vuorinen, "Norm inequalities for vector functions", arXiv:1008.4254 (v1),
+   and Matti Vuorinen, "Norm inequalities for vector functions", arXiv:1008.4254 (v3),
    https://arxiv.org/abs/1008.4254. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -24,7 +24,7 @@ and Maligranda's $p$-angular distance `Papers.«arxiv-1008.4254».pAngularDist`
 ($\alpha_p[x, y] = \|\phi_p(x) - \phi_p(y)\|$) on real seminormed, normed, and inner product
 spaces, covering Section 1 (Eq. (1.1) and cited background Theorems 1.2–1.4) of Barkat A. Bhayo,
 Vladimir Božin, David Kalaj, and Matti Vuorinen, *Norm inequalities for vector functions*
-(`arXiv:1008.4254v1`), formalized under standard Lean axioms.
+(`arXiv:1008.4254v3`), formalized under standard Lean axioms.
 
 ## Main declarations
 
@@ -55,7 +55,7 @@ Vladimir Božin, David Kalaj, and Matti Vuorinen, *Norm inequalities for vector 
 
 ## Source correspondence
 
-Read against Section 1 of `main.tex` (`arXiv:1008.4254v1`):
+Read against Section 1 of `main.tex` (`arXiv:1008.4254v3`):
 - Eq. (1.1) (lines 95–102): `radialPow`, `pAngularDist`, `PuncturedPAngular`,
   `puncturedPAngularMetricSpace`, `pAngularDist_zero_eq_two_mul_sin_half_angle`.
 - Theorem 1.2 (lines 105–120): `pAngularDist_le_maligranda_of_neg`,

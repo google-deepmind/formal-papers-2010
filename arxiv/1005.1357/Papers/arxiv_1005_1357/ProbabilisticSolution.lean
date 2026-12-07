@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Shuqing Jiang, Zongxia Liang, Weiming Wu,
-   "Stock loan with Automatic termination clause, cap and margin", arXiv:1005.1357 (v2),
+   "Stock loan with Automatic termination clause, cap and margin", arXiv:1005.1357 (v3),
    https://arxiv.org/abs/1005.1357. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -33,7 +33,7 @@ expectation identity `integral_stockLoanPayoff_upperExerciseTime_eq_explicitCont
 zero-termination limits (`prop_4_3_conjunction_false`, `prop_4_3_limit_barrier`,
 `prop_4_3_limit_value`), the main stock loan valuation theorem (`thm_4_1_mainresult`), and
 regularity properties of the value function (`remark_3_1_stockLoanValue_properties`) for
-Jiang–Liang–Wu (`arXiv:1005.1357v2`).
+Jiang–Liang–Wu (`arXiv:1005.1357v3`).
 
 ## Source correspondence (`Revision_to_CMA.tex`)
 

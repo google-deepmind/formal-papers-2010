@@ -1,5 +1,7 @@
 # Formalization of `arXiv:1008.2505` — *Introduction to Co-Split Lie Algebras*
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 - **Title**: *Introduction to co-split Lie algebras*
 - **Authors**: Limeng Xia and Naihong Hu
 - **Source**: [`arXiv:1008.2505v1`](https://arxiv.org/abs/1008.2505v1) (*Algebras and Representation Theory* **14** (1) (2011), 191–199, DOI: [10.1007/s10468-009-9183-0](https://doi.org/10.1007/s10468-009-9183-0))

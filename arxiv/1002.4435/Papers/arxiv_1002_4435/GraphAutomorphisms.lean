@@ -26,13 +26,13 @@ import Mathlib.Tactic.Ring
 # Graph Automorphism Polytopes, Quasi-Integrality, and Theta Exactness (Section 4, Part 1)
 
 Formalization of `ejc.tex:795-891` from J. A. De Loera, C. Hillar, P. N. Malkin, and M. Omar,
-*"Recognizing Graph Theoretic Properties with Polynomial Ideals"* (`arXiv:1002.4435v1`):
+*"Recognizing Graph Theoretic Properties with Polynomial Ideals"* (`arXiv:1002.4435v3`):
 
 1. **Tinhofer polytope `P_G`, integer hull `IP_G`, compactness & exactness**: `tinhoferPolytope`,
    `tinhoferPolytope_bot_eq_doublyStochastic`, `tinhoferIntHull`, `IsCompactGraph`, `IsExactGraph`,
    `isCompactGraph_bot`, compactness and isomorphism transport, and
    `P_G ∩ intPoints (V × V) = zeroLocus ℝ (graphAutIdeal G)`.
-2. **Set-partitioning presentation & quasi-integrality (Prop. 4.1, Eq. (9))**:
+2. **Set-partitioning presentation & quasi-integrality (Prop. 4.1, Eq. (30))**:
    `tinhoferSetPartitionMatrix`, `tinhoferPolytope_eq_setPartitioning`,
    `tinhoferPolytope_isQuasiIntegral` (via Trubin's theorem), and `integerSkeletonGraph`
    connectivity.
@@ -381,7 +381,7 @@ section QuasiIntegrality
 
 variable {V : Type*} [Fintype V]
 
-/-- The `0/1` set-partitioning constraint matrix for `tinhoferPolytope G`, indexed by Eq. (9),
+/-- The `0/1` set-partitioning constraint matrix for `tinhoferPolytope G`, indexed by Eq. (30),
 column sums, and row sums. -/
 noncomputable def tinhoferSetPartitionMatrix [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] : Matrix ((V × V) ⊕ V ⊕ V) (V × V) ℝ :=
@@ -400,7 +400,7 @@ theorem tinhoferSetPartitionMatrix_zero_or_one [DecidableEq V] (G : SimpleGraph 
   rcases r with ⟨i, j⟩ | j | i <;>
     simp only [tinhoferSetPartitionMatrix, Matrix.of_apply] <;> split_ifs <;> simp
 
-/-- **Eq. (9) (`newProp41eqs`)**: `tinhoferPolytope G` coincides with the standard-form
+/-- **Eq. (30) (`newProp41eqs`)**: `tinhoferPolytope G` coincides with the standard-form
 `0/1` set-partitioning polyhedron `(tinhoferSetPartitionMatrix G).standardPolyhedron (fun _ ↦ 1)`.
 -/
 theorem tinhoferPolytope_eq_setPartitioning [DecidableEq V] (G : SimpleGraph V)

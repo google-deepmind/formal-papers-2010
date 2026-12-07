@@ -1,5 +1,7 @@
 # Patterns in the Sine Map Bifurcation Diagram (`arXiv:1011.6552v1`)
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Complete, `sorry`-free Lean 4 formalization (under standard Lean axioms: `propext`,
 `Classical.choice`, `Quot.sound`) of Cristian Constantin Lalescu (C.C. Lalescu), *Patterns in the
 sine map bifurcation diagram* (`sinemap.tex`, `arXiv:1011.6552v1`,
@@ -11,7 +13,7 @@ All references below are to the compiled LaTeX source
 `sinemap.tex` (`arXiv:1011.6552v1`, dated `2010-11-30`). Three
 statements in Sections 4 and 5 require either an index/coordinate correction or additional
 hypotheses to hold as stated; each is accompanied below by a compiled Lean 4 counterexample on the
-paper's canonical objects and an amended theorem in `Papers/arxiv-1011.6552/Errata.lean` (and
+paper's canonical objects and an amended theorem in `Papers/arxiv_1011_6552/Errata.lean` (and
 `BifurcationInvariant.lean` / `PatternIntersections.lean`).
 
 ---
@@ -29,7 +31,7 @@ paper's canonical objects and an amended theorem in `Papers/arxiv-1011.6552/Erra
   coordinate $y$, not the first). Likewise, $\psi^p_-(\psi^n_+(a, a))$ and
   $\psi^p_+(\psi^n_-(a, a))$ differ in their second coordinate for generic $a$. (The final theorem
   $C^{(n)} \cap C^{(m)} \subseteq \mathcal{B}$ remains completely true because $\sin$ is odd.)
-- **Lean counterexamples (`Papers/arxiv-1011.6552/Errata.lean`)**:
+- **Lean counterexamples (`Papers/arxiv_1011_6552/Errata.lean`)**:
   - `Papers.arxiv_1011_6552.erratum1_line93_counterexample`: $(3\pi/2, 3\pi/2) \in C^{(0)} \cap C^{(1)}$,
     yet $(3\pi/2, 3\pi/2) \notin \{\psi^1_+(3\pi/2, 3\pi/2), \psi^1_-(3\pi/2, 3\pi/2)\}$.
   - `Papers.arxiv_1011_6552.erratum1_line106_counterexample`:
@@ -52,7 +54,7 @@ paper's canonical objects and an amended theorem in `Papers/arxiv-1011.6552/Erra
   exists and satisfies $\theta(\mathcal{D}) \subseteq \mathcal{D}$ for every $f$, and contains every
   subset $S$ satisfying $\theta(S) = S$; however, without continuity of $f$, $\mathcal{D}$ itself
   need not satisfy $\theta(\mathcal{D}) = \mathcal{D}$.
-- **Lean counterexample (`Papers/arxiv-1011.6552/Errata.lean`)**:
+- **Lean counterexample (`Papers/arxiv_1011_6552/Errata.lean`)**:
   - `Papers.arxiv_1011_6552.fDisc` satisfies `∀ y, fDisc y ∈ Set.Icc (-1) 1` and
     `Set.range fDisc = Set.Icc (-1) 1` (`range_fDisc`), constructed so `fDisc y = 0 ↔ y ∈ Set.Ioo 0 1`
     and every `1 / (k + 2)` has a preimage chain of exact length `k + 2` in `[-1, 1]` originating at
@@ -78,7 +80,7 @@ paper's canonical objects and an amended theorem in `Papers/arxiv-1011.6552/Erra
 - **Note**: Even when $f$ is smooth ($C^\infty$) and surjective onto $[-1, 1]$, the
   cross-branch inclusion $D^{(n)} \cap D^{(m)} \subseteq \mathcal{D}$ can fail if $f$ is neither
   odd nor even (Section 4's argument relies implicitly on $\sin(-y) = -\sin y$).
-- **Lean counterexample (`Papers/arxiv-1011.6552/Errata.lean`)**:
+- **Lean counterexample (`Papers/arxiv_1011_6552/Errata.lean`)**:
   - `Papers.arxiv_1011_6552.fShift y = -Real.cos (y - 1)` satisfies `ContDiff ℝ ⊤ fShift`
     (`contDiff_fShift`) and `Set.range fShift = Set.Icc (-1) 1` (`range_fShift`). At $x = 1$,
     `(1, -1) ∈ fiberPatternCurves fShift 0 ∩ fiberPatternCurves fShift 1`

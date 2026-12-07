@@ -1,5 +1,7 @@
 # When an $\mathscr{S}$-Closed Submodule Is a Direct Summand (`arXiv:1005.0132v1`)
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Complete Lean 4 formalization under standard Lean axioms (`propext`, `Classical.choice`, and `Quot.sound`) of **Yongduo Wang and Dejun Wu**, *"When an $\mathscr{S}$-closed submodule is a direct summand"* (`arXiv:1005.0132v1`, 2010).
 
 ## Formalization Notes

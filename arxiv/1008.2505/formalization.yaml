@@ -23,7 +23,8 @@ sources:
     year: 2010
     url: "https://arxiv.org/abs/1008.2505"
     source_category: "arxiv"
-    arxiv: "1008.2505v1"
+    arxiv: "1008.2505"
+    arxiv_version: "v1"
     submitted_date: "2010-08-15"
     doi: "10.1007/s10468-009-9183-0"
     venue: "Algebras and Representation Theory 14 (1) (2011) 191-199"

@@ -1,5 +1,7 @@
 # Fixed-Point Approaches to Computing Bertrand-Nash Equilibrium Prices Under Mixed-Logit Demand
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization of **W. Ross Morrow and Steven J. Skerlos**, *"Fixed-Point Approaches to Computing Bertrand-Nash Equilibrium Prices Under Mixed-Logit Demand: A Technical Framework for Analysis and Efficient Computational Methods"*, `arXiv:1012.5836v1` (2010).
 
 ## Formalization Notes

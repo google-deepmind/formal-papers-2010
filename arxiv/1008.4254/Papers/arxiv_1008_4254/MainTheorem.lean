@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Barkat A. Bhayo, Vladimir Božin, David Kalaj,
-   and Matti Vuorinen, "Norm inequalities for vector functions", arXiv:1008.4254 (v1),
+   and Matti Vuorinen, "Norm inequalities for vector functions", arXiv:1008.4254 (v3),
    https://arxiv.org/abs/1008.4254. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -24,7 +24,7 @@ two-exponent radial mapping $\mathcal{A}_{p, 1 / p}$ and its radial ray comparis
 majorization by the symmetric ray functional $K(p, x, y)$, uniform $a$-Hölder continuity of
 $\mathcal{A}_{a, b}$ on the closed unit ball, and a concrete non-collinear cross-sphere witness on
 $\mathbb{R}^2$ for Barkat A. Bhayo, Vladimir Božin, David Kalaj, and Matti Vuorinen, *Norm
-inequalities for vector functions* (`arXiv:1008.4254v1`), formalized under standard Lean axioms.
+inequalities for vector functions* (`arXiv:1008.4254v3`), formalized under standard Lean axioms.
 
 ## Main declarations
 
@@ -49,7 +49,7 @@ inequalities for vector functions* (`arXiv:1008.4254v1`), formalized under stand
 
 ## Source correspondence
 
-Read against `main.tex` (`arXiv:1008.4254v1`):
+Read against `main.tex` (`arXiv:1008.4254v3`):
 - Theorem 1.7 (second display, Eq. (1.9), combining Eq. (1.8) with Theorem 1.6) and Section 5.2
   (`kalajRadialBound`): `pAngularDist_le_norm_radialTwoExp_and_ray`,
   `pAngularDist_le_norm_radialTwoExp_and_ray_euclidean`,

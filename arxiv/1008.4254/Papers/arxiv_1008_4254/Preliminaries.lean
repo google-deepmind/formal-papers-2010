@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Barkat A. Bhayo, Vladimir Božin, David Kalaj,
-   and Matti Vuorinen, "Norm inequalities for vector functions", arXiv:1008.4254 (v1),
+   and Matti Vuorinen, "Norm inequalities for vector functions", arXiv:1008.4254 (v3),
    https://arxiv.org/abs/1008.4254. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -25,7 +25,7 @@ import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Monotonicity
 Grötzsch ring modulus $\mu(r)$, Hersch–Pfluger distortion $\varphi_K(r)$, and elementary
 logarithmic and power monotonicity inequalities from the first half of Section 2 of Barkat A.
 Bhayo, Vladimir Božin, David Kalaj, and Matti Vuorinen, *Norm inequalities for vector functions*
-(`arXiv:1008.4254v1`), formalized under standard Lean axioms.
+(`arXiv:1008.4254v3`), formalized under standard Lean axioms.
 
 ## Main declarations
 
@@ -48,7 +48,7 @@ Bhayo, Vladimir Božin, David Kalaj, and Matti Vuorinen, *Norm inequalities for 
 
 ## Source correspondence
 
-Read against Section 2 of `main.tex` (`arXiv:1008.4254v1`):
+Read against Section 2 of `main.tex` (`arXiv:1008.4254v3`):
 - Eq. (2.2): `grotzschMu`, `legendreK_eq_integral_inv_sqrt`, `grotzschMu_pos`,
   `strictAntiOn_grotzschMu`, `continuousOn_grotzschMu`, `tendsto_grotzschMu_nhdsGT_zero`,
   `tendsto_grotzschMu_nhdsLT_one`, `image_grotzschMu_Ioo`, `grotzschMuHomeomorph`,

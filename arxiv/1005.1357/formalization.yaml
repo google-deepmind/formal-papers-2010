@@ -24,7 +24,7 @@ sources:
     url: "https://arxiv.org/abs/1005.1357"
     source_category: "arxiv"
     arxiv: "1005.1357"
-    arxiv_version: 2
+    arxiv_version: "v3"
     submitted_date: "2010-05-08"
     updated_date: "2010-09-16"
     venue: "arXiv q-fin.PR (2010)"

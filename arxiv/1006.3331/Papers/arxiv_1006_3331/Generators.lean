@@ -10,7 +10,7 @@ public import Papers.arxiv_1006_3331.SpinalCover7
 # Generators for the Euclidean Picard Modular Groups ($d = 2, 7, 11$)
 
 This module completes the formalization of Section 4 of Tiehong Zhao, *Generators for the Euclidean
-Picard Modular Groups* (`arXiv:1006.3331v1`). Combining the cusp-stabilizer generation theorems of
+Picard Modular Groups* (`arXiv:1006.3331v2`). Combining the cusp-stabilizer generation theorems of
 `Presentations.lean`, the fundamental-prism covering theorems of `Defs.lean`, the spinal-sphere
 covering certificates of `SpinalCover2.lean`, `SpinalCover7.lean`, and `SpinalCover11.lean`, and
 the cusp-reduction norm-descent criterion `picardModularGroup_eq_closure_of_spinal_cover`, we prove
@@ -52,7 +52,7 @@ and strict containment $(\Gamma_d)_\infty \subsetneq \mathrm{PU}(2, 1; \mathcal{
 
 ## Source correspondence
 
-- Section 4 (`arXiv:1006.3331v1`, `generators-version.tex`,
+- Section 4 (`arXiv:1006.3331v2`, `generators-version.tex`,
   lines 576–636): characterization of largest isometric spheres (Prop. 4.1, lines 584–592), affine
   convexity of Cygan balls (Lemma 4.2, lines 599–600), full generation of
   $\mathrm{PU}(2, 1; \mathcal{O}_d)$ for $d = 2$ (Thm. 4.3, lines 605–611), $d = 7$ (Thm. 4.4,

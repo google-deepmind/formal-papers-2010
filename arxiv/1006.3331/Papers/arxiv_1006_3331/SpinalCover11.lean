@@ -6,7 +6,7 @@ public import Papers.arxiv_1006_3331.Stabilizers
 /-!
 # Cone-Polygons, Star-Convexity, and Spinal-Sphere Covering for `d = 11`
 
-This module formalizes Section 5.3 of Zhao (`arXiv:1006.3331v1`) for the Euclidean Picard modular
+This module formalizes Section 5.3 of Zhao (`arXiv:1006.3331v2`) for the Euclidean Picard modular
 group $\Gamma_{11} = \mathrm{PU}(2, 1; \mathcal{O}_{11})$: closed polygonal chains, cones, and
 cone-polygons $\mathbb{D}_v(X)$ with star-convexity properties; the covering of the fundamental
 prism $\mathbf{\Sigma}_{11}$ by ten open spinal balls via exact integer arithmetic over
@@ -36,14 +36,14 @@ witnesses for the translated spinal spheres.
 
 ## Source correspondence
 
-- Section 5.3, Definition 5.3, and Proposition 5.4 (`arXiv:1006.3331v1`,
+- Section 5.3, Definition 5.3, and Proposition 5.4 (`arXiv:1006.3331v2`,
   `generators-version.tex`, lines 859–999): cone-polygons
   $\mathbb{D}_v(X)$, star-convexity of unions of open spinal interiors with common points, and
   covering of $\mathbf{\Sigma}_{11}$ by ten open spinal balls.
 
 ## Formalization Notes
 
-- In `generators-version.tex` (Section 5.3, lines 864–872, `arXiv:1006.3331v1`), the displayed
+- In `generators-version.tex` (Section 5.3, lines 864–872, `arXiv:1006.3331v2`), the displayed
   Heisenberg coordinate equations for the nine translated spinal spheres write `= 4` on the
   right-hand side in place of $r^2 = 2$ (compare Equation (5.1) on line 644); in addition, line 864
   for $T^{(11)}(\mathcal{S}_0)$ includes an extraneous $+2i\,\mathrm{Im}\,\zeta$ term, and lines

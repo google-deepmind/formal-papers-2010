@@ -1,5 +1,7 @@
 # Rainbow Connection Number and Connected Dominating Sets (`arXiv:1010.2296v1`)
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization of *Rainbow Connection Number and Connected Dominating Sets* by L. Sunil Chandran, Anita Das, Deepak Rajendraprasad, and Nithin M. Varma (`arXiv:1010.2296v1`).
 
 ## Source & Attribution

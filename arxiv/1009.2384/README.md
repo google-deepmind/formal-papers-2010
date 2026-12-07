@@ -1,5 +1,7 @@
 # Formalization of `arXiv:1009.2384v1` ("Radon partitions in convexity spaces")
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization of Boris Bukh, *"Radon partitions in convexity spaces"* (`arXiv:1009.2384v1`, submitted 2010-09-13). All definitions, lemmas, propositions, and theorems proved in `eckhoff.tex` (with repaired statements and counterexamples for the 7 literal-statement discrepancies and 3 proof-level repairs documented in [Formalization Notes](#formalization-notes)) are formalized in `namespace Papers.arxiv_1009_2384` with `0` `sorry` and strictly under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 ## Source & Attribution

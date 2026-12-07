@@ -26,7 +26,7 @@ import Mathlib.Tactic.Ring
 
 Formalizes polynomial-time recognition (`inP_hasDegOneNullstellensatzCert`,
 `inP_hasCycleCoverParityCond`) from Section 2 of J. A. De Loera, C. Hillar, P. N. Malkin, and
-M. Omar, *"Recognizing Graph Theoretic Properties with Polynomial Ideals"* (`arXiv:1002.4435v1`),
+M. Omar, *"Recognizing Graph Theoretic Properties with Polynomial Ideals"* (`arXiv:1002.4435v3`),
 and publicly re-exports `Papers.arxiv_1002_4435.NonThreeColoringReduction` (`lem_deg1equiv`,
 `thm_non3color`, `not_colorable_of_hasCycleCoverParityCond`):
 
@@ -39,7 +39,7 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 ## References
 
-- Source paper (`arXiv:1002.4435v1`, Section 2, lines 296–299, 572–575): Polynomial-time
+- Source paper (`arXiv:1002.4435v3`, Section 2, lines 296–299, 572–575): Polynomial-time
   recognition of degree-1 3-colorability Nullstellensatz certificates.
 -/
 

@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Karim Adiprasito, "Characterization of
-   polytopes via tilings with similar pieces", arXiv:1011.4651 (v1),
+   polytopes via tilings with similar pieces", arXiv:1011.4651 (v4),
    https://arxiv.org/abs/1011.4651. Original paper copyright (c) 2010 Karim Adiprasito, licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see Sections 5-6 of https://creativecommons.org/licenses/by/3.0/legalcode). Modifications:
@@ -23,7 +23,7 @@ import TauCeti.Analysis.Convex.Intrinsic
 
 Deformation theory for convex-body tilings with similar pieces, formalizing the section *Adapting a
 tiling* of Karim Adiprasito, *Characterization of polytopes via tilings with similar pieces*
-(`arXiv:1011.4651v1`, `main.tex` lines 109–152).
+(`arXiv:1011.4651v4`, `main.tex` lines 109–152).
 
 ## Main declarations
 - `Papers.«arxiv-1011.4651».solidTangentCone`,
@@ -51,7 +51,7 @@ tiling* of Karim Adiprasito, *Characterization of polytopes via tilings with sim
   similarity fixed point to any prescribed point `x₀ ∈ tipSimplex f`.
 
 ## Source correspondence
-Corresponds to `main.tex` (`arXiv:1011.4651v1`):
+Corresponds to `main.tex` (`arXiv:1011.4651v4`):
 - Lines 126–136: `solidTangentCone`, `exists_pow_linearIsometryEquiv_sub_le`,
   `solidTangentCone_tile_eq`, `simOrthogonal_image_solidTangentCone_eq`,
   `solidTangentCone_pow_image_eq`, `eq_of_mem_tiling_of_simFixedPoint_mem`,

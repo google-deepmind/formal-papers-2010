@@ -11,6 +11,7 @@ module
 -/
 
 public import Mathlib.Algebra.Field.ZMod
+public import Papers.arxiv_1002_4435.Encodings
 public import Papers.arxiv_1002_4435.HamiltonianIdeals
 
 import PaperLib.RingTheory.Nullstellensatz.ZeroDimensional
@@ -20,9 +21,9 @@ import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 # Recognizing Uniquely Hamiltonian Graphs: Decomposition and Examples (Section 3)
 
 Formalization of the cycle ideal radicality (`cycencodingthm`), Hamiltonian ideal decomposition
-(`H_Gcountscycles`, `H_Gdecompthm`), uniquely Hamiltonian criteria, and Examples 1--2
+(`H_Gcountscycles`, `H_Gdecompthm`), uniquely Hamiltonian criteria, and Examples 3.11--3.12
 (`ejc.tex:673-794`) from Section 3 of J. A. De Loera, C. Hillar, P. N. Malkin, and M. Omar,
-*"Recognizing Graph Theoretic Properties with Polynomial Ideals"* (`arXiv:1002.4435v1`). The cycle
+*"Recognizing Graph Theoretic Properties with Polynomial Ideals"* (`arXiv:1002.4435v3`). The cycle
 ideal definitions, reduced Gröbner bases (`cycleGB`), and affine Hilbert series corollary reside in
 `Papers.arxiv_1002_4435.HamiltonianIdeals`.
 
@@ -52,9 +53,9 @@ All declarations live in `namespace Papers.arxiv_1002_4435` and use standard Lea
 
 ## Source correspondence
 
-* `ejc.tex` (`\label{hamiltonsec}`, lines 673-794):
-  `\label{cycencodingthm}`, `ejc.tex:760-764`,
-  and Examples 1--2 (`ejc.tex:768-793`).
+* `ejc.tex` (Section 3, lines 673-794):
+  Lemma 3.6 (`cycencodingthm`), Lemma 3.8, Theorem 3.9, Corollary 3.10 (`ejc.tex:760-764`),
+  and Examples 3.11--3.12 (`ejc.tex:768-793`).
 
 ## Formalization Notes
 
@@ -828,7 +829,7 @@ theorem isUniquelyUndirectedHamiltonian_iff_natCard_standardMonomials {V : Type*
 
 end HamiltonianDecomposition
 
-/-! ### 6. Examples 1 & 2 (`ejc.tex:768-793`) and the `K_4` Erratum -/
+/-! ### 6. Examples 3.11 & 3.12 (`ejc.tex:768-793`) and the `K_4` Erratum -/
 
 section Examples
 
@@ -837,7 +838,7 @@ local instance instDecidableRelToDigraphAdjExamples {V : Type*} (G : SimpleGraph
     [DecidableRel G.Adj] : DecidableRel G.toDigraph.Adj :=
   inferInstanceAs (DecidableRel G.Adj)
 
-/-- Directed 5-vertex graph from Example 1 (`ejc.tex:769`, vertices `0..4` for `1..5`). -/
+/-- Directed 5-vertex graph from Example 3.11 (`ejc.tex:769`, vertices `0..4` for `1..5`). -/
 @[expose] def example1Digraph : Digraph (Fin 5) where
   Adj u v := (u = 0 ∧ (v = 1 ∨ v = 2 ∨ v = 3)) ∨
     (u = 1 ∧ v = 2) ∨ (u = 2 ∧ v = 3) ∨ (u = 3 ∧ v = 4) ∨ (u = 4 ∧ v = 0)
@@ -899,7 +900,7 @@ theorem isUniquelyDirectedHamiltonian_example1Digraph :
   ⟨Equiv.refl (Fin 5), (isDirectedCycleTuple_def _ _).mpr fun i ↦ by fin_cases i <;> decide,
     fun v hv ↦ example1_unique_cycle v hv⟩
 
-/-- In Example 1 (`ejc.tex:768-774`), `H_G = H_{G, C}` (`C = (0,1,2,3,4)`). -/
+/-- In Example 3.11 (`ejc.tex:768-774`), `H_G = H_{G, C}` (`C = (0,1,2,3,4)`). -/
 theorem hamiltonianIdeal_example1Digraph_eq_directedCycleIdeal {K : Type*} [Field K] {ω : K}
     (hω : IsPrimitiveRoot ω 5) :
     hamiltonianIdeal example1Digraph ω = directedCycleIdealFin (by decide : 0 < 5) ω := by
@@ -918,7 +919,7 @@ theorem hamiltonianIdeal_example1Digraph_eq_directedCycleIdeal {K : Type*} [Fiel
     congrArg (fun e : Fin 5 ≃ Fin 5 ↦ directedCycleIdeal (by decide : 0 < 5) e.toEmbedding ω) hr
   rw [heq, directedCycleIdeal_shift (by decide : 0 < 5) (Equiv.refl (Fin 5)) r hω]
 
-/-- In Example 1 (`ejc.tex:771-773`), `(7)` is a reduced Gröbner basis of `H_G`. -/
+/-- In Example 3.11 (`ejc.tex:771-773`), `(27)` is a reduced Gröbner basis of `H_G`. -/
 theorem isReducedGroebnerBasis_hamiltonianIdeal_example1Digraph {K : Type*} [Field K] {ω : K}
     (hω : IsPrimitiveRoot ω 5) {m : MonomialOrder (Fin 5)}
     (hm : ∀ i j : Fin 5, i < j → Finsupp.single j 1 ≺[m] Finsupp.single i 1) :
@@ -1016,7 +1017,7 @@ private lemma k4_exists_shift_rep (v : Fin 4 ≃ Fin 4) :
   have hj := congrArg (fun e : Fin 4 ≃ Fin 4 ↦ e (-(v.symm 0) + j)) hi
   simpa [w, shiftFin_apply, add_assoc] using hj
 
-/-- Repaired Example 2 (`ejc.tex:778-793`): `H_{K_4}` is the intersection of the 6 distinct
+/-- Repaired Example 3.12 (`ejc.tex:778-793`): `H_{K_4}` is the intersection of the 6 distinct
 directed cycle ideals. -/
 theorem hamiltonianIdeal_completeGraph_fin4_eq_iInf_six {K : Type*} [Field K] {ω : K}
     (hω : IsPrimitiveRoot ω 4) :
@@ -1032,7 +1033,7 @@ theorem hamiltonianIdeal_completeGraph_fin4_eq_iInf_six {K : Type*} [Field K] {�
   obtain ⟨i, r, rfl⟩ := k4_exists_shift_rep v
   exact (directedCycleIdeal_shift (by decide : 0 < 4) (k4DirectedReps i) r hω).symm ▸ iInf_le _ i
 
-/-- Example 2 (`ejc.tex:789-790`): `H_{K_4}` is the intersection of the 12 cycle ideals
+/-- Example 3.12 (`ejc.tex:789-790`): `H_{K_4}` is the intersection of the 12 cycle ideals
 `H_{G, C_1}, ..., H_{G, C_{12}}`. -/
 theorem hamiltonianIdeal_completeGraph_fin4_eq_iInf_twelve {K : Type*} [Field K] {ω : K}
     (hω : IsPrimitiveRoot ω 4) :
@@ -1068,7 +1069,7 @@ theorem hamiltonianIdeal_completeGraph_fin4_eq_iInf_twelve {K : Type*} [Field K]
     · exact iInf_le f12 4
     · exact iInf_le f12 8
 
-/-- Repaired Example 2 (undirected): `H_{K_4}` is the intersection of the 3 undirected cycle
+/-- Repaired Example 3.12 (undirected): `H_{K_4}` is the intersection of the 3 undirected cycle
 ideals. -/
 theorem hamiltonianIdeal_completeGraph_fin4_eq_iInf_three_undirected {K : Type*} [Field K]
     {ω : K} (hω : IsPrimitiveRoot ω 4) :
@@ -1153,7 +1154,7 @@ local instance instFactPrime11Examples : Fact (Nat.Prime 11) := ⟨Nat.prime_ele
 /-- Local primality instance for `5` in Section 6 finite-field examples. -/
 local instance instFactPrime5Examples : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
 
-/-- Concrete finite-field non-vacuity witness over `ZMod 11` (`ω = 4`) for Example 1
+/-- Concrete finite-field non-vacuity witness over `ZMod 11` (`ω = 4`) for Example 3.11
 (`ejc.tex:768-774`). -/
 theorem hamiltonianIdeal_example1Digraph_zmod11 :
     (5 : ZMod 11) ≠ 0 ∧ IsPrimitiveRoot (4 : ZMod 11) 5 ∧
@@ -1171,7 +1172,7 @@ theorem hamiltonianIdeal_example1Digraph_zmod11 :
   rw [heq]
   exact ⟨_, directed_pt_mem_zeroLocus (by decide : 0 < 5) hω 0⟩
 
-/-- Concrete finite-field non-vacuity witness over `ZMod 5` (`ω = 2`) for Example 2
+/-- Concrete finite-field non-vacuity witness over `ZMod 5` (`ω = 2`) for Example 3.12
 (`ejc.tex:778-793`). -/
 theorem hamiltonianIdeal_completeGraph_fin4_zmod5 :
     (4 : ZMod 5) ≠ 0 ∧ IsPrimitiveRoot (2 : ZMod 5) 4 ∧

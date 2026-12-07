@@ -68,7 +68,7 @@ All declarations live in `namespace Papers.arxiv_1008_2055`:
 
 ## Source correspondence
 
-* `main.tex` (`arXiv:1008.2055v1`, Section 2):
+* `main.tex` (`arXiv:1008.2055v4`, Section 2):
   * Remark 2.1(i), §2 exponent-$r$ remark (line 139), & Proposition 2.2(i):
     `rootProb_eq_inv_natCard_powKer`, `rootProb_eq_inv_natCard_of_powKer_eq_top`,
     `rootProb_eq_inv_natCard_of_exponent_dvd`,

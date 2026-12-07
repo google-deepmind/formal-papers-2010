@@ -79,10 +79,10 @@ open PaperLib
 
 /-! ### Biernacki–Krzyż Monotone Quotient Theorem (Theorem 4.1) -/
 
-/-- **Biernacki–Krzyż monotone quotient theorem** (increasing case): if $\sum_{n \ge 0} a_n x^n$
-and $\sum_{n \ge 0} b_n x^n$ converge for $|x| < r$, $b_n > 0$ for all $n$, and $\{a_n / b_n\}$
-is increasing, then $x \mapsto (\sum_{n \ge 0} a_n x^n) / (\sum_{n \ge 0} b_n x^n)$ is increasing
-on $(0, r)$. -/
+/-- **Theorem 4.1: Biernacki–Krzyż monotone quotient theorem** (increasing case, label: `hyper3`,
+`main.tex:721-727`): if $\sum_{n \ge 0} a_n x^n$ and $\sum_{n \ge 0} b_n x^n$ converge for
+$|x| < r$, $b_n > 0$ for all $n$, and $\{a_n / b_n\}$ is increasing, then
+$x \mapsto (\sum_{n \ge 0} a_n x^n) / (\sum_{n \ge 0} b_n x^n)$ is increasing on $(0, r)$. -/
 theorem biernacki_krzyz_monotoneOn {a b : ℕ → ℝ} {r : ℝ}
     (ha : ∀ x : ℝ, |x| < r → Summable (fun n : ℕ ↦ a n * x ^ n))
     (hb : ∀ x : ℝ, |x| < r → Summable (fun n : ℕ ↦ b n * x ^ n))
@@ -90,10 +90,10 @@ theorem biernacki_krzyz_monotoneOn {a b : ℕ → ℝ} {r : ℝ}
     MonotoneOn (fun x : ℝ ↦ (∑' n : ℕ, a n * x ^ n) / (∑' n : ℕ, b n * x ^ n)) (Set.Ioo 0 r) :=
   Real.monotoneOn_tsum_pow_div_of_monotone ha hb hb_pos hmono
 
-/-- **Biernacki–Krzyż monotone quotient theorem** (decreasing case): if $\sum_{n \ge 0} a_n x^n$
-and $\sum_{n \ge 0} b_n x^n$ converge for $|x| < r$, $b_n > 0$ for all $n$, and $\{a_n / b_n\}$
-is decreasing, then $x \mapsto (\sum_{n \ge 0} a_n x^n) / (\sum_{n \ge 0} b_n x^n)$ is decreasing
-on $(0, r)$. -/
+/-- **Theorem 4.1: Biernacki–Krzyż monotone quotient theorem** (decreasing case, label: `hyper3`,
+`main.tex:721-727`): if $\sum_{n \ge 0} a_n x^n$ and $\sum_{n \ge 0} b_n x^n$ converge for
+$|x| < r$, $b_n > 0$ for all $n$, and $\{a_n / b_n\}$ is decreasing, then
+$x \mapsto (\sum_{n \ge 0} a_n x^n) / (\sum_{n \ge 0} b_n x^n)$ is decreasing on $(0, r)$. -/
 theorem biernacki_krzyz_antitoneOn {a b : ℕ → ℝ} {r : ℝ}
     (ha : ∀ x : ℝ, |x| < r → Summable (fun n : ℕ ↦ a n * x ^ n))
     (hb : ∀ x : ℝ, |x| < r → Summable (fun n : ℕ ↦ b n * x ^ n))
@@ -168,8 +168,9 @@ private lemma hypergeom_tsum_quot_eq (a₁ a₂ b₁ b₂ c₁ c₂ : ℝ) :
   rw [ordinaryHypergeometric_eq_tsum_coeff, ordinaryHypergeometric_eq_tsum_coeff]
   simp only [coeff_hypergeomSeries]
 
-/-- Monotonicity of the coefficient ratio of two Gaussian hypergeometric series: for positive
-parameters $a_1, a_2, b_1, b_2, c_1, c_2$, if $a_2 \le a_1, b_2 \le b_1, c_1 \le c_2$, or
+/-- Monotonicity of the coefficient ratio of two Gaussian hypergeometric series (Eq. (4.3),
+label: `quo`, label: `hyper4`, `main.tex:736-779`): for positive parameters $a_1, a_2, b_1, b_2,
+c_1, c_2$, if $a_2 \le a_1, b_2 \le b_1, c_1 \le c_2$, or
 $a_2 + b_2 \le a_1 + b_1, c_1 \le c_2, a_2 \le a_1 \le b_1 \le b_2$, or
 $a_2 + b_2 \le a_1 + b_1, c_1 \le c_2, a_2 b_2 \le a_1 b_1$, then the coefficient ratio
 $n \mapsto r_n / s_n$ of ${}_2F_1(a_1, b_1; c_1; x)$ to ${}_2F_1(a_2, b_2; c_2; x)$ is
@@ -223,10 +224,10 @@ theorem hypergeom_ratio_antitone {a₁ a₂ b₁ b₂ c₁ c₂ : ℝ}
   have hinv := inv_anti₀ hpos_m (hmono hmn)
   simpa only [inv_div] using hinv
 
-/-- Monotonicity of the quotient of two Gaussian hypergeometric functions (increasing case): for
-positive parameters $a_1, a_2, b_1, b_2, c_1, c_2$ satisfying one of the three parameter bounds,
-the quotient $x \mapsto {}_2F_1(a_1, b_1; c_1; x) / {}_2F_1(a_2, b_2; c_2; x)$ is increasing on
-$(0, 1)$. -/
+/-- **Theorem 4.2** (label: `hyper4`, `main.tex:736-749`): monotonicity of the quotient of two
+Gaussian hypergeometric functions (increasing case): for positive parameters
+$a_1, a_2, b_1, b_2, c_1, c_2$ satisfying one of the three parameter bounds, the quotient
+$x \mapsto {}_2F_1(a_1, b_1; c_1; x) / {}_2F_1(a_2, b_2; c_2; x)$ is increasing on $(0, 1)$. -/
 theorem hypergeom_quot_monotoneOn {a₁ a₂ b₁ b₂ c₁ c₂ : ℝ}
     (ha₁ : 0 < a₁) (ha₂ : 0 < a₂) (hb₁ : 0 < b₁) (hb₂ : 0 < b₂) (hc₁ : 0 < c₁) (hc₂ : 0 < c₂)
     (hcond : (a₂ ≤ a₁ ∧ b₂ ≤ b₁ ∧ c₁ ≤ c₂) ∨
@@ -240,9 +241,9 @@ theorem hypergeom_quot_monotoneOn {a₁ a₂ b₁ b₂ c₁ c₂ : ℝ}
     (ordinaryHypergeometricCoefficient_pos ha₂ hb₂ hc₂)
     (hypergeom_ratio_monotone ha₁ ha₂ hb₁ hb₂ hc₁ hc₂ hcond)
 
-/-- Monotonicity of the quotient of two Gaussian hypergeometric functions (repaired decreasing
-case): for positive parameters $a_1, a_2, b_1, b_2, c_1, c_2$ satisfying one of the index-swapped
-parameter bounds, the quotient
+/-- **Theorem 4.2** (label: `hyper4`, `main.tex:736-749`): monotonicity of the quotient of two
+Gaussian hypergeometric functions (repaired decreasing case): for positive parameters
+$a_1, a_2, b_1, b_2, c_1, c_2$ satisfying one of the index-swapped parameter bounds, the quotient
 $x \mapsto {}_2F_1(a_1, b_1; c_1; x) / {}_2F_1(a_2, b_2; c_2; x)$ is decreasing on $(0, 1)$. -/
 theorem hypergeom_quot_antitoneOn {a₁ a₂ b₁ b₂ c₁ c₂ : ℝ}
     (ha₁ : 0 < a₁) (ha₂ : 0 < a₂) (hb₁ : 0 < b₁) (hb₂ : 0 < b₂) (hc₁ : 0 < c₁) (hc₂ : 0 < c₂)
@@ -329,8 +330,9 @@ private lemma sum_Icc_sub_pred (c : ℕ → ℝ) (m : ℕ) :
     simp only [Nat.add_sub_cancel]
     linarith
 
-/-- **Jurkat's log-convex quotient-sign theorem** (increasing ratio): if $b_n > 0$ for all $n$,
-$\{b_n\}$ is log-convex, and $\{a_n / b_n\}$ is increasing, then the formal power series quotient
+/-- **Theorem 4.4: Jurkat's log-convex quotient-sign theorem** (increasing ratio,
+label: `thjurkat`, `main.tex:793-801`): if $b_n > 0$ for all $n$, $\{b_n\}$ is log-convex, and
+$\{a_n / b_n\}$ is increasing, then the formal power series quotient
 $(\sum_{n \ge 0} a_n X^n) / (\sum_{n \ge 0} b_n X^n)$ has non-negative coefficients for all
 $n \ge 1$. -/
 theorem jurkat_logConvex_quotient_nonneg {a b : ℕ → ℝ} (hb_pos : ∀ n : ℕ, 0 < b n)
@@ -458,8 +460,9 @@ theorem jurkat_logConvex_quotient_nonneg {a b : ℕ → ℝ} (hb_pos : ∀ n : �
   rw [PowerSeries.coeff_C_mul]
   exact mul_nonneg (hd_nonneg j) (hP_nonneg j n)
 
-/-- **Jurkat's log-convex quotient-sign theorem** (decreasing ratio): if $b_n > 0$ for all $n$,
-$\{b_n\}$ is log-convex, and $\{a_n / b_n\}$ is decreasing, then the formal power series quotient
+/-- **Theorem 4.4: Jurkat's log-convex quotient-sign theorem** (decreasing ratio,
+label: `thjurkat`, `main.tex:793-801`): if $b_n > 0$ for all $n$, $\{b_n\}$ is log-convex, and
+$\{a_n / b_n\}$ is decreasing, then the formal power series quotient
 $(\sum_{n \ge 0} a_n X^n) / (\sum_{n \ge 0} b_n X^n)$ has non-positive coefficients for all
 $n \ge 1$. -/
 theorem jurkat_logConvex_quotient_nonpos {a b : ℕ → ℝ} (hb_pos : ∀ n : ℕ, 0 < b n)
@@ -490,11 +493,11 @@ private lemma coeff_hypergeomSeries_quot_one (a₁ a₂ b₁ b₂ c₁ c₂ : �
     constantCoeff_hypergeomSeries, constantCoeff_hypergeomSeries, inv_one, mul_one, one_mul,
     div_one, coeff_hypergeomSeries_one, coeff_hypergeomSeries_one]
 
-/-- Non-negativity of quotient coefficients of two Gaussian hypergeometric series: under positive
-parameters $a_1, a_2, b_1, b_2, c_1, c_2$, one of the three increasing-ratio parameter bounds,
-together with $2 a_2 b_2 (c_2 + 1) \le (a_2 + 1)(b_2 + 1) c_2$ and $a_2 + b_2 - 1 \le c_2$, every
-degree $n \ge 1$ coefficient of ${}_2F_1(a_1, b_1; c_1; X) / {}_2F_1(a_2, b_2; c_2; X)$ is
-non-negative. -/
+/-- **Theorem 4.5** (`main.tex:811-822`): non-negativity of quotient coefficients of two Gaussian
+hypergeometric series: under positive parameters $a_1, a_2, b_1, b_2, c_1, c_2$, one of the three
+increasing-ratio parameter bounds, together with
+$2 a_2 b_2 (c_2 + 1) \le (a_2 + 1)(b_2 + 1) c_2$ and $a_2 + b_2 - 1 \le c_2$, every degree
+$n \ge 1$ coefficient of ${}_2F_1(a_1, b_1; c_1; X) / {}_2F_1(a_2, b_2; c_2; X)$ is non-negative. -/
 theorem hypergeom_quot_coeff_nonneg {a₁ a₂ b₁ b₂ c₁ c₂ : ℝ}
     (ha₁ : 0 < a₁) (ha₂ : 0 < a₂) (hb₁ : 0 < b₁) (hb₂ : 0 < b₂) (hc₁ : 0 < c₁) (hc₂ : 0 < c₂)
     (hcond : (a₂ ≤ a₁ ∧ b₂ ≤ b₁ ∧ c₁ ≤ c₂) ∨
@@ -508,12 +511,11 @@ theorem hypergeom_quot_coeff_nonneg {a₁ a₂ b₁ b₂ c₁ c₂ : ℝ}
   rw [hypergeomSeries_def, hypergeomSeries_def]
   exact jurkat_logConvex_quotient_nonneg hlog.1 hlog.2.1 hmono
 
-/-- Non-positivity of quotient coefficients of two Gaussian hypergeometric series (repaired
-index-swapped conditions): under positive parameters $a_1, a_2, b_1, b_2, c_1, c_2$, one of the
-three index-swapped parameter bounds, together with
+/-- **Theorem 4.5** (`main.tex:811-822`): non-positivity of quotient coefficients of two Gaussian
+hypergeometric series (repaired index-swapped conditions): under positive parameters
+$a_1, a_2, b_1, b_2, c_1, c_2$, one of the three index-swapped parameter bounds, together with
 $2 a_2 b_2 (c_2 + 1) \le (a_2 + 1)(b_2 + 1) c_2$ and $a_2 + b_2 - 1 \le c_2$, every degree
-$n \ge 1$ coefficient of ${}_2F_1(a_1, b_1; c_1; X) / {}_2F_1(a_2, b_2; c_2; X)$ is
-non-positive. -/
+$n \ge 1$ coefficient of ${}_2F_1(a_1, b_1; c_1; X) / {}_2F_1(a_2, b_2; c_2; X)$ is non-positive. -/
 theorem hypergeom_quot_coeff_nonpos {a₁ a₂ b₁ b₂ c₁ c₂ : ℝ}
     (ha₁ : 0 < a₁) (ha₂ : 0 < a₂) (hb₁ : 0 < b₁) (hb₂ : 0 < b₂) (hc₁ : 0 < c₁) (hc₂ : 0 < c₂)
     (hcond : (a₁ ≤ a₂ ∧ b₁ ≤ b₂ ∧ c₂ ≤ c₁) ∨

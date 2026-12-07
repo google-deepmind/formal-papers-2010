@@ -53,7 +53,7 @@ proofs that the stabilizer subgroups translate every Heisenberg point into the c
 
 ## Source correspondence
 
-- Section 3 (`arXiv:1006.3331v1`, `generators-version.tex`,
+- Section 3 (`arXiv:1006.3331v2`, `generators-version.tex`,
   lines 279–575): planar side-pairing generators and fundamental triangles in $\mathbb{C}$,
   stabilizer generators, matrix representations, Heisenberg coordinate actions, and fundamental
   prisms $\mathbf{\Sigma}_2, \mathbf{\Sigma}_7, \mathbf{\Sigma}_{11}$.

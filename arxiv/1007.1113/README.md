@@ -1,5 +1,7 @@
 # Group Analysis for Generalized Reaction-Diffusion-Convection Equation (`arXiv:1007.1113v1`)
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization of Mehdi Nadjafikhah and Saeed Dodangeh, *"Group analysis for generalized
 reaction-diffusion convection equation"*, `arXiv:1007.1113v1` (*Applied Sciences*, Vol. 20, 2018,
 pp. 139–147), proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).

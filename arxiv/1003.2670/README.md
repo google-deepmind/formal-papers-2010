@@ -1,5 +1,7 @@
 # Formalization of `arXiv:1003.2670v1`
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 (`v4.36.0`, `module` system) formalization of Jia-Yong Wu, *"Gradient estimates for a nonlinear diffusion equation on complete manifolds"*, *Journal of Partial Differential Equations* **23** (2010), 68–79 (`arXiv:1003.2670v1`), compiled from `main.tex`.
 
 ## Scope
@@ -80,7 +82,6 @@ During formalization of Jia-Yong Wu, *"Gradient estimates for a nonlinear diffus
 
 | File | Contents |
 |:--- |:--- |
-| [`Papers/arxiv-1003.2670.lean`](Papers/arxiv_1003_2670/) | Root umbrella importing all six paper modules |
 | [`Defs.lean`](Papers/arxiv_1003_2670/Defs.lean) | Parabolic cylinders `Q_{R,T}`, `wuBeta`, `BakryEmeryRicciLowerBound`, `IsNonlinearDiffusionSol`, `IsLogDiffusionSol`, gradient Ricci soliton defs & `eq_yinyong_of_isGradientRicciSoliton`, space-time calculus, and smooth cutoffs |
 | [`BochnerLemma.lean`](Papers/arxiv_1003_2670/BochnerLemma.lean) | Section 2 shift reduction (`e^{b/a} u`), logarithmic PDE reduction, auxiliary quotient `wuOmega`, weighted Bochner inequality (`lemma_le11`), and cutoff product inequality (`cutoff_product_ineq`) |
 | [`EllipticAndYangEstimates.lean`](Papers/arxiv_1003_2670/EllipticAndYangEstimates.lean) | Ma (2006) elliptic estimate (`theorem_A_ma2006`), Yang (2008) parabolic estimate (`theorem_B_yang2008`), and Yang Corollary 1.2 (`remark_i_yang_cor1_2`) |
@@ -93,21 +94,21 @@ During formalization of Jia-Yong Wu, *"Gradient estimates for a nonlinear diffus
 
 | Compiled Source Item (`main.tex`) | Lean Declaration(s) (`Papers.arxiv_1003_2670`) | Status |
 |:--- |:--- |:--- |
-| Eq. (1.1) (`main.tex:68–70`) | `IsNonlinearDiffusionSol` | Faithful |
-| Definition 1.1 (Eq. (1.2), `main.tex:82–94`) | `IsGradientRicciSoliton`, `IsShrinkingSoliton`, `IsSteadySoliton`, `IsExpandingSoliton` | Faithful |
-| Eq. (1.3) (`main.tex:96–102`) | `eq_yinyong_of_isGradientRicciSoliton`, `erratum_3_yinyong_pos_exp_counterexample` | Repaired (Note 3) |
-| Theorem A (Eqs. (1.4)–(1.5), `main.tex:110–128`) | `maConst₁`, `maConst₂`, `theorem_A_ma2006` | Faithful |
-| Theorem B (Eq. (1.6), `main.tex:139–156`) | `yangEps`, `yangNu`, `theorem_B_yang2008` | Faithful |
-| Theorem C (Eq. (1.7), `main.tex:167–184`) & Remark 1.3(iii) (`main.tex:260–263`) | `theorem_C_wu2008_repaired`, `erratum_1_main_counterexample` | Repaired (Note 1) |
+| Eq. (1.1) (label: `equ1`, `main.tex:68–70`) | `IsNonlinearDiffusionSol` | Faithful |
+| Definition 1.1 (Eq. (1.2), label: `soliton`, `main.tex:82–94`) | `IsGradientRicciSoliton`, `IsShrinkingSoliton`, `IsSteadySoliton`, `IsExpandingSoliton` | Faithful |
+| Eq. (1.3) (label: `yinyong`, `main.tex:96–102`) | `eq_yinyong_of_isGradientRicciSoliton`, `erratum_3_yinyong_pos_exp_counterexample` | Repaired (Note 3) |
+| Theorem A (Eqs. (1.4)–(1.5), label: `ellp`, label: `Li Ma`, `main.tex:110–128`) | `maConst₁`, `maConst₂`, `theorem_A_ma2006` | Faithful |
+| Theorem B (Eq. (1.6), label: `Yang`, `main.tex:139–156`) | `yangEps`, `yangNu`, `theorem_B_yang2008` | Faithful |
+| Theorem C (Eq. (1.7), label: `theor`, `main.tex:167–184`) & Remark 1.3(iii) (`main.tex:260–263`) | `theorem_C_wu2008_repaired`, `erratum_1_main_counterexample` | Repaired (Note 1) |
 | Bakry–Émery curvature & operator `L` (`main.tex:192–221`) | `weightedLaplacian`, `bakryEmeryRicci`, `bakryEmeryRicciDim`, `BakryEmeryRicciLowerBound` | Faithful |
-| Theorem 1.2 (Eq. (1.8), `main.tex:224–243`) | `wuMainCTilde`, `wuMainCDelta`, `wuMainCADM`, `theorem_main_repaired`, `theorem_main_repaired_of_div_nonpos`, `erratum_1_main_counterexample` | Repaired (Note 1) |
+| Theorem 1.2 (Eq. (1.8), label: `main`, label: `theor2`, `main.tex:224–243`) | `wuMainCTilde`, `wuMainCDelta`, `wuMainCADM`, `theorem_main_repaired`, `theorem_main_repaired_of_div_nonpos`, `erratum_1_main_counterexample` | Repaired (Note 1) |
 | Remark 1.3(i) (`main.tex:245–253`) | `remark_i_yang_cor1_2` | Faithful |
 | Remark 1.3(ii) (`main.tex:255–258`) | `theorem_main_infty_bakryEmery`, `remark_ii_drift_heat_counterexample`, `remark_ii_requires_drift_bound` | Repaired with `‖∇φ‖ ≤ B` + sharpness witness (Note 4) |
-| Corollary 1.4 (Eq. (1.9), `main.tex:269–282`) | `wuCoroConst`, `wuCoroConstM`, `corollary_coro_repaired`, `corollary_coro_repaired_b_nonneg`, `erratum_2_coro_counterexample` | Repaired (Note 2) |
+| Corollary 1.4 (Eq. (1.9), label: `Coro`, label: `cor`, `main.tex:269–282`) | `wuCoroConst`, `wuCoroConstM`, `corollary_coro_repaired`, `corollary_coro_repaired_b_nonneg`, `erratum_2_coro_counterexample` | Repaired (Note 2) |
 | Remark 1.5 (Souplet–Zhang specialization, `main.tex:284–293`) | `souplet_zhang_heat_estimate` | Faithful |
-| Section 2 (Eqs. (2.1)–(2.2), Lemma 2.1 / Eqs. (2.3)–(2.4), `main.tex:321–469`) | `isNonlinearDiffusionSol_shift`, `isLogDiffusionSol_of_isNonlinearDiffusionSol_zero`, `isLogDiffusionSol_shift`, `wuOmega`, `lemma_le11_of_bakryEmeryRicci`, `lemma_le11` | Faithful |
-| Section 3 (Eqs. (3.1), (3.16)–(3.17), `main.tex:470–709`) | `radialCutoff`, `temporalCutoff`, `cutoff_product_ineq`, `theorem_main_log_repaired`, `theorem_main_repaired` | Faithful / Repaired |
-| Section 4 (Eqs. (4.1), (4.5), `main.tex:711–768`) | `lemma_corrformu`, `corollary_coro_b_zero_estimate`, `corollary_coro_repaired` | Faithful / Repaired |
+| Section 2 (Eq. (2.1) label: `maineq`, Eq. (2.2) label: `lemequ`, Lemma 2.1 label: `Le11`, Eqs. (2.3)–(2.4) label: `lemmaequ2`, label: `lemmaequ3`, `main.tex:321–469`) | `isNonlinearDiffusionSol_shift`, `isLogDiffusionSol_of_isNonlinearDiffusionSol_zero`, `isLogDiffusionSol_shift`, `wuOmega`, `lemma_le11_of_bakryEmeryRicci`, `lemma_le11` | Faithful |
+| Section 3 (Eq. (3.1) label: `lemdx3`, Eq. (3.16) label: `conclus1.`, Eq. (3.17) label: `conclus2.`, `main.tex:470–709`) | `radialCutoff`, `temporalCutoff`, `cutoff_product_ineq`, `theorem_main_log_repaired`, `theorem_main_repaired` | Faithful / Repaired |
+| Section 4 (Eq. (4.1) label: `corrformu`, Eqs. (4.4)–(4.5) label: `zlihou`, label: `zlihou2`, `main.tex:711–768`) | `lemma_corrformu`, `corollary_coro_b_zero_estimate`, `corollary_coro_repaired` | Faithful / Repaired |
 | Non-vacuity joint witness | `joint_domain_witness_nontrivial` | Verified (`dim = 2`, `m = 3`, `φ(x) = x₁`, `K = 1`) |
 
 ## Verification
@@ -115,9 +116,8 @@ During formalization of Jia-Yong Wu, *"Gradient estimates for a nonlinear diffus
 Verified on frozen `HEAD` under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 
 ```bash
-lake build PaperLib.Geometry.Riemannian.WeightedDistanceBarrier
-lake exe runLinter --no-build PaperLib.Geometry.Riemannian.WeightedDistanceBarrier
-lake exe module-system 'Papers.arxiv_1003_2670' PaperLib.Geometry.Riemannian.WeightedDistanceBarrier
-lake exe axioms --module 'Papers.arxiv_1003_2670'
-lake exe axioms --module PaperLib.Geometry.Riemannian.WeightedDistanceBarrier
+lake build
+lake exe runLinter --no-build Papers.arxiv_1003_2670.Defs Papers.arxiv_1003_2670.BochnerLemma Papers.arxiv_1003_2670.EllipticAndYangEstimates Papers.arxiv_1003_2670.GradientEstimate Papers.arxiv_1003_2670.Corollary Papers.arxiv_1003_2670.ErrataCounterexamples
+lake exe module-system Papers.arxiv_1003_2670.Defs Papers.arxiv_1003_2670.BochnerLemma Papers.arxiv_1003_2670.EllipticAndYangEstimates Papers.arxiv_1003_2670.GradientEstimate Papers.arxiv_1003_2670.Corollary Papers.arxiv_1003_2670.ErrataCounterexamples
+lake exe axioms --module Papers.arxiv_1003_2670.Defs --module Papers.arxiv_1003_2670.BochnerLemma --module Papers.arxiv_1003_2670.EllipticAndYangEstimates --module Papers.arxiv_1003_2670.GradientEstimate --module Papers.arxiv_1003_2670.Corollary --module Papers.arxiv_1003_2670.ErrataCounterexamples
 ```

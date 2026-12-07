@@ -378,19 +378,20 @@ private lemma one_lt_powerMean_1999_half :
       (mul_le_mul_of_nonneg_left hcosh (Real.rpow_nonneg (by norm_num) _))
   exact Real.one_lt_rpow havg (by norm_num)
 
-/-- **Sharpness of Kaluza's log-convexity condition for $t \ge 1/100$**: for every $t \ge 1/100$,
-the convergent Maclaurin series $q(x) = 1.999 + \sum_{n \ge 1} x^n / n$ has radius of convergence
+/-- **Theorem 1.5: Sharpness of Kaluza's log-convexity condition for $t \ge 1/100$**
+(label: `theorem2`, Eq. (1.6), label: `Kaluza4`, `main.tex:198-206`): for every $t \ge 1/100$, the
+convergent Maclaurin series $q(x) = 1.999 + \sum_{n \ge 1} x^n / n$ has radius of convergence
 $1 > 0$, positive coefficients, and satisfies the relaxed power-mean inequality
 $a_n \le m(a_{n-1}, a_{n+1}, t)$ for all $n \ge 1$, yet its reciprocal has positive degree-2
 coefficient and therefore fails the Kaluza sign property. -/
 theorem kaluza_powerMean_sharpness {t : ℝ} (ht : 1 / 100 ≤ t) :
-    let a := sharpnessSeq (1999 / 1000)
+    (let a := sharpnessSeq (1999 / 1000);
     (∀ n : ℕ, 0 < a n) ∧
       (∀ x : ℝ, |x| < 1 → Summable (fun n : ℕ ↦ a n * x ^ n)) ∧
       (∀ x : ℝ, 1 ≤ x → ¬ Summable (fun n : ℕ ↦ a n * x ^ n)) ∧
       (∀ n : ℕ, 1 ≤ n → a n ≤ powerMean (a (n - 1)) (a (n + 1)) t) ∧
       0 < PowerSeries.coeff 2 (PowerSeries.mk a)⁻¹ ∧
-      ¬ HasKaluzaSignProperty (PowerSeries.mk a) := by
+      ¬ HasKaluzaSignProperty (PowerSeries.mk a)) := by
   intro a
   have ht_pos : 0 < t := lt_of_lt_of_le (by norm_num) ht
   have hpos : ∀ n : ℕ, 0 < a n := fun n ↦ by
@@ -414,19 +415,19 @@ theorem kaluza_powerMean_sharpness {t : ℝ} (ht : 1 / 100 ≤ t) :
     sharpnessSeq_not_summable_of_one_le _ hx, hpm, hcoeff2,
     not_hasKaluzaSignProperty_of_pos (by omega) hcoeff2⟩
 
-/-- **Sharpness of Kaluza's log-convexity condition for arbitrary $t > 0$**: for every $t > 0$,
-there exists $c \in (0, 2)$ such that $q_c(x) = c + \sum_{n \ge 1} x^n / n$ has radius of
-convergence $1 > 0$, positive coefficients, and satisfies $a_n \le m(a_{n-1}, a_{n+1}, t)$ for all
-$n \ge 1$, yet fails the Kaluza sign property. -/
+/-- **Sharpness of Kaluza's log-convexity condition for arbitrary $t > 0$** (`main.tex:229-234`):
+for every $t > 0$, there exists $c \in (0, 2)$ such that $q_c(x) = c + \sum_{n \ge 1} x^n / n$ has
+radius of convergence $1 > 0$, positive coefficients, and satisfies $a_n \le m(a_{n-1}, a_{n+1}, t)$
+for all $n \ge 1$, yet fails the Kaluza sign property. -/
 theorem kaluza_powerMean_sharpness_forall_pos {t : ℝ} (ht : 0 < t) :
     ∃ c ∈ Set.Ioo (0 : ℝ) 2,
-      let a := sharpnessSeq c
+      (let a := sharpnessSeq c;
       (∀ n : ℕ, 0 < a n) ∧
         (∀ x : ℝ, |x| < 1 → Summable (fun n : ℕ ↦ a n * x ^ n)) ∧
         (∀ x : ℝ, 1 ≤ x → ¬ Summable (fun n : ℕ ↦ a n * x ^ n)) ∧
         (∀ n : ℕ, 1 ≤ n → a n ≤ powerMean (a (n - 1)) (a (n + 1)) t) ∧
         0 < PowerSeries.coeff 2 (PowerSeries.mk a)⁻¹ ∧
-        ¬ HasKaluzaSignProperty (PowerSeries.mk a) := by
+        ¬ HasKaluzaSignProperty (PowerSeries.mk a)) := by
   have hstrict : (1 : ℝ) < powerMean 2 (1 / 2) t := by
     rw [powerMean_def]
     have hgt1 : (1 : ℝ) < ((2 : ℝ) ^ t + (1 / 2 : ℝ) ^ t) / 2 := by

@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Karim Adiprasito, "Characterization of
-   polytopes via tilings with similar pieces", arXiv:1011.4651 (v1),
+   polytopes via tilings with similar pieces", arXiv:1011.4651 (v4),
    https://arxiv.org/abs/1011.4651. Original paper copyright (c) 2010 Karim Adiprasito, licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see Sections 5-6 of https://creativecommons.org/licenses/by/3.0/legalcode). Modifications:
@@ -22,7 +22,7 @@ import TauCeti.Analysis.Convex.Intrinsic
 
 Main polytope characterization theorem, planar and three-dimensional corollaries, hyperplane-section
 polytopality, and concrete intended-domain witnesses for Karim Adiprasito, *Characterization of
-polytopes via tilings with similar pieces* (`arXiv:1011.4651v1`).
+polytopes via tilings with similar pieces* (`arXiv:1011.4651v4`).
 
 ## Main declarations
 
@@ -54,7 +54,7 @@ polytopes via tilings with similar pieces* (`arXiv:1011.4651v1`).
 
 ## Source correspondence
 
-Corresponds to `main.tex` (`arXiv:1011.4651v1`):
+Corresponds to `main.tex` (`arXiv:1011.4651v4`):
 - Lines 77, 154: `isPolytope_of_isCompact_of_affineDim_le_one`,
   `isPolytope_of_isConvexBody_of_finrank_le_one`, `isPolytope_of_isProperTiling_of_finrank_eq_two`.
 - Theorem 1 (`main.tex`, lines 82–89): `affineIndependent_simFixedPoint_iff_affineDim_tipSimplex`,

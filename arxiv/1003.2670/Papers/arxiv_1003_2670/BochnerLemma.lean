@@ -37,14 +37,14 @@ Ricci bounds (for all `a : ℝ`, including `a = 0`), and the localized cutoff pr
 
 ## Main declarations
 
-* `Papers.«arxiv-1003.2670».isNonlinearDiffusionSol_shift`,
-  `Papers.«arxiv-1003.2670».isLogDiffusionSol_of_isNonlinearDiffusionSol_zero`,
-  `Papers.«arxiv-1003.2670».isLogDiffusionSol_shift`: Section 2 reductions to Eq. (2.2).
-* `Papers.«arxiv-1003.2670».wuOmega`: auxiliary function `‖∇f‖² / (α - f)²` (Eq. (2.3)).
-* `Papers.«arxiv-1003.2670».lemma_le11_of_bakryEmeryRicci`, `Papers.«arxiv-1003.2670».lemma_le11`:
+* `Papers.arxiv_1003_2670.isNonlinearDiffusionSol_shift`,
+  `Papers.arxiv_1003_2670.isLogDiffusionSol_of_isNonlinearDiffusionSol_zero`,
+  `Papers.arxiv_1003_2670.isLogDiffusionSol_shift`: Section 2 reductions to Eq. (2.2).
+* `Papers.arxiv_1003_2670.wuOmega`: auxiliary function `‖∇f‖² / (α - f)²` (Eq. (2.3)).
+* `Papers.arxiv_1003_2670.lemma_le11_of_bakryEmeryRicci`, `Papers.arxiv_1003_2670.lemma_le11`:
   weighted Bochner inequality (Lemma 2.1, Eq. (2.4)).
-* `Papers.«arxiv-1003.2670».cutoff_product_ineq_of_bakryEmeryRicci`,
-  `Papers.«arxiv-1003.2670».cutoff_product_ineq`: cutoff product inequality (Eq. (3.1)).
+* `Papers.arxiv_1003_2670.cutoff_product_ineq_of_bakryEmeryRicci`,
+  `Papers.arxiv_1003_2670.cutoff_product_ineq`: cutoff product inequality (Eq. (3.1)).
 -/
 
 public noncomputable section
@@ -388,8 +388,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-/-- **Shift transformation (Eq. (2.1)):** if `u` solves `u_t = Δ_φ u - a u log u - b u`
-with `a ≠ 0`, then `e^{b / a} u` solves `v_t = Δ_φ v - a v log v` on `Q_{R,T}`. -/
+/-- **Shift transformation (Eq. (2.1), label: `maineq`, `main.tex:327-329`):** if `u` solves
+`u_t = Δ_φ u - a u log u - b u` with `a ≠ 0`, then `e^{b / a} u` solves
+`v_t = Δ_φ v - a v log v` on `Q_{R,T}`. -/
 theorem isNonlinearDiffusionSol_shift (φ : M → ℝ) {a b : ℝ} {x₀ : M} {t₀ R T : ℝ}
     {u : M → ℝ → ℝ} (ha : a ≠ 0) (hu : IsNonlinearDiffusionSol I φ a b x₀ t₀ R T u) :
     IsNonlinearDiffusionSol I φ a 0 x₀ t₀ R T (fun x t ↦ Real.exp (b / a) * u x t) where
@@ -410,9 +411,9 @@ theorem isNonlinearDiffusionSol_shift (φ : M → ℝ) {a b : ℝ} {x₀ : M} {t
     have hba : a * (b / a) = b := mul_div_cancel₀ b ha
     linear_combination c * heq + c * u p.1 p.2 * hba
 
-/-- **Logarithmic reduction (Eq. (2.2)):** for ALL `a : ℝ` (including `a = 0`), if `u > 0`
-solves `u_t = Δ_φ u - a u log u` on `Q_{R,T}`, then `f := log u` solves
-`Δ_φ f - f_t + ‖∇f‖² - a f = 0` on `Q_{R,T}`. -/
+/-- **Logarithmic reduction (Eq. (2.2), label: `lemequ`, `main.tex:337-339`):** for ALL `a : ℝ`
+(including `a = 0`), if `u > 0` solves `u_t = Δ_φ u - a u log u` on `Q_{R,T}`, then `f := log u`
+solves `Δ_φ f - f_t + ‖∇f‖² - a f = 0` on `Q_{R,T}`. -/
 theorem isLogDiffusionSol_of_isNonlinearDiffusionSol_zero (φ : M → ℝ) {a : ℝ} {x₀ : M}
     {t₀ R T : ℝ} {u : M → ℝ → ℝ} (hu : IsNonlinearDiffusionSol I φ a 0 x₀ t₀ R T u) :
     IsLogDiffusionSol I φ a x₀ t₀ R T (fun x t ↦ Real.log (u x t)) where
@@ -447,8 +448,8 @@ theorem isLogDiffusionSol_of_isNonlinearDiffusionSol_zero (φ : M → ℝ) {a : 
     field_simp [hu_pos]
     ring
 
-/-- **Combined shifted log reduction (Eq. (2.2)):** if `u` solves
-`u_t = Δ_φ u - a u log u - b u` with `a ≠ 0`, then `f(x, t) := log u(x, t) + b / a` solves
+/-- **Combined shifted log reduction (Eq. (2.2), label: `lemequ`, `main.tex:337-339`):** if `u`
+solves `u_t = Δ_φ u - a u log u - b u` with `a ≠ 0`, then `f(x, t) := log u(x, t) + b / a` solves
 `Δ_φ f - f_t + ‖∇f‖² - a f = 0` on `Q_{R,T}`. -/
 theorem isLogDiffusionSol_shift (φ : M → ℝ) {a b : ℝ} {x₀ : M} {t₀ R T : ℝ}
     {u : M → ℝ → ℝ} (ha : a ≠ 0) (hu : IsNonlinearDiffusionSol I φ a b x₀ t₀ R T u) :
@@ -513,7 +514,8 @@ section OmegaDef
 
 variable [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
 
-/-- Auxiliary gradient quotient `ω(x, t) := ‖∇ f(x, t)‖² / (α - f(x, t))²` (Eq. (2.3)). -/
+/-- Auxiliary gradient quotient `ω(x, t) := ‖∇ f(x, t)‖² / (α - f(x, t))²`
+(Eq. (2.3), label: `lemmaequ2`, `main.tex:349-352`). -/
 def wuOmega (α : ℝ) (f : M → ℝ → ℝ) (x : M) (t : ℝ) : ℝ :=
   ‖mgradient I (fun y ↦ f y t) x‖ ^ 2 / (α - f x t) ^ 2
 
@@ -739,7 +741,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-/-- Exact time derivative (Eq. (2.8)) of `wuOmega` along a solution to Eq. (2.2). -/
+/-- Exact time derivative (Eq. (2.8), label: `derivatt`, `main.tex:398-407`) of `wuOmega` along
+a solution to Eq. (2.2). -/
 theorem hasDerivAt_wuOmega_of_isLogDiffusionSol {φ : M → ℝ} {a : ℝ} {x₀ : M} {t₀ R T α : ℝ}
     {f : M → ℝ → ℝ} (hφ : ContMDiff I 𝓘(ℝ) 2 φ)
     (hf : IsLogDiffusionSol I φ a x₀ t₀ R T f)
@@ -816,8 +819,8 @@ theorem bakryEmeryRicci_ge_of_bakryEmeryRicciLowerBound {φ : M → ℝ} {m K : 
   · have hm_pos : 0 < m - (Module.finrank ℝ E : ℝ) := sub_pos.mpr h_lt
     exact (hm_ric.ricci_ge x v).trans (bakryEmeryRicciDim_le_bakryEmeryRicci hm_pos x v)
 
-/-- **Bochner Lemma 2.1 (Eq. (2.4)) under `∞`-Bakry–Émery Ricci curvature bound**, valid for all
-`a : ℝ` (including `a = 0`). -/
+/-- **Bochner Lemma 2.1 (Eq. (2.4), label: `Le11`, label: `lemmaequ3`, `main.tex:342-363`)**
+under `∞`-Bakry–Émery Ricci curvature bound, valid for all `a : ℝ` (including `a = 0`). -/
 theorem lemma_le11_of_bakryEmeryRicci [I.Boundaryless] {φ : M → ℝ} {a : ℝ} {x₀ : M}
     {t₀ R T K α : ℝ} {f : M → ℝ → ℝ}
     (hφ : ContMDiff I 𝓘(ℝ) 2 φ)
@@ -879,8 +882,9 @@ theorem lemma_le11_of_bakryEmeryRicci [I.Boundaryless] {φ : M → ℝ} {a : ℝ
     ring
   linarith
 
-/-- **Bochner Lemma 2.1 (Eq. (2.4)):** under `BakryEmeryRicciLowerBound I φ m K`, valid for all
-`a : ℝ` (including `a = 0`). -/
+/-- **Bochner Lemma 2.1 (Eqs. (2.3)–(2.4), label: `Le11`, label: `lemmaequ3`,
+`main.tex:342-363`):** under `BakryEmeryRicciLowerBound I φ m K`, valid for all `a : ℝ`
+(including `a = 0`). -/
 theorem lemma_le11 [I.Boundaryless] {φ : M → ℝ} {a : ℝ} {x₀ : M}
     {t₀ R T m K α δ : ℝ} {f : M → ℝ → ℝ}
     (hφ : ContMDiff I 𝓘(ℝ) 2 φ)
@@ -1012,7 +1016,8 @@ private lemma cutoff_product_ineq_core {φ : M → ℝ} {a K α : ℝ} {f ψ : M
         2 * (a * f x t / (α - f x t)) * ψ x t * wuOmega I α f x t by ring]
   linarith
 
-/-- **Cutoff product inequality (Eq. (3.1))** under `∞`-Bakry–Émery curvature bound. -/
+/-- **Cutoff product inequality (Eq. (3.1), label: `lemdx3`, `main.tex:505-516`)** under
+`∞`-Bakry–Émery curvature bound. -/
 theorem cutoff_product_ineq_of_bakryEmeryRicci [I.Boundaryless] {φ : M → ℝ} {a : ℝ} {x₀ : M}
     {t₀ R T K α : ℝ} {f ψ : M → ℝ → ℝ}
     (hφ : ContMDiff I 𝓘(ℝ) 2 φ)
@@ -1047,7 +1052,8 @@ theorem cutoff_product_ineq_of_bakryEmeryRicci [I.Boundaryless] {φ : M → ℝ}
     hψ_space hψ_time hψ_pos
     (lemma_le11_of_bakryEmeryRicci I hφ hRic hf hxt hD)
 
-/-- **Cutoff product inequality (Eq. (3.1))** under `BakryEmeryRicciLowerBound`. -/
+/-- **Cutoff product inequality (Eq. (3.1), label: `lemdx3`, `main.tex:505-516`)** under
+`BakryEmeryRicciLowerBound`. -/
 theorem cutoff_product_ineq [I.Boundaryless] {φ : M → ℝ} {a : ℝ} {x₀ : M}
     {t₀ R T m K α δ : ℝ} {f ψ : M → ℝ → ℝ}
     (hφ : ContMDiff I 𝓘(ℝ) 2 φ)

@@ -53,10 +53,10 @@ finitely presented groups and `picardStabInf d`.
 
 ## Source correspondence
 
-- Section 3.1, Proposition 3.1 (`arXiv:1006.3331v1`,
+- Section 3.1, Proposition 3.1 (`arXiv:1006.3331v2`,
   `generators-version.tex`, lines 289–331): short exact sequence
   $0 \to 2\sqrt{d}\mathbb{Z} \to (\Gamma_d)_\infty \to \Delta \to 1$.
-- Section 3.2, Propositions 3.2, 3.3, and 3.4 (`arXiv:1006.3331v1`,
+- Section 3.2, Propositions 3.2, 3.3, and 3.4 (`arXiv:1006.3331v2`,
   `generators-version.tex`, lines 416–558): explicit matrix
   generators and finite presentations of $(\Gamma_2)_\infty$, $(\Gamma_7)_\infty$, and
   $(\Gamma_{11})_\infty$.

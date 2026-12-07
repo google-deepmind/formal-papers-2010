@@ -19,7 +19,7 @@ import Mathlib.Tactic.FinCases
 
 Formalizes the Section 2 applications of `thm_non3color` (`ejc.tex:312–365`, `oddwheel.eps.png`,
 `groetzsch.eps.png`) from J. A. De Loera, C. Hillar, P. N. Malkin, and M. Omar, *"Recognizing Graph
-Theoretic Properties with Polynomial Ideals"* (`arXiv:1002.4435v1`):
+Theoretic Properties with Polynomial Ideals"* (`arXiv:1002.4435v3`):
 
 1. **Odd wheels (`oddWheelGraph`, `ejc.tex:312–339`, `oddwheel.eps.png`)**:
    construction of the wheel graph `W_{m+1}` on `Fin (m + 1)` with hub `0` and rim `i.succ`, its
@@ -45,7 +45,7 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 ## References
 
-- Source paper (`arXiv:1002.4435v1`, Section 2, lines 312–365): Odd wheel corollary and Grötzsch
+- Source paper (`arXiv:1002.4435v3`, Section 2, lines 312–365): Odd wheel corollary and Grötzsch
   graph example (`oddwheel.eps`, `groetzsch.eps`).
 -/
 

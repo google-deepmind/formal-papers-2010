@@ -59,13 +59,14 @@ standard Lean axioms.
 
 ## Source correspondence
 
-* Equation (1.1): `IsSupermodularOrthant`.
-* Equation (1.2): `c2_isSupermodularOrthant_iff_mixedPartial_nonneg`.
-* Section 2: `VanishesAtInfinity`, `schwarzRearrReal`, and step-function rearrangement formulas.
-* Equations (3.3) and (3.5): `VanishesOnAxes`, `IsSupermodularBivariate`.
+* Equation (1.1) (`main.tex:96-106`): `IsSupermodularOrthant`.
+* Equation (1.2) (`main.tex:111-115`): `c2_isSupermodularOrthant_iff_mixedPartial_nonneg`.
+* Section 2 (`main.tex:218-255`): `VanishesAtInfinity`, `schwarzRearrReal`, and step-function
+  rearrangement formulas.
+* Equations (3.3) and (3.5) (`main.tex:336-358`): `VanishesOnAxes`, `IsSupermodularBivariate`.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -77,6 +78,7 @@ namespace Papers.arxiv_1003_3166
 /-! ### Orthant, Supermodularity, and Hyperplane Vanishing -/
 
 /-- The nonnegative orthant `{y : Fin m → ℝ | ∀ k, 0 ≤ y k}`. -/
+@[expose]
 def nonnegOrthant (m : ℕ) : Set (Fin m → ℝ) := {y | ∀ k, 0 ≤ y k}
 
 /-- Definitional equation for `nonnegOrthant`. -/
@@ -88,8 +90,10 @@ theorem mem_nonnegOrthant_iff {m : ℕ} {y : Fin m → ℝ} :
     y ∈ nonnegOrthant m ↔ ∀ k, 0 ≤ y k :=
   Iff.rfl
 
-/-- A real-valued function on `Fin m → ℝ` is supermodular on the nonnegative orthant if every
-mixed forward second difference in distinct coordinate directions is nonnegative. -/
+/-- A real-valued function on `Fin m → ℝ` is supermodular on the nonnegative orthant
+(Equation (1.1), `main.tex:96-106`) if every mixed forward second difference in distinct coordinate
+directions is nonnegative. -/
+@[expose]
 def IsSupermodularOrthant {m : ℕ} (F : (Fin m → ℝ) → ℝ) : Prop :=
   ∀ ⦃i j : Fin m⦄, i ≠ j → ∀ ⦃y : Fin m → ℝ⦄, y ∈ nonnegOrthant m →
     ∀ ⦃h k : ℝ⦄, 0 < h → 0 < k →
@@ -115,8 +119,10 @@ theorem isSupermodularOrthant_iff {m : ℕ} (F : (Fin m → ℝ) → ℝ) :
             F (y + h • Pi.single i 1 + k • Pi.single j 1) + F y :=
   Iff.rfl
 
-/-- A real-valued function on `Fin m → ℝ` is strictly supermodular on the nonnegative orthant if
-every mixed forward second difference in distinct coordinate directions is strictly positive. -/
+/-- A real-valued function on `Fin m → ℝ` is strictly supermodular on the nonnegative orthant
+(`main.tex:212-214, 318-323`) if every mixed forward second difference in distinct coordinate
+directions is strictly positive. -/
+@[expose]
 def IsStrictlySupermodularOrthant {m : ℕ} (F : (Fin m → ℝ) → ℝ) : Prop :=
   ∀ ⦃i j : Fin m⦄, i ≠ j → ∀ ⦃y : Fin m → ℝ⦄, y ∈ nonnegOrthant m →
     ∀ ⦃h k : ℝ⦄, 0 < h → 0 < k →
@@ -147,8 +153,9 @@ theorem IsStrictlySupermodularOrthant.isSupermodularOrthant {m : ℕ} {F : (Fin 
     (hF : IsStrictlySupermodularOrthant F) : IsSupermodularOrthant F :=
   fun _ _ hij _ hy _ _ hh hk ↦ (hF hij hy hh hk).le
 
-/-- A function vanishes on hyperplanes if it vanishes at every point of the nonnegative orthant
-having at least one zero coordinate. -/
+/-- A function vanishes on hyperplanes (`main.tex:264-265`) if it vanishes at every point of the
+nonnegative orthant having at least one zero coordinate. -/
+@[expose]
 def VanishesOnHyperplanes {m : ℕ} (F : (Fin m → ℝ) → ℝ) : Prop :=
   ∀ y : Fin m → ℝ, y ∈ nonnegOrthant m → (∃ k : Fin m, y k = 0) → F y = 0
 
@@ -165,8 +172,10 @@ theorem vanishesOnHyperplanes_iff {m : ℕ} (F : (Fin m → ℝ) → ℝ) :
       ∀ y : Fin m → ℝ, (∀ k, 0 ≤ y k) → (∃ k : Fin m, y k = 0) → F y = 0 :=
   Iff.rfl
 
-/-- A two-variable function `Ψ : ℝ → ℝ → ℝ` is supermodular on the nonnegative quadrant if every
-mixed difference on nonnegative increments is nonnegative. -/
+/-- A two-variable function `Ψ : ℝ → ℝ → ℝ` is supermodular on the nonnegative quadrant
+(Equation (3.5), `main.tex:353-358`) if every mixed difference on nonnegative increments is
+nonnegative. -/
+@[expose]
 def IsSupermodularBivariate (Ψ : ℝ → ℝ → ℝ) : Prop :=
   ∀ ⦃a a' b b' : ℝ⦄, 0 ≤ a → 0 ≤ a' → 0 ≤ b → 0 ≤ b' →
     0 ≤ Ψ (a + a') (b + b') - Ψ (a + a') b - Ψ a (b + b') + Ψ a b
@@ -235,8 +244,9 @@ theorem isSupermodularBivariate_iff_isSupermodularOrthant (Ψ : ℝ → ℝ → 
     have hres := h h01 hy ha'_pos hb'_pos
     simpa [y] using hres
 
-/-- A two-variable function vanishes on the nonnegative coordinate axes if `Ψ u 0 = 0` and
-`Ψ 0 v = 0` for all nonnegative `u` and `v`. -/
+/-- A two-variable function vanishes on the nonnegative coordinate axes (Equation (3.3),
+`main.tex:336-339`) if `Ψ u 0 = 0` and `Ψ 0 v = 0` for all nonnegative `u` and `v`. -/
+@[expose]
 def VanishesOnAxes (Ψ : ℝ → ℝ → ℝ) : Prop :=
   (∀ u : ℝ, 0 ≤ u → Ψ u 0 = 0) ∧ (∀ v : ℝ, 0 ≤ v → Ψ 0 v = 0)
 
@@ -246,7 +256,7 @@ theorem vanishesOnAxes_def (Ψ : ℝ → ℝ → ℝ) :
   rfl
 
 /-- Characterization of `VanishesOnAxes`. -/
-@[simp, grind =]
+@[grind =]
 theorem vanishesOnAxes_iff (Ψ : ℝ → ℝ → ℝ) :
     VanishesOnAxes Ψ ↔ (∀ u : ℝ, 0 ≤ u → Ψ u 0 = 0) ∧ (∀ v : ℝ, 0 ≤ v → Ψ 0 v = 0) :=
   Iff.rfl
@@ -296,7 +306,7 @@ private lemma hasDerivAt_comp_add_smul_zero {m : ℕ} {g : (Fin m → ℝ) → �
 
 /-- A `C²` function on an open neighborhood of the nonnegative orthant is supermodular on the
 orthant if and only if all its off-diagonal mixed second partial derivatives are nonnegative on
-the nonnegative orthant. -/
+the nonnegative orthant (Equation (1.2), `main.tex:111-115`). -/
 theorem c2_isSupermodularOrthant_iff_mixedPartial_nonneg
     {m : ℕ} {U : Set (Fin m → ℝ)} (hU : IsOpen U) (hsub : nonnegOrthant m ⊆ U)
     {F : (Fin m → ℝ) → ℝ} (hF : ContDiffOn ℝ 2 F U) :
@@ -408,8 +418,10 @@ theorem c2_isSupermodularOrthant_iff_mixedPartial_nonneg
 /-! ### Function Class `VanishesAtInfinity` and Schwarz Symmetrization -/
 
 /-- A function `u : EuclideanSpace ℝ (Fin n) → ℝ` vanishes at infinity (belongs to the class of
-admissible nonnegative functions) if it is measurable, nonnegative everywhere, and all its strict
-superlevel sets at positive levels have finite Lebesgue measure. -/
+admissible nonnegative functions in Section 2, `main.tex:123-124, 243-254`) if it is measurable,
+nonnegative everywhere, and all its strict superlevel sets at positive levels have finite Lebesgue
+measure. -/
+@[expose]
 def VanishesAtInfinity {n : ℕ} (u : EuclideanSpace ℝ (Fin n) → ℝ) : Prop :=
   Measurable u ∧ (∀ x, 0 ≤ u x) ∧ ∀ t : ℝ, 0 < t → volume {x | t < u x} ≠ ⊤
 
@@ -420,7 +432,7 @@ theorem vanishesAtInfinity_def {n : ℕ} (u : EuclideanSpace ℝ (Fin n) → ℝ
   rfl
 
 /-- Characterization of `VanishesAtInfinity`. -/
-@[simp, grind =]
+@[grind =]
 theorem vanishesAtInfinity_iff {n : ℕ} (u : EuclideanSpace ℝ (Fin n) → ℝ) :
     VanishesAtInfinity u ↔
       Measurable u ∧ (∀ x, 0 ≤ u x) ∧ ∀ t : ℝ, 0 < t → volume {x | t < u x} ≠ ⊤ :=
@@ -453,7 +465,9 @@ theorem VanishesAtInfinity.of_hasCompactSupport {n : ℕ}
     exact subset_tsupport u (Function.mem_support.2 hne)
   exact ((measure_mono hsub).trans_lt hu_supp.isCompact.measure_lt_top).ne
 
-/-- Real-valued Schwarz symmetric decreasing rearrangement on `EuclideanSpace ℝ (Fin n)`. -/
+/-- Real-valued Schwarz symmetric decreasing rearrangement on `EuclideanSpace ℝ (Fin n)`
+(Section 2, `main.tex:243-254`). -/
+@[expose]
 def schwarzRearrReal {n : ℕ} (u : EuclideanSpace ℝ (Fin n) → ℝ)
     (x : EuclideanSpace ℝ (Fin n)) : ℝ :=
   (TauCeti.schwarzRearrangement volume (fun y ↦ ENNReal.ofReal (u y)) x).toReal

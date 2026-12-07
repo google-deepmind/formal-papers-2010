@@ -51,7 +51,7 @@ in $\mathbb{C}$.
 
 ## Source correspondence
 
-- Section 3 (`arXiv:1006.3331v1`, `generators-version.tex`,
+- Section 3 (`arXiv:1006.3331v2`, `generators-version.tex`,
   lines 336–558): defining relations of $(\Gamma_2)_\infty$, $(\Gamma_7)_\infty$, and
   $(\Gamma_{11})_\infty$, prism vertices and side-pairing involutions/screw rotations, and planar
   triangle tessellations.

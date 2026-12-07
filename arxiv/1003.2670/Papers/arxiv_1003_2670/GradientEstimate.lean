@@ -36,17 +36,17 @@ parabolic space-time maximization on compact cylinders.
 
 ## Main declarations
 
-* `Papers.«arxiv-1003.2670».wuMainCTilde`, `wuMainCDelta`, `wuMainCADM`: explicit positive
+* `Papers.arxiv_1003_2670.wuMainCTilde`, `wuMainCDelta`, `wuMainCADM`: explicit positive
   constants appearing in Eq. (1.8).
-* `Papers.«arxiv-1003.2670».theorem_main_log_repaired`: localized Hamilton-type gradient estimate
+* `Papers.arxiv_1003_2670.theorem_main_log_repaired`: localized Hamilton-type gradient estimate
   for smooth solutions of the logarithmic equation Eq. (2.2) (`∀ a : ℝ`).
-* `Papers.«arxiv-1003.2670».theorem_main_repaired`: repaired Theorem 1.2 (Eq. (1.8))
+* `Papers.arxiv_1003_2670.theorem_main_repaired`: repaired Theorem 1.2 (Eq. (1.8))
   under the shift-adjusted bound `δ ≤ α - b / a - log u` (see `README.md` `## Formalization Notes`).
-* `Papers.«arxiv-1003.2670».theorem_main_repaired_of_div_nonpos`: corollary under `b / a ≤ 0` and
+* `Papers.arxiv_1003_2670.theorem_main_repaired_of_div_nonpos`: corollary under `b / a ≤ 0` and
   the original bound `δ ≤ α - log u`.
-* `Papers.«arxiv-1003.2670».theorem_C_wu2008_repaired`: Theorem C (Eq. (1.7)) / Remark 1.3(iii)
+* `Papers.arxiv_1003_2670.theorem_C_wu2008_repaired`: Theorem C (Eq. (1.7)) / Remark 1.3(iii)
   for constant weight `φ ≡ c₀` (`m = dim M`).
-* `Papers.«arxiv-1003.2670».theorem_main_infty_bakryEmery`: Remark 1.3(ii) repaired under
+* `Papers.arxiv_1003_2670.theorem_main_infty_bakryEmery`: Remark 1.3(ii) repaired under
   `Ric_∞(L) ≥ -K` together with the gradient bound `‖∇φ‖ ≤ B` on `B(x₀, R)` (yielding
   `m = dim M + 1` and curvature constant `K + B²`).
 -/
@@ -1253,8 +1253,8 @@ private theorem theorem_main_log_on_ball
       exact fourth_root_of_sum_pow_four (by positivity) (by positivity) (by positivity)
         (by positivity) (by positivity) (hωxt_pow.trans hmain_pow)
 
-/-- **Logarithmic gradient estimate (Eq. (3.16), Section 3 of `arXiv:1003.2670v1`)**, valid
-for all `a : ℝ` (including `a = 0`). -/
+/-- **Logarithmic gradient estimate (Eq. (3.16), label: `conclus1.`, `main.tex:689-696`)**,
+valid for all `a : ℝ` (including `a = 0`). -/
 theorem theorem_main_log_repaired
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -1276,11 +1276,12 @@ theorem theorem_main_log_repaired
   theorem_main_log_on_ball hφ hR hT hα hδ hm_ric.finrank_le
     hm_ric.mgradient_eq_zero_of_eq hm_ric.K_nonneg (fun y _ v ↦ hm_ric.ricci_ge y v) hf hbound
 
-/-- **Theorem 1.2 (Eq. (1.8), repaired under the shift-adjusted bound)** of
-Jia-Yong Wu (`arXiv:1003.2670v1`): for any complete boundaryless Riemannian manifold `(M, g)` with
-`C²` weight `φ` satisfying `Ric_φ^{m - n} ≥ -K g` (`K ≥ 0`, `m ≥ n`) and any positive smooth
-solution `u` to `u_t = Δ_φ u - a u log u - b u` (`a ≠ 0`) on `Q_{R,T}` satisfying
-`α - b / a - log u ≥ δ > 0` (`α ≥ 0`), `u` satisfies Eq. (1.8) on `Q_{R/2, T/2}`. -/
+/-- **Theorem 1.2 (Eq. (1.8), label: `main`, label: `theor2`, `main.tex:224-243`, repaired
+under the shift-adjusted bound)** of Jia-Yong Wu (`arXiv:1003.2670v1`): for any complete
+boundaryless Riemannian manifold `(M, g)` with `C²` weight `φ` satisfying `Ric_φ^{m - n} ≥ -K g`
+(`K ≥ 0`, `m ≥ n`) and any positive smooth solution `u` to `u_t = Δ_φ u - a u log u - b u`
+(`a ≠ 0`) on `Q_{R,T}` satisfying `α - b / a - log u ≥ δ > 0` (`α ≥ 0`), `u` satisfies Eq. (1.8)
+on `Q_{R/2, T/2}`. -/
 theorem theorem_main_repaired
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -1330,8 +1331,9 @@ theorem theorem_main_repaired
   rw [hnorm_eq, show α - f x t = α - b / a - Real.log (u x t) by dsimp only [f]; ring] at hpt
   exact (div_le_iff₀ hD_pos).mp hpt
 
-/-- **Theorem 1.2 when `b / a ≤ 0`**: in the parameter regime `b / a ≤ 0`, the original
-preprint hypothesis `δ ≤ α - log u` implies `δ ≤ α - b / a - log u` and yields Eq. (1.8). -/
+/-- **Theorem 1.2 (Eq. (1.8), label: `main`, label: `theor2`, `main.tex:224-243`) when
+`b / a ≤ 0`**: in the parameter regime `b / a ≤ 0`, the original preprint hypothesis `δ ≤ α - log u`
+implies `δ ≤ α - b / a - log u` and yields Eq. (1.8). -/
 theorem theorem_main_repaired_of_div_nonpos
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -1353,9 +1355,9 @@ theorem theorem_main_repaired_of_div_nonpos
           (α - b / a - Real.log (u p.1 p.2)) :=
   theorem_main_repaired hφ ha hR hT hα hδ hm_ric hu fun p hp ↦ by linarith [hbound p hp, hba]
 
-/-- **Theorem C (Eq. (1.7), Wu 2008) / Remark 1.3(iii), repaired under `δ ≤ α - b/a - log u`**:
-when `φ ≡ c₀` is constant and `Ric ≥ -K`, Theorem 1.2 specializes with `m = dim M`
-to the unweighted estimate Eq. (1.7). -/
+/-- **Theorem C (Eq. (1.7), label: `theor`, `main.tex:167-184`, Wu 2008) / Remark 1.3(iii),
+repaired under `δ ≤ α - b/a - log u`**: when `φ ≡ c₀` is constant and `Ric ≥ -K`, Theorem 1.2
+specializes with `m = dim M` to the unweighted estimate Eq. (1.7). -/
 theorem theorem_C_wu2008_repaired
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -1385,10 +1387,11 @@ theorem theorem_C_wu2008_repaired
         exact hRic x v }
   exact theorem_main_repaired (contMDiff_const (c := c₀)) ha hR hT hα hδ hm_ric hu hbound
 
-/-- **Remark 1.3(ii) repaired (`∞`-Bakry–Émery Ricci curvature bound with bounded `‖∇φ‖`)**:
-under `Ric_∞(L) ≥ -K` and `∀ x ∈ B(x₀, R), ‖∇φ(x)‖ ≤ B`, choosing synthetic dimension
-`m = dim M + 1` gives `Ric_φ^1 ≥ -(K + B²) g` on `B(x₀, R)`, yielding the gradient estimate
-with dimensional constant `wuMainCADM α δ (dim M + 1)` and curvature constant `K + B²`. -/
+/-- **Remark 1.3(ii) (`main.tex:255-258`), repaired (`∞`-Bakry–Émery Ricci curvature bound with
+bounded `‖∇φ‖`)**: under `Ric_∞(L) ≥ -K` and `∀ x ∈ B(x₀, R), ‖∇φ(x)‖ ≤ B`, choosing synthetic
+dimension `m = dim M + 1` gives `Ric_φ^1 ≥ -(K + B²) g` on `B(x₀, R)`, yielding the gradient
+estimate with dimensional constant `wuMainCADM α δ (dim M + 1)` and curvature constant
+`K + B²`. -/
 theorem theorem_main_infty_bakryEmery
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]

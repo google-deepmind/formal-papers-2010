@@ -23,7 +23,7 @@ import Mathlib.Tactic.Ring
 Formalizes the oriented partial 3-cycle and chordless 4-cycle system `reducedCycleSystemH`, the
 cycle-cover parity condition `HasCycleCoverParityCond`, and Lemma `lem_deg1equiv2`
 (`lem:deg1equiv2`) from Section 2 of J. A. De Loera, C. Hillar, P. N. Malkin, and M. Omar,
-*"Recognizing Graph Theoretic Properties with Polynomial Ideals"* (`arXiv:1002.4435v1`):
+*"Recognizing Graph Theoretic Properties with Polynomial Ideals"* (`arXiv:1002.4435v3`):
 
 1. **Cycle-cover system (`reducedCycleSystemH`, `HasCycleCoverParityCond`)**:
    oriented partial 3-cycles `IsOrientedPartialThreeCycle`, oriented chordless 4-cycles
@@ -38,7 +38,7 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 ## References
 
-- Source paper (`arXiv:1002.4435v1`, Section 2, lines 268–570): Definition of `H`,
+- Source paper (`arXiv:1002.4435v3`, Section 2, lines 268–570): Definition of `H`,
   Theorem `thm:non3color`, and Lemma `lem:deg1equiv2`.
 -/
 

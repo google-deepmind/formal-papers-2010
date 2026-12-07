@@ -23,6 +23,7 @@ sources:
     url: "https://arxiv.org/abs/1011.2039"
     source_category: "arxiv"
     arxiv: "1011.2039"
+    arxiv_version: "v2"
     submitted_date: "2010-11-09"
     updated_date: "2011-08-14"
     venue: "Linear Algebra and its Applications, 435 (2011), 2784-2792"

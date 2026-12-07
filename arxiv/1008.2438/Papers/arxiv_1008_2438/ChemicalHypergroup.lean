@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
 Adapted (AI-generated Lean 4 formalization) from: Bijan Davvaz and Akbar Dehghan-Nezhad,
-"Chemical Examples in Hypergroups", arXiv:1008.2438 (v1), https://arxiv.org/abs/1008.2438v1
+"Chemical Examples in Hypergroups", arXiv:1008.2438 (v2), https://arxiv.org/abs/1008.2438v2
 (Ratio Mathematica, Numero 14, 2003, 71-74). Original paper copyright (c) 2003-2010 the
 author(s), licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided
 without warranties (see Sections 5-6 of https://creativecommons.org/licenses/by/3.0/legalcode).
@@ -16,7 +16,7 @@ public import Mathlib.Data.Fintype.Card
 # Chemical Hypergroups from Diatomic Chain Reactions
 
 Lean 4 formalization of Bijan Davvaz and Akbar Dehghan-Nezhad, *Chemical Examples in Hypergroups*
-(`arXiv:1008.2438v1`, *Ratio Mathematica* 14, 2003, 71–74;
+(`arXiv:1008.2438v2`, *Ratio Mathematica* 14, 2003, 71–74;
 `main.tex`).
 
 For a diatomic chain reaction $A_2 + B_2 \leftrightarrow 2AB$ with radicals $A^o, B^o$, the

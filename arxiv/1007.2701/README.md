@@ -1,5 +1,7 @@
 # Additional symmetries of constrained CKP and BKP hierarchies (`arXiv:1007.2701v1`)
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Formalization of all mathematical definitions, lemmas, propositions, theorems, and corollaries in Kelei Tian, Jingsong He, Jipeng Cheng, and Yi Cheng, *Additional symmetries of constrained CKP and BKP hierarchies*, `arXiv:1007.2701v1` (`main.tex`).
 
 ## Scope

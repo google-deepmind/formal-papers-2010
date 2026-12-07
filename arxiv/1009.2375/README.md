@@ -1,5 +1,7 @@
 # Multidimensional Kruskal–Katona Theorem (`arXiv:1009.2375v2`)
 
+> This formalization is of v2 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 This directory contains a complete Lean 4 formalization of Boris Bukh's paper *Multidimensional
 Kruskal–Katona theorem* (`arXiv:1009.2375v2`), proved entirely under standard Lean axioms
 (`propext`, `Classical.choice`, `Quot.sound`).
@@ -10,7 +12,7 @@ The notes below record five statement discrepancies identified in the compiled L
 `kkmultidim.tex` of Boris Bukh's preprint *Multidimensional
 Kruskal–Katona theorem* (`arXiv:1009.2375v2`, submitted 13 September 2010, revised 6 November 2011),
 together with the corresponding formalization adjustments and compiling counterexamples in
-[`Papers/arxiv-1009.2375/Errata.lean`](Papers/arxiv_1009_2375/Errata.lean) proved under standard Lean axioms.
+[`Papers/arxiv_1009_2375/Errata.lean`](Papers/arxiv_1009_2375/Errata.lean) proved under standard Lean axioms.
 
 ---
 

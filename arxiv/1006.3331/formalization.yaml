@@ -3,7 +3,7 @@ version: "v0.4"
 
 project:
   name: "arxiv-1006.3331"
-  description: "Lean 4 formalization of \"Generators for the Euclidean Picard Modular Groups\" (arXiv:1006.3331v1)."
+  description: "Lean 4 formalization of \"Generators for the Euclidean Picard Modular Groups\" (arXiv:1006.3331v2)."
   authors:
     - "Google DeepMind"
   license: "Apache-2.0"
@@ -22,7 +22,7 @@ sources:
     url: "https://arxiv.org/abs/1006.3331"
     source_category: "arxiv"
     arxiv: "1006.3331"
-    arxiv_version: "v1"
+    arxiv_version: "v2"
     submitted_date: "2010-06-16"
 
 classification:

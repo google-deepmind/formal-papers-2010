@@ -1,5 +1,7 @@
 # Generalized Mannheim Curves in Minkowski Space-Time $E_1^4$ (`arXiv:1006.4470v1`)
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization of *Generalized Mannheim Curves in Minkowski space-time $E_1^4$* by Soley Ersoy, Murat Tosun, and Hiroo Matsuda (`arXiv:1006.4470v1`).
 
 ## Formalization Notes

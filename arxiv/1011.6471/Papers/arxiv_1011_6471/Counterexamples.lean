@@ -1,7 +1,7 @@
 module
 /- Source paper attribution (adapted work):
 Adapted (AI-generated Lean 4 formalization) from: Kai Yang and Chenhong Zhu,
-"From Uniform Continuity to Absolute Continuity", arXiv:1011.6471 (v1),
+"From Uniform Continuity to Absolute Continuity", arXiv:1011.6471 (v2),
 https://arxiv.org/abs/1011.6471. Original paper copyright (c) 2010 the author(s),
 licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided
 without warranties (Sections 5–6; see

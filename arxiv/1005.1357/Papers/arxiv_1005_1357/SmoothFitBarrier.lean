@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Shuqing Jiang, Zongxia Liang, Weiming Wu,
-   "Stock loan with Automatic termination clause, cap and margin", arXiv:1005.1357 (v2),
+   "Stock loan with Automatic termination clause, cap and margin", arXiv:1005.1357 (v3),
    https://arxiv.org/abs/1005.1357. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -24,7 +24,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 Convexity of the scaled smooth-fit polynomial `\tilde{g}(y)` on `[q / a, ∞)`, positivity and
 nonnegativity of `marginBoundFun`, counterexample at `a = q`, and existence and uniqueness of the
 endogenous exercise barrier `optimalBarrier` (`b = a * y* > q`) for Jiang–Liang–Wu
-(`arXiv:1005.1357v2`).
+(`arXiv:1005.1357v3`).
 
 ## Source correspondence (`Revision_to_CMA.tex`)
 

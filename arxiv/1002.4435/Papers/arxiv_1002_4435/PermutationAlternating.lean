@@ -33,7 +33,7 @@ import Mathlib.Tactic.Ring
 
 This module sets up the permutation-matrix toric configuration framework and formalizes the
 alternating group variety equations in Section 4 of J. A. De Loera, C. Hillar, P. N. Malkin, and
-M. Omar, *"Recognizing Graph Theoretic Properties with Polynomial Ideals"* (`arXiv:1002.4435v1`):
+M. Omar, *"Recognizing Graph Theoretic Properties with Polynomial Ideals"* (`arXiv:1002.4435v3`):
 
 1. **Permutation toric ideals & exactness (`ejc.tex:973-982`)**:
    - `permConfigOn` / `permConfig`, `permGroupPointSetOn` / `permGroupPointSet`,
@@ -54,7 +54,7 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 ## References
 
-- Source paper (`arXiv:1002.4435v1`, Section 4, lines 956–982): alternating group variety and
+- Source paper (`arXiv:1002.4435v3`, Section 4, lines 956–982): alternating group variety and
   permutation subgroup toric configurations.
 -/
 

@@ -1,5 +1,7 @@
 # Elements with $r$-th Roots in Finite Groups (`arXiv:1008.2055`)
 
+> This formalization is of v4 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 This directory contains a `sorry`-free Lean 4 formalization of *Elements with $r$--th roots in finite groups* by E. Khamseh, M. R. R. Moghaddam, F. G. Russo, and F. Saeedi (`arXiv:1008.2055`, compiled source `main.tex`, lines 1–448).
 
 ## Source & Attribution
@@ -15,7 +17,7 @@ This directory contains a `sorry`-free Lean 4 formalization of *Elements with $r
 ## Scope & Verification
 
 - **Axiom footprint**: Every theorem in this formalization (and its prerequisite infrastructure in [`PaperLib/GroupTheory/Order/CentralRootCount.lean`](https://github.com/google-deepmind/formal-papers/blob/main/PaperLib/GroupTheory/Order/CentralRootCount.lean)) is proved in Lean under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`) only, with zero `sorry`s, zero external axioms, and zero unproven conjecture hypotheses.
-- **Refinements and discharged assumptions**: Five statements or proof steps in `arXiv:1008.2055v1` require sharpened hypotheses or adjustments as stated; each is accompanied by compiling counterexamples on canonical finite groups and fields in [`Errata.lean`](Papers/arxiv_1008_2055/Errata.lean) and detailed under `## Formalization Notes` below. In particular:
+- **Refinements and discharged assumptions**: Five statements or proof steps in `arXiv:1008.2055v4` require sharpened hypotheses or adjustments as stated; each is accompanied by compiling counterexamples on canonical finite groups and fields in [`Errata.lean`](Papers/arxiv_1008_2055/Errata.lean) and detailed under `## Formalization Notes` below. In particular:
   - Remark 2.1(ii) and Proposition 2.2(ii) are repaired to include $k = 0$ ($\mathrm{Prob}_p(A) = 1$) when $p \nmid |A|$.
   - Proposition 2.7 is formalized in the disjoint case ($A \cap B = \perp$) and in its repaired general form including the factor $|A \cap B|$ under the hypothesis that $A^r$ and $B^r$ are subgroups (automatic when $A, B$ are abelian).
   - Theorem 3.1 and Corollary 3.2 are established both verbatim under $q \equiv 1 \pmod 4$ (which forces $r = 2, q = 5$) and in the general odd-characteristic form (for any finite field $K$ with $r = (|K| - 1)/2$ prime), making Theorem 3.1 non-vacuous at odd primes such as $(q, r) = (7, 3)$, $(11, 5)$, and $(27, 13)$; because the infinitude of primes $r$ with $2r + 1$ an odd prime power (Sophie Germain primes and base-$3$ repunit primes $(3^n - 1)/2$) is an open conjecture, `tendsto_rootProb_psl_two` states the $\varepsilon$-$N$ implication toward $1/2$ without asserting an infinite tail.
@@ -58,11 +60,11 @@ This directory contains a `sorry`-free Lean 4 formalization of *Elements with $r
 
 ## Formalization Notes
 
-All line numbers and labels below refer strictly to the compiled LaTeX source of *Elements with $r$--th roots in finite groups* by E. Khamseh, M. R. R. Moghaddam, F. G. Russo, and F. Saeedi (`main.tex`, lines 1–448, `arXiv:1008.2055v1`, dated 2010-08-12). Every discrepancy below is witnessed by a compiling Lean counterexample under standard Lean axioms on canonical finite groups or fields satisfying all standing assumptions of the paper in [`Errata.lean`](Papers/arxiv_1008_2055/Errata.lean) and accompanied by its repaired Lean theorem.
+All line numbers and labels below refer strictly to the compiled LaTeX source of *Elements with $r$--th roots in finite groups* by E. Khamseh, M. R. R. Moghaddam, F. G. Russo, and F. Saeedi (`main.tex`, lines 1–448, `arXiv:1008.2055v4`, dated 2010-08-12). Every discrepancy below is witnessed by a compiling Lean counterexample under standard Lean axioms on canonical finite groups or fields satisfying all standing assumptions of the paper in [`Errata.lean`](Papers/arxiv_1008_2055/Errata.lean) and accompanied by its repaired Lean theorem.
 
 ### 1. Remark 2.1(ii) and Proposition 2.2(ii) (`main.tex:126–135`, `main.tex:145`): Omission of $k = 0$
 
-- **Source statement**: For a nontrivial finite abelian group $G$ and a prime $r$, Remark 2.1(ii) (`main.tex:126-135`, `arXiv:1008.2055v1`) states that $\mathrm{Prob}_r(G) = \frac{1}{r^k}$ for some $k \ge 1$ and that the realized set $X = \{\mathrm{Prob}_r(G) \mid G \text{ nontrivial abelian}\}$ coincides with $Y = \{r^{-k} \mid k \ge 1\}$; Proposition 2.2(ii) (`main.tex:145`) restates $X = Y$.
+- **Source statement**: For a nontrivial finite abelian group $G$ and a prime $r$, Remark 2.1(ii) (`main.tex:126-135`, `arXiv:1008.2055v4`) states that $\mathrm{Prob}_r(G) = \frac{1}{r^k}$ for some $k \ge 1$ and that the realized set $X = \{\mathrm{Prob}_r(G) \mid G \text{ nontrivial abelian}\}$ coincides with $Y = \{r^{-k} \mid k \ge 1\}$; Proposition 2.2(ii) (`main.tex:145`) restates $X = Y$.
 - **Statement discrepancy**: Whenever $G$ is a nontrivial finite abelian group whose order is coprime to $r$ (equivalently, $G$ is $r$-divisible, so $G[r] = \{1\}$), every element of $G$ has an $r$-th root and $\mathrm{Prob}_r(G) = 1 = r^{-0} \notin Y$. Thus $X$ strictly contains $Y$ and equals $\{r^{-k} \mid k \in \mathbb{N}\}$, while $X \cap [0, 1) = Y$.
 - **Lean counterexamples** ([`Errata.lean`](Papers/arxiv_1008_2055/Errata.lean)):
   - `Papers.arxiv_1008_2055.rootProb_two_multiplicative_zmod_three`: for $r = 2$ and $G = C_3$ (`Multiplicative (ZMod 3)`), $G$ is finite, abelian, and nontrivial, yet $\mathrm{Prob}_2(C_3) = 1 \notin \{2^{-k} \mid k \ge 1\}$.
@@ -74,7 +76,7 @@ All line numbers and labels below refer strictly to the compiled LaTeX source of
 
 ### 2. Proposition 2.7 (`main.tex:194–203`): Missing $|A \cap B|$ Factor and Subgroup Assumption on $A^r, B^r$
 
-- **Source statement**: If $G = A B$ for subgroups $A, B \le G$ with $[A, B] = 1$, Proposition 2.7 (`main.tex:194-203`, `arXiv:1008.2055v1`) states $\mathrm{Prob}_r(G) = \frac{1}{|A^r \cap B^r|}\,\mathrm{Prob}_r(A)\,\mathrm{Prob}_r(B)$.
+- **Source statement**: If $G = A B$ for subgroups $A, B \le G$ with $[A, B] = 1$, Proposition 2.7 (`main.tex:194-203`, `arXiv:1008.2055v4`) states $\mathrm{Prob}_r(G) = \frac{1}{|A^r \cap B^r|}\,\mathrm{Prob}_r(A)\,\mathrm{Prob}_r(B)$.
 - **Statement discrepancy**: Two adjustments are needed in the non-disjoint case:
   1. Because $|A B| = \frac{|A| |B|}{|A \cap B|}$, dividing $\frac{|A^r B^r|}{|A B|}$ introduces $|A \cap B|$ in the numerator; omitting $|A \cap B|$ fails even for abelian proper subgroups.
   2. When $A$ or $B$ is non-abelian, $A^r$ and $B^r$ need not be subgroups of $G$, so $|A^r B^r| = \frac{|A^r| |B^r|}{|A^r \cap B^r|}$ does not hold in general; consequently both the literal formula and the $|A \cap B|$-adjusted formula can fail.
@@ -88,7 +90,7 @@ All line numbers and labels below refer strictly to the compiled LaTeX source of
 
 ### 3. Theorem 3.1 Proof and Corollary 3.2 (`main.tex:248`, `main.tex:294–296`): Collapse of $q \equiv 1 \pmod 4$ and Order Factor of $2$
 
-- **Source statement (Corollary 3.2)**: If $q$ is an odd prime power with $q \equiv 1 \pmod 4$ and $r = \frac{q-1}{2} \ge 2$ is prime, Corollary 3.2 (`main.tex:294-296`, `arXiv:1008.2055v1`) concludes $\lim_{r \to \infty} \mathrm{Prob}_r(\mathrm{PSL}(2, q)) = \frac{1}{2}$.
+- **Source statement (Corollary 3.2)**: If $q$ is an odd prime power with $q \equiv 1 \pmod 4$ and $r = \frac{q-1}{2} \ge 2$ is prime, Corollary 3.2 (`main.tex:294-296`, `arXiv:1008.2055v4`) concludes $\lim_{r \to \infty} \mathrm{Prob}_r(\mathrm{PSL}(2, q)) = \frac{1}{2}$.
 - **Statement discrepancy**: Whenever $q \equiv 1 \pmod 4$, $(q - 1)/2$ is even; requiring $(q - 1)/2$ to be prime forces $r = 2$ and $q = 5$. Consequently, the set of admissible primes under $q \equiv 1 \pmod 4$ is the singleton $\{2\}$, so the limit $r \to \infty$ restricted to that class has an empty tail (`⊥` filter). Removing $q \equiv 1 \pmod 4$ (so odd primes $r = (q - 1)/2$ correspond to $q \equiv 3 \pmod 4$, e.g. $(q, r) = (7, 3), (11, 5), (23, 11), (27, 13), \dots$) makes Theorem 3.1 non-vacuous at odd primes. However, whether infinitely many primes $r$ satisfy $2r + 1$ being an odd prime power (Sophie Germain primes $2r + 1$ prime, together with base-$3$ repunit primes $(3^n - 1)/2$) is an open conjecture, so `tendsto_rootProb_psl_two` states the $\varepsilon$-$N$ implication toward $1/2$ without asserting an infinite tail.
 - **Proof note (Theorem 3.1, `main.tex:248`)**: The display in the proof writes $|\mathrm{PSL}(2, q)| = \frac{q(q-1)(q+1)}{\gcd(2, q-1)} = q(q-1)(q+1)$ for odd $q$, omitting the denominator $\gcd(2, q - 1) = 2$ (at $q = 5$, $|\mathrm{PSL}(2, 5)| = 60 \ne 120$); since the same factor cancels in the final ratio, the theorem formula $\frac{r+1}{2r}$ is unaffected.
 - **Lean witnesses** ([`PSLTwo.lean`](Papers/arxiv_1008_2055/PSLTwo.lean), [`Errata.lean`](Papers/arxiv_1008_2055/Errata.lean)):
@@ -100,7 +102,7 @@ All line numbers and labels below refer strictly to the compiled LaTeX source of
 
 ### 4. Corollary 3.4 (`main.tex:318–323`): Quantifier Order Between $S$ and $\varepsilon$
 
-- **Source statement**: Fix a prime $r \ge 2$ and a group $S$ with $\mathrm{Prob}_r(S) = 1 - \frac{1}{|R|}$ for an elementary abelian Sylow $r$-subgroup $R$ of $S$; Corollary 3.4 (`main.tex:318-323`, `arXiv:1008.2055v1`) concludes that for every $\varepsilon > 0$, $1 - \varepsilon < \mathrm{Prob}_r(S) < 1$.
+- **Source statement**: Fix a prime $r \ge 2$ and a group $S$ with $\mathrm{Prob}_r(S) = 1 - \frac{1}{|R|}$ for an elementary abelian Sylow $r$-subgroup $R$ of $S$; Corollary 3.4 (`main.tex:318-323`, `arXiv:1008.2055v4`) concludes that for every $\varepsilon > 0$, $1 - \varepsilon < \mathrm{Prob}_r(S) < 1$.
 - **Statement discrepancy**: Because $S$ is finite and quantified before $\varepsilon$, taking $0 < \varepsilon \le |R|^{-1}$ makes $1 - \varepsilon \ge 1 - |R|^{-1} = \mathrm{Prob}_r(S)$. The conclusion holds for fixed $S$ only under $|R|^{-1} < \varepsilon$, whereas the accumulation-point claim near $1$ requires quantifying $\exists S$ after $\varepsilon > 0$.
 - **Lean counterexamples** ([`Errata.lean`](Papers/arxiv_1008_2055/Errata.lean)):
   - `Papers.arxiv_1008_2055.not_one_sub_lt_rootProb_of_sylow_witness`: for every prime $p$, $S = \mathrm{AGL}_1(\mathbb{F}_p)$ has an elementary abelian Sylow $p$-subgroup $R$ of order $p$ with $\mathrm{Prob}_p(S) = 1 - |R|^{-1}$, yet $\varepsilon = (2p)^{-1} > 0$ violates $1 - \varepsilon < \mathrm{Prob}_p(S)$.
@@ -111,7 +113,7 @@ All line numbers and labels below refer strictly to the compiled LaTeX source of
 
 ### 5. Proof of Theorem 3.5 (`main.tex:339`, `main.tex:367–372`): Interval Decomposition and Fixed-Group Product Limit
 
-- **Source proof claims** (`main.tex:339`, `main.tex:367-372`, `arXiv:1008.2055v1`):
+- **Source proof claims** (`main.tex:339`, `main.tex:367-372`, `arXiv:1008.2055v4`):
   1. Line 339 asserts $[1/r, 1) = \bigcup_{n \ge 1} [(r^n - 1)/r^n, (r^{n+1} - 1)/r^{n+1})$.
   2. Lines 367–372 define $G^{(i)} = G_0 \times G_1 \times \dots \times G_{i-1}$ with $G_0 = C_r^m$ and each $G_k \simeq H$ (all isomorphic to the single fixed group $H$ from the theorem statement) while equating $\mathrm{Prob}_r(G^{(i)})$ to $\frac{1}{r^m} r_1 r_2 \cdots r_{i-1} \to x \in (0, 1)$.
 - **Proof discrepancies**:

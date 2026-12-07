@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Krzysztof R. Apt, Jonathan A. Zvesper, "The
-   Role of Monotonicity in the Epistemic Analysis of Strategic Games", arXiv:1010.5595 (v1),
+   Role of Monotonicity in the Epistemic Analysis of Strategic Games", arXiv:1010.5595 (v2),
    https://arxiv.org/abs/1010.5595, DOI: https://doi.org/10.3390/g1040381. Original paper
    copyright (c) 2010 the author(s), licensed under CC BY 3.0
    (https://creativecommons.org/licenses/by/3.0/), provided without warranties (see
@@ -27,7 +27,7 @@ import Mathlib.Order.Monotone.Defs
 
 This module formalizes the foundational definitions and basic structural properties of
 Sections 2.1–2.3, 2.5, 3, and 5 of Apt and Zvesper (*The Role of Monotonicity in the Epistemic
-Analysis of Strategic Games*, `arXiv:1010.5595v1`):
+Analysis of Strategic Games*, `arXiv:1010.5595v2`):
 
 - **Opponent profiles, restrictions, and elimination operators**: opponent strategy spaces
   `OppStrategies`, profile assembly `joinStrategy` and projection `oppProj`, rectangular opponent

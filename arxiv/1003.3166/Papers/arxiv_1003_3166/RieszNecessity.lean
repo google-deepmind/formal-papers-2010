@@ -50,19 +50,19 @@ two-function generalized Riesz rearrangement inequality on `EuclideanSpace ℝ (
 
 ## Source correspondence
 
-* Proposition 3.2: `prop_3_2`.
-* Remark 2: `remark_2`.
-* Proposition 3.3: `prop_3_3`.
+* Proposition 3.2 (`main.tex:325-358`): `prop_3_2`.
+* Remark 2 (`main.tex:443-446`): `remark_2`.
+* Proposition 3.3 (`main.tex:447-459`): `prop_3_3`.
 
 ## Formalization notes
 
 * `prop_3_2` adds the standard local integrability hypothesis `x ↦ j ‖x‖ ∈ L¹_loc(ℝⁿ)` near the
   origin (`hj_loc`), which is required for the integral `H(x) = ∫_{B_ε(0)} j(|x - y|) dy` and the
-  Riesz integrals to be finite (see `Papers/arxiv-1003.3166/README.md`, `## Formalization Notes`,
-  and `prop_3_2_counterexample_without_local_integrability`).
+  Riesz integrals to be finite (see `README.md`, `## Formalization Notes`, and
+  `prop_3_2_counterexample_without_local_integrability`).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -901,11 +901,12 @@ private lemma prop_3_2_step_ineq {n : ℕ} (hn : 0 < n) {j j' : ℝ → ℝ}
           ∫ x in ball (0 : E) R, ∫ y in ball z ε, j ‖x - y‖) := by linarith
   rwa [hdiff_eps, hdiff_R] at hsub_le
 
-/-- Necessity of bivariate supermodularity for the generalized Riesz rearrangement inequality: if
-the Riesz inequality holds for all bounded, compactly supported, nonnegative measurable functions
-with a nonincreasing, nontrivial radial kernel `j` satisfying `r ^ (n - 1) * j r → 0` at infinity
-and local integrability near `0`, and `Ψ` vanishes on the nonnegative coordinate axes, then `Ψ` is
-supermodular on `[0, ∞) × [0, ∞)`. -/
+/-- Necessity of bivariate supermodularity for the generalized Riesz rearrangement inequality
+(Proposition 3.2, `main.tex:325-358`, Eqs. (3.2)–(3.5)): if the Riesz inequality holds for all
+bounded, compactly supported, nonnegative measurable functions with a nonincreasing, nontrivial
+radial kernel `j` satisfying `r ^ (n - 1) * j r → 0` at infinity and local integrability near `0`,
+and `Ψ` vanishes on the nonnegative coordinate axes, then `Ψ` is supermodular on
+`[0, ∞) × [0, ∞)`. -/
 theorem prop_3_2 {n : ℕ} (hn : 0 < n) {j : ℝ → ℝ}
     (hj_anti : AntitoneOn j (Set.Ioi 0))
     (hj_ne : ∃ r ∈ Set.Ioi (0 : ℝ), j r ≠ 0)
@@ -970,9 +971,9 @@ theorem prop_3_2 {n : ℕ} (hn : 0 < n) {j : ℝ → ℝ}
       hΨ_zero hRiesz hρ hR ha ha' hb hb'
   exact nonneg_of_mul_nonneg_left hlim_le hI_eps_pos
 
-/-- Specialization of `prop_3_2` to centered ball indicator kernels: if the Riesz rearrangement
-inequality holds for `j = 1_{B_R(0)}` with some `R > 0`, and `Ψ` vanishes on the nonnegative
-coordinate axes, then `Ψ` is supermodular. -/
+/-- Specialization of `prop_3_2` to centered ball indicator kernels (Remark 2, `main.tex:443-446`):
+if the Riesz rearrangement inequality holds for `j = 1_{B_R(0)}` with some `R > 0`, and `Ψ`
+vanishes on the nonnegative coordinate axes, then `Ψ` is supermodular. -/
 theorem remark_2 {n : ℕ} (hn : 0 < n) {R : ℝ} (hR : 0 < R) {Ψ : ℝ → ℝ → ℝ}
     (hΨ_zero : VanishesOnAxes Ψ)
     (hRiesz : ∀ f g : EuclideanSpace ℝ (Fin n) → ℝ,
@@ -1383,9 +1384,10 @@ private lemma prop_3_3_ball_double_integral_le {n : ℕ} {Ψ : ℝ → ℝ → �
   have hsub := nonneg_of_mul_nonneg_right hdiff_nn hab_pos
   linarith
 
-/-- Necessity of radial nonincreasing kernel monotonicity: if the generalized Riesz rearrangement
-inequality holds for a nontrivial, supermodular, axis-vanishing integrand `Ψ` and a continuous
-kernel `h`, then `h` is radial and radially nonincreasing away from the origin. -/
+/-- Necessity of radial nonincreasing kernel monotonicity (Proposition 3.3, `main.tex:447-459`,
+Eq. (3.11)): if the generalized Riesz rearrangement inequality holds for a nontrivial,
+supermodular, axis-vanishing integrand `Ψ` and a continuous kernel `h`, then `h` is radial and
+radially nonincreasing away from the origin. -/
 theorem prop_3_3 {n : ℕ} (hn : 0 < n) {Ψ : ℝ → ℝ → ℝ}
     (hΨ_ne : ∃ u ≥ (0 : ℝ), ∃ v ≥ (0 : ℝ), Ψ u v ≠ 0)
     (hΨ_sup : IsSupermodularBivariate Ψ)

@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Barkat A. Bhayo, Vladimir Božin, David Kalaj,
-   and Matti Vuorinen, "Norm inequalities for vector functions", arXiv:1008.4254 (v1),
+   and Matti Vuorinen, "Norm inequalities for vector functions", arXiv:1008.4254 (v3),
    https://arxiv.org/abs/1008.4254. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -20,7 +20,7 @@ public import Papers.arxiv_1008_4254.Defs
 Majorization of Maligranda's $p$-angular distance $\alpha_p(x, y)$ by the two-exponent radial map
 $\mathcal{A}_{p, 1 / p}$ for $p \in (0, 1)$, together with systematic comparison of the five upper
 bounds $M$, $D$, $B$, $K$, and Eq. (4.9) (Corollary 4.8) for Barkat A. Bhayo, Vladimir Božin,
-David Kalaj, and Matti Vuorinen, *Norm inequalities for vector functions* (`arXiv:1008.4254v1`),
+David Kalaj, and Matti Vuorinen, *Norm inequalities for vector functions* (`arXiv:1008.4254v3`),
 formalized under standard Lean axioms.
 
 ## Main declarations
@@ -54,7 +54,7 @@ formalized under standard Lean axioms.
 
 ## Source correspondence
 
-Read against `main.tex` (`arXiv:1008.4254v1`):
+Read against `main.tex` (`arXiv:1008.4254v3`):
 - Theorem 1.7 (first inequality, Eq. (1.8)) and Section 5.1 proof:
   `pAngularDist_le_norm_radialTwoExp_sub`, `pAngularDist_le_norm_radialTwoExp_sub_euclidean`.
 - Theorems 1.2–1.4, Theorem 1.6, Corollary 4.8 / Eq. (4.9), and Section 5.2: `maligrandaBound`,
@@ -77,7 +77,7 @@ Read against `main.tex` (`arXiv:1008.4254v1`):
 The qualitative conclusions of Section 5.2 — that each of $(M, D, B, K)$ at $p = 1 / 2$ and each
 of $(M, \text{(4.9)}, D)$ on $\mathbb{R}^n \setminus \mathbb{B}^n$ at $p = -3 / 5$ can be strictly
 smaller than the minimum of the remaining bounds — hold unconditionally and are proved via explicit
-complex and Euclidean witnesses above. In three printed numerical tables of `arXiv:1008.4254v1`,
+complex and Euclidean witnesses above. In three printed numerical tables of `arXiv:1008.4254v3`,
 however, transposed column labels reverse the stated ordering at the printed sample points:
 - In Table 1 Row 1 ($x_1 = -2 - 2.65 i$, $y_1 = 2.65 - 2.65 i$, $p = 0.5$), the printed columns for
   $D$ and $K$ were transposed ($K \approx 143.4290$, $D \approx 2.6591$, and $B \approx 3.0496 < K$;

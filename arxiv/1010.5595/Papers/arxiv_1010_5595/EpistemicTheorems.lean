@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Krzysztof R. Apt, Jonathan A. Zvesper, "The
-   Role of Monotonicity in the Epistemic Analysis of Strategic Games", arXiv:1010.5595 (v1),
+   Role of Monotonicity in the Epistemic Analysis of Strategic Games", arXiv:1010.5595 (v2),
    https://arxiv.org/abs/1010.5595, DOI: https://doi.org/10.3390/g1040381. Original paper
    copyright (c) 2010 the author(s), licensed under CC BY 3.0
    (https://creativecommons.org/licenses/by/3.0/), provided without warranties (see
@@ -19,7 +19,7 @@ public import Papers.arxiv_1010_5595.Operators
 
 This module formalizes the modal evident-event characterizations and the two main epistemic
 theorems of Section 2.2 and Section 3 of Apt and Zvesper (*The Role of Monotonicity in the
-Epistemic Analysis of Strategic Games*, `arXiv:1010.5595v1`) under standard Lean axioms:
+Epistemic Analysis of Strategic Games*, `arXiv:1010.5595v2`) under standard Lean axioms:
 
 ## Main declarations
 

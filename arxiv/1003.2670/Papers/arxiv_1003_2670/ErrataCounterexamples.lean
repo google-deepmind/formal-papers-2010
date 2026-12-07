@@ -514,7 +514,7 @@ theorem erratum3U_apply (x : EuclideanSpace ℝ (Fin 2)) :
     erratum3U x = Real.exp (erratum3F x) := by
   rw [erratum3U]
 
-/-- **Note 3 counterexample (Eq. (1.3), `main.tex:97-102`)**:
+/-- **Note 3 counterexample (Eq. (1.3), label: `yinyong`, `main.tex:97-102`)**:
 On `EuclideanSpace ℝ (Fin 2)`, the Gaussian potential `erratum3F(x) = (1/2)‖x‖²` is a shrinking
 gradient Ricci soliton with `c = 1`, yet `u(x) = exp (erratum3F x)` fails Eq. (1.3)
 for every constant `A₀ : ℝ` (evaluating at `0` vs `EuclideanSpace.single 0 1` yields `2 = 4`). -/

@@ -23,7 +23,7 @@ sources:
     url: "https://arxiv.org/abs/1010.5595"
     source_category: "arxiv"
     arxiv: "1010.5595"
-    arxiv_version: "v1"
+    arxiv_version: "v2"
     submitted_date: "2010-10-27"
     updated_date: "2010-11-23"
     doi: "10.3390/g1040381"

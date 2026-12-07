@@ -28,7 +28,7 @@ import Mathlib.Tactic.Ring
 
 Formalizes the degree-1 Nullstellensatz certificate system over `ZMod 2` and related `ZMod 2` /
 monomial helpers from Section 2 of J. A. De Loera, C. Hillar, P. N. Malkin, and M. Omar,
-*"Recognizing Graph Theoretic Properties with Polynomial Ideals"* (`arXiv:1002.4435v1`):
+*"Recognizing Graph Theoretic Properties with Polynomial Ideals"* (`arXiv:1002.4435v3`):
 
 1. **`ZMod 2` and monomial-degree helpers**:
    characteristic-2 identities (`zmod2_add_self`, `mvPoly_add_self`, `mvPoly_sub_eq_add`,
@@ -53,7 +53,7 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 ## References
 
-- Source paper (`arXiv:1002.4435v1`, Section 2, lines 248–392): Definition of `F` and degree-1
+- Source paper (`arXiv:1002.4435v3`, Section 2, lines 248–392): Definition of `F` and degree-1
   coefficient elimination.
 -/
 

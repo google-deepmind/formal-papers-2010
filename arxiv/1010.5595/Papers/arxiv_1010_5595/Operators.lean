@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Krzysztof R. Apt, Jonathan A. Zvesper, "The
-   Role of Monotonicity in the Epistemic Analysis of Strategic Games", arXiv:1010.5595 (v1),
+   Role of Monotonicity in the Epistemic Analysis of Strategic Games", arXiv:1010.5595 (v2),
    https://arxiv.org/abs/1010.5595, DOI: https://doi.org/10.3390/g1040381. Original paper
    copyright (c) 2010 the author(s), licensed under CC BY 3.0
    (https://creativecommons.org/licenses/by/3.0/), provided without warranties (see
@@ -18,7 +18,7 @@ public import Mathlib.SetTheory.Ordinal.FixedPointApproximants
 /-!
 # Transfinite Operators on Complete Lattices
 
-Formalizes the lattice-theoretic operator theory from Section 2.4 of `arXiv:1010.5595v1` (Apt and
+Formalizes the lattice-theoretic operator theory from Section 2.4 of `arXiv:1010.5595v2` (Apt and
 Zvesper, "The Role of Monotonicity in the Epistemic Analysis of Strategic Games") under standard
 Lean axioms: Note 1, Tarski's Fixpoint Theorem, Lemma 1, and Equation (3).
 

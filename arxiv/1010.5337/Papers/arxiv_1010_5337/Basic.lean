@@ -97,7 +97,8 @@ theorem not_hasKaluzaSignProperty_of_pos {f : PowerSeries ℝ} {n : ℕ} (hn : 1
 /-! ### Reciprocal and Quotient Coefficient Recurrences (Proposition 1.2) -/
 
 /-- The quotient recurrence $q_n = (a_n - \sum_{k=0}^{n-1} q_k b_{n-k}) / b_0$ for formal power
-series $q = f / g$ with $b_0 = \mathrm{constantCoeff}(g) \neq 0$. -/
+series $q = f / g$ with $b_0 = \mathrm{constantCoeff}(g) \neq 0$ (Eq. (1.1), label: `Cauchy`,
+`main.tex:108-116`). -/
 theorem coeff_div_recurrence (f g : PowerSeries ℝ) (hg : PowerSeries.constantCoeff g ≠ 0)
     (n : ℕ) :
     PowerSeries.coeff n (f * g⁻¹) =
@@ -170,8 +171,8 @@ theorem coeff_inv_two (g : PowerSeries ℝ) (hg : PowerSeries.constantCoeff g �
   field_simp
   ring
 
-/-- The `n`-th coefficient of `g⁻¹` is uniquely determined by the coefficients
-`b₀, b₁, ..., bₙ` of `g` (when `b₀ ≠ 0`). -/
+/-- **Proposition 1.2** (label: `ratkaiseminen`, `main.tex:121-125`): the `n`-th coefficient of
+`g⁻¹` is uniquely determined by the coefficients `b₀, b₁, ..., bₙ` of `g` (when `b₀ ≠ 0`). -/
 theorem coeff_inv_eq_of_eq_le {g₁ g₂ : PowerSeries ℝ}
     (hg₁ : PowerSeries.constantCoeff g₁ ≠ 0) :
     ∀ n : ℕ, (∀ k ≤ n, PowerSeries.coeff k g₁ = PowerSeries.coeff k g₂) →
@@ -232,7 +233,8 @@ private lemma coeff_inv_eq_kaluzaRenewalCoeff {a : ℕ → ℝ} (ha0 : a 0 ≠ 0
     (PowerSeries.inv_eq_iff_mul_eq_one hconst).mpr hmul
   rw [hinv_eq, PowerSeries.coeff_mk]
 
-/-- **Kaluza's Sign Criterion**: if `a : ℕ → ℝ` is positive and log-convex, then the reciprocal of
+/-- **Theorem 1.3: Kaluza's Sign Criterion** (label: `Kaluza1`, Eq. (1.4), label: `Kaluza2`,
+`main.tex:150-161`): if `a : ℕ → ℝ` is positive and log-convex, then the reciprocal of
 `PowerSeries.mk a` has positive constant term `(a 0)⁻¹` and non-positive coefficients for all
 `n ≥ 1`, hence satisfies `HasKaluzaSignProperty`. -/
 theorem kaluza_sign_criterion {a : ℕ → ℝ} (hpos : ∀ n : ℕ, 0 < a n)

@@ -1,5 +1,7 @@
 # Online Correlation Clustering (`arXiv:1001.0920`)
 
+> This formalization is of v2 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 (`v4.36.0`) formalization of Claire Mathieu, Ocan Sankur, and Warren Schudy, *"Online
 Correlation Clustering"* (`arXiv:1001.0920`), proving all theorems, lemmas, corollaries, and
 algorithm specifications from the arXiv LaTeX source (`main.tex`) under standard Lean axioms
@@ -10,7 +12,7 @@ algorithm specifications from the arXiv LaTeX source (`main.tex`) under standard
 - **Title**: *Online Correlation Clustering*
 - **Author(s)**: Claire Mathieu, Ocan Sankur, Warren Schudy
 - **Copyright**: Copyright © 2010 Claire Mathieu, Ocan Sankur, Warren Schudy (retained under CC BY 3.0).
-- **Source**: https://arxiv.org/abs/1001.0920 (`arXiv:1001.0920v1`)
+- **Source**: https://arxiv.org/abs/1001.0920 (`arXiv:1001.0920v2`)
 - **Source Paper License**: Creative Commons Attribution 3.0 Unported (CC BY 3.0) (https://creativecommons.org/licenses/by/3.0/, legal code: https://creativecommons.org/licenses/by/3.0/legalcode)
 - **Disclaimer of Warranties**: Provided as-is without warranties of any kind (Sections 5–6 of CC BY 3.0; see https://creativecommons.org/licenses/by/3.0/legalcode).
 - **Modifications / Adaptation Notice**: These Lean 4 modules and companion `README.md` are an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.

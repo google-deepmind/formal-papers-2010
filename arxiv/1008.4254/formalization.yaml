@@ -4,7 +4,7 @@ version: "v0.4"
 
 project:
   name: "arxiv-1008.4254"
-  description: "Lean 4 formalization of \"Norm inequalities for vector functions\" (arXiv:1008.4254v1)."
+  description: "Lean 4 formalization of \"Norm inequalities for vector functions\" (arXiv:1008.4254v3)."
   authors:
     - "Google DeepMind"
   license: "Apache-2.0"
@@ -26,9 +26,9 @@ sources:
     url: "https://arxiv.org/abs/1008.4254"
     source_category: "arxiv"
     arxiv: "1008.4254"
-    arxiv_version: "v1"
+    arxiv_version: "v3"
     submitted_date: "2010-08-25"
-    updated_date: "2010-08-25"
+    updated_date: "2011-03-15"
 
 classification:
   arxiv:

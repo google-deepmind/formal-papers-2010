@@ -32,20 +32,20 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Vect
 Formalization of Section 4 of Jia-Yong Wu (`arXiv:1003.2670v1`) under standard Lean axioms
 (`propext`, `Classical.choice`, `Quot.sound`):
 
-* `Papers.«arxiv-1003.2670».wuCoroConst`, `wuCoroConstM`: explicit positive constants appearing
+* `Papers.arxiv_1003_2670.wuCoroConst`, `wuCoroConstM`: explicit positive constants appearing
   in Corollary 1.4 (Eq. (1.9)) and Eq. (4.5).
-* `Papers.«arxiv-1003.2670».lemma_corrformu`: simplified Bochner differential inequality
+* `Papers.arxiv_1003_2670.lemma_corrformu`: simplified Bochner differential inequality
   Eq. (4.1) on `Q_{R,T}` for `f ≤ 0` (`α = 1`, `δ = 1`).
-* `Papers.«arxiv-1003.2670».corollary_coro_b_zero_estimate`: intermediate bound Eq. (4.5)
+* `Papers.arxiv_1003_2670.corollary_coro_b_zero_estimate`: intermediate bound Eq. (4.5)
   for positive smooth solutions `u ≤ 1` of `u_t = Δ_φ u - a u log u` (`∀ a : ℝ`).
-* `Papers.«arxiv-1003.2670».corollary_coro_repaired`: repaired Corollary 1.4 (Eq. (1.9)) for
+* `Papers.arxiv_1003_2670.corollary_coro_repaired`: repaired Corollary 1.4 (Eq. (1.9)) for
   `a < 0` under the shift-consistent bound `u ≤ exp (-b / a)` (see `README.md`
   `## Formalization Notes`).
-* `Papers.«arxiv-1003.2670».corollary_coro_repaired_b_nonneg`: Corollary 1.4 under `a < 0`,
+* `Papers.arxiv_1003_2670.corollary_coro_repaired_b_nonneg`: Corollary 1.4 under `a < 0`,
   `0 ≤ b`, and the original assumption `u ≤ 1`.
-* `Papers.«arxiv-1003.2670».souplet_zhang_heat_estimate`: specialization to `φ ≡ c₀`, `a = 0`,
+* `Papers.arxiv_1003_2670.souplet_zhang_heat_estimate`: specialization to `φ ≡ c₀`, `a = 0`,
   `b = 0` recovering Souplet–Zhang's (2006) localized Hamilton-type heat estimate (Remark 1.5).
-* `Papers.«arxiv-1003.2670».remark_ii_drift_heat_counterexample` and
+* `Papers.arxiv_1003_2670.remark_ii_drift_heat_counterexample` and
   `remark_ii_requires_drift_bound`: explicit drift-wave family on `ℝ²` showing that replacing
   `Ric_φ^{m-n} ≥ -K` by `Ric_∞(L) ≥ -K` (Remark 1.3(ii)) fails to yield a uniform drift-heat
   gradient bound without an additional bound on `‖∇φ‖` (as provided in
@@ -86,7 +86,7 @@ theorem wuCoroConstM_pos (m : ℝ) : 0 < wuCoroConstM m := by
   rw [wuCoroConstM_def]
   exact add_pos wuMainCTilde_pos (wuMainCADM_pos 1 1 m)
 
-/-- **Section 4 Bochner inequality (Eq. (4.1) of `arXiv:1003.2670v1`)**:
+/-- **Section 4 Bochner inequality (Eq. (4.1), label: `corrformu`, `main.tex:722-728`)**:
 at `α = 1`, when `f ≤ 0` on `Q_{R,T}`, `ω = ‖∇f‖² / (1 - f)²` satisfies
 `(Δ_φ - ∂_t) ω ≥ (2 f / (1 - f)) ⟨∇f, ∇ω⟩ + 2 (1 - f) ω² - 2 (|a| + K) ω`
 for all `a : ℝ`. -/
@@ -140,10 +140,10 @@ theorem lemma_corrformu
 
 /-! ### 2. Corollary 1.4 (Eq. (4.5), Eq. (1.9), and Souplet–Zhang Remark 1.5) -/
 
-/-- **Intermediate Section 4 bound (Eq. (4.5) of `arXiv:1003.2670v1`)**:
-for any positive smooth solution `0 < u ≤ 1` of `u_t = Δ_φ u - a u log u` (`∀ a : ℝ`) on
-`Q_{R,T}`, `‖∇u‖ / u ≤ (c(m) / R + c / √T + c √(K + |a|)) (1 + log (1 / u))` on `Q_{R/2, T/2}`.
--/
+/-- **Intermediate Section 4 bound (Eqs. (4.4)–(4.5), label: `zlihou`, label: `zlihou2`,
+`main.tex:755-766`)**: for any positive smooth solution `0 < u ≤ 1` of
+`u_t = Δ_φ u - a u log u` (`∀ a : ℝ`) on `Q_{R,T}`,
+`‖∇u‖ / u ≤ (c(m) / R + c / √T + c √(K + |a|)) (1 + log (1 / u))` on `Q_{R/2, T/2}`. -/
 theorem corollary_coro_b_zero_estimate
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -213,11 +213,11 @@ theorem corollary_coro_b_zero_estimate
     ring
   rwa [← hlog_eq]
 
-/-- **Corollary 1.4 (Eq. (1.9), repaired under `u ≤ exp (-b / a)`)** of
-Jia-Yong Wu (`arXiv:1003.2670v1`): for any complete boundaryless Riemannian manifold `(M, g)` with
-`C²` weight `φ` satisfying `Ric_φ^{m - n} ≥ -K g` (`K ≥ 0`, `m ≥ n`) and any positive smooth
-solution `u` to `u_t = Δ_φ u - a u log u - b u` (`a < 0`) on `Q_{R,T}` satisfying
-`u ≤ exp (-b / a)` on `Q_{R,T}`, `u` satisfies Eq. (1.9) on `Q_{R/2, T/2}`. -/
+/-- **Corollary 1.4 (Eq. (1.9), label: `Coro`, label: `cor`, `main.tex:269-282`, repaired under
+`u ≤ exp (-b / a)`)** of Jia-Yong Wu (`arXiv:1003.2670v1`): for any complete boundaryless Riemannian
+manifold `(M, g)` with `C²` weight `φ` satisfying `Ric_φ^{m - n} ≥ -K g` (`K ≥ 0`, `m ≥ n`) and
+any positive smooth solution `u` to `u_t = Δ_φ u - a u log u - b u` (`a < 0`) on `Q_{R,T}`
+satisfying `u ≤ exp (-b / a)` on `Q_{R,T}`, `u` satisfies Eq. (1.9) on `Q_{R/2, T/2}`. -/
 theorem corollary_coro_repaired
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -267,9 +267,9 @@ theorem corollary_coro_repaired
   have hpt := hest (x, t) hxt
   rwa [hnorm_v, hlog_v] at hpt
 
-/-- **Corollary 1.4 when `a < 0` and `0 ≤ b`**: in this parameter regime, `1 ≤ exp (-b/a)`
-so the original preprint assumption `u ≤ 1` directly implies `u ≤ exp (-b / a)` and yields
-Eq. (1.9). -/
+/-- **Corollary 1.4 (Eq. (1.9), label: `Coro`, label: `cor`, `main.tex:269-282`) when
+`a < 0` and `0 ≤ b`**: in this parameter regime, `1 ≤ exp (-b/a)` so the original preprint
+assumption `u ≤ 1` directly implies `u ≤ exp (-b / a)` and yields Eq. (1.9). -/
 theorem corollary_coro_repaired_b_nonneg
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -294,10 +294,11 @@ theorem corollary_coro_repaired_b_nonneg
     exact div_nonneg hb (neg_nonneg.mpr ha.le)
   exact (hu_le p hp).trans (Real.one_le_exp hba_nn)
 
-/-- **Souplet–Zhang (2006) heat-equation specialization** (Remark 1.5 after Corollary 1.4 of
-`arXiv:1003.2670v1`): when `φ ≡ c₀`, `a = 0`, `b = 0`, and `Ric ≥ -K` (`K ≥ 0`), any positive smooth
-bounded solution `0 < u ≤ 1` to the heat equation `u_t = Δ u` on `Q_{R,T}` satisfies
-`‖∇u‖ / u ≤ (c(dim M) / R + c / √T + c √K) (1 + log (1 / u))` on `Q_{R/2, T/2}`. -/
+/-- **Souplet–Zhang (2006) heat-equation specialization** (Remark 1.5 after Corollary 1.4,
+`main.tex:284-293`, `arXiv:1003.2670v1`): when `φ ≡ c₀`, `a = 0`, `b = 0`, and `Ric ≥ -K`
+(`K ≥ 0`), any positive smooth bounded solution `0 < u ≤ 1` to the heat equation `u_t = Δ u` on
+`Q_{R,T}` satisfies `‖∇u‖ / u ≤ (c(dim M) / R + c / √T + c √K) (1 + log (1 / u))` on
+`Q_{R/2, T/2}`. -/
 theorem souplet_zhang_heat_estimate
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]

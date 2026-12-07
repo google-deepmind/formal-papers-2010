@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: J. A. De Loera, C. Hillar, P. N. Malkin, M.
-   Omar, "Recognizing Graph Theoretic Properties with Polynomial Ideals", arXiv:1002.4435 (v1),
+   Omar, "Recognizing Graph Theoretic Properties with Polynomial Ideals", arXiv:1002.4435 (v3),
    https://arxiv.org/abs/1002.4435. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -22,7 +22,7 @@ import Mathlib.Tactic.Ring
 Formalizes the three-stage polynomial elimination (`lem_deg1equiv`) and the full combinatorial
 characterization (`thm_non3color`, `not_colorable_of_hasCycleCoverParityCond`) from Section 2 of
 J. A. De Loera, C. Hillar, P. N. Malkin, and M. Omar, *"Recognizing Graph Theoretic Properties with
-Polynomial Ideals"* (`arXiv:1002.4435v1`):
+Polynomial Ideals"* (`arXiv:1002.4435v3`):
 
 1. **Three-stage reduction (`lem_deg1equiv`, `lem:deg1equiv`)**: equivalence between
    `1 ∈ Submodule.span (ZMod 2) (threeColorSystemF2 G)` and
@@ -41,7 +41,7 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 ## References
 
-- Source paper (`arXiv:1002.4435v1`, Section 2, lines 284–299, 403–513): Theorem `thm:non3color`
+- Source paper (`arXiv:1002.4435v3`, Section 2, lines 284–299, 403–513): Theorem `thm:non3color`
   and Lemma `lem:deg1equiv`.
 -/
 

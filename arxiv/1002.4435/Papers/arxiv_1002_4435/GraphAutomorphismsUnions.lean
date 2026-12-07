@@ -31,7 +31,7 @@ import Mathlib.Tactic.Ring
 
 Formalization of `ejc.tex:884-945` (`compactinsideexact`, Part 2) from J. A. De Loera, C. Hillar,
 P. N. Malkin, and M. Omar, *"Recognizing Graph Theoretic Properties with Polynomial Ideals"*
-(`arXiv:1002.4435v1`):
+(`arXiv:1002.4435v3`):
 
 1. **Intertwining blocks (`const_colSum_rowSum_of_mul_adjMatrix`)**: any block `B` satisfying
    `B * A_{G₂} = A_{G₁} * B` between connected `k`-regular graphs has constant column sums and

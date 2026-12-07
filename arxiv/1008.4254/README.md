@@ -1,14 +1,16 @@
-# Norm Inequalities for Vector Functions (`arXiv:1008.4254v1`)
+# Norm Inequalities for Vector Functions (`arXiv:1008.4254v3`)
 
-Lean 4 formalization of Barkat A. Bhayo, Vladimir Božin, David Kalaj, and Matti Vuorinen, *Norm inequalities for vector functions* (`arXiv:1008.4254v1`). All public declarations live in `namespace Papers.arxiv_1008_4254`.
+> This formalization is of v3 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
+Lean 4 formalization of Barkat A. Bhayo, Vladimir Božin, David Kalaj, and Matti Vuorinen, *Norm inequalities for vector functions* (`arXiv:1008.4254v3`). All public declarations live in `namespace Papers.arxiv_1008_4254`.
 
 ## Formalization Notes
 
-All citations below refer to the compiled LaTeX source `main.tex` of Barkat A. Bhayo, Vladimir Božin, David Kalaj, and Matti Vuorinen, *Norm inequalities for vector functions*, `arXiv:1008.4254v1` (2010-08-25).
+All citations below refer to the compiled LaTeX source `main.tex` of Barkat A. Bhayo, Vladimir Božin, David Kalaj, and Matti Vuorinen, *Norm inequalities for vector functions*, `arXiv:1008.4254v3` (2010-08-25).
 
-### 1. Domain of $t$ in Section 2, Lemma 2.6(1) (lines 329–333, `arXiv:1008.4254v1`)
+### 1. Domain of $t$ in Section 2, Lemma 2.6(1) (lines 329–333, `arXiv:1008.4254v3`)
 
-- **Compiled statement (`arXiv:1008.4254v1`)**: Lemma 2.6(1) states that for a fixed $t > 0$, the function
+- **Compiled statement (`arXiv:1008.4254v3`)**: Lemma 2.6(1) states that for a fixed $t > 0$, the function
   $$f(K) = \frac{K - \log(1 / t)}{t^{2 / K} (K + \log(1 / t))}$$
   is monotone increasing in $K > 1$.
 - **Note**: The derivative calculation on line 345 obtains
@@ -17,16 +19,16 @@ All citations below refer to the compiled LaTeX source `main.tex` of Barkat A. B
 - **Counterexample in Lean**: `Papers.arxiv_1008_4254.logShiftQuotient_exp_one_denom_pos`, `Papers.arxiv_1008_4254.logShiftQuotient_exp_one_four_lt_two`, and `Papers.arxiv_1008_4254.not_monotoneOn_logShiftQuotient_exp_one` (`Papers/arxiv-1008.4254/HyperbolicDistortion.lean`).
 - **Amended statements**: Strict monotonicity on $(1, \infty)$ holds for all $t \in (0, 1)$ (`Papers.arxiv_1008_4254.strictMonoOn_logShiftQuotient`), non-strict monotonicity holds for all $t \in (0, 1]$ (`Papers.arxiv_1008_4254.monotoneOn_logShiftQuotient`), and at $t = t_0$ the image of $(1, \infty)$ is $(m_1, 1)$ (`Papers.arxiv_1008_4254.image_logShiftQuotient_tanhHalf_Ioi`).
 
-### 2. Scalar Factor Condition in Section 4, Definition 4.1(2) (lines 613–622, `arXiv:1008.4254v1`)
+### 2. Scalar Factor Condition in Section 4, Definition 4.1(2) (lines 613–622, `arXiv:1008.4254v3`)
 
-- **Compiled statement (`arXiv:1008.4254v1`)**: While the Abstract (lines 78–80) defines radial functions using a continuous scalar factor $g : (0, \infty) \to (0, \infty)$ with $x \mapsto g(\lvert x \rvert) x$, Section 4, Definition 4.1 requires $g : (0, \infty) \to (0, \infty)$ itself to be a homeomorphism and lists $\mathcal{A}_{a,b}$ for all $a, b > 0$ as Example (2).
+- **Compiled statement (`arXiv:1008.4254v3`)**: While the Abstract (lines 78–80) defines radial functions using a continuous scalar factor $g : (0, \infty) \to (0, \infty)$ with $x \mapsto g(\lvert x \rvert) x$, Section 4, Definition 4.1 requires $g : (0, \infty) \to (0, \infty)$ itself to be a homeomorphism and lists $\mathcal{A}_{a,b}$ for all $a, b > 0$ as Example (2).
 - **Note**: On any nontrivial real normed space ($n \ge 1$), the identity $f(x) = g(\lvert x \rvert) x$ on $\mathbb{R}^n \setminus \{0\}$ uniquely forces $g(t) = t^{a - 1}$ for $0 < t \le 1$ and $g(t) = t^{b - 1}$ for $t > 1$. Although the radial norm profile $t \mapsto t g(t)$ is a strictly increasing homeomorphism of $(0, \infty)$ onto $(0, \infty)$ — so $\mathcal{A}_{a,b}$ extends to a genuine homeomorphism of $\overline{\mathbb{R}}^n$ with continuous positive factor $g$ for all $a, b > 0$ — the scalar factor $g$ itself is a homeomorphism of $(0, \infty)$ onto $(0, \infty)$ if and only if $(a - 1)(b - 1) > 0$. When $(a - 1)(b - 1) < 0$ (for example $(a, b) = (1 / 2, 2)$, the flagship parameters $(p, 1 / p)$ at $p = 1 / 2$), $g(1 / 4) = 2 = g(2)$ is non-injective and $g((0, \infty)) = [1, \infty) \neq (0, \infty)$; when $a = 1$ or $b = 1$, $g$ is constant on $(0, 1]$ or $[1, \infty)$.
 - **Counterexample in Lean**: `Papers.arxiv_1008_4254.not_isStrictRadialHomeomorph_onePointRadialTwoExpHomeomorph_half_two` on `EuclideanSpace ℝ (Fin 2)` (`Papers/arxiv-1008.4254/RadialQuotient.lean`).
 - **Amended statements**: `Papers.arxiv_1008_4254.isRadialHomeomorph_onePointRadialTwoExpHomeomorph` establishes the continuous-factor radial homeomorphism property on `OnePoint E` for all $a, b > 0$, and `Papers.arxiv_1008_4254.isStrictRadialHomeomorph_onePointRadialTwoExpHomeomorph_iff` proves the exact equivalence `IsStrictRadialHomeomorph ↔ 0 < (a - 1) * (b - 1)` on any nontrivial proper real normed space.
 
-### 3. Column Labels in Section 5.2 Sample Tables 1, 2, and 5 (lines 974–1028 and 1114–1135, `arXiv:1008.4254v1`)
+### 3. Column Labels in Section 5.2 Sample Tables 1, 2, and 5 (lines 974–1028 and 1114–1135, `arXiv:1008.4254v3`)
 
-- **Compiled statement (`arXiv:1008.4254v1`)**: Section 5.2 establishes by numerical examples in $\mathbb{C}$ that at $p = 0.5$ each of the four upper bounds $K, D, B, M$ can be strictly smaller than the minimum of the other three (Tables 1–4), and that at $p = -0.6$ on $\mathbb{R}^n \setminus \mathbb{B}^n$ each of $M$, Eq. (4.9), and $D$ can be strictly smaller than the minimum of the other two (Tables 5–7).
+- **Compiled statement (`arXiv:1008.4254v3`)**: Section 5.2 establishes by numerical examples in $\mathbb{C}$ that at $p = 0.5$ each of the four upper bounds $K, D, B, M$ can be strictly smaller than the minimum of the other three (Tables 1–4), and that at $p = -0.6$ on $\mathbb{R}^n \setminus \mathbb{B}^n$ each of $M$, Eq. (4.9), and $D$ can be strictly smaller than the minimum of the other two (Tables 5–7).
 - **Note**: All seven qualitative mutual non-dominance assertions of Section 5.2 hold at the stated parameters $p = 0.5$ and $p = -0.6$. In the printed Mathematica sample tables, however:
   - In Table 1 (claiming $K < \min\{B, D, M\}$ at $p = 0.5$), the numerical columns labeled `D` and `K` are transposed: at row 1 ($x_1 = -2 - 2.65i$, $y_1 = 2.65 - 2.65i$), $D \approx 2.6591 < B \approx 3.0496 < M \approx 3.6030 < K \approx 143.4290$.
   - In Table 2 (claiming $D < \min\{B, K, M\}$ at $p = 0.5$), the numerical columns labeled `B` and `D` are transposed: at row 1 ($x_1 = 0.80 - 0.50i$, $y_1 = -1.80 + 1.45i$), $B \approx 2.5495 < M \approx 3.2066 < D \approx 3.6968 < K \approx 45.3884$.
@@ -39,10 +41,10 @@ All citations below refer to the compiled LaTeX source `main.tex` of Barkat A. B
 - **Title**: *Norm inequalities for vector functions*
 - **Authors**: Barkat A. Bhayo, Vladimir Božin, David Kalaj, and Matti Vuorinen
 - **Copyright**: Copyright © 2010 Barkat A. Bhayo, Vladimir Božin, David Kalaj, and Matti Vuorinen, retained under the Creative Commons Attribution 3.0 Unported License.
-- **Source**: https://arxiv.org/abs/1008.4254 (`arXiv:1008.4254v1`, submitted 2010-08-25; staged LaTeX source `main.tex`).
+- **Source**: https://arxiv.org/abs/1008.4254 (`arXiv:1008.4254v3`, submitted 2010-08-25; staged LaTeX source `main.tex`).
 - **Source Paper License**: Creative Commons Attribution 3.0 Unported (`CC BY 3.0`), https://creativecommons.org/licenses/by/3.0/ (full legal code: https://creativecommons.org/licenses/by/3.0/legalcode).
 - **Disclaimer of Warranties**: The original paper is provided without warranties of any kind, as set forth in Sections 5 and 6 of the CC BY 3.0 legal code (https://creativecommons.org/licenses/by/3.0/legalcode).
-- **Modifications / Adaptation Notice**: The Lean 4 modules (`Papers/arxiv-1008.4254.lean` and `Papers/arxiv-1008.4254/*.lean`) and companion documentation (`README.md`) are an AI-generated formalization adapted from `arXiv:1008.4254v1`, translating the paper's definitions, statements, and proofs into machine-checked Lean 4. No endorsement by or affiliation with the original authors or copyright holders is implied.
+- **Modifications / Adaptation Notice**: The Lean 4 modules (`Papers/arxiv-1008.4254.lean` and `Papers/arxiv-1008.4254/*.lean`) and companion documentation (`README.md`) are an AI-generated formalization adapted from `arXiv:1008.4254v3`, translating the paper's definitions, statements, and proofs into machine-checked Lean 4. No endorsement by or affiliation with the original authors or copyright holders is implied.
 
 ## Mathematical Scope
 

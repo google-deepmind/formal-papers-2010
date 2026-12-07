@@ -29,7 +29,7 @@ import TauCeti.RingTheory.MvPolynomial.Groebner.Reduced
 This module formalizes permutation summability, Birkhoff's integral decomposition for the full
 symmetric group, and Theorem `groebner` (1) & (2) in Section 4.2 of J. A. De Loera, C. Hillar,
 P. N. Malkin, and M. Omar, *"Recognizing Graph Theoretic Properties with Polynomial Ideals"*
-(`arXiv:1002.4435v1`, `ejc.tex:983-1013`):
+(`arXiv:1002.4435v3`, `ejc.tex:983-1013`):
 
 1. **Permutation summability & Birkhoff's theorem (`ejc.tex:983-986`)**:
    - `IsPermutationSummableOn` / `IsPermutationSummable`.

@@ -75,7 +75,7 @@ All declarations live in `namespace Papers.arxiv_1008_2055`:
 
 ## Source correspondence
 
-* `main.tex` (`arXiv:1008.2055v1`):
+* `main.tex` (`arXiv:1008.2055v4`):
   * Theorem 3.1: `rootProb_psl_two_of_odd_card_of_prime`,
     `card_eq_five_and_eq_two_of_mod_four_eq_one`, `rootProb_psl_two_two_of_card_five`,
     `rootProb_psl_two_of_mod_four_eq_one_of_prime`,
@@ -84,7 +84,7 @@ All declarations live in `namespace Papers.arxiv_1008_2055`:
 
 ## Formalization notes
 
-1. In Theorem 3.1 and Corollary 3.2 of `arXiv:1008.2055v1`, the simultaneous assumptions
+1. In Theorem 3.1 and Corollary 3.2 of `arXiv:1008.2055v4`, the simultaneous assumptions
    $q \equiv 1 \pmod 4$ and $r = (q - 1) / 2$ prime force $2 \mid r$, hence $r = 2$ and $q = 5$
    (`card_eq_five_and_eq_two_of_mod_four_eq_one`). Thus Corollary 3.2's limit as $r \to \infty$
    ranges over an empty tail when $q \equiv 1 \pmod 4$ is retained. Dropping $q \equiv 1 \pmod 4$
@@ -93,7 +93,7 @@ All declarations live in `namespace Papers.arxiv_1008_2055`:
    infinitude of primes $r$ with $2r + 1$ an odd prime power (Sophie Germain primes and base-$3$
    repunit primes $(3^n - 1) / 2$) is an open conjecture, `tendsto_rootProb_psl_two` states the
    $\varepsilon$-$N$ implication toward $1 / 2$ without asserting an infinite tail.
-2. In the proof of Theorem 3.1 in `arXiv:1008.2055v1`, the order of $\mathrm{PSL}(2, q)$ for
+2. In the proof of Theorem 3.1 in `arXiv:1008.2055v4`, the order of $\mathrm{PSL}(2, q)$ for
    odd $q$ is written as $q(q - 1)(q + 1)$ instead of $q(q - 1)(q + 1) / 2$ (omitting the division
    by $\gcd(2, q - 1) = 2$); the same factor of $2$ cancels in the ratio, so the stated formula
    $(r + 1) / (2r)$ remains valid. See `Papers/arxiv_1008_2055/README.md#formalization-notes`.

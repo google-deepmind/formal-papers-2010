@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Shuqing Jiang, Zongxia Liang, Weiming Wu,
-   "Stock loan with Automatic termination clause, cap and margin", arXiv:1005.1357 (v2),
+   "Stock loan with Automatic termination clause, cap and margin", arXiv:1005.1357 (v3),
    https://arxiv.org/abs/1005.1357. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -25,7 +25,7 @@ import TauCeti.Probability.Process.HittingTime
 
 Parameters, Black–Scholes price processes, hitting times, payoffs, value functions,
 smooth-fit polynomials, candidate value functions, and the stock loan variational operator from
-Jiang–Liang–Wu (`arXiv:1005.1357v2`).
+Jiang–Liang–Wu (`arXiv:1005.1357v3`).
 
 ## Main declarations
 

@@ -101,11 +101,11 @@ private lemma hypergeom_logConvex_poly_nonneg {a b c : ℝ} (hc : 0 < c)
   have ht2 : 0 ≤ (3 * c - a - b - 2 * a * b + 1) * (n - 1) := mul_nonneg hlin hk_nonneg
   linarith
 
-/-- Sufficient criterion for positivity, log-convexity, and the Kaluza sign property of the
-Gaussian hypergeometric series ${}_2F_1(a, b; c; x)$: if $a, b, c > 0$,
-$2ab(c + 1) \le (a + 1)(b + 1)c$, and $a + b - 1 \le c$, then the coefficients
-$\alpha_n = \frac{(a)_n (b)_n}{(c)_n n!}$ are positive and log-convex, and
-${}_2F_1(a, b; c; x)$ has the Kaluza sign property. -/
+/-- **Theorem 3.1** (label: `hyper1`, Eq. (3.2), label: `eqwn`, `main.tex:562-590`): sufficient
+criterion for positivity, log-convexity, and the Kaluza sign property of the Gaussian hypergeometric
+series ${}_2F_1(a, b; c; x)$: if $a, b, c > 0$, $2ab(c + 1) \le (a + 1)(b + 1)c$, and
+$a + b - 1 \le c$, then the coefficients $\alpha_n = \frac{(a)_n (b)_n}{(c)_n n!}$ are positive
+and log-convex, and ${}_2F_1(a, b; c; x)$ has the Kaluza sign property. -/
 theorem hypergeom_logConvex_and_kaluza {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c)
     (h1 : 2 * a * b * (c + 1) ≤ (a + 1) * (b + 1) * c) (h2 : a + b - 1 ≤ c) :
     (∀ n : ℕ, 0 < ordinaryHypergeometricCoefficient a b c n) ∧
@@ -160,9 +160,10 @@ theorem hypergeom_coeff_inv_two {a b c : ℝ} (hc0 : c ≠ 0) (hc1 : c + 1 ≠ 0
     coeff_hypergeomSeries_one, coeff_hypergeomSeries_two]
   field_simp [hc0, hc1]
 
-/-- Necessary condition for the Kaluza sign property of ${}_2F_1(a, b; c; x)$: if $a, b, c > 0$
-and $(a + 1)(b + 1)c < 2ab(c + 1)$, then the degree-2 reciprocal coefficient is strictly positive
-and ${}_2F_1(a, b; c; x)$ fails the Kaluza sign property. -/
+/-- **Theorem 3.3** (label: `hyper2`, `main.tex:596-599`): necessary condition for the Kaluza
+sign property of ${}_2F_1(a, b; c; x)$: if $a, b, c > 0$ and $(a + 1)(b + 1)c < 2ab(c + 1)$,
+then the degree-2 reciprocal coefficient is strictly positive and ${}_2F_1(a, b; c; x)$ fails the
+Kaluza sign property. -/
 theorem hypergeom_not_kaluza {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c)
     (h : (a + 1) * (b + 1) * c < 2 * a * b * (c + 1)) :
     0 < PowerSeries.coeff 2 (hypergeomSeries a b c)⁻¹ ∧
@@ -303,9 +304,10 @@ theorem coeff_div_backwardDiff_eq (p q : PowerSeries ℝ)
   rw [← hk0]
   linarith [hqm1, hqm, hsum_sub]
 
-/-- First part of Jurkat's backward-difference quotient-sign criterion: if $p_0 > 0$,
-$\{p_n\}$ is antitone, and $\frac{q_0}{p_0}\overline{\Delta} p_n \le \overline{\Delta} q_n$ for
-all $n \ge 1$, then every degree $n \ge 1$ coefficient of $q / p$ is non-negative. -/
+/-- **Theorem 3.5: Jurkat's backward-difference quotient-sign criterion** (first part,
+label: `thjurk`, Eq. (3.6), label: `jurkateq`, `main.tex:627-638`): if $p_0 > 0$, $\{p_n\}$ is
+antitone, and $\frac{q_0}{p_0}\overline{\Delta} p_n \le \overline{\Delta} q_n$ for all $n \ge 1$,
+then every degree $n \ge 1$ coefficient of $q / p$ is non-negative. -/
 theorem jurkat_quotient_nonneg {p q : ℕ → ℝ} (hp0 : 0 < p 0) (hp : Antitone p)
     (hΔ : ∀ n : ℕ, 1 ≤ n → (q 0 / p 0) * backwardDiff p n ≤ backwardDiff q n) :
     ∀ n : ℕ, 1 ≤ n →
@@ -330,10 +332,11 @@ theorem jurkat_quotient_nonneg {p q : ℕ → ℝ} (hp0 : 0 < p 0) (hp : Antiton
       sub_nonneg.mpr (hΔ n hn)
     exact nonneg_of_mul_nonneg_left (by linarith) hp0
 
-/-- Second part of Jurkat's backward-difference quotient-sign criterion: if $p_0 > 0$,
-$\{p_n\}$ is antitone, and $\overline{\Delta} q_n \le \frac{q_0}{p_0}\overline{\Delta} p_n$ for
-all $n \ge 1$, then every degree $n \ge 1$ coefficient of $q / p$ is non-positive. This holds as
-stated without requiring $q$ to be strictly antitone. -/
+/-- **Theorem 3.5: Jurkat's backward-difference quotient-sign criterion** (second part,
+label: `thjurk`, Eq. (3.6), label: `jurkateq`, `main.tex:627-638`): if $p_0 > 0$, $\{p_n\}$ is
+antitone, and $\overline{\Delta} q_n \le \frac{q_0}{p_0}\overline{\Delta} p_n$ for all $n \ge 1$,
+then every degree $n \ge 1$ coefficient of $q / p$ is non-positive. This holds as stated without
+requiring $q$ to be strictly antitone. -/
 theorem jurkat_quotient_nonpos {p q : ℕ → ℝ} (hp0 : 0 < p 0) (hp : Antitone p)
     (hΔ : ∀ n : ℕ, 1 ≤ n → backwardDiff q n ≤ (q 0 / p 0) * backwardDiff p n) :
     ∀ n : ℕ, 1 ≤ n →
@@ -401,8 +404,9 @@ theorem jurkat_quotient_nonpos_not_strictAnti_witness :
 
 /-! ### Non-Negative Reciprocal Coefficients -/
 
-/-- Reciprocal non-negativity criterion: if $a_0 > 0 \ge a_1 \ge a_2 \ge \cdots$, then every
-coefficient of the reciprocal power series $(\sum_{n \ge 0} a_n x^n)^{-1}$ is non-negative. -/
+/-- **Proposition 3.7: Reciprocal non-negativity criterion** (label: `propo`,
+`main.tex:650-656`): if $a_0 > 0 \ge a_1 \ge a_2 \ge \cdots$, then every coefficient of the
+reciprocal power series $(\sum_{n \ge 0} a_n x^n)^{-1}$ is non-negative. -/
 theorem inv_coeff_nonneg_of_pos_zero_antitone {a : ℕ → ℝ} (ha0 : 0 < a 0) (ha1 : a 1 ≤ 0)
     (hanti : ∀ n : ℕ, 1 ≤ n → a (n + 1) ≤ a n) :
     ∀ n : ℕ, 0 ≤ PowerSeries.coeff n (PowerSeries.mk a)⁻¹ := by
@@ -452,10 +456,10 @@ private lemma ascPochhammer_eval_eq_mul_pos {x : ℝ} (hx : -1 < x) {n : ℕ} (h
     refine ⟨P * (x + ((k + 1 : ℕ) : ℝ)), mul_pos hP hfactor, ?_⟩
     rw [ascPochhammer_succ_eval, heq]; ring
 
-/-- Sufficient condition for non-negative reciprocal coefficients of the Gaussian hypergeometric
-series: if $a, b, c > -1$, $c \ne 0$, $ab / c \le 0$, and $c \le \min\{a + b - 1, ab\}$, then the
-reciprocal of ${}_2F_1(a, b; c; x)$ has constant term $1$ and all remaining coefficients
-non-negative. -/
+/-- **Theorem 3.8** (`main.tex:661-667`): sufficient condition for non-negative reciprocal
+coefficients of the Gaussian hypergeometric series: if $a, b, c > -1$, $c \ne 0$, $ab / c \le 0$,
+and $c \le \min\{a + b - 1, ab\}$, then the reciprocal of ${}_2F_1(a, b; c; x)$ has constant term
+$1$ and all remaining coefficients non-negative. -/
 theorem hypergeom_inv_coeff_nonneg {a b c : ℝ} (ha : -1 < a) (hb : -1 < b) (hc : -1 < c)
     (hc0 : c ≠ 0) (habc : a * b / c ≤ 0) (hmin : c ≤ min (a + b - 1) (a * b)) :
     PowerSeries.coeff 0 (hypergeomSeries a b c)⁻¹ = 1 ∧

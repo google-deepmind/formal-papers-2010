@@ -1,5 +1,7 @@
 # Sphere-Foliated Minimal and Constant Mean Curvature Hypersurfaces in Product Spaces (`arXiv:1002.3897v1`)
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization of Keomkyo Seo, *Sphere-foliated minimal and constant mean curvature hypersurfaces in product spaces* (`arXiv:1002.3897v1`, 2010), on canonical `Mathlib`, `TauCeti`, and `PaperLib` carriers.
 
 ## Scope

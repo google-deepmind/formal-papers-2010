@@ -62,7 +62,7 @@ All declarations live in `namespace Papers.arxiv_1008_2055`:
 
 ## Source correspondence
 
-* `main.tex` (`arXiv:1008.2055v1`):
+* `main.tex` (`arXiv:1008.2055v4`):
   * §1 Introduction (equation for $\mathrm{Prob}_r(G)$): `rootProb`.
   * §2 paragraph on abelian groups ($A^r$, $r$-divisible, divisible $\iff$ $p$-divisible for all
     primes $p$, $A[r]$, exponent $r$, $p$-socle vector space / $C_p^k$, $A^r \simeq A/A[r]$):

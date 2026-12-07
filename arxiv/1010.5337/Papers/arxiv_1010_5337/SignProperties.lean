@@ -31,7 +31,7 @@ This module formalizes Section 2 of Baricz–Vesti–Vuorinen (`arXiv:1010.5337`
   `sinhDivXSeries`, `sinDivXSeries`).
 - **Proposition 2.3** and unimodality remark: monotonicity/V-shape classification of positive
   log-convex sequences (`logConvex_classification`) and unimodality of positive log-concave
-  sequences (`logConcave_unimodal`).
+  sequences (`logConcave_unimodal`, `logConcave_unimodal_edge_cases`).
 - **Log-convexity closure and term-by-term integration**: positive scalar multiples, sums,
   products, and term-by-term integration $a_n / (n + 1)$ (`isLogConvexSeq_smul`,
   `isLogConvexSeq_add`, `isLogConvexSeq_mul`, `isLogConvexSeq_termwiseIntegral`).
@@ -48,13 +48,22 @@ This module formalizes Section 2 of Baricz–Vesti–Vuorinen (`arXiv:1010.5337`
     `coeff_sinhDivXSeries_inv_le_ten`, `coeff_sinDivXSeries_inv_le_ten`.
   - Proposition 2.2 (L300–329): `evenPowerSeries`, `altEvenPowerSeries`,
     `evenSeries_inv_alt_sign`.
-  - Proposition 2.3 (L336–371) and unimodality remark (L374–380): `logConvex_classification`,
-    `logConcave_unimodal`.
+  - Proposition 2.3 (L336–371) and unimodality remark (L373–380): `logConvex_classification`,
+    `logConcave_unimodal`, `logConcave_unimodal_edge_cases`.
   - Closure properties and term-by-term integration (L410–419): `isLogConvexSeq_smul`,
     `isLogConvexSeq_add`, `isLogConvexSeq_mul`, `isLogConvexSeq_termwiseIntegral`.
   - Davenport–Pólya convolutions and Theorem 2.11 (L507–537): `binomialConvSeq`,
     `davenportPolyaSeq`, `isLogConvexSeq_binomialConvSeq`, `isLogConvexSeq_davenportPolyaSeq`,
     `kaluza_closure_operations`.
+
+## Formalization notes
+
+- In the prose unimodality remark after Proposition 2.3 (`main.tex` L373–380), the paper omits
+  positivity and defines unimodality via a finite index $k > 0$ with
+  $a_0 \le \dots \le a_k \ge a_{k+1} \ge \dots$. `logConcave_unimodal` adds the necessary
+  positivity hypothesis `∀ n, 0 < a n`, includes the monotone non-decreasing branch `Monotone a`
+  (needed for e.g. $2^n$), and allows `k = 0` (needed for strictly decreasing sequences such as
+  $2^{-n}$), as witnessed by `logConcave_unimodal_edge_cases`.
 -/
 
 public section
@@ -152,9 +161,10 @@ private lemma coeff_evenPowerSeries_inv_odd (a : ℕ → ℝ) (ha0 : a 0 ≠ 0) 
       · rw [zero_mul]
     rw [hsum, neg_zero, zero_div]
 
-/-- For $f(x) = \sum_{n \ge 0} a_n x^{2n}$ and $g(x) = \sum_{n \ge 0} (-1)^n a_n x^{2n}$ with
-$a_0 \neq 0$, both reciprocals $1/f(x)$ and $1/g(x)$ have vanishing odd-degree coefficients, and
-their even-degree coefficients satisfy $[x^{2n}] f(x)^{-1} = (-1)^n [x^{2n}] g(x)^{-1}$. -/
+/-- **Proposition 2.2** (label: `parillisetpotenssit`, `main.tex:300-308`): for
+$f(x) = \sum_{n \ge 0} a_n x^{2n}$ and $g(x) = \sum_{n \ge 0} (-1)^n a_n x^{2n}$ with $a_0 \neq 0$,
+both reciprocals $1/f(x)$ and $1/g(x)$ have vanishing odd-degree coefficients, and their even-degree
+coefficients satisfy $[x^{2n}] f(x)^{-1} = (-1)^n [x^{2n}] g(x)^{-1}$. -/
 theorem evenSeries_inv_alt_sign {a : ℕ → ℝ} (ha0 : a 0 ≠ 0) :
     (∀ n : ℕ, PowerSeries.coeff (2 * n + 1) (evenPowerSeries a)⁻¹ = 0) ∧
       (∀ n : ℕ, PowerSeries.coeff (2 * n + 1) (altEvenPowerSeries a)⁻¹ = 0) ∧
@@ -520,10 +530,11 @@ private lemma logConvex_monotoneOn_Ici {a : ℕ → ℝ} (hpos : ∀ n : ℕ, 0 
     refine le_trans ih ?_
     simpa only [Nat.add_assoc] using hstep (d₁ + d₂)
 
-/-- Monotonicity classification of positive log-convex sequences: every positive log-convex
-sequence $\{a_n\}_{n \ge 0}$ is either monotone non-decreasing ($a_0 \le a_1 \le a_2 \le \cdots$),
-monotone non-increasing ($a_0 \ge a_1 \ge a_2 \ge \cdots$), or V-shaped (monotone non-increasing up
-to some index $k > 0$ and monotone non-decreasing from $k$ onward). -/
+/-- **Proposition 2.3** (label: `kasvulasku`, `main.tex:336-345`): monotonicity classification of
+positive log-convex sequences: every positive log-convex sequence $\{a_n\}_{n \ge 0}$ is either
+monotone non-decreasing ($a_0 \le a_1 \le a_2 \le \cdots$), monotone non-increasing
+($a_0 \ge a_1 \ge a_2 \ge \cdots$), or V-shaped (monotone non-increasing up to some index $k > 0$
+and monotone non-decreasing from $k$ onward). -/
 theorem logConvex_classification {a : ℕ → ℝ} (hpos : ∀ n : ℕ, 0 < a n)
     (hlog : Combinatorics.IsLogConvexSeq a) :
     (a 0 ≤ a 1 → Monotone a) ∧
@@ -618,6 +629,67 @@ theorem logConcave_unimodal {a : ℕ → ℝ} (hpos : ∀ n : ℕ, 0 < a n)
     exact Or.inr ⟨k, hmonoOn, hantiOn⟩
   · refine Or.inl (monotone_nat_of_le_succ fun m ↦ ?_)
     exact (not_le.mp fun hle ↦ hex ⟨m, hle⟩).le
+
+/-- Edge-case witnesses for the prose unimodality remark (`main.tex` L373–380):
+1. Without positivity, the non-negative log-concave sequence `(1, 0, 0, 1, 1, ...)` is neither
+   monotone nor unimodal (`a 0 = 1 > a 1 = 0 < a 3 = 1`).
+2. The positive log-concave sequence `n ↦ (2 : ℝ) ^ n` is monotone increasing with no finite peak
+   `k` satisfying `AntitoneOn _ (Set.Ici k)`.
+3. The positive log-concave sequence `n ↦ (1 / 2 : ℝ) ^ n` is strictly decreasing, so no positive
+   index `k > 0` satisfies `MonotoneOn _ (Set.Iic k)` (requiring `k = 0`). -/
+theorem logConcave_unimodal_edge_cases :
+    (let a₀ : ℕ → ℝ := fun n ↦ if n = 1 ∨ n = 2 then 0 else 1;
+      (∀ n : ℕ, 0 ≤ a₀ n) ∧ IsLogConcaveSeq a₀ ∧
+        ¬ (Monotone a₀ ∨ ∃ k : ℕ, MonotoneOn a₀ (Set.Iic k) ∧ AntitoneOn a₀ (Set.Ici k))) ∧
+    (let a₁ : ℕ → ℝ := fun n ↦ (2 : ℝ) ^ n;
+      (∀ n : ℕ, 0 < a₁ n) ∧ IsLogConcaveSeq a₁ ∧ Monotone a₁ ∧
+        ¬ ∃ k : ℕ, AntitoneOn a₁ (Set.Ici k)) ∧
+    (let a₂ : ℕ → ℝ := fun n ↦ (1 / 2 : ℝ) ^ n;
+      (∀ n : ℕ, 0 < a₂ n) ∧ IsLogConcaveSeq a₂ ∧ ¬ Monotone a₂ ∧
+        ¬ ∃ k : ℕ, 0 < k ∧ MonotoneOn a₂ (Set.Iic k) ∧ AntitoneOn a₂ (Set.Ici k)) := by
+  refine ⟨?_, ?_, ?_⟩
+  · dsimp only
+    refine ⟨fun n ↦ by split_ifs <;> norm_num, ?_, ?_⟩
+    · rw [isLogConcaveSeq_iff_succ]
+      intro k
+      rcases k with _ | _ | _ | k <;> simp
+    · rintro (hm | ⟨k, hm, ha⟩)
+      · have hle := hm (Nat.zero_le 1)
+        norm_num at hle
+      · by_cases hk : k ≤ 1
+        · have hle : (if (3 : ℕ) = 1 ∨ (3 : ℕ) = 2 then (0 : ℝ) else 1) ≤
+              if (1 : ℕ) = 1 ∨ (1 : ℕ) = 2 then 0 else 1 :=
+            ha (Set.mem_Ici.mpr (by omega)) (Set.mem_Ici.mpr (by omega)) (by omega)
+          norm_num at hle
+        · have hle : (if (0 : ℕ) = 1 ∨ (0 : ℕ) = 2 then (0 : ℝ) else 1) ≤
+              if (1 : ℕ) = 1 ∨ (1 : ℕ) = 2 then 0 else 1 :=
+            hm (Set.mem_Iic.mpr (Nat.zero_le k)) (Set.mem_Iic.mpr (by omega)) (Nat.zero_le 1)
+          norm_num at hle
+  · dsimp only
+    refine ⟨fun n ↦ by positivity, ?_, fun m n hmn ↦ pow_le_pow_right₀ (by norm_num) hmn, ?_⟩
+    · rw [isLogConcaveSeq_iff_succ]
+      intro k
+      simp only [pow_add, pow_one]
+      exact le_of_eq (by ring)
+    · rintro ⟨k, hk⟩
+      have hle : (2 : ℝ) ^ (k + 1) ≤ (2 : ℝ) ^ k :=
+        hk (Set.mem_Ici.mpr (le_refl k)) (Set.mem_Ici.mpr (Nat.le_succ k)) (Nat.le_succ k)
+      have hpos : (0 : ℝ) < (2 : ℝ) ^ k := by positivity
+      rw [pow_succ] at hle
+      linarith
+  · dsimp only
+    refine ⟨fun n ↦ by positivity, ?_, ?_, ?_⟩
+    · rw [isLogConcaveSeq_iff_succ]
+      intro k
+      simp only [pow_add, pow_one]
+      exact le_of_eq (by ring)
+    · intro hm
+      have hle := hm (Nat.zero_le 1)
+      norm_num at hle
+    · rintro ⟨k, hk0, hm, _⟩
+      have hle : (1 / 2 : ℝ) ^ 0 ≤ (1 / 2 : ℝ) ^ 1 :=
+        hm (Set.mem_Iic.mpr (Nat.zero_le k)) (Set.mem_Iic.mpr hk0) (Nat.zero_le 1)
+      norm_num at hle
 
 end
 
@@ -1159,8 +1231,9 @@ section
 
 open Combinatorics
 
-/-- Closure of the Kaluza sign property for positive log-convex sequences: if $\{a_n\}_{n \ge 0}$
-and $\{b_n\}_{n \ge 0}$ are positive and log-convex, then the Kaluza sign property holds for:
+/-- **Theorem 2.11** (label: `lamp`, `main.tex:507-525`): closure of the Kaluza sign property for
+positive log-convex sequences: if $\{a_n\}_{n \ge 0}$ and $\{b_n\}_{n \ge 0}$ are positive and
+log-convex, then the Kaluza sign property holds for:
 1. positive scalar multiples $\alpha f(x)$ ($\alpha > 0$),
 2. sums $f(x) + g(x)$,
 3. positive linear combinations $\alpha f(x) + \beta g(x)$ ($\alpha, \beta > 0$),

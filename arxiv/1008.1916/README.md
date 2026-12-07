@@ -1,5 +1,7 @@
 # Local Convergence Analysis of Inexact Gauss–Newton Like Methods under Majorant Condition
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization of O. P. Ferreira, M. L. N. Goncalves, and P. R. Oliveira, *Local convergence analysis of inexact Gauss-Newton like methods under majorant condition* (`arXiv:1008.1916v1`, 2010), verified under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 ## Formalization Notes

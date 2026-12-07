@@ -1,5 +1,7 @@
 # Formalization of `arXiv:1012.5538v1` — *Generating functions for the Bernstein polynomials: A unified approach to deriving identities for the Bernstein basis functions*
 
+> This formalization is of v1 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 - **Paper**: Yilmaz Simsek, *Generating functions for the Bernstein polynomials: A unified approach to deriving identities for the Bernstein basis functions* ([arXiv:1012.5538](https://arxiv.org/abs/1012.5538), staged `2010-12-21` source, `arXiv:1012.5538v1`)
 - **Root module**: `Papers/arxiv_1012_5538.lean` (`Papers.arxiv_1012_5538`)
 - **Axioms**: standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`), with zero `sorry` or custom axioms.

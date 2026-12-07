@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Michael Kowalczyk, Jin-Yi Cai, "Holant
-   Problems for Regular Graphs with Complex Edge Functions", arXiv:1001.0464v2,
+   Problems for Regular Graphs with Complex Edge Functions", arXiv:1001.0464v3,
    https://arxiv.org/abs/1001.0464v2. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical

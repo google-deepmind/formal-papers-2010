@@ -54,11 +54,11 @@ of supermodularity for the generalized Hardy--Littlewood rearrangement inequalit
 
 ## Source correspondence
 
-* Proposition 3.1 (`main.tex`): `prop_3_1`.
-* Remark 1 (`main.tex`): `remark_1`, `remark_1_of_vanishesOnHyperplanes`, `remark_1_fin2`.
+* Proposition 3.1 (`main.tex:259-271`): `prop_3_1`.
+* Remark 1 (`main.tex:317-324`): `remark_1`, `remark_1_of_vanishesOnHyperplanes`, `remark_1_fin2`.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -402,12 +402,12 @@ private lemma prop_3_1_of_map_zero {n m : ℕ} (hn : 0 < n) {F : (Fin m → ℝ)
 
 /-! ### Supermodularity Necessity and Cases of Equality -/
 
-/-- Necessity of supermodularity in the generalized Hardy--Littlewood rearrangement inequality:
-if `F : (Fin m → ℝ) → ℝ` vanishes on hyperplanes and satisfies the Hardy--Littlewood rearrangement
-inequality for all `m`-tuples of nonnegative measurable functions vanishing at infinity on
-`EuclideanSpace ℝ (Fin n)` (`0 < n`) for which both sides are integrable, then `F` is supermodular
-on the nonnegative orthant. Measurability of `F` is omitted because the proof tests `F` only on
-finite-measure step functions. -/
+/-- Necessity of supermodularity in the generalized Hardy--Littlewood rearrangement inequality
+(Proposition 3.1, `main.tex:259-271`): if `F : (Fin m → ℝ) → ℝ` vanishes on hyperplanes and
+satisfies the Hardy--Littlewood rearrangement inequality for all `m`-tuples of nonnegative
+measurable functions vanishing at infinity on `EuclideanSpace ℝ (Fin n)` (`0 < n`) for which both
+sides are integrable, then `F` is supermodular on the nonnegative orthant. Measurability of `F` is
+omitted because the proof tests `F` only on finite-measure step functions. -/
 theorem prop_3_1 {n m : ℕ} (hn : 0 < n) {F : (Fin m → ℝ) → ℝ}
     (hF_zero : VanishesOnHyperplanes F)
     (hHL : ∀ u : Fin m → EuclideanSpace ℝ (Fin n) → ℝ,
@@ -422,9 +422,9 @@ theorem prop_3_1 {n m : ℕ} (hn : 0 < n) {F : (Fin m → ℝ) → ℝ}
   · exact prop_3_1_of_map_zero hn (hF_zero 0 (fun _ ↦ le_rfl) ⟨⟨0, hm⟩, rfl⟩) hHL
 
 /-- Necessity of strict supermodularity for cases of equality in the generalized Hardy--Littlewood
-inequality: if `F : (Fin m → ℝ) → ℝ` satisfies `F 0 = 0`, the generalized Hardy--Littlewood
-inequality, and pairwise superlevel-set equimeasurability whenever equality holds, then `F` is
-strictly supermodular on the nonnegative orthant. -/
+inequality (Remark 1, `main.tex:317-324`): if `F : (Fin m → ℝ) → ℝ` satisfies `F 0 = 0`, the
+generalized Hardy--Littlewood inequality, and pairwise superlevel-set equimeasurability whenever
+equality holds, then `F` is strictly supermodular on the nonnegative orthant. -/
 theorem remark_1 {n m : ℕ} (hn : 0 < n) {F : (Fin m → ℝ) → ℝ}
     (hF0 : F 0 = 0)
     (hHL : ∀ u : Fin m → EuclideanSpace ℝ (Fin n) → ℝ,
@@ -452,12 +452,12 @@ theorem remark_1 {n m : ℕ} (hn : 0 < n) {F : (Fin m → ℝ) → ℝ}
   rw [hset_i, hset_j, hdisj.symm.inter_eq, measure_empty, ← heq, min_self] at hnested
   exact hpos.ne hnested
 
-/-- Off-hyperplane strict supermodularity under `VanishesOnHyperplanes`: if `F : (Fin m → ℝ) → ℝ`
-vanishes on hyperplanes, satisfies the generalized Hardy--Littlewood inequality, and enforces
-pairwise superlevel-set equimeasurability on equality whenever the remaining coordinates are
-strictly positive on the support of `(u i, u j)`, then `F` satisfies strict supermodularity at
-every `y ∈ nonnegOrthant m` with `∀ l, l ≠ i → l ≠ j → 0 < y l`. Under
-`VanishesOnHyperplanes F` for `m ≥ 3`, strict supermodularity cannot hold on coordinate
+/-- Off-hyperplane strict supermodularity under `VanishesOnHyperplanes` (Remark 1,
+`main.tex:317-324`): if `F : (Fin m → ℝ) → ℝ` vanishes on hyperplanes, satisfies the generalized
+Hardy--Littlewood inequality, and enforces pairwise superlevel-set equimeasurability on equality
+whenever the remaining coordinates are strictly positive on the support of `(u i, u j)`, then `F`
+satisfies strict supermodularity at every `y ∈ nonnegOrthant m` with `∀ l, l ≠ i → l ≠ j → 0 < y l`.
+Under `VanishesOnHyperplanes F` for `m ≥ 3`, strict supermodularity cannot hold on coordinate
 hyperplanes where all four second-difference vertices vanish. -/
 theorem remark_1_of_vanishesOnHyperplanes {n m : ℕ} (hn : 0 < n) {F : (Fin m → ℝ) → ℝ}
     (hF_zero : VanishesOnHyperplanes F)
@@ -497,10 +497,10 @@ theorem remark_1_of_vanishesOnHyperplanes {n m : ℕ} (hn : 0 < n) {F : (Fin m �
   rw [hset_i, hset_j, hdisj.symm.inter_eq, measure_empty, ← heq, min_self] at hnested
   exact hpos.ne hnested
 
-/-- Bivariate (`m = 2`) specialization of `remark_1_of_vanishesOnHyperplanes`: since no third
-coordinate distinct from `i` and `j` exists in `Fin 2`, `VanishesOnHyperplanes F` and pairwise
-superlevel-set equimeasurability on equality imply `IsStrictlySupermodularOrthant F` on the full
-nonnegative orthant. -/
+/-- Bivariate (`m = 2`) specialization of `remark_1_of_vanishesOnHyperplanes` (Remark 1,
+`main.tex:317-324`): since no third coordinate distinct from `i` and `j` exists in `Fin 2`,
+`VanishesOnHyperplanes F` and pairwise superlevel-set equimeasurability on equality imply
+`IsStrictlySupermodularOrthant F` on the full nonnegative orthant. -/
 theorem remark_1_fin2 {n : ℕ} (hn : 0 < n) {F : (Fin 2 → ℝ) → ℝ}
     (hF_zero : VanishesOnHyperplanes F)
     (hHL : ∀ u : Fin 2 → EuclideanSpace ℝ (Fin n) → ℝ,

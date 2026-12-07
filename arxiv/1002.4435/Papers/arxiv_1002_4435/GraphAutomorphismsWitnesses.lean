@@ -29,7 +29,7 @@ import Mathlib.Tactic.Ring
 
 Formalization of concrete graph witnesses for Section 4 (`ejc.tex:805, 879`) from J. A. De Loera,
 C. Hillar, P. N. Malkin, and M. Omar, *"Recognizing Graph Theoretic Properties with Polynomial
-Ideals"* (`arXiv:1002.4435v1`):
+Ideals"* (`arXiv:1002.4435v3`):
 
 1. **`isCompactGraph_top`**: every finite complete graph `(⊤ : SimpleGraph V)` is compact.
 2. **`isCompactGraph_k22`**: the `4`-cycle `completeBipartiteGraph (Fin 2) (Fin 2)` is compact.

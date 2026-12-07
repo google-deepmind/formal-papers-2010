@@ -49,19 +49,19 @@ the radial kernel near `0` in `prop_3_2` (`arXiv:1003.3166v1`), proved under sta
 
 ## Source correspondence
 
-* Proposition 3.2 (joint witness & local-integrability necessity counterexample):
-  `exists_prop_3_2_witness`, `prop_3_2_counterexample_without_local_integrability`.
-* Remark 2 (joint witness): `exists_remark_2_witness`.
-* Proposition 3.3 (joint witness): `exists_prop_3_3_witness`.
+* Proposition 3.2 (`main.tex:325-358`, joint witness & local-integrability necessity
+  counterexample): `exists_prop_3_2_witness`, `prop_3_2_counterexample_without_local_integrability`.
+* Remark 2 (`main.tex:443-446`, joint witness): `exists_remark_2_witness`.
+* Proposition 3.3 (`main.tex:447-459`, joint witness): `exists_prop_3_3_witness`.
 
 ## Formalization notes
 
 * `prop_3_2_counterexample_without_local_integrability` formalizes the counterexample showing why
   `prop_3_2` requires local integrability `x ↦ j ‖x‖ ∈ L¹_loc(ℝⁿ)` near `0` (see
-  `Papers/arxiv-1003.3166/README.md`, `## Formalization Notes`).
+  `README.md`, `## Formalization Notes`).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 

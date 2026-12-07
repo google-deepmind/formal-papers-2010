@@ -47,24 +47,24 @@ $R_3^{(7)} R_2^{(7)}(\mathcal{S}_3)$, and $R_1^{(7)} R_3^{(7)} R_2^{(7)}(\mathca
 
 ## Source correspondence
 
-- Section 5.2 (`arXiv:1006.3331v1`, `generators-version.tex`,
+- Section 5.2 (`arXiv:1006.3331v2`, `generators-version.tex`,
   lines 732–855): definition of $Q = I_0 R_2^{(7)} I_0$, spinal sphere Eqs. (5.4) and (5.5),
   stabilizer translates of $\mathcal{S}_0$ and $\mathcal{S}_3$, and Proposition 5.2 (covering of
   $\mathbf{\Sigma}_7$ by seven open spinal balls).
 
 ## Formalization Notes
 
-- In `arXiv:1006.3331v1`, Section 5.2 (lines 740–744), the displayed matrix
+- In `arXiv:1006.3331v2`, Section 5.2 (lines 740–744), the displayed matrix
   `[[1, 0, 0], [1, 1, 0], [\bar{\omega}_7, 1, 1]]` for $Q = I_0 R_2^{(7)} I_0$ omits the minus
   signs in rows $1$ and $2$ and does not preserve $J_{2,1}$ (`unsignedQMap7Matrix_not_unitary`); the
   actual product is `[[1, 0, 0], [-1, -1, 0], [-\bar{\omega}_7, -1, 1]]` (`qMap7Mat_mat`).
-- In `arXiv:1006.3331v1`, Section 5.2 (lines 746–748), prose assigns $\mathcal{B}_2, \mathcal{B}_3$
+- In `arXiv:1006.3331v2`, Section 5.2 (lines 746–748), prose assigns $\mathcal{B}_2, \mathcal{B}_3$
   to $Q, Q^{-1}$ (writing $+i\sqrt{7}/4$ with $+\sqrt{7}/2$ for $Q^{-1}(\infty)$), whereas
   Eqs. (5.4)–(5.5) give the spinal spheres of $Q^{-1}$ and $Q$.
   Proposition 5.2 holds under Eqs. (5.4)–(5.5) (`prismSigma7_subset_spinalCover7`), while swapping
   $Q^{-1}$ and $Q$ leaves $v_4^- \in \mathbf{\Sigma}_7$ uncovered
   (`v4Minus7_not_mem_swapped_spinalCover7`).
-- In `arXiv:1006.3331v1`, Section 5.2 (lines 756–757), the displayed equations for
+- In `arXiv:1006.3331v2`, Section 5.2 (lines 756–757), the displayed equations for
   $R_2^{(7)}(\mathcal{S}_0)$ and $(R_2^{(7)})^{-1}(\mathcal{S}_0)$ write right-hand side $= 4$
   instead of the squared Cygan radius $= 2$ (cf. Eq. (5.1) on line 644); see
   `origin_not_on_rhs_four_r2Heis7_S0`, `mem_r2Heis7_smul_spinalSphere_I0_iff`, and

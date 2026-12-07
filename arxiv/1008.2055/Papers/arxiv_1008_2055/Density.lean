@@ -67,7 +67,7 @@ All declarations live in `namespace Papers.arxiv_1008_2055`:
 
 ## Source correspondence
 
-* `main.tex` (`arXiv:1008.2055v1`, Section 3):
+* `main.tex` (`arXiv:1008.2055v4`, Section 3):
   * Corollary 3.3: `exists_commGroup_rootProb_lt`, `zero_mem_closure_abelianRootProbSet`.
   * Corollary 3.4 (repaired fixed-group form, sharpness witness, and existential
     accumulation point): `one_sub_lt_rootProb_of_sylow`,

@@ -35,21 +35,21 @@ supporting Jia-Yong Wu's localized Hamilton-type gradient estimates (`arXiv:1003
 
 ## Main declarations
 
-* `Papers.«arxiv-1003.2670».parabolicCylinder`: parabolic cylinder
+* `Papers.arxiv_1003_2670.parabolicCylinder`: parabolic cylinder
   `Q_{R,T} = B(x₀, R) × [t₀ - T, t₀]`.
-* `Papers.«arxiv-1003.2670».wuBeta`: constant `β = max 1 |α / δ - 1|`.
-* `Papers.«arxiv-1003.2670».BakryEmeryRicciLowerBound`: `m`-Bakry–Émery Ricci curvature lower
+* `Papers.arxiv_1003_2670.wuBeta`: constant `β = max 1 |α / δ - 1|`.
+* `Papers.arxiv_1003_2670.BakryEmeryRicciLowerBound`: `m`-Bakry–Émery Ricci curvature lower
   bound `Ric_φ^{m-n} ≥ -K g` (`K ≥ 0`, `m ≥ n`).
-* `Papers.«arxiv-1003.2670».IsNonlinearDiffusionSol`: positive smooth solution to
+* `Papers.arxiv_1003_2670.IsNonlinearDiffusionSol`: positive smooth solution to
   `u_t = Δ_φ u - a u log u - b u` on `Q_{R,T}` (Eq. (1.1)).
-* `Papers.«arxiv-1003.2670».IsLogDiffusionSol`: smooth solution `f` to `L f - f_t + |∇f|² - a f = 0`
+* `Papers.arxiv_1003_2670.IsLogDiffusionSol`: smooth solution `f` to `L f - f_t + |∇f|² - a f = 0`
   on `Q_{R,T}` (Eq. (2.2)).
-* `Papers.«arxiv-1003.2670».IsShrinkingSoliton`, `IsSteadySoliton`, `IsExpandingSoliton`,
+* `Papers.arxiv_1003_2670.IsShrinkingSoliton`, `IsSteadySoliton`, `IsExpandingSoliton`,
   `eq_yinyong_of_isGradientRicciSoliton`: gradient Ricci soliton classification (Definition 1.1,
   Eq. (1.2)) and Eq. (1.3) (`Δ u + 2 c u log u = (A₀ - n c) u` for `u = exp (-f)`).
-* `Papers.«arxiv-1003.2670».hasDerivAt_mgradient_apply`, `hasDerivAt_norm_sq_mgradient`:
+* `Papers.arxiv_1003_2670.hasDerivAt_mgradient_apply`, `hasDerivAt_norm_sq_mgradient`:
   commutation `∂_t (∇ f) = ∇ (∂_t f)` and time derivative of `‖∇ f‖²`.
-* `Papers.«arxiv-1003.2670».radialCutoff`, `Papers.«arxiv-1003.2670».temporalCutoff`: smooth
+* `Papers.arxiv_1003_2670.radialCutoff`, `Papers.arxiv_1003_2670.temporalCutoff`: smooth
   space-time cutoff profiles with fractional-power derivative bounds.
 -/
 
@@ -124,7 +124,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-/-- The synthetic `m`-dimensional Bakry–Émery Ricci curvature lower bound
+/-- The synthetic `m`-dimensional Bakry–Émery Ricci curvature lower bound (`main.tex:213-221`)
 `Ric_φ^{m - n}(v, v) ≥ -K ‖v‖²` with `K ≥ 0`, `m ≥ dim M`, and `∇φ = 0` when `m = dim M`. -/
 structure BakryEmeryRicciLowerBound (φ : M → ℝ) (m K : ℝ) : Prop where
   /-- Bakry–Émery dimension `m ≥ dim M`. -/
@@ -147,7 +147,8 @@ theorem bakryEmeryRicciLowerBound_iff {φ : M → ℝ} {m K : ℝ} :
   ⟨fun h ↦ ⟨h.finrank_le, h.mgradient_eq_zero_of_eq, h.K_nonneg, h.ricci_ge⟩,
    fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
 
-/-- Positive smooth solution `u(x, t)` to the nonlinear diffusion equation (Eq. (1.1)):
+/-- Positive smooth solution `u(x, t)` to the nonlinear diffusion equation
+(Eq. (1.1), label: `equ1`, `main.tex:68-70`):
 `∂_t u = Δ_φ u - a u log u - b u` on `Q_{R,T} = B(x₀, R) × [t₀ - T, t₀]`. -/
 structure IsNonlinearDiffusionSol (φ : M → ℝ) (a b : ℝ) (x₀ : M) (t₀ R T : ℝ)
     (u : M → ℝ → ℝ) : Prop where
@@ -162,7 +163,8 @@ structure IsNonlinearDiffusionSol (φ : M → ℝ) (a b : ℝ) (x₀ : M) (t₀ 
       weightedLaplacian I φ (fun y ↦ u y p.2) p.1 -
         a * u p.1 p.2 * Real.log (u p.1 p.2) - b * u p.1 p.2
 
-/-- Smooth solution `f(x, t)` to the logarithmic nonlinear diffusion equation (Eq. (2.2)):
+/-- Smooth solution `f(x, t)` to the logarithmic nonlinear diffusion equation
+(Eq. (2.2), label: `lemequ`, `main.tex:337-339`):
 `Δ_φ f - ∂_t f + ‖∇ f‖² - a f = 0` on `Q_{R,T}`. -/
 structure IsLogDiffusionSol (φ : M → ℝ) (a : ℝ) (x₀ : M) (t₀ R T : ℝ) (f : M → ℝ → ℝ) : Prop where
   /-- `f` is jointly smooth on a neighborhood of every point of `Q_{R,T}`. -/
@@ -186,16 +188,17 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 /-- Shrinking gradient Ricci soliton (`Ric + Hess f = c g` with `c > 0`, Definition 1.1 /
-Eq. (1.2)). -/
+Eq. (1.2), label: `soliton`, `main.tex:82-94`). -/
 def IsShrinkingSoliton (f : M → ℝ) (c : ℝ) : Prop :=
   IsGradientRicciSoliton I f c ∧ 0 < c
 
-/-- Steady gradient Ricci soliton (`Ric + Hess f = 0`, Definition 1.1 / Eq. (1.2)). -/
+/-- Steady gradient Ricci soliton (`Ric + Hess f = 0`, Definition 1.1 / Eq. (1.2),
+label: `soliton`, `main.tex:82-94`). -/
 def IsSteadySoliton (f : M → ℝ) : Prop :=
   IsGradientRicciSoliton I f 0
 
 /-- Expanding gradient Ricci soliton (`Ric + Hess f = c g` with `c < 0`, Definition 1.1 /
-Eq. (1.2)). -/
+Eq. (1.2), label: `soliton`, `main.tex:82-94`). -/
 def IsExpandingSoliton (f : M → ℝ) (c : ℝ) : Prop :=
   IsGradientRicciSoliton I f c ∧ c < 0
 
@@ -208,11 +211,11 @@ theorem isSteadySoliton_def {f : M → ℝ} :
 theorem isExpandingSoliton_def {f : M → ℝ} {c : ℝ} :
     IsExpandingSoliton I f c ↔ IsGradientRicciSoliton I f c ∧ c < 0 := Iff.rfl
 
-/-- **Soliton elliptic diffusion identity (Eq. (1.3))** (with corrected exponential sign
-`u = exp (-f)` for `Ric + Hess f = c g`; see `README.md` `## Formalization Notes` for `u = exp f`):
-on a preconnected smooth Riemannian manifold, any gradient Ricci soliton `(f, c)` yields a constant
-`A₀ : ℝ` such that `u(x) := exp (-f(x))` satisfies `Δ u + 2 c u log u = (A₀ - (dim M) c) u`
-everywhere on `M`. -/
+/-- **Soliton elliptic diffusion identity (Eq. (1.3), label: `yinyong`, `main.tex:96-102`)**
+(with corrected exponential sign `u = exp (-f)` for `Ric + Hess f = c g`; see `README.md`
+`## Formalization Notes` for `u = exp f`): on a preconnected smooth Riemannian manifold, any
+gradient Ricci soliton `(f, c)` yields a constant `A₀ : ℝ` such that `u(x) := exp (-f(x))`
+satisfies `Δ u + 2 c u log u = (A₀ - (dim M) c) u` everywhere on `M`. -/
 theorem eq_yinyong_of_isGradientRicciSoliton [PreconnectedSpace M] {f : M → ℝ} {c : ℝ}
     (hsol : IsGradientRicciSoliton I f c) :
     ∃ A₀ : ℝ, ∀ x : M,

@@ -1,5 +1,7 @@
 # An algorithm for determining copositive matrices (`arXiv:1011.2039`)
 
+> This formalization is of v2 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 ## Formalization Notes
 
 - **Simplicial base case `s = 0, t = 1` (`ValidSliceLists` & `decomposition_theorem`)**: Definition 2.1 (`yaoyong.tex:350–351`) states `m ≥ s + t ≥ 2`, while sign partitioning with zero entries (`yaoyong.tex:317`) and Algorithm 2 on `2 × 2` matrices (`yaoyong.tex:768`) use `s = 0, t = 1`. The Lean predicate `ValidSliceLists` requires `b ≠ []` (`t ≥ 1`) so both `s + t ≥ 2` and `s = 0, t = 1` are handled uniformly, and `decomposition_theorem` proves the convex-hull union identity unconditionally for `t ≥ 1` (`decomposition_interior_disjoint` carries `b' ≠ []` for interior disjointness when `t ≥ 2`).
@@ -10,7 +12,7 @@
 - **Title**: *An algorithm for determining copositive matrices*
 - **Author(s)**: Jia Xu, Yong Yao
 - **Copyright**: Copyright © 2010 Jia Xu, Yong Yao (retained under CC BY 3.0).
-- **Source**: https://arxiv.org/abs/1011.2039 (`arXiv:1011.2039`, submitted 2010-11-09, updated 2011-08-14); also published in *Linear Algebra and its Applications*, 435 (2011), 2784–2792
+- **Source**: https://arxiv.org/abs/1011.2039 (`arXiv:1011.2039v2`, submitted 2010-11-09, updated 2011-08-14); also published in *Linear Algebra and its Applications*, 435 (2011), 2784–2792
 - **Source Paper License**: Creative Commons Attribution 3.0 Unported (CC BY 3.0) (https://creativecommons.org/licenses/by/3.0/, legal code: https://creativecommons.org/licenses/by/3.0/legalcode)
 - **Disclaimer of Warranties**: Provided as-is without warranties of any kind (Sections 5–6 of CC BY 3.0; see https://creativecommons.org/licenses/by/3.0/legalcode).
 - **Modifications / Adaptation Notice**: These Lean 4 modules and companion `README.md` are an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.

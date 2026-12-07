@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Barkat A. Bhayo, Vladimir Božin, David Kalaj,
-   and Matti Vuorinen, "Norm inequalities for vector functions", arXiv:1008.4254 (v1),
+   and Matti Vuorinen, "Norm inequalities for vector functions", arXiv:1008.4254 (v3),
    https://arxiv.org/abs/1008.4254. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -27,7 +27,7 @@ Radial homeomorphisms on the one-point compactification $\overline{E} = E \cup \
 sphere-inversion distance and ray comparison bounds, trigonometric-power inequalities, and the exact
 extremal constant $C(a, b) = 2 / (3^a - 1)$ for the two-exponent radial mapping $\mathcal{A}_{a, b}$
 from Barkat A. Bhayo, Vladimir Božin, David Kalaj, and Matti Vuorinen, *Norm inequalities for
-vector functions* (`arXiv:1008.4254v1`), formalized under standard Lean axioms.
+vector functions* (`arXiv:1008.4254v3`), formalized under standard Lean axioms.
 
 ## Main declarations
 
@@ -65,7 +65,7 @@ vector functions* (`arXiv:1008.4254v1`), formalized under standard Lean axioms.
 
 ## Source correspondence
 
-Read against `main.tex` (`arXiv:1008.4254v1`):
+Read against `main.tex` (`arXiv:1008.4254v3`):
 - Section 4, Definition 4.1 and Examples 4.1(1)–(2) (lines 613–623) and Abstract (lines 78–80):
   `IsRadialHomeomorph`, `IsStrictRadialHomeomorph`,
   `IsStrictRadialHomeomorph.isRadialHomeomorph`, `onePointUnitInversion`,
@@ -90,7 +90,7 @@ Read against `main.tex` (`arXiv:1008.4254v1`):
 
 ## Formalization notes
 
-- In `arXiv:1008.4254v1`, Section 4, Definition 4.1 (lines 613–622), a homeomorphism
+- In `arXiv:1008.4254v3`, Section 4, Definition 4.1 (lines 613–622), a homeomorphism
   $f : \overline{\mathbb{R}}^n \to \overline{\mathbb{R}}^n$ is called a radial function when
   $f(x) = g(|x|) x$ on $\mathbb{R}^n \setminus \{0\}$ for a homeomorphism
   $g : (0, \infty) \to (0, \infty)$ (whereas the Abstract, lines 79–80, requires

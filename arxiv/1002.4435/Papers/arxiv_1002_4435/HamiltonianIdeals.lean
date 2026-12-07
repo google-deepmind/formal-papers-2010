@@ -15,11 +15,11 @@ public import PaperLib.RingTheory.Groebner.InitialIdealDim
 public import PaperLib.RingTheory.Groebner.MinimalBasis
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 public import Mathlib.RingTheory.PowerSeries.Basic
-public import Papers.arxiv_1002_4435.Encodings
 public import TauCeti.Data.Finsupp.MonomialOrder.DegRevLex
 
 import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Algebra.Ring.GeomSum
+import Papers.arxiv_1002_4435.Encodings
 import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 
 /-!
@@ -27,9 +27,9 @@ import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 
 Formalization of the cycle ideals, reduced Gröbner bases (`cycleGB`), and affine Hilbert series
 corollary (`ejc.tex:583-672`) from Section 3 of J. A. De Loera, C. Hillar, P. N. Malkin, and
-M. Omar, *"Recognizing Graph Theoretic Properties with Polynomial Ideals"* (`arXiv:1002.4435v1`).
+M. Omar, *"Recognizing Graph Theoretic Properties with Polynomial Ideals"* (`arXiv:1002.4435v3`).
 The cycle ideal radicality, Hamiltonian ideal decomposition (`cycencodingthm`, `H_Gcountscycles`,
-`H_Gdecompthm`), and Examples 1--2 reside in
+`H_Gdecompthm`), and Examples 3.11--3.12 reside in
 `Papers.arxiv_1002_4435.HamiltonianDecomposition`.
 
 All declarations live in `namespace Papers.arxiv_1002_4435` and use standard Lean axioms.
@@ -56,9 +56,9 @@ All declarations live in `namespace Papers.arxiv_1002_4435` and use standard Lea
 
 ## Source correspondence
 
-* `ejc.tex` (`\label{hamiltonsec}`, lines 583-672): `ejc.tex:592-594`,
-  `(6)`/`(7)`, and
-  `ejc.tex:667-672`.
+* `ejc.tex` (Section 3, lines 583-672): `ejc.tex:592-594`,
+  Equations `(26)`/`(27)`, and
+  Corollary 3.5 (`ejc.tex:667-672`).
 
 ## Formalization Notes
 
@@ -288,7 +288,7 @@ theorem directedCycleTuple_eq_shift_of_directedCycleArcs_eq [DecidableEq V] {k :
       rw [← hj2, v₂.injective (hj1.trans (ih hm0)), Equiv.toEmbedding_apply, add_assoc, hsucc]
   simpa [shiftFin] using hnat i.val i.isLt
 
-/-- The `k` generating polynomials (`(6)` in `ejc.tex:612-618`) of the doubly covered undirected
+/-- The `k` generating polynomials (`(26)` in `ejc.tex:612-618`) of the doubly covered undirected
 cycle encoding for `2 < k` in `MvPolynomial (Fin k) K`. -/
 noncomputable def undirectedCycleGen {k : ℕ} (hk : 2 < k) {K : Type*} [Field K] (ω : K)
     (i : Fin k) : MvPolynomial (Fin k) K :=
@@ -311,7 +311,7 @@ lemma undirectedCycleGen_def {k : ℕ} (hk : 2 < k) {K : Type*} [Field K] (ω : 
           (X ⟨k - 2, by omega⟩ - C ω⁻¹ * X ⟨k - 1, by omega⟩)
       else X ⟨k - 1, by omega⟩ ^ k - 1 := by delta undirectedCycleGen; rfl
 
-/-- The `k` generating polynomials (`(7)` in `ejc.tex:622-627`) of the directed cycle encoding for
+/-- The `k` generating polynomials (`(27)` in `ejc.tex:622-627`) of the directed cycle encoding for
 `0 < k` in `MvPolynomial (Fin k) K`. -/
 noncomputable def directedCycleGen {k : ℕ} (hk : 0 < k) {K : Type*} [Field K] (ω : K)
     (i : Fin k) : MvPolynomial (Fin k) K :=
@@ -324,7 +324,7 @@ lemma directedCycleGen_def {k : ℕ} (hk : 0 < k) {K : Type*} [Field K] (ω : K)
       X ⟨k - 2 - i.val, by omega⟩ - C (ω ^ (k - 1 - i.val)) * X ⟨k - 1, Nat.sub_lt hk one_pos⟩
     else X ⟨k - 1, Nat.sub_lt hk one_pos⟩ ^ k - 1 := by delta directedCycleGen; rfl
 
-/-- Doubly covered cycle ideal `H_{G, C} ⊆ K[Fin k]` (`(6)`). -/
+/-- Doubly covered cycle ideal `H_{G, C} ⊆ K[Fin k]` (`(26)`). -/
 noncomputable def undirectedCycleIdealFin {k : ℕ} (hk : 2 < k) {K : Type*} [Field K]
     (ω : K) : Ideal (MvPolynomial (Fin k) K) := Ideal.span (Set.range (undirectedCycleGen hk ω))
 
@@ -332,7 +332,7 @@ lemma undirectedCycleIdealFin_def {k : ℕ} (hk : 2 < k) {K : Type*} [Field K] (
     undirectedCycleIdealFin hk ω = Ideal.span (Set.range (undirectedCycleGen hk ω)) := by
   delta undirectedCycleIdealFin; rfl
 
-/-- Directed cycle ideal `H_{G, C} ⊆ K[Fin k]` (`(7)`). -/
+/-- Directed cycle ideal `H_{G, C} ⊆ K[Fin k]` (`(27)`). -/
 noncomputable def directedCycleIdealFin {k : ℕ} (hk : 0 < k) {K : Type*} [Field K]
     (ω : K) : Ideal (MvPolynomial (Fin k) K) := Ideal.span (Set.range (directedCycleGen hk ω))
 
@@ -582,7 +582,7 @@ private lemma directed_diag_spec {k : ℕ} (hk : 0 < k) {K : Type*} [Field K] (�
     rw [heq, hb]; exact diag_X_pow_sub_one_spec m b hk (dExp k) (dExp_pos hk)
       (by simp [dExp, show b.val = k - 1 from rfl])
 
-/-- **Lemma `cycleGB` (reduced Gröbner basis, undirected)**: `(6)` is the reduced Gröbner basis
+/-- **Lemma `cycleGB` (reduced Gröbner basis, undirected)**: `(26)` is the reduced Gröbner basis
 for `undirectedCycleIdealFin hk ω` for any monomial order with `X (k - 1) ≺ ... ≺ X 0`. -/
 theorem isReducedGroebnerBasis_undirectedCycleIdealFin {k : ℕ} (hk : 2 < k) {K : Type*} [Field K]
     (ω : K) {m : MonomialOrder (Fin k)}
@@ -594,7 +594,7 @@ theorem isReducedGroebnerBasis_undirectedCycleIdealFin {k : ℕ} (hk : 2 < k) {K
     (fun i ↦ (undirected_diag_spec hk ω hm i).1) (fun i ↦ (undirected_diag_spec hk ω hm i).2.1)
     (fun i ↦ (undirected_diag_spec hk ω hm i).2.2)).2.1
 
-/-- **Lemma `cycleGB` (reduced Gröbner basis, directed)**: `(7)` is the reduced Gröbner basis for
+/-- **Lemma `cycleGB` (reduced Gröbner basis, directed)**: `(27)` is the reduced Gröbner basis for
 `directedCycleIdealFin hk ω` for any monomial order with `X (k - 1) ≺ ... ≺ X 0`. -/
 theorem isReducedGroebnerBasis_directedCycleIdealFin {k : ℕ} (hk : 0 < k) {K : Type*} [Field K]
     (ω : K) {m : MonomialOrder (Fin k)}

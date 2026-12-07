@@ -4,7 +4,7 @@ version: "v0.4"
 
 project:
   name: "Papers.arxiv-1001.0464"
-  description: "Lean 4 formalization of \"Holant Problems for Regular Graphs with Complex Edge Functions\" (arxiv:1001.0464v2)."
+  description: "Lean 4 formalization of \"Holant Problems for Regular Graphs with Complex Edge Functions\" (arxiv:1001.0464v3)."
   authors:
     - "Google DeepMind"
   license: "Apache-2.0"
@@ -14,16 +14,17 @@ sources:
     authors:
       - "Michael Kowalczyk"
       - "Jin-Yi Cai"
-    id: "arxiv:1001.0464v2"
+    id: "arxiv:1001.0464v3"
     type: "article"
     relationship: "formalizes"
     license: "CC-BY-3.0"
     license_url: "https://creativecommons.org/licenses/by/3.0/"
     author_endorsement: "not-contacted"
     year: 2010
-    url: "https://arxiv.org/abs/1001.0464v2"
+    url: "https://arxiv.org/abs/1001.0464v3"
     source_category: "arxiv"
-    arxiv: "1001.0464v2"
+    arxiv: "1001.0464"
+    arxiv_version: "v3"
     submitted_date: "2010-01-04"
     updated_date: "2011-08-08"
 

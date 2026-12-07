@@ -2,7 +2,7 @@ module
 
 /- Source paper attribution (adapted work):
    Adapted (AI-generated Lean 4 formalization) from: Barkat A. Bhayo, Vladimir Božin, David Kalaj,
-   and Matti Vuorinen, "Norm inequalities for vector functions", arXiv:1008.4254 (v1),
+   and Matti Vuorinen, "Norm inequalities for vector functions", arXiv:1008.4254 (v3),
    https://arxiv.org/abs/1008.4254. Original paper copyright (c) 2010 the author(s), licensed
    under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), provided without warranties
    (see https://creativecommons.org/licenses/by/3.0/legalcode). Modifications: mathematical
@@ -23,7 +23,7 @@ Inverse-hyperbolic monotonicity lemmas, Cayley-logarithm power inequalities, Poi
 distortion from the origin (with $K^{9 / 10}$ sharpness), and the hyperbolic minorant
 $p_K(r) = 1 / \cosh(\mathrm{arcosh}(1 / r) / K)$ from the second half of Section 2 of Barkat A.
 Bhayo, Vladimir Božin, David Kalaj, and Matti Vuorinen, *Norm inequalities for vector functions*
-(`arXiv:1008.4254v1`), formalized under standard Lean axioms.
+(`arXiv:1008.4254v3`), formalized under standard Lean axioms.
 
 ## Main declarations
 
@@ -59,7 +59,7 @@ Bhayo, Vladimir Božin, David Kalaj, and Matti Vuorinen, *Norm inequalities for 
 
 ## Source correspondence
 
-Read against Section 2 of `main.tex` (`arXiv:1008.4254v1`):
+Read against Section 2 of `main.tex` (`arXiv:1008.4254v3`):
 - Lemma 2.5: `strictAntiOn_mul_artanh_inv_cosh_mul_sinh`,
   `strictMonoOn_mul_artanh_inv_cosh_mul_sinh`, `tendsto_mul_artanh_inv_cosh_mul_sinh_nhds_one`,
   `tendsto_mul_artanh_inv_cosh_mul_sinh_nhdsGT_one`,
@@ -92,7 +92,7 @@ Read against Section 2 of `main.tex` (`arXiv:1008.4254v1`):
 
 ## Formalization notes
 
-- Lemma 2.6(1) (`arXiv:1008.4254v1`): the source text states a $t > 0$ monotonicity hypothesis for
+- Lemma 2.6(1) (`arXiv:1008.4254v3`): the source text states a $t > 0$ monotonicity hypothesis for
   $K \mapsto (K - \log(1 / t)) / (t^{2 / K} (K + \log(1 / t)))$ on $K > 1$. This statement
   discrepancy occurs for $t > 1$: at $t = e$, where the denominator $e^{2 / K} (K - 1)$ is
   strictly positive on $(1, \infty)$, the value at $K = 4$ is strictly less than at $K = 2$

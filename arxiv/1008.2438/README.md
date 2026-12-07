@@ -1,16 +1,18 @@
-# Chemical Examples in Hypergroups (`arXiv:1008.2438v1`)
+# Chemical Examples in Hypergroups (`arXiv:1008.2438v2`)
 
-Lean 4 formalization of Bijan Davvaz and Akbar Dehghan-Nezhad, *Chemical Examples in Hypergroups* (`arXiv:1008.2438v1`, originally published in *Ratio Mathematica*, Numero 14, 2003, 71–74).
+> This formalization is of v2 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
+Lean 4 formalization of Bijan Davvaz and Akbar Dehghan-Nezhad, *Chemical Examples in Hypergroups* (`arXiv:1008.2438v2`, originally published in *Ratio Mathematica*, Numero 14, 2003, 71–74).
 
 ## Formalization Notes
 
-The notes below record two minor statement and typographical discrepancies identified while formalizing Bijan Davvaz and Akbar Dehghan-Nezhad, *Chemical Examples in Hypergroups* (`arXiv:1008.2438v1`, `main.tex`), together with their machine-checked Lean 4 counterexamples and amended formulations in `Papers/arxiv_1008_2438/ChemicalHypergroup.lean`.
+The notes below record two minor statement and typographical discrepancies identified while formalizing Bijan Davvaz and Akbar Dehghan-Nezhad, *Chemical Examples in Hypergroups* (`arXiv:1008.2438v2`, `main.tex`), together with their machine-checked Lean 4 counterexamples and amended formulations in `Papers/arxiv_1008_2438/ChemicalHypergroup.lean`.
 
 ---
 
 ### 1. Omitted Properness Qualifier in the Section 3 Corollary
 
-- **Source location (`arXiv:1008.2438v1`)**: Section 3, Corollary (`main.tex`, lines 190–191), together with the definition of subhypergroup in Section 1.1 (`main.tex`, lines 66–68).
+- **Source location (`arXiv:1008.2438v2`)**: Section 3, Corollary (`main.tex`, lines 190–191), together with the definition of subhypergroup in Section 1.1 (`main.tex`, lines 66–68).
 - **Printed statement**:
   > **Corollary.** $\mathcal{H}_1 = \{A^0, A_2\}$ and $\mathcal{H}_2 = \{B^0, B_2\}$ are only subhypergroups of $(\mathcal{H}, +)$.
   *(Note: $A^0, B^0$ denote the radicals $A^o, B^o$ of Table 1.)*
@@ -27,7 +29,7 @@ The notes below record two minor statement and typographical discrepancies ident
 
 ### 2. Typographical Symbol Substitutions in the Displayed Hydrogen–Iodine ($B = I$) Table
 
-- **Source location (`arXiv:1008.2438v1`)**: Section 3 (`main.tex`, lines 192–205), specializing Table 1 (`main.tex`, lines 151–158) to $A = H$ and $B \in \{F, Cl, Br, I\}$ with $B = I$ displayed explicitly.
+- **Source location (`arXiv:1008.2438v2`)**: Section 3 (`main.tex`, lines 192–205), specializing Table 1 (`main.tex`, lines 151–158) to $A = H$ and $B \in \{F, Cl, Br, I\}$ with $B = I$ displayed explicitly.
 - **Note**:
   Substituting $A \mapsto H$ and $B \mapsto I$ into Table 1 yields an isomorphic five-element reaction hypergroup on $\{H^o, I^o, H_2, I_2, HI\}$. In the displayed $B = I$ table (`main.tex`, lines 196–203), 21 of the 25 cells match this substitution, while four cells contain single-letter typographical substitutions between `H` and `I`:
   1. Row $H_2$, column $I^o$ (`main.tex`, line 200): prints $\{H^o, I^o, HI, I_2\}$ in place of $\{H^o, I^o, HI, H_2\}$ (from $A_2 + B^o = \{A^o, B^o, AB, A_2\}$).
@@ -48,7 +50,7 @@ The notes below record two minor statement and typographical discrepancies ident
 - **Title**: *Chemical Examples in Hypergroups*
 - **Authors**: Bijan Davvaz and Akbar Dehghan-Nezhad
 - **Copyright**: Copyright © 2003–2010 Bijan Davvaz and Akbar Dehghan-Nezhad (retained under the Creative Commons license below)
-- **Source**: https://arxiv.org/abs/1008.2438 (`arXiv:1008.2438v1`, submitted 2010-08-14; journal publication: *Ratio Mathematica*, Numero 14, 2003, pp. 71–74)
+- **Source**: https://arxiv.org/abs/1008.2438 (`arXiv:1008.2438v2`, submitted 2010-08-14; journal publication: *Ratio Mathematica*, Numero 14, 2003, pp. 71–74)
 - **Source Paper License**: Creative Commons Attribution 3.0 Unported (`CC BY 3.0`) — summary: https://creativecommons.org/licenses/by/3.0/ ; full legal code: https://creativecommons.org/licenses/by/3.0/legalcode
 - **Disclaimer of Warranties**: The original source work is licensed "as-is" without warranties or representations of any kind, express or implied, as set forth in Sections 5 and 6 (Disclaimer of Warranties and Limitation on Liability) of the CC BY 3.0 Legal Code (https://creativecommons.org/licenses/by/3.0/legalcode).
 - **Modifications / Adaptation Notice**: The Lean 4 modules (`Papers/arxiv_1008_2438.lean` and `Papers/arxiv_1008_2438/ChemicalHypergroup.lean`) and accompanying documentation (`README.md`) constitute an AI-generated formalization adapted from the source preprint by translating its mathematical definitions, reaction tables, theorems, and proofs into machine-checked Lean 4 code and recording statement and typographical repairs where needed. No endorsement by, or affiliation with, the original authors or copyright holders is implied.
@@ -69,7 +71,7 @@ See `## Formalization Notes` for details on the omitted qualifier *proper* in th
 
 ## Section-to-Module Correspondence
 
-| Paper section (`main.tex` in `arXiv:1008.2438v1`) | Lean module | Key declarations |
+| Paper section (`main.tex` in `arXiv:1008.2438v2`) | Lean module | Key declarations |
 |:--- |:--- |:--- |
 | §1.1 Hyperoperations, associativity, Marty hypergroups (lines 40–58) | `PaperLib/Algebra/Hyperstructure/Defs.lean` | `Hyperop.hopLeft`, `Hyperop.hopRight`, `Hyperop.hopSet`, `Hyperop.IsTotal`, `Hyperop.IsAssoc`, `Hyperop.IsReproductive`, `HyperAdd`, `AddMartyHypergroup` |
 | §1.1 Weak associativity, $H_v$-groups, subhypergroups / $H_v$-subgroups (lines 58–69) | `PaperLib/Algebra/Hyperstructure/HvGroup.lean` | `Hyperop.IsWeakAssoc`, `Hyperop.IsHvGroup`, `AddHvGroup`, `AddMartyHypergroup.instAddHvGroup`, `IsAddSubhypergroup`, `AddHvSubgroup`, `AddHypergroupoidEquiv` |

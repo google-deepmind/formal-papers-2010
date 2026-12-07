@@ -35,13 +35,13 @@ import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 Formalization of Section 1 background estimates cited in Jia-Yong Wu (`arXiv:1003.2670v1`), proved
 under standard Lean axioms:
 
-* `Papers.«arxiv-1003.2670».maConst₁`, `maConst₂`, and `theorem_A_ma2006`:
+* `Papers.arxiv_1003_2670.maConst₁`, `maConst₂`, and `theorem_A_ma2006`:
   Ma's (2006) localized elliptic gradient estimate Eq. (1.5) (Eq. (1.4)) for positive
   smooth solutions of `Δ u - a u log u = 0` (`a > 0`) on manifolds of dimension `n ≥ 3`.
-* `Papers.«arxiv-1003.2670».yangEps`, `yangNu`, and `theorem_B_yang2008`:
+* `Papers.arxiv_1003_2670.yangEps`, `yangNu`, and `theorem_B_yang2008`:
   Yang's (2008) local Hamilton-type parabolic gradient estimate Eq. (1.6) for positive smooth
   solutions of `u_t = Δ u - a u log u - b u` on `M × (0, ∞)` with `a ≠ 0`, `α > 1`, `0 < δ < 1`.
-* `Papers.«arxiv-1003.2670».remark_i_yang_cor1_2`:
+* `Papers.arxiv_1003_2670.remark_i_yang_cor1_2`:
   Yang's global upper bound `u(x) ≤ exp (n / 2)` for positive smooth solutions of
   `Δ u - a u log u = 0` (`a < 0`) under nonnegative Ricci curvature (Remark 1.3(i), Corollary 1.2).
 -/
@@ -732,7 +732,8 @@ private lemma theorem_A_algebra {n R K a ψ₁ G t f₁ ΔG₂ ip L gnormψ : �
   rw [h_lhs, mul_add, mul_add] at h_mul2n; rw [mul_add, mul_add, add_div, add_div]
   linarith [show (0 : ℝ) ≤ 2 * n * |a| by positivity]
 
-/-- **Theorem A (Ma 2006, Theorem 1; Eqs. (1.4)–(1.5)).**
+/-- **Theorem A (Ma 2006, Theorem 1; Eqs. (1.4)–(1.5), label: `ellp`, label: `Li Ma`,
+`main.tex:110-128`).**
 On a complete boundaryless Riemannian manifold of dimension `n ≥ 3` with `Ric ≥ -K` on `B(p, 2R)`
 (`R > 0`, `K ≥ 0`), any positive smooth solution `u` to `Δ u - a u log u = 0` (`a > 0`) on
 `B(p, 2R)` satisfies Ma's local elliptic gradient bound on `B(p, R)`. -/
@@ -1066,7 +1067,7 @@ private lemma theorem_B_algebra {n R K a α δ t₁ ε ψ₁ F₁ p_grad σ C_ge
       n * α ^ 2 / (2 * δ) + (t₁ - ε) * (n * α ^ 2 / (2 * δ) * C_geom) by
         field_simp [htε₁_pos.ne']]
 
-/-- **Theorem B (Yang 2008, Theorem 1.1; Eq. (1.6)).**
+/-- **Theorem B (Yang 2008, Theorem 1.1; Eq. (1.6), label: `Yang`, `main.tex:139-156`).**
 On a complete boundaryless Riemannian manifold `(M, g)` with `Ric ≥ -K` on `B(p, 2R)`
 (`R > 0`, `K ≥ 0`), any positive smooth solution `u` to `u_t = Δ u - a u log u - b u` on
 `M × (0, ∞)` (`a ≠ 0`) satisfies Yang's localized gradient estimate on `B(p, R) × (0, ∞)` for
@@ -1399,7 +1400,8 @@ theorem theorem_B_yang2008
     change F x₀ T₀ ≤ _
     exact ge_of_tendsto h_lim (Filter.Eventually.mono (Ioo_mem_nhdsGT hT₀) h_eps)
 
-/-- **Corollary 1.2 of Yang (2008) / Remark 1.3(i) after Theorem 1.2 (`arXiv:1003.2670v1`).**
+/-- **Corollary 1.2 of Yang (2008) / Remark 1.3(i) after Theorem 1.2 (`main.tex:245-253`,
+`arXiv:1003.2670v1`).**
 On a complete boundaryless Riemannian manifold `(M, g)` with nonnegative Ricci curvature, any
 positive smooth solution `u` to `Δ u - a u log u = 0` (`a < 0`) satisfies
 `u(x) ≤ exp (n / 2)` for all `x ∈ M`. -/

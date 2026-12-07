@@ -1,5 +1,7 @@
 # On Kaluza's Sign Criterion for Reciprocal Power Series (`arXiv:1010.5337`)
 
+> This formalization is of v3 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 formalization of Árpád Baricz, Jetro Vesti, and Matti Vuorinen, *On Kaluza's sign criterion for reciprocal power series* (`arXiv:1010.5337`, *Annales Universitatis Mariae Curie-Skłodowska. Sectio A. Mathematica* 65(2) (2011), 1–16).
 
 ## Formalization Notes
@@ -44,12 +46,23 @@ The following discrepancies were identified in `main.tex` (`arXiv:1010.5337`, Á
   2. **Open-interval peak $x_0 \in (0, r)$**: Even when $a_n > 0$ and $b_n > 0$ for all $n \ge 0$, both series have exact radius of convergence $r = 1$, and $\{a_n/b_n\}$ is strictly unimodal with interior peak $n_0 = 1$, taking $b_n = 1$, $a_0 = 1/4$, $a_1 = 5/4$, and $a_n = 1 + 1/(16 \cdot 2^n)$ ($n \ge 2$) produces a quotient $f(x)/g(x)$ that is strictly increasing on all of $(0, 1)$, so no open-interval point $x_0 \in (0, 1)$ makes $f/g$ decreasing on $(x_0, 1)$ (`Papers.arxiv_1010_5337.unimodal_powerSeries_quot_open_endpoint_counterexample`).
 - **Repair formalized**: Restoring the positivity hypothesis `∀ n : ℕ, 0 < b n` and relaxing the peak location to `x₀ ∈ Set.Icc 0 r` yields the true theorem, proved in `Papers.arxiv_1010_5337.unimodal_powerSeries_quot_exists_peak` (with a genuine interior-peak witness `Papers.arxiv_1010_5337.unimodal_powerSeries_quot_interior_peak_witness` at $x_0 = 3/4 \in (0, 1)$).
 
+---
+
+### 5. Section 2, Unimodality remark after Proposition 2.3 (`main.tex` L373–380): Positivity, monotone increasing sequences, and $k = 0$
+
+- **Source text**: In the informal prose remark at `main.tex` L373–380, the paper recalls that log-concave sequences are unimodal, defining a sequence $\{a_n\}_{n \ge 0}$ to be log-concave when $a_n^2 \ge a_{n-1} a_{n+1}$ ($n \ge 1$) without stating positivity, and defining $\{a_n\}_{n \ge 0}$ to be unimodal when there exists an index $k > 0$ such that $a_0 \le a_1 \le \dots \le a_k$ and $a_k \ge a_{k+1} \ge \dots$.
+- **Discrepancies & edge-case witnesses**:
+  1. **Omitted positivity**: Without positivity, the non-negative log-concave sequence $(1, 0, 0, 1, 1, \dots)$ satisfies $a_n^2 \ge a_{n-1} a_{n+1}$ for all $n \ge 1$, yet drops from $a_0 = 1$ to $a_1 = 0$ and rises back to $a_3 = 1$, so it is neither monotone nor unimodal.
+  2. **Unboundedly increasing sequences**: Positive log-concave sequences such as $a_n = 2^n$ are monotone increasing with no finite peak $k$ satisfying $a_k \ge a_{k+1} \ge \dots$.
+  3. **Index $k = 0$ for strictly decreasing sequences**: Positive log-concave sequences such as $a_n = 2^{-n}$ satisfy $a_0 > a_1$, so no positive index $k > 0$ satisfies $a_0 \le \dots \le a_k$; unimodality holds at $k = 0$.
+- **Formalization**: `Papers.arxiv_1010_5337.logConcave_unimodal` in `SignProperties.lean` restores the positivity hypothesis `∀ n : ℕ, 0 < a n`, includes the `Monotone a` branch, and allows `k = 0` in `∃ k : ℕ, MonotoneOn a (Set.Iic k) ∧ AntitoneOn a (Set.Ici k)`, with all three edge cases verified in `Papers.arxiv_1010_5337.logConcave_unimodal_edge_cases`.
+
 ## Source & Attribution
 
 - **Title**: *On Kaluza's sign criterion for reciprocal power series*
 - **Author(s)**: Árpád Baricz, Jetro Vesti, Matti Vuorinen
 - **Copyright**: Copyright © 2010 Árpád Baricz, Jetro Vesti, Matti Vuorinen (retained under CC BY 3.0).
-- **Source**: https://arxiv.org/abs/1010.5337 (`arXiv:1010.5337`); DOI: https://doi.org/10.2478/v10062-011-0009-2; Annales Universitatis Mariae Curie-Sklodowska. Sectio A. Mathematica 65(2) (2011) 1-16
+- **Source**: https://arxiv.org/abs/1010.5337 (`arXiv:1010.5337v3`); DOI: https://doi.org/10.2478/v10062-011-0009-2; Annales Universitatis Mariae Curie-Sklodowska. Sectio A. Mathematica 65(2) (2011) 1-16
 - **Source Paper License**: Creative Commons Attribution 3.0 Unported (CC BY 3.0) (https://creativecommons.org/licenses/by/3.0/, legal code: https://creativecommons.org/licenses/by/3.0/legalcode)
 - **Disclaimer of Warranties**: Provided as-is without warranties of any kind (Sections 5–6 of CC BY 3.0; see https://creativecommons.org/licenses/by/3.0/legalcode).
 - **Modifications / Adaptation Notice**: These Lean 4 modules and companion `README.md` are an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.
@@ -58,15 +71,14 @@ The following discrepancies were identified in `main.tex` (`arXiv:1010.5337`, Á
 
 All definitions, propositions, theorems, and mathematical examples across Sections 1–4 of `main.tex` (`arXiv:1010.5337`) are formalized inside `namespace Papers.arxiv_1010_5337` and proved under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`) with zero `sorry`s and zero additional axioms.
 
-- Formalized on canonical shared carriers from `Mathlib` and `PaperLib`: `PowerSeries ℝ`, `PowerSeries.inv`, `PowerSeries.derivative`, `PowerSeries.binomialSeries`, `PowerSeries.subst`, `PowerSeries.hadamardMul`, `ordinaryHypergeometric` (`₂F₁`), `ordinaryHypergeometricCoefficient`, `Combinatorics.IsLogConvexSeq`, `Real.kaluzaRenewalCoeff`, and `PaperLib.Analysis.MonotoneRatio.BiernackiKrzyz`.
-- Four discrepancies in the source text are documented in `## Formalization Notes`, together with compiling counterexamples and proved adjusted formulations.
+- Formalized on canonical shared carriers from `Mathlib` and `PaperLib`: `PowerSeries ℝ`, `PowerSeries.inv`, `PowerSeries.derivative`, `PowerSeries.binomialSeries`, `PowerSeries.subst`, `PowerSeries.hadamardMul`, `ordinaryHypergeometric` (`₂F₁`), `ordinaryHypergeometricCoefficient`, `Combinatorics.IsLogConvexSeq`, `Real.kaluzaRenewalCoeff`, and `PaperLib.Analysis.Calculus.MonotoneRatio.BiernackiKrzyz`.
+- Five discrepancies and domain adjustments in the source text are documented in `## Formalization Notes`, together with compiling counterexamples/edge-case witnesses and proved adjusted formulations.
 - Informal numerical experiments mentioned in prose (Mathematica evaluation of the first 20 terms of $[f_1(x)]^\alpha, [f_2(x)]^\alpha, [f_3(x)]^\alpha$ at $\alpha = 0.05k + 0.05$ in Section 2) and open questions cited from external literature (Section 4) are non-theorem remarks outside the scope of formal proof.
 
 ## Module Map
 
 | Module | Contents |
 |:--- |:--- |
-| `Papers/arxiv_1010_5337.lean` | Top-level umbrella re-exporting all seven modules |
 | `Papers/arxiv_1010_5337/Basic.lean` | `HasKaluzaSignProperty`, `hypergeomSeries`, `rpowSeries`, Proposition 1.2, Theorem 1.3, analytic reciprocal-series consequence |
 | `Papers/arxiv_1010_5337/PowerMeanSharpness.lean` | `powerMean`, geometric-mean bound, monotonicity, $t \to 0^+$ limit, Theorem 1.5 ($t \ge 1/100$) and arbitrary-$t > 0$ sharpness |
 | `Papers/arxiv_1010_5337/SignProperties.lean` | Example 2.1 ($\cosh$, $\cos$, $\sinh(x)/x$, $\sin(x)/x$ through degree $10$), Proposition 2.2, Proposition 2.3, log-concave unimodality, Davenport–Pólya convolutions, Theorem 2.11 |
@@ -85,7 +97,7 @@ All definitions, propositions, theorems, and mathematical examples across Sectio
 | Theorem 1.5 (L198–206) & $t > 0$ remark (L229–234) | `kaluza_powerMean_sharpness`, `kaluza_powerMean_sharpness_forall_pos` |
 | Example 2.1 (L258–295) | `coeff_coshSeries_inv_le_ten`, `coeff_cosSeries_inv_le_ten`, `coeff_sinhDivXSeries_inv_le_ten`, `coeff_sinDivXSeries_inv_le_ten` |
 | Proposition 2.2 (L300–308) | `evenSeries_inv_alt_sign` |
-| Proposition 2.3 (L336–345) & remark (L374–380) | `logConvex_classification`, `logConcave_unimodal` |
+| Proposition 2.3 (L336–345) & remark (L373–380) | `logConvex_classification`, `logConcave_unimodal`, `logConcave_unimodal_edge_cases` |
 | Examples 2.4–2.6 (L384–408) | `example_f1_logConvex_strictMono`, `example_f2_logConvex_strictAnti`, `tsum_seriesF2_eq_neg_log_div`, `example_f3_logConvex_strictAnti`, `example_f4_logConvex_valley` |
 | Integration remark (L412–419) & Example 2.7 (L427–437) | `hasKaluzaSignProperty_termwise_integral`, `example_f2_deriv_not_kaluza`, `example_f2_integral_kaluza` |
 | Examples 2.8–2.9 (L447–462) | `example_f1_mul_f2_not_kaluza`, `example_f2_div_f1_not_kaluza`, `example_f1_cube_not_kaluza`, `example_f2_rpow_not_kaluza` |

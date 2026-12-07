@@ -1,5 +1,7 @@
 # Evolving MultiAlgebras Unify All Usual Sequential Computation Models (`arXiv:1001.2160`)
 
+> This formalization is of v2 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Lean 4 (`v4.36.0`) formalization of Serge Grigorieff and Pierre Valarcher, *"Evolving MultiAlgebras unify all usual sequential computation models"* (`arXiv:1001.2160`, STACS 2010).
 
 All definitions, representation theorems, bounded and external nondeterministic extensions, counterexample witnesses, sharp repairs, and non-degenerate domain witnesses compile with zero `sorry`s strictly under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
@@ -9,7 +11,7 @@ All definitions, representation theorems, bounded and external nondeterministic 
 - **Title**: *Evolving MultiAlgebras unify all usual sequential computation models*
 - **Author(s)**: Serge Grigorieff, Pierre Valarcher
 - **Copyright**: Copyright © 2010 Serge Grigorieff, Pierre Valarcher (retained under CC BY 3.0).
-- **Source**: https://arxiv.org/abs/1001.2160 (`arXiv:1001.2160`)
+- **Source**: https://arxiv.org/abs/1001.2160 (`arXiv:1001.2160v2`)
 - **Source Paper License**: Creative Commons Attribution 3.0 Unported (CC BY 3.0) (https://creativecommons.org/licenses/by/3.0/, legal code: https://creativecommons.org/licenses/by/3.0/legalcode)
 - **Disclaimer of Warranties**: Provided as-is without warranties of any kind (Sections 5–6 of CC BY 3.0; see https://creativecommons.org/licenses/by/3.0/legalcode).
 - **Modifications / Adaptation Notice**: These Lean 4 modules and companion `README.md` are an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.
