@@ -21,25 +21,43 @@ import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Data.ZMod.QuotientRing
 
 /-!
-# Section 6 (Part 3) & Theorem 5.0.13 (`conductor_dvd_420_or_house_eq`)
+# Theorem 5.0.13: small real cyclotomic integers lie in `ℚ(ζ_420)`
 
-This module finishes Section 6 (Subsections 6.7–6.8 and `squarefree_prime_ge_11`) and proves
-**Theorem 5.0.13** (`conductor_dvd_420_or_house_eq`) of Calegari–Morrison–Snyder
-(arXiv:1004.0665v2) under
-standard Lean axioms:
+This file finishes the case analysis of Section 6 of Calegari, Morrison, Snyder, *Cyclotomic
+integers, fusion categories, and subfactors* (arXiv:1004.0665v2), namely Section 6.8 (`X ≥ 7`)
+and Section 6.9 (`X = 6`, `p = 11`, `λ ≠ 0`), assembles Sections 6.1 to 6.9 into the statement
+that no prime `p ≥ 11` divides the minimal conductor except in the case of `(1 + √13) / 2`, and
+deduces Theorem 5.0.13.
 
-1. **Subsections 6.7–6.8**: `squarefree_conductor_X_ge7` ($X \ge 7$, unified at $p = 11$ via
-   $10\,\mathscr{M}(\beta) \ge \frac{11}{2} X$) and `squarefree_conductor_X6_p11_lam_ne`
-   ($X = 6, p = 11,
-   \lambda \ne 0$, proved uniformly via Parseval on $S = \sum_{t \in T} \zeta_{11}^t$ giving
-   $\mathrm{house}(\beta) \ge (\sqrt{3} + \sqrt{11})/2 > 76/33$).
-2. **Theorem 5.0.13**: `conductor_dvd_420_of_six_le_numRoots`,
-   `conductor_dvd_420_or_isGaloisConjugate`,
-   `conductor_dvd_420_or_house_eq`, and `conductor_dvd_420_or_conjFourExceptions` (with the sharp
-   repair for the
-   $\mathscr{N}(\beta) \le 5$ exception $\mathrm{exc4} = (1+\sqrt{5})/\sqrt{2} \in
-   \mathbb{Q}(\zeta_{40}) \setminus \mathbb{Q}(\zeta_{420})$, witnessed unconditionally by
-   `exc4_counterexample_literal_firstbound`).
+## Main results
+
+* `squarefree_prime_ge_11`: **Section 6**. If `β` is a totally real cyclotomic integer with
+  `6 ≤ numRoots β`, `house β < 76 / 33` and `normTrace β < 23 / 6`, `N` is the least `N` with
+  `β ∈ ℚ(ζ_N)`, and a prime `p ≥ 11` exactly divides `N`, then `p = 13` and `β` or `-β` is
+  Galois conjugate to `(1 + √13) / 2`.
+* `conductor_dvd_420_of_six_le_numRoots`: Theorem 5.0.13 when `6 ≤ numRoots β`.
+* `conductor_dvd_420_or_house_eq`: **Theorem 5.0.13**, in repaired form. If `β` is a real
+  cyclotomic integer with `house β < 76 / 33` and `3 ≤ numRoots β`, then
+  `house β = (1 + √13) / 2`, or `house β = (1 + √5) / √2`, or `β ∈ ℚ(ζ_420)`.
+* `conductor_dvd_420_or_isGaloisConjugate`, `conductor_dvd_420_or_conjFourExceptions`: variants
+  in which the exceptions are stated as Galois conjugacy of `±β` to `(1 + √13) / 2` or
+  `(1 + √5) / √2`, respectively through the predicate `ConjFourExceptions`.
+
+## Implementation notes
+
+* Theorem 5.0.13 as printed has only the alternatives `house β = (1 + √13) / 2` and
+  `β ∈ ℚ(ζ_420)`. This omits `(1 + √5) / √2 = ζ_40 + ζ_40⁻¹ + ζ_40 ^ 9 + ζ_40 ^ (-9)`, which
+  satisfies the hypotheses but lies in `ℚ(ζ_40)` and not in `ℚ(ζ_420)`; see
+  `exc4_counterexample_literal_firstbound` in `NormalizedTrace/PrimePower.lean`. The number does
+  appear in Corollary 4.2.12, on which the paper's proof relies when `numRoots β ≤ 5`. The
+  theorems here add it as a third alternative.
+* The paper's hypothesis "`β` is real" is stated as `IsTotallyReal β`; for a cyclotomic integer
+  the two are equivalent, since its conjugates lie in an abelian extension of `ℚ`.
+* In Section 6.9 the paper reduces to `λ = ±I` and `α ∈ {ζ_12, ζ_12 ^ 5}` or
+  `α = (1 + √5) / 2 * ξ` and then checks the `2 ^ 5` possible `β` by computation. Here, after the
+  reduction to `λ = ±I`, no enumeration is needed: `β = α 0 - λ * S` with `S` a sum of five
+  `11`-th roots of unity, one from each pair `{ζ ^ i, ζ ^ (-i)}`; every conjugate of `S` has real
+  part `-1 / 2`, and some conjugate has imaginary part of absolute value at least `√11 / 2`.
 -/
 
 public section
@@ -51,15 +69,16 @@ namespace Papers.arxiv_1004_0665
 
 attribute [local instance] Complex.isCyclotomicExtension_cyclotomicIntermediateField
 
-/-! ### 1. Shared Local Helpers & Subsection 6.6 (`X = 5`, `p ≥ 11`, `λ = 0`) -/
+/-! ### Sections 6.8 and 6.9: the cases `X ≥ 7`, and `X = 6` with `p = 11`, `λ ≠ 0` -/
 
 private lemma card_units_zmod11 : Fintype.card (ZMod 11)ˣ = 10 := by
   rw [ZMod.card_units_eq_totient]; decide
 
-
-/-! ### 3. Subsections 6.7–6.8 (`X ≥ 7` and `X = 6, p = 11, λ ≠ 0` via Parseval) -/
-
-/-- **Subsection 6.7** (`X ≥ 7`, `p ≥ 11`). -/
+/-- **Section 6.8** (`X ≥ 7`). Let `p ≥ 11` be a prime not dividing `M` and
+`β = ∑ i : Fin p, α i * ζ_p ^ i` with `normTrace β < 23 / 6` and integral `α i ∈ ℚ(ζ_M)`. It is
+impossible that at least seven `α i` are nonzero, provided that `X ≤ (p - 1) / 2` if `p ≥ 13`
+(as Lemma 6.4.2 allows) and that, if `p = 11`, no value is taken by more than `11 - X` of the
+nonzero `α i` (as Lemma 6.4.1 allows). No assumption on `λ` is made. -/
 private lemma squarefree_conductor_X_ge7 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M)
     (hndvd : ¬ p ∣ M) {β : ℂ} (hMlt : normTrace β < 23 / 6)
     {α : Fin p → ℂ} (hα : ∀ i, IsIntegral ℤ (α i) ∧ α i ∈ CF M)
@@ -136,9 +155,9 @@ private lemma squarefree_conductor_X_ge7 {p M : ℕ} (hp : p.Prime) (hp11 : 11 �
     rw [h10, h11X_cast] at hceq2; rw [h11X_cast] at hc_sq_le h1
     linarith
 
-/-- Helper for Subsection 6.8: in the balanced `p = 11`, `X = 6`, `lam ≠ 0` case, the nonzero
-indices `T = (nzFin α).erase 0` form a 5-element half-system of `(Fin 11) \ {0}` where `α` is
-constantly `-lam`. -/
+/-- Section 6.9: if `p = 11`, `star (α i) = α (-i) + λ` with `λ ≠ 0`, and `X = 6`, then
+`α 0 ≠ 0` and the set `T` of nonzero indices `i ≠ 0` with `α i ≠ 0` has five elements, contains
+exactly one of `i`, `-i` for each `i ≠ 0`, and `α i = -λ` for `i ∈ T`. -/
 private lemma firstBound_p11_support_partition {α : Fin 11 → ℂ} {lam : ℂ} (hlam_ne : lam ≠ 0)
     (hbal : ∀ i : Fin 11, star (α i) = α (-i) + lam) (hX : (nzFin α).card = 6) :
     (0 : Fin 11) ∈ nzFin α ∧
@@ -209,8 +228,8 @@ private lemma firstBound_p11_support_partition {α : Fin 11 → ℂ} {lam : ℂ}
     linear_combination -hbi
   exact ⟨h0in, hT_disj, hT_union, hα_T⟩
 
-/-- Helper for Subsection 6.8: every Galois conjugate of a 5-element half-sum `S = ∑_{i ∈ T} ζ_11^i`
-has real part `-1/2`. -/
+/-- Section 6.9: if `T` contains exactly one of `i`, `-i` for each nonzero `i : Fin 11`, then
+every Galois conjugate of `S = ∑ i ∈ T, ζ_11 ^ i` has real part `-1 / 2`. -/
 private lemma firstBound_p11_halfSum_re {T : Finset (Fin 11)}
     (hT_disj : Disjoint T (T.image (-·)))
     (hT_union : T ∪ T.image (-·) = Finset.univ.erase (0 : Fin 11))
@@ -279,8 +298,9 @@ private lemma firstBound_p11_halfSum_re {T : Finset (Fin 11)}
     Complex.one_re] at hre
   linarith
 
-/-- Helper for Subsection 6.8: Parseval on a 5-element half-sum `S = ∑_{i ∈ T} ζ_11^i` produces
-a Galois conjugate with `(Im (cHom 11 k S)) ^ 2 ≥ 11 / 4`. -/
+/-- Section 6.9: for `T` as in `firstBound_p11_halfSum_re`, some Galois conjugate of
+`S = ∑ i ∈ T, ζ_11 ^ i` has `(Im S) ^ 2 ≥ 11 / 4` (the average of `|σ S| ^ 2` over the ten
+conjugates is `3`). -/
 private lemma firstBound_p11_halfSum_exists_im_sq {T : Finset (Fin 11)}
     (hT_card : T.card = 5) (hT_disj : Disjoint T (T.image (-·)))
     (hT_union : T ∪ T.image (-·) = Finset.univ.erase (0 : Fin 11)) :
@@ -333,9 +353,12 @@ private lemma firstBound_p11_halfSum_exists_im_sq {T : Finset (Fin 11)}
   rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, hcard, nsmul_eq_mul] at hpyth
   linarith
 
-/-- **Subsection 6.8** (`X = 6`, `p = 11`, `lam ≠ 0`) proved uniformly via Parseval on
-`S = ∑_{i ∈ T} ζ_11^i` (`M(S) = 3`, `Re(S_k) = -1/2`), giving
-`house β ≥ (√3 + √11) / 2 > 76 / 33` with zero 32-mask enumeration! -/
+/-- **Section 6.9** (`X = 6`, `p = 11`, `λ ≠ 0`). Let `11 ∤ M` and let
+`β = ∑ i : Fin 11, α i * ζ_11 ^ i` be a cyclotomic integer with `house β < 76 / 33` and
+`normTrace β < 23 / 6`, where the `α i` are algebraic integers in `ℚ(ζ_M)` and
+`star (α i) = α (-i) + λ` with `0 ≠ λ ∈ ℚ(ζ_M)`. Then it is impossible that exactly six `α i`
+are nonzero. Where the paper enumerates `2 ^ 5` cases, the proof here uses the half-sum
+`S = ∑ i ∈ T, ζ_11 ^ i`, whose conjugates have real part `-1 / 2` and mean square modulus `3`. -/
 private lemma squarefree_conductor_X6_p11_lam_ne {M : ℕ} (hM : 0 < M) (hndvd : ¬ 11 ∣ M)
     {β : ℂ} (hβ : IsCyclotomicInt β) (hhouse : house β < 76 / 33) (hMlt : normTrace β < 23 / 6)
     {α : Fin 11 → ℂ} (hα : ∀ i, IsIntegral ℤ (α i) ∧ α i ∈ CF M)
@@ -455,12 +478,15 @@ private lemma squarefree_conductor_X6_p11_lam_ne {M : ℕ} (hM : 0 < M) (hndvd :
       _ ≤ house β := norm_le_house hβ.isAlgebraic (cyclotomicRingHom_mem_rootSet u hβ.isAlgebraic)
   linarith
 
-/-! ### 4. Combined Section 6 Theorem & Theorem 5.0.13 (`conductor_dvd_420_or_house_eq`) -/
+/-! ### The conclusion of Section 6, and Theorem 5.0.13 -/
 
-/-- **Section 6 (`squarefree_prime_ge_11`)**: If `β` is a totally real cyclotomic integer with
-`6 ≤ numRoots β`, `house β < 76 / 33`, `normTrace β < 23 / 6`, and minimal positive conductor `N`,
-and `p` is a prime with `11 ≤ p`, `p ∣ N`, and `¬ p ^ 2 ∣ N`, then `p = 13` and `±β` is Galois
-conjugate to `(1 + √13) / 2`. -/
+/-- **Section 6.** Let `β` be a totally real cyclotomic integer with `6 ≤ numRoots β`,
+`house β < 76 / 33` and `normTrace β < 23 / 6`, and let `N > 0` be minimal with `β ∈ ℚ(ζ_N)`. If
+`p ≥ 11` is a prime with `p ∣ N` and `¬ p ^ 2 ∣ N`, then `p = 13` and `β` or `-β` is Galois
+conjugate to `(1 + √13) / 2`.
+
+The paper assumes `3 ≤ numRoots β` and uses Corollary 4.2.12 when `numRoots β ≤ 5`; here that
+range is excluded by hypothesis and treated in `conductor_dvd_420_or_isGaloisConjugate`. -/
 theorem squarefree_prime_ge_11 {β : ℂ} {N p : ℕ} (hβ : IsCyclotomicInt β)
     (hreal : IsTotallyReal β) (hnum : 6 ≤ numRoots β) (hhouse : house β < 76 / 33)
     (hMlt : normTrace β < 23 / 6) (hN_pos : 0 < N)
@@ -575,10 +601,9 @@ theorem squarefree_prime_ge_11 {β : ℂ} {N p : ℕ} (hβ : IsCyclotomicInt β)
       exact squarefree_conductor_X6_p11_lam_ne hM_pos hndvd hβ hhouse hMlt hα hβsum hlam_mem hlam0
           hbal hX6
 
-/-- **Theorem 5.0.13 (`theorem:firstbound`, regime `6 ≤ numRoots β`)**:
-If `β` is a totally real cyclotomic integer with `house β < 76 / 33` and `6 ≤ numRoots β`, then
-either `±β` is Galois conjugate to `(1 + √13) / 2` (hence `house β = (1 + √13) / 2`), or
-`β ∈ ℚ(ζ_420)`. -/
+/-- **Theorem 5.0.13** in the range `6 ≤ numRoots β`. If `β` is a totally real cyclotomic integer
+with `house β < 76 / 33` and `6 ≤ numRoots β`, then either `β` or `-β` is Galois conjugate to
+`(1 + √13) / 2` (so `house β = (1 + √13) / 2`), or `β ∈ ℚ(ζ_420)`. -/
 theorem conductor_dvd_420_of_six_le_numRoots {β : ℂ} (hβ : IsCyclotomicInt β)
     (hreal : IsTotallyReal β) (hhouse : house β < 76 / 33) (hnum : 6 ≤ numRoots β) :
     (IsGaloisConjugate β ((((1 + Real.sqrt 13) / 2 : ℝ) : ℂ)) ∨
@@ -688,13 +713,14 @@ theorem conductor_dvd_420_of_six_le_numRoots {β : ℂ} (hβ : IsCyclotomicInt �
         rcases hp_cases with rfl | rfl | rfl | rfl <;> norm_num
     exact Complex.cyclotomicIntermediateField_le_of_dvd (by norm_num) hdvd420 hN_mem
 
-/-- **Theorem 5.0.13 (`theorem:firstbound`, sharp repaired conjugacy form)**:
-If `β` is a totally real cyclotomic integer with `house β < 76 / 33` and `3 ≤ numRoots β`, then
-either:
-1. `±β` is Galois conjugate to `(1 + √13) / 2` (so `house β = (1 + √13) / 2`), or
-2. `±β` is Galois conjugate to `exc4 = (1 + √5) / √2` (so `house β = (1 + √5) / √2`,
-   `numRoots β ≤ 5`, `β ∈ ℚ(ζ_40)`), or
-3. `β ∈ ℚ(ζ_420)`. -/
+/-- **Theorem 5.0.13**, repaired, in terms of Galois conjugacy. If `β` is a totally real cyclotomic
+integer with `house β < 76 / 33` and `3 ≤ numRoots β`, then one of the following holds:
+1. `β` or `-β` is Galois conjugate to `(1 + √13) / 2`;
+2. `β` or `-β` is Galois conjugate to `exc4 = (1 + √5) / √2`;
+3. `β ∈ ℚ(ζ_420)`.
+
+The theorem as printed omits alternative 2, which cannot be dropped: see
+`exc4_counterexample_literal_firstbound`. -/
 theorem conductor_dvd_420_or_isGaloisConjugate {β : ℂ} (hβ : IsCyclotomicInt β)
     (hreal : IsTotallyReal β)
     (hhouse : house β < 76 / 33) (hnum : 3 ≤ numRoots β) :
@@ -712,10 +738,13 @@ theorem conductor_dvd_420_or_isGaloisConjugate {β : ℂ} (hβ : IsCyclotomicInt
     · exact Or.inl h13
     · exact Or.inr (Or.inr h420)
 
-/-- **Theorem 5.0.13 (`theorem:firstbound`, sharp repaired house form)**:
-If `β` is a totally real cyclotomic integer with `house β < 76 / 33` and `3 ≤ numRoots β`, then
-either `house β = (1 + √13) / 2`, or `house β = (1 + √5) / √2`, or `β ∈ ℚ(ζ_420)`.
-(The `(1 + √5) / √2` disjunct is necessary; see `exc4_counterexample_literal_firstbound`.) -/
+/-- **Theorem 5.0.13**, repaired. If `β` is a totally real cyclotomic integer with
+`house β < 76 / 33` and `3 ≤ numRoots β`, then `house β = (1 + √13) / 2`, or
+`house β = (1 + √5) / √2`, or `β ∈ ℚ(ζ_420)`.
+
+The theorem as printed has only the first and third alternatives. The second cannot be dropped:
+`(1 + √5) / √2` satisfies the hypotheses and lies in `ℚ(ζ_40)` but not in `ℚ(ζ_420)`; see
+`exc4_counterexample_literal_firstbound`. -/
 theorem conductor_dvd_420_or_house_eq {β : ℂ} (hβ : IsCyclotomicInt β) (hreal : IsTotallyReal β)
     (hhouse : house β < 76 / 33) (hnum : 3 ≤ numRoots β) :
     house β = (1 + Real.sqrt 13) / 2 ∨
@@ -732,9 +761,10 @@ theorem conductor_dvd_420_or_house_eq {β : ℂ} (hβ : IsCyclotomicInt β) (hre
     · rw [← house_neg hβ, house_eq_of_isGaloisConjugate h, house_exc4, exc4_def]
   · exact Or.inr (Or.inr h420)
 
-/-- **Theorem 5.0.13 (`theorem:firstbound`, `ConjFourExceptions` form)**:
-If `β` is a totally real cyclotomic integer with `house β < 76 / 33` and `3 ≤ numRoots β`, then
-either `house β = (1 + √13) / 2`, or `ConjFourExceptions β`, or `β ∈ ℚ(ζ_420)`. -/
+/-- A weaker form of the repaired **Theorem 5.0.13**: if `β` is a totally real cyclotomic integer
+with `house β < 76 / 33` and `3 ≤ numRoots β`, then `house β = (1 + √13) / 2`, or
+`ConjFourExceptions β` (`β` or `-β` is Galois conjugate to one of the four exceptional numbers of
+Corollary 4.2.12), or `β ∈ ℚ(ζ_420)`. -/
 theorem conductor_dvd_420_or_conjFourExceptions {β : ℂ} (hβ : IsCyclotomicInt β)
     (hreal : IsTotallyReal β)
     (hhouse : house β < 76 / 33) (hnum : 3 ≤ numRoots β) :

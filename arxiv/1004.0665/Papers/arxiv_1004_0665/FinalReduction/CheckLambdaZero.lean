@@ -22,11 +22,34 @@ import Papers.arxiv_1004_0665.VanishingSums.Classification
 import Mathlib.Tactic.NormNum
 
 /-!
-# Section 8 (Finite Checks B): Section 8.5 ($X = 4, \lambda = 0$)
+# Finite enumerations for the final reduction: `X = 4` with `λ = 0`
 
-This module verifies via pure-kernel `decide` (standard Lean axioms only) the strict house lower
-bound $> 76/33$ for all finite cases of Section 8.5 ($X = 4, p = 5, \lambda = 0$: Lemma `bigcomp2`
-and both subcases of Section 8.5.2) of Calegari–Morrison–Snyder (arXiv:1004.0665v2).
+This file carries out the computer enumerations of Section 8.6 of the paper (the prime `p = 5`,
+`X = 4`, `λ = 0`). There `β = α ζ₅ + ᾱ ζ₅⁻¹ + γ ζ₅² + γ̄ ζ₅⁻²` with `α, γ ∈ ℤ[ζ₈₄]`, and each
+public theorem states that every such `β` in an explicit finite family has `house β > 76 / 33`.
+
+## Main results
+
+* `bigcomp2_house_gt`: the enumeration proving Lemma 8.6.1, with `α` and `γ` both sums of two
+  84th roots of unity.
+* `case85_lam0_A_house_gt`: Section 8.6.4 with `γ = ζ₈₄^i` a root of unity and
+  `α = γ + ζ₈₄^j + ζ₈₄^k` or `α = γ̄ + ζ₈₄^j + ζ₈₄^k`.
+* `case85_lam0_B_house_gt`: Section 8.6.4 with `γ = ζ₈₄^i + ζ₈₄^j` and `α = γ + ζ₈₄^k` or
+  `α = γ̄ + ζ₈₄^k`.
+
+The names `case85_lam0_*` refer to Section 8.6, not Section 8.5.
+
+## Implementation notes
+
+As in `Papers.arxiv_1004_0665.FinalReduction.CheckLambdaNeZero`, each enumeration is a
+`Bool`-valued function evaluated by `decide`. A candidate is discarded without computing a
+conjugate when a hypothesis of the theorem fails for it: one of the six differences in Cassels'
+identity `cassels_85_lam_zero`,
+`4 * normTrace β = 2 * normTrace α + 2 * normTrace γ + 2 * normTrace (α - γ) +
+2 * normTrace (α - γ̄) + normTrace (α - ᾱ) + normTrace (γ - γ̄)`,
+vanishes, or the identity gives `normTrace β ≥ 23 / 6`. For the remaining candidates
+`hasLargeConj420` exhibits a Galois conjugate of absolute value greater than `76 / 33`. The
+paper's degenerate value `√5` occurs only for candidates excluded by the hypotheses.
 -/
 
 public section
@@ -36,8 +59,12 @@ open Complex
 
 namespace Papers.arxiv_1004_0665
 
-/-! ### 1. Lemma `bigcomp2` Finite Check -/
+/-! ### The enumeration for Lemma 8.6.1 -/
 
+/-- The innermost check for `bigcomp2_house_gt` at `α = ζ₈₄^i + ζ₈₄^j`, `γ = ζ₈₄^k + ζ₈₄^l`, with
+`base = 24 * (2 * normTrace α + normTrace (α - ᾱ))` precomputed. It passes if one of `γ`,
+`γ - γ̄`, `α - γ`, `α - γ̄` vanishes, if a partial sum of the terms of `4 * 24 * normTrace β`
+already forces `normTrace β ≥ 23 / 6`, or if `β` has a large conjugate. -/
 private def checkBigcomp2KL (i j ni nj : ℕ) (base : ℕ) (k l : ℕ) : Bool :=
   match Nat.beq (l - k) 42 with
   | true => true
@@ -64,6 +91,11 @@ private def checkBigcomp2KL (i j ni nj : ℕ) (base : ℕ) (k l : ℕ) : Bool :=
              (1, (5 * k + 168) % 420), (1, (5 * l + 168) % 420),
              (1, (5 * nk + 252) % 420), (1, (5 * nl + 252) % 420)]
 
+/-- The check for `bigcomp2_house_gt` at `α = ζ₈₄^d + ζ₈₄^j`, over all `γ = ζ₈₄^k + ζ₈₄^l` with
+`k ≤ l`. It passes outright if `gcd(j, 84) < d`, if `α = 0`, if `α = ᾱ`, or if
+`24 * (2 * normTrace α + normTrace (α - ᾱ)) ≥ 136`; in the last case the hypothesis of
+`bigcomp2_house_gt` that this quantity for `α` is at most that for `γ` forces
+`normTrace β ≥ 23 / 6`. -/
 private def checkBigcomp2DJ (d j : ℕ) : Bool :=
   let i := d % 84
   match Nat.blt (Nat.gcd j 84) d || Nat.beq ((j + 84 - i) % 84) 42 with
@@ -173,10 +205,14 @@ private lemma finalReductionCheckB_bigcomp2_hasLargeConj (d : ℕ) (j k l : Fin 
   simp only [nk, nl, hb0, hb1, hb2, hb3, hb4, hb5, Bool.or_self] at hkl_ok
   exact hkl_ok
 
-/-- **Lemma `bigcomp2` finite check**: for canonical `α = ζ_84^{d%84} + ζ_84^j` (`d ∣ 84`,
-`d ≤ gcd(j, 84)`) and `γ = ζ_84^k + ζ_84^l` (`k ≤ l`) with distinct coefficients,
-`2 M(α) + M(α - star α) ≤ 2 M(γ) + M(γ - star γ)`, and `normTrace β < 23 / 6`,
-`house β > 76 / 33`. -/
+/-- **Lemma 8.6.1, enumeration.** Let `α = ζ₈₄^d + ζ₈₄^j` with `d ∣ 84` and `d ≤ gcd(j, 84)`,
+let `γ = ζ₈₄^k + ζ₈₄^l` with `k ≤ l`, and let `β = α ζ₅ + ᾱ ζ₅⁴ + γ ζ₅² + γ̄ ζ₅³`. Suppose that
+`α` and `γ` are nonzero and not real, that `α ∉ {γ, γ̄}`, that
+`2 * normTrace α + normTrace (α - ᾱ) ≤ 2 * normTrace γ + normTrace (γ - γ̄)`, and that
+`normTrace β < 23 / 6`. Then `house β > 76 / 33`.
+
+The inequality between `α` and `γ` is a symmetry reduction not made in the paper: it halves the
+search, and can be arranged by applying `ζ₅ ↦ ζ₅²`, which exchanges the roles of `α` and `γ`. -/
 theorem bigcomp2_house_gt (d : ℕ) (j k l : Fin 84) (hd : d ∣ 84) (hd0 : 0 < d)
     (hdj : d ≤ Nat.gcd j.val 84) (hkl : k.val ≤ l.val)
     (hα0 : zeta 84 ^ (d % 84) + zeta 84 ^ j.val ≠ 0)
@@ -279,8 +315,12 @@ theorem bigcomp2_house_gt (d : ℕ) (j k l : Fin 84) (hd : d ∣ 84) (hd0 : 0 < 
     add_zero, star_add, star_zeta84_pow, add_mul, zeta84_mul_zeta5_eq, zeta84_mul_zeta5_one]
   ring
 
-/-! ### 2. Section 8.5 ($X = 4, \lambda = 0$) Subcase 2 Part A (`Num(γ) = 1`) -/
+/-! ### Section 8.6.4 with `γ` a root of unity -/
 
+/-- The check for `case85_lam0_A_house_gt` at `γ = ζ₈₄^i` and `α = ζ₈₄^ge + ζ₈₄^j + ζ₈₄^k`, where
+`ge` is `i` or `neg84 i` according to `flip`, and `mgg = 24 * normTrace (γ - γ̄)`. It passes if a
+difference in Cassels' identity vanishes, if the identity forces `normTrace β ≥ 23 / 6`, or if
+`β` has a large conjugate. -/
 private def check85Lam0AOne (flip : Bool) (i ni ge nge mgg j k : ℕ) : Bool :=
   match Nat.beq (k - j) 42 with
   | true => true
@@ -530,9 +570,10 @@ private lemma finalReductionCheckB_lam0A_hasLargeConj (flip : Bool) (d : ℕ) (j
   simp only [hb0, hb1, hb2, hb3, hb4, hb5, Bool.or_self] at h3
   exact h3
 
-/-- **Section 8.5 (`λ = 0`) Part A finite check**: for `γ = ζ_84^{d%84}` (`d ∣ 84`) and
-`α = g + ζ_84^j + ζ_84^k` (`j ≤ k`, `g = γ` if `flip = false` else `star γ`), with distinct
-coefficients and `normTrace β < 23 / 6`, `house β > 76 / 33`. -/
+/-- **Section 8.6.4, enumeration for `γ` a root of unity.** Let `γ = ζ₈₄^d` with `d ∣ 84`, let
+`α = g + ζ₈₄^j + ζ₈₄^k` with `j ≤ k`, where `g = γ` if `flip = false` and `g = γ̄` if
+`flip = true`, and let `β = α ζ₅ + ᾱ ζ₅⁴ + γ ζ₅² + γ̄ ζ₅³`. If `γ` is not real, `α` is nonzero
+and not real, `α ∉ {γ, γ̄}` and `normTrace β < 23 / 6`, then `house β > 76 / 33`. -/
 theorem case85_lam0_A_house_gt (flip : Bool) (d : ℕ) (j k : Fin 84) (hd : d ∣ 84) (hd0 : 0 < d)
     (hjk : j.val ≤ k.val)
     (hγs : zeta 84 ^ (d % 84) ≠ star (zeta 84 ^ (d % 84)))
@@ -641,8 +682,12 @@ theorem case85_lam0_A_house_gt (flip : Bool) (d : ℕ) (j k : Fin 84) (hd : d �
     zeta84_mul_zeta5_one]
   ring
 
-/-! ### 3. Section 8.5 ($X = 4, \lambda = 0$) Subcase 2 Part B (`Num(γ) = 2`) -/
+/-! ### Section 8.6.4 with `γ` a sum of two roots of unity -/
 
+/-- The check for `case85_lam0_B_house_gt` at `γ = ζ₈₄^d + ζ₈₄^j`, over all
+`α = g + ζ₈₄^k` with `g = γ` or `g = γ̄` according to `flip`. It passes if `gcd(j, 84) < d`, if
+`γ = 0`, if a difference in Cassels' identity vanishes, if the identity forces
+`normTrace β ≥ 23 / 6`, or if `β` has a large conjugate. -/
 private def check85Lam0BOne (flip : Bool) (d j : ℕ) : Bool :=
   let i := d % 84
   match Nat.blt (Nat.gcd j 84) d || Nat.beq ((j + 84 - i) % 84) 42 with
@@ -867,9 +912,11 @@ private lemma finalReductionCheckB_lam0B_hasLargeConj (flip : Bool) (d : ℕ) (j
   simp only [hb1, hb2, hb3, hb4, hb5, Bool.or_self] at hk_ok
   exact hk_ok
 
-/-- **Section 8.5 (`λ = 0`) Part B finite check**: for canonical `γ = ζ_84^{d%84} + ζ_84^j`
-(`d ∣ 84`, `d ≤ gcd(j, 84)`) and `α = g + ζ_84^k` (`g = γ` if `flip = false` else `star γ`), with
-distinct coefficients and `normTrace β < 23 / 6`, `house β > 76 / 33`. -/
+/-- **Section 8.6.4, enumeration for `γ` a sum of two roots of unity.** Let
+`γ = ζ₈₄^d + ζ₈₄^j` with `d ∣ 84` and `d ≤ gcd(j, 84)`, let `α = g + ζ₈₄^k`, where `g = γ` if
+`flip = false` and `g = γ̄` if `flip = true`, and let `β = α ζ₅ + ᾱ ζ₅⁴ + γ ζ₅² + γ̄ ζ₅³`. If
+`α` and `γ` are nonzero and not real, `α ∉ {γ, γ̄}` and `normTrace β < 23 / 6`, then
+`house β > 76 / 33`. -/
 theorem case85_lam0_B_house_gt (flip : Bool) (d : ℕ) (j k : Fin 84) (hd : d ∣ 84) (hd0 : 0 < d)
     (hdj : d ≤ Nat.gcd j.val 84)
     (hγ0 : zeta 84 ^ (d % 84) + zeta 84 ^ j.val ≠ 0)

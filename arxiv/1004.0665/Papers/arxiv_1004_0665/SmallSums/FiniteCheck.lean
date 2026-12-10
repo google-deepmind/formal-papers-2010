@@ -22,14 +22,47 @@ import Mathlib.Data.Nat.GCD.Basic
 import Mathlib.Tactic.NormNum
 
 /-!
-# Section 4.2 (part 2): Symmetry Reduction & Verified Finite Search ($N \le 230$ and $330, 390$)
+# The finite computation for `N ≤ 230` and `N = 330, 390` in Theorem 4.2.10
 
-This module proves the exact symmetry reduction for pairs of roots of unity
-$(\omega_1, \omega_2) \mapsto (N, d, b)$ with $d \mid N$, $d^2 \le N$, $b \le N/2$,
-$d \le \gcd(b, N)$, $\gcd(d, b) = 1$, and verifies via pure kernel `decide` (standard Lean axioms
-only) that every non-collapsing pair with $N \le 230$ or $N \in \{330, 390\}$ either satisfies an
-explicit integer cosine-circle bound forcing $\mathrm{house}(\beta) \ge 4\cos(2\pi/7)$ or lies in a
-tiny list of 25 (4-term) / 13 (5-term) survivor triples.
+The proof of Theorem 4.2.10 of Calegari, Morrison, Snyder, *Cyclotomic integers, fusion
+categories, and subfactors* (arXiv:1004.0665v2) applies Theorem 4.2.6 to the sums
+`ζ_N^a + ζ_N^{-a} + ζ_N^b + ζ_N^{-b}` and `1 + ζ_N^a + ζ_N^{-a} + ζ_N^b + ζ_N^{-b}` when `N > 230`
+and `N ≠ 330, 390`, and for the remaining `N` says "we compute directly that the largest
+conjugates all have absolute value at least `4 cos(2π/7)`, except for the exceptions listed".
+This file carries out that computation with `decide`, on natural numbers only.
+
+For each `N` in the range and each pair `(d, b)` with `d ∣ N`, `d² ≤ N`, `b ≤ N/2`,
+`d ≤ gcd(b, N)` and `gcd(d, gcd(b, N)) = 1` (every pair of roots of unity can be brought to this
+form, see `exists_reduced_pair_of_two_roots` in `Papers.arxiv_1004_0665.SmallSums.Survivors`),
+the check establishes one of the following for `(N, a, b)` with `a = d % N`: the sum collapses
+to fewer roots of unity (`isCollapse4`, `isCollapse5`); some `k` coprime to `N` gives a conjugate
+of absolute value larger than `2.502 > 4 cos(2π/7)`, certified by an integer inequality
+(`circleHit4`, `circleHit5`); or `(N, a, b)` is in the explicit list `survivors4` (25 triples) or
+`survivors5` (13 triples), which is classified in `Survivors.lean`.
+
+## Main definitions
+
+* `circleHit4`, `circleHit5`: integer tests certifying a conjugate of large absolute value.
+* `isCollapse4`, `isCollapse5`: tests certifying that the sum has fewer than 4 (resp. 5) terms.
+* `survivors4`, `survivors5`: the triples `(N, a, b)` exempted from the two tests.
+* `checkN4`, `checkN5`: the full check for a given `N`.
+
+## Main results
+
+* `house_ge_of_circleHit4`, `house_ge_of_circleHit5`: soundness of the conjugate tests.
+* `numRoots_le_three_of_isCollapse4`, `numRoots_le_four_of_isCollapse5`: soundness of the
+  collapse tests.
+* `checkN4_of_finite`, `checkN5_of_finite`: the checks succeed for `1 ≤ N ≤ 230` and
+  `N = 330, 390`.
+* `finite_four_term_or_survivor`, `finite_five_term_or_survivor`: for such `N` and a reduced pair
+  `(d, b)` whose sum has exactly 4 (resp. 5) terms, either `4 cos(2π/7) ≤ house β` or
+  `(N, d % N, b)` is in `survivors4` (resp. `survivors5`).
+
+## Implementation notes
+
+The searches over `b` and `k` are binary trees of depth 8 defined by structural recursion, so
+that `decide` can evaluate them in the kernel. The range of `N` is split into blocks of 30 to
+keep each `decide` call small.
 -/
 
 public section
@@ -39,7 +72,7 @@ open Complex
 
 namespace Papers.arxiv_1004_0665
 
-/-! ### 1. Pure `Nat` Decision Procedures for Finite `N` -/
+/-! ### Decision procedures on natural numbers -/
 
 /-- Distance from `x % N` to `0` modulo `N`, i.e., `min (x % N) (N - x % N)`. -/
 def distMod (x N : ℕ) : ℕ :=
@@ -51,8 +84,9 @@ def distHalf (x N : ℕ) : ℕ :=
   let r := 2 * (x % N)
   if r ≤ N then N - r else r - N
 
-/-- Pure `Nat` circle test for `2 cos(2π k a / N) + 2 cos(2π k b / N)` to have absolute value
-`> 2.502 > 4 cos(2π/7)` (using `1 - x^2 / 2 ≤ cos x`). -/
+/-- Integer test certifying that `2 cos(2πka/N) + 2 cos(2πkb/N)` has absolute value larger than
+`2.502 > 4 cos(2π/7)`, using `1 - x² / 2 ≤ cos x`: either `(ka, kb)` is close to `(0, 0)` modulo
+`N` (the value is close to `4`), or it is close to `(N/2, N/2)` (the value is close to `-4`). -/
 def circleHit4 (N a b k : ℕ) : Bool :=
   let ra := distMod (k * a) N
   let rb := distMod (k * b) N
@@ -62,8 +96,10 @@ def circleHit4 (N a b k : ℕ) : Bool :=
     let hb := distHalf (k * b) N
     decide (1000 * (ha * ha + hb * hb) ≤ 148 * N * N)
 
-/-- Pure `Nat` circle test for `1 + 2 cos(2π k a / N) + 2 cos(2π k b / N)` to have absolute value
-`> 2.502 > 4 cos(2π/7)` (using `1 - x^2 / 2 ≤ cos x`). -/
+/-- Integer test certifying that `1 + 2 cos(2πka/N) + 2 cos(2πkb/N)` has absolute value larger
+than `2.502 > 4 cos(2π/7)`, using `1 - x² / 2 ≤ cos x`: either `(ka, kb)` is close to `(0, 0)`
+modulo `N` (the value is close to `5`), or it is close to `(N/2, N/2)` (the value is close to
+`-3`). -/
 def circleHit5 (N a b k : ℕ) : Bool :=
   let ra := distMod (k * a) N
   let rb := distMod (k * b) N
@@ -73,8 +109,9 @@ def circleHit5 (N a b k : ℕ) : Bool :=
     let hb := distHalf (k * b) N
     decide (100 * (ha * ha + hb * hb) ≤ 5 * N * N)
 
-/-- Algebraic collapse test for 4-term sums `ζ_N^a + ζ_N^{-a} + ζ_N^b + ζ_N^{-b}` forcing
-`numRoots ≤ 3`. -/
+/-- Test for relations that make the four term sum `ζ_N^a + ζ_N^{-a} + ζ_N^b + ζ_N^{-b}` a sum
+of at most three roots of unity: `ζ_N^a` or `ζ_N^b` has order `3`, `4` or `6`, or
+`ζ_N^{a - b}` or `ζ_N^{a + b}` has order `2` or `3`. -/
 def isCollapse4 (N a b : ℕ) : Bool :=
   let d1 := (a + N - b % N) % N
   let d2 := (a + b) % N
@@ -89,14 +126,16 @@ def isCollapse4 (N a b : ℕ) : Bool :=
   ((3 * d1) % N == 0 && d1 != 0) ||
   ((3 * d2) % N == 0 && d2 != 0)
 
-/-- Algebraic collapse test for 5-term sums `1 + ζ_N^a + ζ_N^{-a} + ζ_N^b + ζ_N^{-b}` forcing
-`numRoots ≤ 4`. -/
+/-- Test for relations that make the five term sum `1 + ζ_N^a + ζ_N^{-a} + ζ_N^b + ζ_N^{-b}` a
+sum of at most four roots of unity: those of `isCollapse4`, or `ζ_N^a = -1`, or `ζ_N^b = -1`. -/
 def isCollapse5 (N a b : ℕ) : Bool :=
   isCollapse4 N a b ||
   ((2 * a) % N == 0 && a % N != 0) ||
   ((2 * b) % N == 0 && b % N != 0)
 
-/-- The 25 symmetry-reduced 4-term survivor triples `(N, a, b)` for `N ∈ [1..230] ∪ {330, 390}`. -/
+/-- The 25 reduced triples `(N, a, b)`, with `N ≤ 230` or `N = 330, 390`, that `checkPair4`
+exempts from the tests `isCollapse4` and `circleHit4`. They are classified in
+`survivors4_classified`. -/
 def survivors4 : List (ℕ × ℕ × ℕ) :=
   [(5, 1, 0), (5, 1, 2), (7, 1, 2), (7, 1, 3), (10, 1, 2), (10, 1, 3), (10, 1, 5),
    (11, 1, 2), (11, 1, 5), (13, 1, 5), (14, 1, 3), (14, 1, 5), (16, 1, 3), (16, 1, 5),
@@ -109,7 +148,9 @@ lemma survivors4_def : survivors4 =
      (22, 1, 5), (22, 1, 9), (24, 1, 5), (26, 1, 5), (40, 1, 9), (56, 1, 15),
      (60, 1, 13), (60, 1, 23), (72, 1, 17), (84, 1, 25), (84, 1, 37)] := by rfl
 
-/-- The 13 symmetry-reduced 5-term survivor triples `(N, a, b)` for `N ∈ [1..230] ∪ {330, 390}`. -/
+/-- The 13 reduced triples `(N, a, b)`, with `N ≤ 230` or `N = 330, 390`, that `checkPair5`
+exempts from the tests `isCollapse5` and `circleHit5`. They are classified in
+`survivors5_classified`. -/
 def survivors5 : List (ℕ × ℕ × ℕ) :=
   [(5, 1, 1), (5, 1, 2), (7, 1, 2), (7, 1, 3), (10, 1, 3), (11, 1, 3), (11, 1, 4),
    (13, 1, 5), (14, 1, 4), (30, 1, 12), (35, 5, 7), (35, 5, 14), (70, 1, 29)]
@@ -118,16 +159,17 @@ lemma survivors5_def : survivors5 =
     [(5, 1, 1), (5, 1, 2), (7, 1, 2), (7, 1, 3), (10, 1, 3), (11, 1, 3), (11, 1, 4),
      (13, 1, 5), (14, 1, 4), (30, 1, 12), (35, 5, 7), (35, 5, 14), (70, 1, 29)] := by rfl
 
-/-- Binary-tree search over `k ∈ [lo, lo + 2^depth)` for a unit coprime to `N` satisfying `p`
-(recursion depth `≤ 8`, 100% kernel-reducible). -/
+/-- Binary tree search over `k ∈ [lo, lo + 2 ^ depth)` for some `k` coprime to `N` satisfying
+`p`; subtrees starting above `N / 2 + 1` are skipped. It is defined by structural recursion on
+`depth`. -/
 def anyUnitTree (N : ℕ) (p : ℕ → Bool) (lo : ℕ) : ℕ → Bool
   | 0 => p lo && (Nat.gcd lo N == 1)
   | depth + 1 =>
     if N / 2 + 1 < lo then false
     else anyUnitTree N p lo depth || anyUnitTree N p (lo + 2 ^ depth) depth
 
-/-- Structurally recursive binary tree check over `b ∈ [lo, lo + 2^depth)` clipped to `b ≤ N / 2`
-(recursion depth `≤ 8`, 100% kernel-reducible without well-founded recursion). -/
+/-- Binary tree check of `f N (d % N) b` for all `b ∈ [lo, lo + 2 ^ depth)` with `b ≤ N / 2`,
+`d ≤ gcd(b, N)` and `gcd(d, gcd(b, N)) = 1`. It is defined by structural recursion on `depth`. -/
 def checkBTree (N d : ℕ) (f : ℕ → ℕ → ℕ → Bool) (lo : ℕ) : ℕ → Bool
   | 0 =>
     if lo ≤ N / 2 then
@@ -138,7 +180,7 @@ def checkBTree (N d : ℕ) (f : ℕ → ℕ → ℕ → Bool) (lo : ℕ) : ℕ �
     if N / 2 < lo then true
     else checkBTree N d f lo depth && checkBTree N d f (lo + 2 ^ depth) depth
 
-/-- Check all `d ∈ [1, hi]` with `d^2 ≤ N` and `d ∣ N`. -/
+/-- Check `f` on all reduced pairs `(d, b)` with `1 ≤ d ≤ hi`, `d² ≤ N`, `d ∣ N` and `b < 256`. -/
 def checkD (N : ℕ) (f : ℕ → ℕ → ℕ → Bool) : ℕ → Bool
   | 0 => true
   | d + 1 =>
@@ -146,20 +188,24 @@ def checkD (N : ℕ) (f : ℕ → ℕ → ℕ → Bool) : ℕ → Bool
       checkBTree N (d + 1) f 0 8 else true) &&
       checkD N f d
 
-/-- Verify a single 4-term reduced triple `(N, a, b)` collapses, is a survivor, or exceeds bound. -/
+/-- The four term sum at `(N, a, b)` collapses, or is in `survivors4`, or passes `circleHit4`
+for some `k` coprime to `N`. -/
 def checkPair4 (N a b : ℕ) : Bool :=
   isCollapse4 N a b || survivors4.contains (N, a, b) ||
     anyUnitTree N (circleHit4 N a b) 1 8
 
-/-- Verify a single 5-term reduced triple `(N, a, b)` collapses, is a survivor, or exceeds bound. -/
+/-- The five term sum at `(N, a, b)` collapses, or is in `survivors5`, or passes `circleHit5`
+for some `k` coprime to `N`. -/
 def checkPair5 (N a b : ℕ) : Bool :=
   isCollapse5 N a b || survivors5.contains (N, a, b) ||
     anyUnitTree N (circleHit5 N a b) 1 8
 
-/-- Check all 4-term reduced pairs `(d, b)` for conductor `N ≤ 400`. -/
+/-- `checkPair4` holds for all reduced pairs `(d, b)` with `d ≤ 20` and `b < 256`; this covers
+all reduced pairs when `N ≤ 400`. -/
 def checkN4 (N : ℕ) : Bool := checkD N checkPair4 20
 
-/-- Check all 5-term reduced pairs `(d, b)` for conductor `N ≤ 400`. -/
+/-- `checkPair5` holds for all reduced pairs `(d, b)` with `d ≤ 20` and `b < 256`; this covers
+all reduced pairs when `N ≤ 400`. -/
 def checkN5 (N : ℕ) : Bool := checkD N checkPair5 20
 
 /-- Check predicate `f` on `lo, lo + 1, ..., lo + n - 1`. -/
@@ -167,8 +213,9 @@ def checkRange (f : ℕ → Bool) (lo : ℕ) : ℕ → Bool
   | 0 => true
   | n + 1 => f (lo + n) && checkRange f lo n
 
-/-! ### 2. Soundness of `anyUnitUp`, `checkB`, `checkD`, `checkRange` -/
+/-! ### Soundness of `anyUnitTree`, `checkBTree`, `checkD`, `checkRange` -/
 
+/-- If `anyUnitTree N p lo depth` succeeds, then some `m` coprime to `N` satisfies `p`. -/
 lemma anyUnitTree_sound {N : ℕ} {p : ℕ → Bool} {lo depth : ℕ}
     (h : anyUnitTree N p lo depth = true) : ∃ m : ℕ, p m = true ∧ Nat.Coprime m N := by
   induction depth generalizing lo with
@@ -184,6 +231,8 @@ lemma anyUnitTree_sound {N : ℕ} {p : ℕ → Bool} {lo depth : ℕ}
     · exact ih h1
     · exact ih h2
 
+/-- If `checkBTree N d f lo depth` succeeds, then `f N (d % N) b` holds for every admissible `b`
+in `[lo, lo + 2 ^ depth)`. -/
 lemma checkBTree_sound {N d : ℕ} {f : ℕ → ℕ → ℕ → Bool} {lo depth b : ℕ}
     (h : checkBTree N d f lo depth = true) (hlo : lo ≤ b) (hhi : b < lo + 2 ^ depth)
     (hb : b ≤ N / 2) (hdg : d ≤ Nat.gcd b N) (hcop : Nat.Coprime d (Nat.gcd b N)) :
@@ -204,6 +253,8 @@ lemma checkBTree_sound {N d : ℕ} {f : ℕ → ℕ → ℕ → Bool} {lo depth 
     · exact ih h.left hlo hlt
     · exact ih h.right (by omega) (by rw [pow_succ'] at hhi; omega)
 
+/-- If `checkD N f hi` succeeds, then `f N (d % N) b` holds for every reduced pair `(d, b)` with
+`d ≤ hi` and `b < 256`. -/
 lemma checkD_sound {N : ℕ} {f : ℕ → ℕ → ℕ → Bool} {hi d b : ℕ}
     (h : checkD N f hi = true) (hd_pos : 0 < d) (hd_hi : d ≤ hi)
     (hdsq : d * d ≤ N) (hdvd : d ∣ N) (hb : b ≤ N / 2) (hb256 : b < 256)
@@ -222,6 +273,7 @@ lemma checkD_sound {N : ℕ} {f : ℕ → ℕ → ℕ → Bool} {hi d b : ℕ}
       exact checkBTree_sound h1 (Nat.zero_le b) (by simpa using hb256) hb hdg hcop
     · exact ih h.right (by omega)
 
+/-- If `checkRange f lo len` succeeds, then `f N` holds for every `N ∈ [lo, lo + len)`. -/
 lemma checkRange_sound {f : ℕ → Bool} {lo len N : ℕ}
     (h : checkRange f lo len = true) (hlo : lo ≤ N) (hhi : N < lo + len) :
     f N = true := by
@@ -234,7 +286,7 @@ lemma checkRange_sound {f : ℕ → Bool} {lo len N : ℕ}
     · rw [hN]; exact h.left
     · exact ih h.right (by omega)
 
-/-! ### 3. Analytic Soundness of `circleHit4`, `circleHit5`, `isCollapse4`, `isCollapse5` -/
+/-! ### Soundness of `circleHit4`, `circleHit5`, `isCollapse4`, `isCollapse5` -/
 
 private lemma cos_ge_of_distMod {N : ℕ} (hN : 0 < N) (x : ℕ) :
     1 - (2 * Real.pi * (distMod x N : ℝ) / N) ^ 2 / 2 ≤
@@ -291,6 +343,8 @@ private lemma neg_cos_ge_of_distHalf {N : ℕ} (hN : 0 < N) (x : ℕ) :
   rw [hcos_eq]
   exact Real.one_sub_sq_div_two_le_cos
 
+/-- If `circleHit4 N a b k` succeeds for some `k` coprime to `N`, then
+`4 cos(2π/7) ≤ house (ζ_N^a + ζ_N^{-a} + ζ_N^b + ζ_N^{-b})`. -/
 lemma house_ge_of_circleHit4 {N a b k : ℕ} (hN : 0 < N) (hcop : Nat.Coprime k N)
     (hhit : circleHit4 N a b k = true) :
     4 * Real.cos (2 * Real.pi / 7) ≤
@@ -381,6 +435,8 @@ lemma house_ge_of_circleHit4 {N a b k : ℕ} (hN : 0 < N) (hcop : Nat.Coprime k 
         2 * Real.cos (2 * Real.pi * ((k * b : ℕ) : ℝ) / N)| := neg_le_abs _
     linarith [four_cos_two_pi_div_seven_lt]
 
+/-- If `circleHit5 N a b k` succeeds for some `k` coprime to `N`, then
+`4 cos(2π/7) ≤ house (1 + ζ_N^a + ζ_N^{-a} + ζ_N^b + ζ_N^{-b})`. -/
 lemma house_ge_of_circleHit5 {N a b k : ℕ} (hN : 0 < N) (hcop : Nat.Coprime k N)
     (hhit : circleHit5 N a b k = true) :
     4 * Real.cos (2 * Real.pi / 7) ≤
@@ -567,6 +623,8 @@ private lemma smallRoot_zeta_mul_inv_eq {N a b : ℕ} (hN : 0 < N) :
       rw [← pow_add, Nat.add_sub_cancel' hbm, zeta_pow_self])).symm
   rw [hinv, zeta_mul_zeta_pow, show a + (N - b % N) = a + N - b % N by omega]
 
+/-- If `isCollapse4 N a b` succeeds, then `ζ_N^a + ζ_N^{-a} + ζ_N^b + ζ_N^{-b}` is a sum of at
+most three roots of unity. -/
 lemma numRoots_le_three_of_isCollapse4 {N a b : ℕ} (hN : 0 < N)
     (hc : isCollapse4 N a b = true) :
     numRoots (zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) ≤ 3 := by
@@ -623,6 +681,8 @@ lemma numRoots_le_three_of_isCollapse4 {N a b : ℕ} (hN : 0 < N)
       (by rw [hq]; exact (hpow _ 3).mpr h10.left) (by rw [hq]; exact hne_of_mod h10.right)).trans
         (by norm_num)
 
+/-- If `isCollapse5 N a b` succeeds, then `1 + ζ_N^a + ζ_N^{-a} + ζ_N^b + ζ_N^{-b}` is a sum of
+at most four roots of unity. -/
 lemma numRoots_le_four_of_isCollapse5 {N a b : ℕ} (hN : 0 < N)
     (hc : isCollapse5 N a b = true) :
     numRoots (1 + zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) ≤ 4 := by
@@ -666,7 +726,7 @@ lemma numRoots_le_four_of_isCollapse5 {N a b : ℕ} (hN : 0 < N)
       (by simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val])).trans (by norm_num)
 
-/-! ### 4. Kernel Verification of `checkN4` and `checkN5` for `N ∈ [1..230] ∪ {330, 390}` -/
+/-! ### Evaluation of `checkN4` and `checkN5` for `N ≤ 230` and `N = 330, 390` -/
 
 private lemma checkN4_1_30 : checkRange checkN4 1 30 = true := by decide
 
@@ -708,6 +768,7 @@ private lemma checkN5_330 : checkN5 330 = true := by decide
 
 private lemma checkN5_390 : checkN5 390 = true := by decide
 
+/-- `checkN4 N` succeeds for `1 ≤ N ≤ 230` and for `N = 330, 390`. -/
 lemma checkN4_of_finite {N : ℕ} (hN : (1 ≤ N ∧ N ≤ 230) ∨ N = 330 ∨ N = 390) :
     checkN4 N = true := by
   rcases hN with ⟨h1, h230⟩ | rfl | rfl
@@ -729,6 +790,7 @@ lemma checkN4_of_finite {N : ℕ} (hN : (1 ≤ N ∧ N ≤ 230) ∨ N = 330 ∨ 
   · exact checkN4_330
   · exact checkN4_390
 
+/-- `checkN5 N` succeeds for `1 ≤ N ≤ 230` and for `N = 330, 390`. -/
 lemma checkN5_of_finite {N : ℕ} (hN : (1 ≤ N ∧ N ≤ 230) ∨ N = 330 ∨ N = 390) :
     checkN5 N = true := by
   rcases hN with ⟨h1, h230⟩ | rfl | rfl
@@ -750,9 +812,10 @@ lemma checkN5_of_finite {N : ℕ} (hN : (1 ≤ N ∧ N ≤ 230) ∨ N = 330 ∨ 
   · exact checkN5_330
   · exact checkN5_390
 
-/-- Consequence of `checkN4_of_finite`: for any symmetry-reduced pair `(N, d, b)` with
-`N ∈ [1..230] ∪ {330, 390}` and `numRoots = 4`, either `house ≥ 4 cos(2π/7)` or
-`(N, d % N, b) ∈ survivors4`. -/
+/-- The finite computation in the proof of Theorem 4.2.10, four term case. Let `1 ≤ N ≤ 230` or
+`N = 330, 390`, let `(d, b)` be a reduced pair (`d ∣ N`, `d² ≤ N`, `b ≤ N/2`, `d ≤ gcd(b, N)`,
+`gcd(d, gcd(b, N)) = 1`) and `β = ζ_N^d + ζ_N^{-d} + ζ_N^b + ζ_N^{-b}`. If `numRoots β = 4`, then
+`4 cos(2π/7) ≤ house β` or `(N, d % N, b) ∈ survivors4`. -/
 theorem finite_four_term_or_survivor {N d b : ℕ}
     (hN : (1 ≤ N ∧ N ≤ 230) ∨ N = 330 ∨ N = 390)
     (hd_pos : 0 < d) (hdsq : d * d ≤ N) (hdvd : d ∣ N) (hb : b ≤ N / 2)
@@ -776,9 +839,10 @@ theorem finite_four_term_or_survivor {N d b : ℕ}
   · obtain ⟨k, hk, hcopk⟩ := anyUnitTree_sound hhit
     exact Or.inl (house_ge_of_circleHit4 hNpos hcopk hk)
 
-/-- Consequence of `checkN5_of_finite`: for any symmetry-reduced pair `(N, d, b)` with
-`N ∈ [1..230] ∪ {330, 390}` and `numRoots = 5`, either `house ≥ 4 cos(2π/7)` or
-`(N, d % N, b) ∈ survivors5`. -/
+/-- The finite computation in the proof of Theorem 4.2.10, five term case. Let `1 ≤ N ≤ 230` or
+`N = 330, 390`, let `(d, b)` be a reduced pair (`d ∣ N`, `d² ≤ N`, `b ≤ N/2`, `d ≤ gcd(b, N)`,
+`gcd(d, gcd(b, N)) = 1`) and `β = 1 + ζ_N^d + ζ_N^{-d} + ζ_N^b + ζ_N^{-b}`. If `numRoots β = 5`,
+then `4 cos(2π/7) ≤ house β` or `(N, d % N, b) ∈ survivors5`. -/
 theorem finite_five_term_or_survivor {N d b : ℕ}
     (hN : (1 ≤ N ∧ N ≤ 230) ∨ N = 330 ∨ N = 390)
     (hd_pos : 0 < d) (hdsq : d * d ≤ N) (hdvd : d ∣ N) (hb : b ≤ N / 2)

@@ -35,22 +35,40 @@ import TauCeti.RingTheory.Semisimple.Wedderburn.Presentation
 /-!
 # Multiplicity-one eigenvalues of fusion matrices
 
-This file formalizes the linear algebra in the proof of Lemma 3.0.7: in the complexified
-Grothendieck ring `K(C) ⊗ ℂ` of a fusion category, which is a multi-matrix algebra, an eigenvalue
-of multiplicity one of left multiplication by `[X]` is the value `f(X)` of a ring homomorphism
-`f : K(C) → ℂ`.
+This file formalizes the linear algebra in the proof of Lemma 3.0.7. Let `C` be a fusion category
+over `ℂ` and `K₀(C) = SplitK0 C` its Grothendieck ring. The complexification `K₀(C) ⊗ ℂ` is a
+finite-dimensional semisimple `ℂ`-algebra, hence a product of matrix algebras, and an element of
+a matrix algebra `Mat_d(ℂ)` acting on the algebra by left multiplication has each eigenvalue
+repeated `d` times. So an eigenvalue of multiplicity one of left multiplication by `[X]` lives in
+a `1 × 1` block, that is, it is the value `f([X])` of a ring homomorphism `f : K₀(C) → ℂ`.
+
+Nothing in this file depends on the theorem of Etingof, Nikshych and Ostrik (Theorem 3.0.6).
 
 ## Main definitions
 
-* `leftMulComplex`: left multiplication on `SplitK0 C`, as complex matrices in the basis of simple
-  classes.
-* `complexGrothendieckAlgebra`: `K(C) ⊗ ℂ`, realized as a `StarSubalgebra` of matrices.
+* `leftMulComplex`: the ring homomorphism sending `x : SplitK0 C` to the complex matrix of left
+  multiplication by `x` in the basis of simple classes.
+* `complexGrothendieckAlgebra`: `K₀(C) ⊗ ℂ`, realized as the `StarSubalgebra` of complex matrices
+  spanned by the image of `leftMulComplex`.
 
 ## Main results
 
-* `exists_algHom_eq_of_finrank_ker_lmul_eq_one`: in a finite-dimensional semisimple `ℂ`-algebra,
-  an eigenvalue of left multiplication with one-dimensional eigenspace is the value of a character.
-* `exists_ringHom_eq_of_finrank_ker_leftMul_eq_one`: the same statement for `SplitK0 C`.
+* `exists_algHom_eq_of_finrank_ker_lmul_eq_one`: in a finite-dimensional semisimple `ℂ`-algebra
+  `A`, if the `μ`-eigenspace of left multiplication by `x` is one-dimensional then `μ = φ x` for
+  some `ℂ`-algebra homomorphism `φ : A → ℂ`.
+* `finrank_ker_eq_one_of_rootMultiplicity_charpoly_eq_one`: a simple root of the characteristic
+  polynomial of an endomorphism has a one-dimensional eigenspace.
+* `exists_algHom_eq_of_rootMultiplicity_charpoly_lmul_eq_one`: the first result with the
+  hypothesis that `μ` is a simple root of the characteristic polynomial.
+* `exists_ringHom_eq_of_finrank_ker_leftMul_eq_one`: if the `μ`-eigenspace of `leftMulComplex x`
+  is one-dimensional then `μ = f x` for some ring homomorphism `f : SplitK0 C → ℂ`.
+
+## Implementation notes
+
+`K₀(C) ⊗ ℂ` is not built as a tensor product. It is the span of the matrices
+`leftMulComplex [S]`, `S` simple, which is closed under conjugate transpose because
+`leftMulComplex [S*] = (leftMulComplex [S])ᴴ`; semisimplicity then follows from the fact that a
+finite-dimensional `*`-algebra in which `a* a = 0` implies `a = 0` is semisimple.
 -/
 
 public section
@@ -63,8 +81,10 @@ universe u v w
 
 namespace Papers.arxiv_1004_0665
 
-/-! ### Multi-matrix algebras -/
+/-! ### Multiplicity-one eigenvalues in multi-matrix algebras -/
 
+/-- The `μ`-eigenspace of left multiplication by `M` on `Mat_d(ℂ)` is `d` copies (one per column)
+of the `μ`-eigenspace of `M` acting on `ℂ^d`. -/
 private noncomputable def kerMatrixLmulEquiv {d : ℕ} (M : Matrix (Fin d) (Fin d) ℂ) (μ : ℂ) :
     LinearMap.ker (Algebra.lmul ℂ (Matrix (Fin d) (Fin d) ℂ) M - μ • 1) ≃ₗ[ℂ]
       (Fin d → LinearMap.ker ((M - μ • (1 : Matrix (Fin d) (Fin d) ℂ)).mulVecLin)) where
@@ -84,6 +104,8 @@ private noncomputable def kerMatrixLmulEquiv {d : ℕ} (M : Matrix (Fin d) (Fin 
   map_add' _ _ := by ext j i; rfl
   map_smul' _ _ := by ext j i; rfl
 
+/-- Eigenspaces of left multiplication on a finite product of algebras are computed
+componentwise. -/
 private noncomputable def kerPiLmulEquiv {k : ℕ} {B : Fin k → Type*}
     [∀ i, Ring (B i)] [∀ i, Algebra ℂ (B i)] (x : ∀ i, B i) (μ : ℂ) :
     LinearMap.ker (Algebra.lmul ℂ (∀ i, B i) x - μ • 1) ≃ₗ[ℂ]
@@ -96,6 +118,8 @@ private noncomputable def kerPiLmulEquiv {k : ℕ} {B : Fin k → Type*}
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
+/-- An algebra isomorphism identifies the eigenspaces of left multiplication by `x` and by
+`e x`. -/
 private noncomputable def kerAlgEquivLmulEquiv {A B : Type*} [Ring A] [Ring B]
     [Algebra ℂ A] [Algebra ℂ B] (e : A ≃ₐ[ℂ] B) (x : A) (μ : ℂ) :
     LinearMap.ker (Algebra.lmul ℂ A x - μ • 1) ≃ₗ[ℂ]
@@ -111,10 +135,10 @@ private noncomputable def kerAlgEquivLmulEquiv {A B : Type*} [Ring A] [Ring B]
   map_add' y₁ y₂ := Subtype.ext (map_add e y₁.1 y₂.1)
   map_smul' c y := Subtype.ext (map_smul e c y.1)
 
-/-- **Multi-matrix algebra multiplicity-one lemma** (Section 3, proof of Lemma 3.0.7):
-In a finite-dimensional semisimple `ℂ`-algebra `A`, any geometric multiplicity-one eigenvalue `μ`
-of left multiplication by `x ∈ A` arises from a `1 × 1` Wedderburn block, so `μ = φ x` for some
-`ℂ`-algebra homomorphism `φ : A →ₐ[ℂ] ℂ`. -/
+/-- The multi-matrix algebra step in the proof of Lemma 3.0.7: in a finite-dimensional semisimple
+`ℂ`-algebra `A`, if the `μ`-eigenspace of left multiplication by `x : A` is one-dimensional, then
+`μ` comes from a `1 × 1` Wedderburn block, so `μ = φ x` for some `ℂ`-algebra homomorphism
+`φ : A →ₐ[ℂ] ℂ`. -/
 theorem exists_algHom_eq_of_finrank_ker_lmul_eq_one {A : Type*} [Ring A] [Algebra ℂ A]
     [FiniteDimensional ℂ A] [IsSemisimpleRing A] (x : A) (μ : ℂ)
     (hmult : Module.finrank ℂ (LinearMap.ker (Algebra.lmul ℂ A x - μ • 1)) = 1) :
@@ -181,8 +205,8 @@ lemma exists_eigenvector_of_isRoot_charpoly {ι : Type*} [Fintype ι] [Decidable
   rw [Matrix.sub_mulVec, hsc] at hv0
   exact ⟨v, hv_ne, (sub_eq_zero.mp hv0).symm⟩
 
-/-- For a finite-dimensional `ℂ`-linear endomorphism `f`, any eigenvalue of algebraic multiplicity
-`1` (`rootMultiplicity μ f.charpoly = 1`) has geometric multiplicity `1`. -/
+/-- If `μ` is a simple root of the characteristic polynomial of an endomorphism `f` of a
+finite-dimensional complex vector space, then the `μ`-eigenspace of `f` is one-dimensional. -/
 lemma finrank_ker_eq_one_of_rootMultiplicity_charpoly_eq_one {V : Type*} [AddCommGroup V]
     [Module ℂ V] [FiniteDimensional ℂ V] (f : Module.End ℂ V) (μ : ℂ)
     (hmult : Polynomial.rootMultiplicity μ f.charpoly = 1) :
@@ -228,7 +252,8 @@ lemma finrank_ker_eq_one_of_rootMultiplicity_charpoly_eq_one {V : Type*} [AddCom
     dsimp only [K] at hrm; omega
   omega
 
-/-- Algebraic multiplicity-one version of `exists_algHom_eq_of_finrank_ker_lmul_eq_one`. -/
+/-- Version of `exists_algHom_eq_of_finrank_ker_lmul_eq_one` in which `μ` is assumed to be a
+simple root of the characteristic polynomial of left multiplication by `x`. -/
 theorem exists_algHom_eq_of_rootMultiplicity_charpoly_lmul_eq_one {A : Type*} [Ring A]
     [Algebra ℂ A] [FiniteDimensional ℂ A] [IsSemisimpleRing A] (x : A) (μ : ℂ)
     (hmult : Polynomial.rootMultiplicity μ (Algebra.lmul ℂ A x).charpoly = 1) :
@@ -236,19 +261,23 @@ theorem exists_algHom_eq_of_rootMultiplicity_charpoly_lmul_eq_one {A : Type*} [R
   exists_algHom_eq_of_finrank_ker_lmul_eq_one x μ
     (finrank_ker_eq_one_of_rootMultiplicity_charpoly_eq_one (Algebra.lmul ℂ A x) μ hmult)
 
+/-! ### The complexified Grothendieck algebra of a fusion category -/
+
 section FusionAlgebra
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [Linear ℂ C]
   [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear ℂ C] [RigidCategory C]
   [IsFiniteSemisimpleCategory C] [EssentiallySmall.{w} C] [IsFusionCategory ℂ C]
 
-/-- The complex left-multiplication matrix representation of `SplitK0 C` in the basis of simple
-isomorphism classes. -/
+/-- The ring homomorphism sending `x : SplitK0 C` to the matrix of left multiplication by `x` in
+the basis of simple classes, with entries cast from `ℤ` to `ℂ`. -/
 noncomputable def leftMulComplex [Fintype (SimpleClasses C)] [DecidableEq (SimpleClasses C)] :
     SplitK0.{w} C →+* Matrix (SimpleClasses C) (SimpleClasses C) ℂ :=
   (Int.castRingHom ℂ).mapMatrix.comp (Algebra.leftMulMatrix (SplitK0.simpleBasis.{w} C)).toRingHom
 
 omit [Linear ℂ C] [MonoidalLinear ℂ C] [RigidCategory C] [IsFusionCategory ℂ C] in
+/-- `leftMulComplex x` is the integer left-multiplication matrix of `x` with entries cast to
+`ℂ`. -/
 lemma leftMulComplex_eq_map [Fintype (SimpleClasses C)] [DecidableEq (SimpleClasses C)]
     (x : SplitK0.{w} C) :
     leftMulComplex (C := C) x =
@@ -256,12 +285,15 @@ lemma leftMulComplex_eq_map [Fintype (SimpleClasses C)] [DecidableEq (SimpleClas
   unfold leftMulComplex; rfl
 
 omit [Linear ℂ C] [MonoidalLinear ℂ C] [RigidCategory C] [IsFusionCategory ℂ C] in
+/-- The `(U, S)` entry of `leftMulComplex x` is the coefficient of `[U]` in `x * [S]`. -/
 lemma leftMulComplex_apply [Fintype (SimpleClasses C)] [DecidableEq (SimpleClasses C)]
     (x : SplitK0.{w} C) (U S : SimpleClasses C) :
     leftMulComplex (C := C) x U S =
       (((SplitK0.simpleBasis.{w} C).repr (x * SplitK0.simpleBasis C S) U : ℤ) : ℂ) := by
   simp [leftMulComplex, Algebra.leftMulMatrix_eq_repr_mul]
 
+/-- Left multiplication by the class of the dual `S*` is the conjugate transpose of left
+multiplication by the class of `S`. -/
 private lemma leftMulComplex_simpleBasis_dual [Fintype (SimpleClasses C)]
     [DecidableEq (SimpleClasses C)] (S : SimpleClasses C) :
     leftMulComplex (C := C) (SplitK0.simpleBasis C S.dual) =
@@ -283,8 +315,9 @@ private lemma leftMulComplex_simpleBasis_dual [Fintype (SimpleClasses C)]
       (SplitK0.simpleBasis C S)) j i : ℤ) : ℂ)
   rw [htr]; simp
 
-/-- The complexified Grothendieck `*-algebra` `K₀(C) ⊗ ℂ`, realized faithfully as a
-`StarSubalgebra ℂ` of `Matrix (SimpleClasses C) (SimpleClasses C) ℂ`. -/
+/-- The complexified Grothendieck algebra `K₀(C) ⊗ ℂ` with its `*`-structure induced by duality,
+realized as the `StarSubalgebra ℂ` of `Matrix (SimpleClasses C) (SimpleClasses C) ℂ` spanned by
+the matrices `leftMulComplex [S]` for `S` simple. -/
 noncomputable def complexGrothendieckAlgebra [Fintype (SimpleClasses C)]
     [DecidableEq (SimpleClasses C)] :
     StarSubalgebra ℂ (Matrix (SimpleClasses C) (SimpleClasses C) ℂ) :=
@@ -337,6 +370,7 @@ private lemma leftMulComplex_mem_complexGrothendieckAlgebra [Fintype (SimpleClas
   exact Submodule.smul_mem (complexGrothendieckAlgebra (C := C)).toSubmodule _
     (Submodule.subset_span (Set.mem_range_self S))
 
+/-- `K₀(C) ⊗ ℂ` is semisimple, because `aᴴ * a = 0` implies `a = 0` for complex matrices. -/
 private lemma isSemisimpleRing_complexGrothendieckAlgebra [Fintype (SimpleClasses C)]
     [DecidableEq (SimpleClasses C)] :
     IsSemisimpleRing (complexGrothendieckAlgebra (C := C)) := by
@@ -367,6 +401,8 @@ private lemma leftMulComplex_mulVec_unit [Fintype (SimpleClasses C)]
   · intro S _ hSU; simp [Finsupp.single_eq_of_ne hSU.symm]
   · intro h; exact absurd (Finset.mem_univ U) h
 
+/-- The linear isomorphism `ℂ^(simple classes) ≃ K₀(C) ⊗ ℂ` sending `v` to
+`∑ S, v S • leftMulComplex [S]`; its inverse reads off the column indexed by the unit class. -/
 private noncomputable def vecEquivComplexGrothendieckAlgebra [Fintype (SimpleClasses C)]
     [DecidableEq (SimpleClasses C)] :
     (SimpleClasses C → ℂ) ≃ₗ[ℂ] complexGrothendieckAlgebra (C := C) :=
@@ -395,6 +431,8 @@ private noncomputable def vecEquivComplexGrothendieckAlgebra [Fintype (SimpleCla
     map_add' := fun _ _ => Subtype.ext (by simp [add_smul, Finset.sum_add_distrib])
     map_smul' := fun _ _ => Subtype.ext (by simp [mul_smul, ← Finset.smul_sum]) }
 
+/-- `vecEquivComplexGrothendieckAlgebra` intertwines the action of `leftMulComplex x` on vectors
+with left multiplication by `leftMulComplex x` in the algebra. -/
 private lemma vecEquivComplexGrothendieckAlgebra_mulVec [Fintype (SimpleClasses C)]
     [DecidableEq (SimpleClasses C)] (x : SplitK0.{w} C) (v : SimpleClasses C → ℂ) :
     (vecEquivComplexGrothendieckAlgebra (C := C) (leftMulComplex (C := C) x *ᵥ v)).1 =
@@ -413,10 +451,10 @@ private lemma vecEquivComplexGrothendieckAlgebra_mulVec [Fintype (SimpleClasses 
   refine Finset.sum_congr rfl fun U _ => ?_
   rw [← Finset.sum_smul]; congr 1; simp [Matrix.mulVec, dotProduct, mul_comm]
 
-/-- **Multiplicity-one eigenvalues of fusion matrices come from dimension functions**:
-If `μ ∈ ℂ` is a geometric multiplicity-one eigenvalue of left multiplication by `x ∈ SplitK0 C`
-in the basis of simple classes of a fusion category `C` over `ℂ`, then there exists a ring
-homomorphism `f : SplitK0 C →+* ℂ` such that `f x = μ`. -/
+/-- The linear algebra in the proof of Lemma 3.0.7: let `C` be a fusion category over `ℂ` and
+`x : SplitK0 C`. If the `μ`-eigenspace of the matrix of left multiplication by `x` (in the basis
+of simple classes) is one-dimensional, then `μ = f x` for some ring homomorphism
+`f : SplitK0 C →+* ℂ`, that is, for some dimension function `f`. -/
 theorem exists_ringHom_eq_of_finrank_ker_leftMul_eq_one [Fintype (SimpleClasses C)]
     [DecidableEq (SimpleClasses C)] (x : SplitK0.{w} C) (μ : ℂ)
     (hmult : Module.finrank ℂ

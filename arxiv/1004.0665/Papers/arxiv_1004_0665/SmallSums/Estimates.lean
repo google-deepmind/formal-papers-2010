@@ -27,15 +27,43 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Data.Int.GCD
 
 /-!
-# Section 4.2: Jacobsthal Estimates and Geometry of Numbers
-Formalizes Section 4.2 (`section:jones`) of Calegari–Morrison–Snyder (arXiv:1004.0665v2):
-`exists_ap_coprime_of_jacobsthal_le` (Def. 4.2.1),
-`jacobsthal_sq_le_div_eleven`/`jacobsthal_le_two_fifths_sub_one` (Lemmas 4.2.2–3),
-`four_cos_lt_cos_add_cos_of_sq_add_sq_lt` (Lemma 4.2.7),
-`latticeLambda`/`four_cos_le_house_of_short_coprime_vector` (Def. 4.2.8 & Lemma 4.2.9),
-`gauss_reduction`, `fourZeta_classification` (Thm. 4.2.6, modulus form), and
-`etaVal`/`house_etaVal_add_classification`
-(Lemma 4.2.5). -/
+# Jacobsthal function bounds and cosine estimates
+
+This file collects the elementary estimates of Section 4.2 ("Estimates") of Calegari, Morrison,
+Snyder, *Cyclotomic integers, fusion categories, and subfactors* (arXiv:1004.0665v2): the bounds
+on the Jacobsthal function `j(N)` (Definition 4.2.1, Lemmas 4.2.2 and 4.2.3) and the cosine
+inequality of Lemma 4.2.7. It also contains helper lemmas on integer gcds and on the Galois action
+on powers of `zeta N`. The geometry of numbers argument that uses them (Lemma 4.2.5, Theorem 4.2.6,
+Lemma 4.2.9) is in `Papers.arxiv_1004_0665.SmallSums.Lattice`.
+
+## Main results
+
+* `exists_ap_coprime_of_jacobsthal_le`: in an arithmetic progression containing a term coprime to
+  `N`, any `m ≥ j(N)` consecutive terms contain a term coprime to `N` (the property that defines
+  `j(N)` in Definition 4.2.1).
+* `exists_ap_coprime_centered`: such a term can be found with index within `j(N) / 2` of any
+  prescribed real number.
+* `eleven_mul_jacobsthal_sq_le`, `jacobsthal_sq_le_div_eleven`: Lemma 4.2.2, `j(M)² ≤ N / 11` when
+  `M ∣ N` has one fewer distinct prime factor than `N`, `N > 210` and `N ≠ 330, 390`.
+* `five_mul_jacobsthal_succ_le`, `jacobsthal_le_two_fifths_sub_one`: Lemma 4.2.3,
+  `j(M) ≤ 2M/5 - 1` for `M ∉ {1, 2, 3, 4, 5, 6, 7, 10, 12}`.
+* `mul_jacobsthal_le_self`: `11 * j(M) ≤ M` for `M ≥ 116` and `7 * j(M) ≤ M` for `M ≥ 77`.
+* `four_cos_lt_cos_add_cos_of_sq_add_sq_lt`: Lemma 4.2.7, if `x² + y² < 2/49` then
+  `2 cos(2πx) + 2 cos(2πy) > 4 cos(2π/7)`; `four_cos_le_cos_add_cos_of_sq_add_sq_le` adds the
+  non-strict version.
+* `cyclotomicRingHom_zeta_zpow_of_dvd`: for `N ∣ L`, the automorphism of `ℚ(ζ_L)` attached to
+  `u : (ZMod L)ˣ` sends `zeta N ^ a` to `zeta N ^ (u * a)`.
+
+## Implementation notes
+
+* `Nat.jacobsthal` (from `PaperLib`) is defined through blocks of consecutive integers, whereas
+  Definition 4.2.1 of the paper quantifies over arithmetic progressions containing a term coprime
+  to `N`. Only the implication proved in `exists_ap_coprime_of_jacobsthal_le` is needed.
+* The printed proof of Lemma 4.2.2 treats `ω(N) ≥ 7` and `ω(N) ≤ 5` but not `ω(N) = 6`. In that
+  case `ω(M) = 5`, so `j(M) ≤ 2 ^ 5` by Kanold's bound, and `N ≥ 30030`, which gives the claim;
+  see the proof of `eleven_mul_jacobsthal_sq_le`.
+-/
+
 public section
 
 open scoped BigOperators Real Polynomial ArithmeticFunction.omega
@@ -45,8 +73,9 @@ namespace Papers.arxiv_1004_0665
 
 attribute [local instance] Complex.isCyclotomicExtension_cyclotomicIntermediateField
 
-/-! ### 1. Arithmetic Progression Jacobsthal Property and Lemmas 4.2.2–4.2.3 -/
+/-! ### Coprimality in arithmetic progressions (Definition 4.2.1) -/
 
+/-- An integer `x` is coprime to `N` if and only if no prime factor of `N` divides `x`. -/
 lemma int_gcd_natCast_eq_one_iff {x : ℤ} {N : ℕ} :
     Int.gcd x N = 1 ↔ ∀ p : ℕ, p.Prime → p ∣ N → ¬ ((p : ℤ) ∣ x) := by
   rw [Int.gcd_eq_natAbs_gcd_natAbs, Int.natAbs_natCast]
@@ -56,6 +85,7 @@ lemma int_gcd_natCast_eq_one_iff {x : ℤ} {N : ℕ} :
       exact h p hp (hpd.trans (Nat.gcd_dvd_right _ _))
         (Int.natCast_dvd.mpr (hpd.trans (Nat.gcd_dvd_left _ _)))⟩
 
+/-- If `a` is coprime to `m` and `m ∣ a * b`, then `m ∣ b`. -/
 lemma natCast_dvd_of_gcd_eq_one_of_dvd_mul {m : ℕ} {a b : ℤ} (h : Int.gcd a m = 1)
     (hd : (m : ℤ) ∣ a * b) : (m : ℤ) ∣ b :=
   Int.natCast_dvd.mpr ((by
@@ -63,12 +93,15 @@ lemma natCast_dvd_of_gcd_eq_one_of_dvd_mul {m : ℕ} {a b : ℤ} (h : Int.gcd a 
       Nat.Coprime m a.natAbs).dvd_of_dvd_mul_left
     (by simpa [Int.natAbs_mul] using Int.natCast_dvd.mp hd))
 
+/-- Coprimality to `N` only depends on the residue class modulo `N`. -/
 lemma int_gcd_eq_one_of_modEq {a b : ℤ} {N : ℕ} (h : a ≡ b [ZMOD N]) (hb : Int.gcd b N = 1) :
     Int.gcd a N = 1 := int_gcd_natCast_eq_one_iff.mpr fun p hp hpN hpa => by
   obtain ⟨q, hq⟩ := Int.ModEq.dvd h
   exact int_gcd_natCast_eq_one_iff.mp hb p hp hpN ((show b = a + (N : ℤ) * q by linarith) ▸
     dvd_add hpa (dvd_mul_of_dvd_left (Int.natCast_dvd_natCast.mpr hpN) _))
 
+/-- If `a` and `b` are coprime then the arithmetic progression `a + k * b` contains a term coprime
+to any given `N ≥ 1`. -/
 lemma exists_gcd_add_mul_eq_one {a b : ℤ} (hab : Int.gcd a b = 1) {N : ℕ} (hN : 1 ≤ N) :
     ∃ k : ℤ, Int.gcd (a + k * b) N = 1 := by
   let S : Finset ℕ := N.primeFactors.filter (fun p : ℕ => ¬ ((p : ℤ) ∣ b) ∧ ¬ ((p : ℤ) ∣ a))
@@ -91,8 +124,12 @@ lemma exists_gcd_add_mul_eq_one {a b : ℤ} (hab : Int.gcd a b = 1) {N : ℕ} (h
         dvd_mul_of_dvd_left (Int.natCast_dvd_natCast.mpr (Finset.dvd_prod_of_mem _ hpS)) b
       exact hpa (by simpa using dvd_sub hdiv h1)
 
-/-- **Definition 4.2.1** (AP Jacobsthal property): in `a + k * d` with a term coprime to `N ≥ 1`,
-every block of `m ≥ Nat.jacobsthal N` consecutive terms contains one coprime to `N`. -/
+/-- **Definition 4.2.1** (the defining property of the Jacobsthal function `j(N)`). If the
+arithmetic progression `a + k * d` contains a term coprime to `N ≥ 1`, then any
+`m ≥ Nat.jacobsthal N` consecutive terms `a + i * d`, `0 ≤ i < m`, contain a term coprime to `N`.
+
+The paper defines `j(N)` as the least `m` with this property; `Nat.jacobsthal N` is defined using
+blocks of consecutive integers, and this theorem shows that it has the property. -/
 theorem exists_ap_coprime_of_jacobsthal_le {N m : ℕ} (hN : 1 ≤ N)
     (a d : ℤ) (hcop : ∃ k : ℤ, Int.gcd (a + k * d) N = 1) (hm : Nat.jacobsthal N ≤ m) :
     ∃ i : ℕ, i < m ∧ Int.gcd (a + (i : ℤ) * d) N = 1 := by
@@ -125,8 +162,9 @@ theorem exists_ap_coprime_of_jacobsthal_le {N m : ℕ} (hN : 1 ≤ N)
     exact ((Int.prime_iff_natAbs_prime.mpr (by simpa using hp)).dvd_or_dvd hmul).elim
       (fun h1 => hpd (Int.natCast_dvd.mp h1)) (int_gcd_natCast_eq_one_iff.mp hcop_i p hp hpN₂)
 
-/-- Centered AP lemma: for `M ≥ 1` and real `x₀`, some `k` has `|k - x₀| ≤ j(M)/2` and
-`Int.gcd (a + k * d) M = 1`. -/
+/-- Centred form of `exists_ap_coprime_of_jacobsthal_le`: if the arithmetic progression
+`a + k * d` contains a term coprime to `M ≥ 1`, then for every real `x₀` there is an integer `k`
+with `|k - x₀| ≤ j(M) / 2` and `a + k * d` coprime to `M`. -/
 lemma exists_ap_coprime_centered {M : ℕ} (hM : 1 ≤ M) (a d : ℤ)
     (hcop : ∃ k : ℤ, Int.gcd (a + k * d) M = 1) (x₀ : ℝ) :
     ∃ k : ℤ, |(k : ℝ) - x₀| ≤ (Nat.jacobsthal M : ℝ) / 2 ∧ Int.gcd (a + k * d) M = 1 := by
@@ -138,6 +176,11 @@ lemma exists_ap_coprime_centered {M : ℕ} (hM : 1 ≤ M) (a d : ℤ)
   have hiR : (i : ℝ) ≤ (L : ℝ) - 1 := by exact_mod_cast (show (i : ℤ) ≤ (L : ℤ) - 1 by omega)
   push_cast; rw [abs_le]; constructor <;> linarith [Nat.cast_nonneg (α := ℝ) i]
 
+/-! ### Bounds on the Jacobsthal function (Lemmas 4.2.2 and 4.2.3) -/
+
+/-- For a prime `q ∣ N`, the prime-to-`q` part `M = N / q ^ v_q(N)` of `N` divides `N`, is not
+divisible by `q`, has exactly one fewer distinct prime factor than `N`, and is divisible by every
+other prime factor of `N`. -/
 lemma ordCompl_dvd_and_cardDistinctFactors {N q : ℕ} (hN : 1 ≤ N) (hq : q.Prime) (hqN : q ∣ N) :
     let M := N / q ^ (N.factorization q)
     M ∣ N ∧ 1 ≤ M ∧ ¬ q ∣ M ∧ ω M + 1 = ω N ∧ ∀ p : ℕ, p.Prime → p ∣ N → p ≠ q → p ∣ M := by
@@ -168,8 +211,12 @@ private lemma omega_filter_len {n : ℕ} (hn : 1 ≤ n) (ps : List ℕ) (hnd : p
   rw [ArithmeticFunction.cardDistinctFactors_eq_card_primeFactors, hpf,
     List.toFinset_card_of_nodup (List.Nodup.filter _ hnd)]
 
-/-- **Lemma 4.2.2** (integer form): if `M ∣ N`, `ω M + 1 = ω N`, `N > 210`, `N ≠ 330, 390`,
-then `11 * j(M)^2 ≤ N`. -/
+/-- **Lemma 4.2.2** (integer form). If `M ∣ N` has one fewer distinct prime factor than `N`,
+`N > 210` and `N ≠ 330, 390`, then `11 * j(M) ^ 2 ≤ N`.
+
+The printed proof handles `ω N ≥ 7` (Kanold's bound `j(M) ≤ 2 ^ ω M`) and `ω N ≤ 5` (Jacobsthal's
+table) but omits `ω N = 6`. That case is the last branch below: `ω M = 5` gives `j(M) ≤ 32` by
+Kanold's bound, and `N ≥ 2 * 3 * 5 * 7 * 11 * 13 = 30030 ≥ 11 * 32 ^ 2`. -/
 theorem eleven_mul_jacobsthal_sq_le {M N : ℕ} (hMN : M ∣ N) (hN : 0 < N)
     (hω : ω M + 1 = ω N) (h210 : 210 < N) (h330 : N ≠ 330) (h390 : N ≠ 390) :
     11 * Nat.jacobsthal M ^ 2 ≤ N := by
@@ -224,14 +271,16 @@ theorem eleven_mul_jacobsthal_sq_le {M N : ℕ} (hMN : M ∣ N) (hN : 0 < N)
       · rw [Nat.primorialProd_six] at hprim; nlinarith [show Nat.jacobsthal M ≤ 32 by
           simpa [show ω M = 5 by omega] using Nat.jacobsthal_le_two_pow_cardDistinctFactors hM]
 
-/-- **Lemma 4.2.2** (`lemma:jacob`): real form `(j(M) : ℝ)^2 ≤ (N : ℝ) / 11`. -/
+/-- **Lemma 4.2.2.** If `M ∣ N` has one fewer distinct prime factor than `N`, `N > 210` and
+`N ≠ 330, 390`, then `j(M) ^ 2 ≤ N / 11` (as real numbers). -/
 theorem jacobsthal_sq_le_div_eleven {M N : ℕ} (hMN : M ∣ N) (hN : 0 < N)
     (hω : ω M + 1 = ω N) (h210 : 210 < N) (h330 : N ≠ 330) (h390 : N ≠ 390) :
     (Nat.jacobsthal M : ℝ) ^ 2 ≤ (N : ℝ) / 11 := by
   linarith [show (11 : ℝ) * (Nat.jacobsthal M : ℝ) ^ 2 ≤ (N : ℝ) by
     exact_mod_cast eleven_mul_jacobsthal_sq_le hMN hN hω h210 h330 h390]
 
-/-- **Lemma 4.2.3** (integer form): `5 * (j(M) + 1) ≤ 2 * M` for `M ∉ {1,2,3,4,5,6,7,10,12}`. -/
+/-- **Lemma 4.2.3** (integer form). For `M ≥ 1` with `M ∉ {1, 2, 3, 4, 5, 6, 7, 10, 12}` we have
+`5 * (j(M) + 1) ≤ 2 * M`. -/
 theorem five_mul_jacobsthal_succ_le {M : ℕ} (hM : 1 ≤ M)
     (hnot : M ∉ ({1, 2, 3, 4, 5, 6, 7, 10, 12} : Finset ℕ)) :
     5 * (Nat.jacobsthal M + 1) ≤ 2 * M := by
@@ -270,13 +319,16 @@ theorem five_mul_jacobsthal_succ_le {M : ℕ} (hM : 1 ≤ M)
             cardDistinctFactors_apply_prime_pow (by decide) (by norm_num)] at hd; omega
       omega
 
-/-- **Lemma 4.2.3** (`lemma:jacob2`): `j(M) ≤ 2 * M / 5 - 1` for `M ∉ {1,2,3,4,5,6,7,10,12}`. -/
+/-- **Lemma 4.2.3.** For `M ≥ 1` with `M ∉ {1, 2, 3, 4, 5, 6, 7, 10, 12}` we have
+`j(M) ≤ 2 * M / 5 - 1` (as real numbers). -/
 theorem jacobsthal_le_two_fifths_sub_one {M : ℕ} (hM : 1 ≤ M)
     (hnot : M ∉ ({1, 2, 3, 4, 5, 6, 7, 10, 12} : Finset ℕ)) :
     (Nat.jacobsthal M : ℝ) ≤ 2 * (M : ℝ) / 5 - 1 := by
   linarith [show (5 : ℝ) * ((Nat.jacobsthal M : ℝ) + 1) ≤ 2 * (M : ℝ) by
     exact_mod_cast five_mul_jacobsthal_succ_le hM hnot]
 
+/-- Linear bounds on the Jacobsthal function: `11 * j(M) ≤ M` for `M ≥ 116`, and `7 * j(M) ≤ M`
+for `M ≥ 77`. -/
 lemma mul_jacobsthal_le_self {c M : ℕ} (hc : (c = 11 ∧ 116 ≤ M) ∨ (c = 7 ∧ 77 ≤ M)) :
     c * Nat.jacobsthal M ≤ M := by
   have hM1 : 1 ≤ M := by rcases hc with ⟨_, h⟩ | ⟨_, h⟩ <;> omega
@@ -300,7 +352,7 @@ lemma mul_jacobsthal_le_self {c M : ℕ} (hc : (c = 11 ∧ 116 ≤ M) ∨ (c = 7
             (by omega)
       rcases hc with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> omega
 
-/-! ### 2. Trigonometric Estimates and Lemma 4.2.7 -/
+/-! ### Trigonometric estimates (Lemma 4.2.7) -/
 
 private lemma nonneg_of_deriv {f f' : ℝ → ℝ} (h0 : f 0 = 0)
     (hd : ∀ s : ℝ, HasDerivAt f (f' s) s) (hpos : ∀ s : ℝ, 0 ≤ s → 0 ≤ f' s)
@@ -311,6 +363,7 @@ private lemma nonneg_of_deriv {f f' : ℝ → ℝ} (h0 : f 0 = 0)
     (fun s hs => by rw [interior_Ici] at hs; rw [(hd s).deriv]; exact hpos s (le_of_lt hs))
   linarith [hmono (Set.mem_Ici.mpr le_rfl) hx hx]
 
+/-- The Taylor lower bound `1 - x² / 2 ≤ cos x`, valid for all real `x`. -/
 lemma cos_ge_one_sub_sq_div_two (x : ℝ) : 1 - x ^ 2 / 2 ≤ Real.cos x := by
   have h := nonneg_of_deriv (f := fun s => Real.cos s - (1 - s ^ 2 / 2))
     (f' := fun s => s - Real.sin s) (by simp) (fun s => by
@@ -319,6 +372,7 @@ lemma cos_ge_one_sub_sq_div_two (x : ℝ) : 1 - x ^ 2 / 2 ≤ Real.cos x := by
     (fun s hs => by linarith [Real.sin_le hs]) (abs_nonneg x)
   rw [Real.cos_abs, sq_abs] at h; linarith
 
+/-- The Taylor lower bound `x - x³ / 6 ≤ sin x` for `x ≥ 0`. -/
 lemma sin_ge_sub_cube_div_six {x : ℝ} (hx : 0 ≤ x) : x - x ^ 3 / 6 ≤ Real.sin x := by
   linarith [nonneg_of_deriv (f := fun s => Real.sin s - (s - s ^ 3 / 6))
     (f' := fun s => Real.cos s - (1 - s ^ 2 / 2)) (by simp) (fun s => by
@@ -335,22 +389,26 @@ private lemma cos_ub (x : ℝ) : Real.cos x ≤ 1 - x ^ 2 / 2 + x ^ 4 / 24 := by
   rw [Real.cos_abs, show |x| ^ 4 = (|x| ^ 2) ^ 2 by ring, sq_abs] at h
   linarith [show (x ^ 2) ^ 2 = x ^ 4 by ring]
 
+/-- The numerical bound `4 cos(2π/7) < 2.5`. -/
 lemma four_cos_two_pi_div_seven_lt_five_halves : 4 * Real.cos (2 * π / 7) < (25 : ℝ) / 10 := by
   have hlo := Real.pi_gt_d4; have hhi := Real.pi_lt_d4; have := cos_ub (2 * π / 7)
   have : (0.8975 : ℝ) ^ 2 < (2 * π / 7) ^ 2 := by nlinarith
   have : (2 * π / 7) ^ 2 < (0.8977 : ℝ) ^ 2 := by nlinarith
   linarith [show (2 * π / 7) ^ 4 < (0.8977 : ℝ) ^ 4 by nlinarith [sq_nonneg (2 * π / 7)]]
 
+/-- The numerical bound `0.617 < 2 cos(2π/5)`. -/
 lemma lt_two_cos_two_pi_div_five : (617 : ℝ) / 1000 < 2 * Real.cos (2 * π / 5) := by
   rw [show 2 * π / 5 = π / 2 - π / 10 by ring, Real.cos_pi_div_two_sub]
   have hlo := Real.pi_gt_d4; have hhi := Real.pi_lt_d4; have := sin_ge_sub_cube_div_six
       (x := π / 10) (by positivity)
   linarith [show (π / 10) ^ 3 < (0.315 : ℝ) ^ 3 by nlinarith [sq_nonneg (π / 10), Real.pi_pos]]
 
+/-- If `|x| ≤ y ≤ π` then `cos y ≤ cos x`. -/
 lemma cos_le_cos_of_abs_le {x y : ℝ} (hy : y ≤ π) (hxy : |x| ≤ y) : Real.cos y ≤ Real.cos x := by
   rw [← Real.cos_abs x]; exact Real.strictAntiOn_cos.antitoneOn ⟨abs_nonneg x, hxy.trans hy⟩
     ⟨(abs_nonneg x).trans hxy, hy⟩ hxy
 
+/-- Midpoint convexity of `t ↦ cos (√t)` on `[0, π²]`. -/
 private lemma cos_sqrt_mid {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ π ^ 2) :
     2 * Real.cos (Real.sqrt ((a + b) / 2)) ≤ Real.cos (Real.sqrt a) + Real.cos (Real.sqrt b) := by
   have hsin_pos : ∀ t : ℝ, 0 < t → t ≤ π → 0 < Real.sin t - t * Real.cos t := fun t ht0 htpi => by
@@ -398,7 +456,9 @@ private lemma cos_sqrt_mid {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b �
     rw [heq₁, heq₂, show b - m = m - a by dsimp only [m]; ring, div_mul_cancel₀ _ hne,
       div_mul_cancel₀ _ hne] at h1; change 2 * f m ≤ f a + f b; linarith
 
-/-- **Lemma 4.2.7** (≤ / < form): `x² + y² ≤ 2/49 → 2 cos(2πx) + 2 cos(2πy) ≥ 4 cos(2π/7)`. -/
+/-- **Lemma 4.2.7** (with the boundary case). If `x² + y² ≤ 2/49` then
+`4 cos(2π/7) ≤ 2 cos(2πx) + 2 cos(2πy)`, and the inequality is strict when `x² + y² < 2/49`.
+The paper states only the strict version; the non-strict one is what Lemma 4.2.9 uses. -/
 theorem four_cos_le_cos_add_cos_of_sq_add_sq_le {x y : ℝ} (hxy : x ^ 2 + y ^ 2 ≤ 2 / 49) :
     4 * Real.cos (2 * π / 7) ≤ 2 * Real.cos (2 * π * x) + 2 * Real.cos (2 * π * y) ∧
     (x ^ 2 + y ^ 2 < 2 / 49 →
@@ -429,19 +489,23 @@ theorem four_cos_le_cos_add_cos_of_sq_add_sq_le {x y : ℝ} (hxy : x ^ 2 + y ^ 2
   linarith [Real.strictAntiOn_cos ⟨Real.sqrt_nonneg _, hsqrt_lt.le.trans h2pi7_le⟩
     ⟨by positivity, h2pi7_le⟩ hsqrt_lt]
 
-/-- **Lemma 4.2.7** (`lemma:estimate`): `x² + y² < 2/49 → 2 cos(2πx) + 2 cos(2πy) > 4 cos(2π/7)`. -/
+/-- **Lemma 4.2.7.** If `x² + y² < 2/49` then `2 cos(2πx) + 2 cos(2πy) > 4 cos(2π/7)`. -/
 theorem four_cos_lt_cos_add_cos_of_sq_add_sq_lt {x y : ℝ} (hxy : x ^ 2 + y ^ 2 < 2 / 49) :
     2 * Real.cos (2 * π * x) + 2 * Real.cos (2 * π * y) > 4 * Real.cos (2 * π / 7) :=
   (four_cos_le_cos_add_cos_of_sq_add_sq_le hxy.le).right hxy
 
-/-! ### 3. Cyclotomic Galois Action Helpers -/
+/-! ### The Galois action on powers of `zeta N` -/
 
 private noncomputable abbrev cycHom := Complex.cyclotomicRingHom
 
+/-- The norm of a complex number with zero imaginary part is the absolute value of its real
+part. -/
 lemma norm_eq_abs_re_of_im_eq_zero {z : ℂ} (hz : z.im = 0) : ‖z‖ = |z.re| := by
   have hzR : z = (z.re : ℂ) := Complex.ext rfl (by simp [hz])
   conv_lhs => rw [hzR]; rw [Complex.norm_real, Real.norm_eq_abs]
 
+/-- Every Galois conjugate of an element `β` of `ℚ(ζ_n)` is the image of `β` under
+`cyclotomicRingHom n u` for some unit `u` of `ZMod n`. -/
 lemma exists_cyclotomicRingHom_eq_of_mem_rootSet {n : ℕ} [NeZero n] {β z : ℂ}
     (hmem : β ∈ Complex.cyclotomicIntermediateField n) (hβ : IsAlgebraic ℚ β)
     (hz : z ∈ (minpoly ℚ β).rootSet ℂ) : ∃ u : (ZMod n)ˣ, cyclotomicRingHom n u β = z := by
@@ -449,11 +513,13 @@ lemma exists_cyclotomicRingHom_eq_of_mem_rootSet {n : ℕ} [NeZero n] {β z : �
     rw [image_cyclotomicRingHom_eq_conjFinset hmem]; exact (mem_conjFinset_iff hβ).mpr hz)
   rcases this with ⟨u, -, hu⟩; exact ⟨u, hu⟩
 
+/-- `zeta N ^ a` only depends on `a` modulo `N`. -/
 lemma zeta_zpow_eq_of_modEq {N : ℕ} {a b : ℤ} (hab : a ≡ b [ZMOD N]) : zeta N ^ a = zeta N ^ b := by
   obtain ⟨q, hq⟩ := Int.ModEq.dvd hab.symm
   rw [show a = b + (N : ℤ) * q by linarith, zpow_add₀ (zeta_ne_zero N), zpow_mul, zpow_natCast,
     zeta_pow_self, one_zpow, mul_one]
 
+/-- For `N > 0` and an integer `m`, `zeta N ^ m = 1` if and only if `N ∣ m`. -/
 lemma zeta_zpow_eq_one_iff {N : ℕ} (hN : 0 < N) (m : ℤ) : zeta N ^ m = 1 ↔ (N : ℤ) ∣ m := by
   have hN' : (0 : ℤ) < (N : ℤ) := Int.natCast_pos.mpr hN; let r : ℕ := (m % (N : ℤ)).toNat
   have hr : (r : ℤ) = m % (N : ℤ) := Int.toNat_of_nonneg (Int.emod_nonneg m hN'.ne')
@@ -465,6 +531,7 @@ lemma zeta_zpow_eq_one_iff {N : ℕ} (hN : 0 < N) (m : ℤ) : zeta N ^ m = 1 ↔
       linear_combination -(Int.emod_add_mul_ediv m (N : ℤ)) + hr.symm + hrm⟩,
     fun h => by have := Int.emod_eq_zero_of_dvd h; rw [show r = 0 by omega]; exact dvd_zero N⟩
 
+/-- If `N ∣ L` then `zeta N = zeta L ^ (L / N)`. -/
 lemma zeta_eq_zeta_pow_div {N L : ℕ} (hN : 0 < N) (hL : 0 < L) (hdvd : N ∣ L) :
     zeta N = zeta L ^ (L / N) := by
   rw [zeta_def_of_ne_zero hN.ne', zeta_def_of_ne_zero hL.ne', ← Complex.exp_nat_mul]; congr 1
@@ -472,6 +539,8 @@ lemma zeta_eq_zeta_pow_div {N L : ℕ} (hN : 0 < N) (hL : 0 < L) (hdvd : N ∣ L
   rw [mul_div_assoc', div_eq_div_iff (Nat.cast_ne_zero.mpr hN.ne') (Nat.cast_ne_zero.mpr hL.ne')]
   linear_combination -(2 * π * Complex.I) * hcast
 
+/-- For `N ∣ L`, the automorphism of `ℚ(ζ_L)` attached to the unit `u` of `ZMod L` sends
+`zeta N ^ a` to `zeta N ^ (u * a)`. -/
 lemma cyclotomicRingHom_zeta_zpow_of_dvd {N L : ℕ} [NeZero L] (hN : 0 < N) (hdvd : N ∣ L)
     (u : (ZMod L)ˣ) (a : ℤ) :
     cyclotomicRingHom L u (zeta N ^ a) = zeta N ^ (((u : ZMod L).val : ℤ) * a) := by
@@ -484,6 +553,7 @@ lemma cyclotomicRingHom_zeta_zpow_of_dvd {N L : ℕ} [NeZero L] (hN : 0 < N) (hd
     rw [zeta_eq_zeta_pow_div hN (Nat.pos_of_ne_zero (NeZero.ne L)) hdvd, map_pow, hζu, ← pow_mul,
       mul_comm, pow_mul], ← zpow_natCast, ← zpow_mul]
 
+/-- Every integer coprime to `L` is congruent modulo `L` to the value of a unit of `ZMod L`. -/
 lemma exists_unit_val_modEq {L : ℕ} [NeZero L] {k : ℤ} (hk : Int.gcd k L = 1) :
     ∃ u : (ZMod L)ˣ, (((u : ZMod L).val : ℤ) ≡ k [ZMOD L]) := by
   have hL' : (0 : ℤ) < (L : ℤ) := Int.natCast_pos.mpr (Nat.pos_of_ne_zero (NeZero.ne L))
@@ -497,6 +567,8 @@ lemma exists_unit_val_modEq {L : ℕ} [NeZero L] {k : ℤ} (hk : Int.gcd k L = 1
     rw [ZMod.coe_unitOfCoprime, ZMod.val_natCast_of_lt hr_lt, hr_mod]
     exact Int.mod_modEq k (L : ℤ)⟩
 
+/-- Chinese remainder theorem for units: residues `r₁`, `r₂` coprime to `N₁`, `N₂` that agree
+modulo `gcd N₁ N₂` lift to a common `k` coprime to `lcm N₁ N₂`. -/
 lemma exists_gcd_lcm_eq_one_modEq {N₁ N₂ : ℕ} {r₁ r₂ : ℤ}
     (hc₁ : Int.gcd r₁ N₁ = 1) (hc₂ : Int.gcd r₂ N₂ = 1) (hcompat : r₁ ≡ r₂ [ZMOD Nat.gcd N₁ N₂]) :
     ∃ k : ℤ, Int.gcd k (Nat.lcm N₁ N₂) = 1 ∧ k ≡ r₁ [ZMOD N₁] ∧ k ≡ r₂ [ZMOD N₂] := by
@@ -511,6 +583,8 @@ lemma exists_gcd_lcm_eq_one_modEq {N₁ N₂ : ℕ} {r₁ r₂ : ℤ}
       (fun hp2 => int_gcd_natCast_eq_one_iff.mp (int_gcd_eq_one_of_modEq hk2 hc₂) p hp hp2 hpk),
           hk1, hk2⟩
 
+/-- If `x` is coprime to `N / gcd a N`, then there is `k` coprime to `N` with
+`k * a ≡ gcd a N * x` modulo `N`. -/
 lemma exists_gcd_eq_one_mul_modEq {N : ℕ} (hN : 1 ≤ N) (a x : ℤ)
     (hx : Int.gcd x (N / Int.gcd a N) = 1) :
     ∃ k : ℤ, Int.gcd k N = 1 ∧ k * a ≡ (Int.gcd a N : ℤ) * x [ZMOD N] := by
@@ -536,6 +610,7 @@ lemma exists_gcd_eq_one_mul_modEq {N : ℕ} (hN : 1 ≤ N) (a x : ℤ)
   exact ⟨k₀ + t * (M : ℤ), ht, Int.modEq_iff_dvd.mpr ⟨q - t * a', by
     rw [ha', hN_cast]; linear_combination (g : ℤ) * hq⟩⟩
 
+/-- `cos (2π x / N)` only depends on the integer `x` modulo `N`. -/
 lemma cos_two_pi_mul_div_eq_of_modEq {N : ℕ} (hN : 0 < N) {x y : ℤ} (hxy : x ≡ y [ZMOD N]) :
     Real.cos (2 * π * (x : ℝ) / N) = Real.cos (2 * π * (y : ℝ) / N) := by
   obtain ⟨q, hq⟩ := Int.ModEq.dvd hxy
@@ -544,6 +619,7 @@ lemma cos_two_pi_mul_div_eq_of_modEq {N : ℕ} (hN : 0 < N) {x y : ℤ} (hxy : x
     rw [hy]; field_simp [Nat.cast_ne_zero.mpr hN.ne']
   rw [hang]; exact (Real.cos_add_int_mul_two_pi _ q).symm
 
+/-- If `zeta N ^ c = -1` and `k` is coprime to `N`, then `zeta N ^ (k * c) = -1`. -/
 lemma zeta_zpow_mul_eq_neg_one {N : ℕ} (hN : 0 < N) {c k : ℤ}
     (hc : zeta N ^ c = -1) (hk : Int.gcd k N = 1) : zeta N ^ (k * c) = -1 := by
   have h2N : 2 ∣ N := by
@@ -560,6 +636,7 @@ lemma zeta_zpow_mul_eq_neg_one {N : ℕ} (hN : 0 < N) {c k : ℤ}
   · rw [h, zpow_natCast, hodd.neg_one_pow]
   · rw [h, zpow_neg, zpow_natCast, hodd.neg_one_pow, inv_neg, inv_one]
 
+/-- A nontrivial cube root of unity `w` satisfies `w² + w + 1 = 0` and `w⁻¹ = w²`. -/
 lemma sq_add_self_add_one_eq_zero_of_cube_eq_one {w : ℂ} (h3 : w ^ 3 = 1) (hne : w ≠ 1) :
     w ^ 2 + w + 1 = 0 ∧ w⁻¹ = w ^ 2 := by
   have hq := (mul_eq_zero.mp (show (w - 1) * (w ^ 2 + w + 1) = 0 by
@@ -567,6 +644,7 @@ lemma sq_add_self_add_one_eq_zero_of_cube_eq_one {w : ℂ} (h3 : w ^ 3 = 1) (hne
   have hw0 : w ≠ 0 := fun h0 => by rw [h0] at h3; norm_num at h3
   exact ⟨hq, mul_left_cancel₀ hw0 (by rw [mul_inv_cancel₀ hw0, ← pow_succ', h3])⟩
 
+/-- A sum of two roots of unity has `numRoots` at most `2`. -/
 lemma numRoots_add_le_two {x y : ℂ} (hx : IsRootOfUnity x) (hy : IsRootOfUnity y) :
     numRoots (x + y) ≤ 2 :=
   numRoots_le_of_eq_sum ![x, y] (fun i => by fin_cases i <;> simp [hx, hy])

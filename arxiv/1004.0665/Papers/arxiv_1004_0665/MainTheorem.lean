@@ -24,29 +24,51 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Tactic.NormNum
 
 /-!
-# Theorem 1.0.5: real cyclotomic integers of small house
+# Real cyclotomic integers of small house
 
-The main arithmetic theorem of Calegari–Morrison–Snyder: a real cyclotomic integer `β` with
-`house β < 76/33` either has `house β ≤ 2`, in which case `house β = 2 cos(π/n)` or
-`house β = 2`, or `house β` is one of five explicit numbers.
+This file proves Theorem 1.0.5, the main arithmetic theorem of the paper. For an algebraic
+integer `β`, `house β` is the largest absolute value of a Galois conjugate of `β`. The theorem
+says that a real cyclotomic integer `β` with `house β < 76/33` has `house β = 2`, or
+`house β = 2 cos(π/n)` for some `n ≥ 2`, or `house β` is one of five explicit numbers in the
+interval `(2, 76/33)`.
 
-The proof combines the conductor bound (Theorem 5.0.13, any exception lies in `ℚ(ζ_420)` or is
-one of two explicit numbers) with the final reduction (Section 8, an exception in `ℚ(ζ_420)` is
-one of four explicit numbers).
+The theorem is purely arithmetic. It does not involve fusion categories and has no hypothesis
+beyond those stated; in particular it does not use `ENOCyclotomic`.
+
+The proof assembles results from the rest of the development:
+
+* if `β` is a sum of at most two roots of unity then `house β ≤ 2`;
+* otherwise the conductor bound (Theorem 5.0.13, `conductor_dvd_420_or_isGaloisConjugate`) shows
+  that `β ∈ ℚ(ζ_420)`, or `±β` is conjugate to `(1 + √13)/2` or to `(1 + √5)/√2`;
+* the final reduction of Section 8 (`field420_real_classification_of_house_lt`) shows that a
+  real `β ∈ ℚ(ζ_420)` with `house β < 76/33` is a sum of at most two roots of unity, or `±β` is
+  conjugate to one of `(√7 + √3)/2`, `√5`, `1 + 2 cos(2π/7)`, `(1 + √5)/√2`;
+* when `house β ≤ 2`, Kronecker's theorem (Example 2.0.4,
+  `house_eq_two_or_two_cos_of_le_two`) gives `house β = 2` or `house β = 2 cos(π/n)`.
 
 ## Main definitions
 
-* `exceptionalSmallHouses`: the set of the five exceptional values
-  `(√7 + √3)/2`, `√5`, `1 + 2 cos(2π/7)`, `(1 + √5)/√2`, `(1 + √13)/2`.
+* `exceptionalSmallHouses`: the set of the five exceptional values `(√7 + √3)/2`, `√5`,
+  `1 + 2 cos(2π/7)`, `(1 + √5)/√2`, `(1 + √13)/2`.
 
 ## Main results
 
-* `isGaloisConjugate_exceptional_of_house_lt`: the conjugacy form. Up to sign, `β` is Galois
-  conjugate to one of the
-  five exceptional numbers, or `house β ≤ 2`.
-* `house_mem_exceptionalSmallHouses`: if `2 < house β < 76/33` then
+* `house_classification_of_lt`: Theorem 1.0.5. If `β` is a real cyclotomic integer with
+  `house β < 76/33`, then `house β = 2`, or `house β = 2 cos(π/n)` for some `n ≥ 2`, or
   `house β ∈ exceptionalSmallHouses`.
-* `house_classification_of_lt`: Theorem 1.0.5.
+* `house_mem_exceptionalSmallHouses`: the second half of Theorem 1.0.5. If
+  `2 < house β < 76/33` then `house β ∈ exceptionalSmallHouses`.
+* `isGaloisConjugate_exceptional_of_house_lt`: a refinement in terms of `β` itself. If
+  `house β < 76/33` then `house β ≤ 2`, or `β` or `-β` is Galois conjugate to one of the five
+  exceptional numbers.
+* `one_add_sqrt_five_div_sqrt_two_eq_cos_sum`: the identity
+  `(1 + √5)/√2 = 2 cos(π/20) + 2 cos(9π/20)` displayed in Theorem 1.0.1.
+
+## Implementation notes
+
+The first sentence of Theorem 1.0.5 as printed reads "if `house β ≤ 2` then
+`house β = 2 cos(π/n)` for some integer `n`". The value `house β = 2` (for example `β = 2`) is
+not of that form, so the Lean statement lists it as a separate case, as in Example 2.0.4.
 -/
 
 public section
@@ -58,8 +80,9 @@ namespace Papers.arxiv_1004_0665
 
 /-! ### The five exceptional values -/
 
-/-- The five exceptional algebraic integers in `(2, 76/33]` occurring in Theorems 1.0.1 and
-1.0.5: `(√7 + √3)/2`, `√5`, `1 + 2 cos(2π/7)`, `(1 + √5)/√2`, and `(1 + √13)/2`. -/
+/-- The set of the five exceptional numbers of Theorems 1.0.1 and 1.0.5, all of which lie in the
+interval `(2, 76/33)`: `(√7 + √3)/2`, `√5`, `1 + 2 cos(2π/7)`, `(1 + √5)/√2` and
+`(1 + √13)/2`. -/
 @[expose] noncomputable def exceptionalSmallHouses : Set ℝ :=
   { (Real.sqrt 7 + Real.sqrt 3) / 2,
     Real.sqrt 5,
@@ -67,8 +90,8 @@ namespace Papers.arxiv_1004_0665
     (1 + Real.sqrt 5) / Real.sqrt 2,
     (1 + Real.sqrt 13) / 2 }
 
-/-- Trigonometric identity from Theorem 1.0.1:
-`(1 + √5) / √2 = 2 cos(π/20) + 2 cos(9π/20)`. -/
+/-- The identity `(1 + √5)/√2 = 2 cos(π/20) + 2 cos(9π/20)` displayed in the statement of
+Theorem 1.0.1. -/
 lemma one_add_sqrt_five_div_sqrt_two_eq_cos_sum :
     (1 + Real.sqrt 5) / Real.sqrt 2 =
       2 * Real.cos (Real.pi / 20) + 2 * Real.cos (9 * Real.pi / 20) := by
@@ -85,8 +108,11 @@ lemma one_add_sqrt_five_div_sqrt_two_eq_cos_sum :
           linarith [Real.cos_pi_div_five]]; ring
     _ = 2 * Real.cos (Real.pi / 20) + 2 * Real.cos (9 * Real.pi / 20) := by rw [← hadd]; ring
 
-/-! ### Houses of the exceptional numbers -/
+/-! ### Houses of the exceptional numbers
 
+Each exceptional number is the largest of the absolute values of its Galois conjugates. -/
+
+/-- `house ((√3 + √7)/2) = (√3 + √7)/2`: the conjugates are the roots of `X⁴ - 5X² + 1`. -/
 private lemma house_exc1 : house (exc1 : ℂ) = exc1 := by
   have h1 : (exc1 : ℂ) = gamma7b := gamma7b_eq_exc1.symm
   have hci : IsCyclotomicInt (exc1 : ℂ) := by
@@ -152,6 +178,7 @@ private lemma house_exc1 : house (exc1 : ℂ) = exc1 := by
   · have hself := self_norm_le_house hci.isAlgebraic
     rwa [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hpos] at hself
 
+/-- `house √5 = √5`: the conjugates are `±√5`. -/
 private lemma house_exc2 : house (exc2 : ℂ) = exc2 := by
   have hci : IsCyclotomicInt (exc2 : ℂ) := by
     have h := exc2_mem_CF420
@@ -180,6 +207,8 @@ private lemma house_exc2 : house (exc2 : ℂ) = exc2 := by
   · have hself := self_norm_le_house hci.isAlgebraic
     rwa [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hpos] at hself
 
+/-- `house (1 + 2 cos(2π/7)) = 1 + 2 cos(2π/7)`: the conjugates are `1 + 2 cos(2πk/7)`,
+`k = 1, 2, 3`. -/
 private lemma house_exc3 : house (exc3 : ℂ) = exc3 := by
   have heq : (exc3 : ℂ) = 1 + zeta 7 + (zeta 7)⁻¹ := by
     rw [exc3_def, add_assoc, show zeta 7 = zeta 7 ^ 1 from (pow_one _).symm,
@@ -258,6 +287,8 @@ private lemma house_exc3 : house (exc3 : ℂ) = exc3 := by
   · have hself := self_norm_le_house hci.isAlgebraic
     rwa [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hpos] at hself
 
+/-- If `β` or `-β` is Galois conjugate to one of the four exceptional numbers other than
+`(1 + √13)/2`, then `house β ∈ exceptionalSmallHouses`. -/
 private lemma house_mem_exceptionalSmallHouses_of_conjFourExceptions {β : ℂ}
     (hβ : IsCyclotomicInt β)
     (he : ConjFourExceptions β) : house β ∈ exceptionalSmallHouses := by
@@ -276,12 +307,12 @@ private lemma house_mem_exceptionalSmallHouses_of_conjFourExceptions {β : ℂ}
 
 /-! ### Theorem 1.0.5 -/
 
-/-- **Theorem 1.0.5 (`theorem:main`, sharp conjugacy form)**:
-If $\beta$ is a real cyclotomic integer with $\mathrm{house}(\beta) < 76/33$, then either:
-1. $\mathrm{house}(\beta) \le 2$ (with $\mathscr{N}(\beta) \le 2$), or
-2. $\pm\beta$ is Galois conjugate over $\mathbb{Q}$ to one of the five exceptional numbers
-   $(\sqrt{3} + \sqrt{7})/2$, $\sqrt{5}$, $1 + 2\cos(2\pi/7)$, $(1 + \sqrt{5})/\sqrt{2}$, or
-   $(1 + \sqrt{13})/2$. -/
+/-- **Theorem 1.0.5**, in terms of `β` itself: if `β` is a real cyclotomic integer with
+`house β < 76/33`, then either `house β ≤ 2`, or `β` or `-β` is Galois conjugate over `ℚ` to one
+of the five exceptional numbers `(√3 + √7)/2`, `√5`, `1 + 2 cos(2π/7)`, `(1 + √5)/√2`
+(these four are the case `ConjFourExceptions β`) or `(1 + √13)/2`.
+
+This is more precise than the statement in the paper, which only identifies `house β`. -/
 theorem isGaloisConjugate_exceptional_of_house_lt {β : ℂ} (hβ : IsCyclotomicInt β)
     (hreal : β.im = 0)
     (hhouse : house β < 76 / 33) :
@@ -303,8 +334,9 @@ theorem isGaloisConjugate_exceptional_of_house_lt {β : ℂ} (hβ : IsCyclotomic
     · omega
     · exact Or.inr (Or.inl hexc)
 
-/-- **Theorem 1.0.5 (`theorem:main`), the range `(2, 76/33)`**: every real cyclotomic integer
-`β` with `2 < house β < 76/33` has `house β ∈ exceptionalSmallHouses`. -/
+/-- **Theorem 1.0.5**, second half: if `β` is a real cyclotomic integer with
+`2 < house β < 76/33`, then `house β` is one of the five numbers `(√7 + √3)/2`, `√5`,
+`1 + 2 cos(2π/7)`, `(1 + √5)/√2`, `(1 + √13)/2`. -/
 theorem house_mem_exceptionalSmallHouses {β : ℂ} (hβ : IsCyclotomicInt β) (hreal : β.im = 0)
     (hgt : 2 < house β) (hlt : house β < 76 / 33) : house β ∈ exceptionalSmallHouses := by
   rcases isGaloisConjugate_exceptional_of_house_lt hβ hreal hlt with hle2 | hexc | h13 | h13n
@@ -317,12 +349,16 @@ theorem house_mem_exceptionalSmallHouses {β : ℂ} (hβ : IsCyclotomicInt β) (
     right; right; right; right
     rw [← house_neg hβ, house_eq_of_isGaloisConjugate h13n, house_alpha13]
 
-/-- **Theorem 1.0.5 (`theorem:main`, complete sharp statement)**:
-If $\beta$ is a real cyclotomic integer with $\mathrm{house}(\beta) < 76/33$, then either:
-- $\mathrm{house}(\beta) = 2$ (boundary case, e.g. $\beta = 2$), or
-- $\mathrm{house}(\beta) = 2\cos(\pi/n)$ for some integer $n \ge 2$, or
-- $\mathrm{house}(\beta) \in \{(\sqrt{7}+\sqrt{3})/2, \sqrt{5}, 1+2\cos(2\pi/7),
-  (1+\sqrt{5})/\sqrt{2}, (1+\sqrt{13})/2\}$. -/
+/-- **Theorem 1.0.5.** Let `β` be a real cyclotomic integer (a real algebraic integer lying in
+some cyclotomic field `ℚ(ζ_N)`) with `house β < 76/33`. Then one of the following holds:
+
+* `house β = 2`;
+* `house β = 2 cos(π/n)` for some integer `n ≥ 2`;
+* `house β` is one of the five numbers `(√7 + √3)/2`, `√5`, `1 + 2 cos(2π/7)`, `(1 + √5)/√2`,
+  `(1 + √13)/2`.
+
+The first two cases are the case `house β ≤ 2`. The paper's statement of that case omits the
+value `house β = 2` (attained by `β = 2`), which is not of the form `2 cos(π/n)`. -/
 theorem house_classification_of_lt {β : ℂ} (hβ : IsCyclotomicInt β) (hreal : β.im = 0)
     (hhouse : house β < 76 / 33) :
     house β = 2 ∨

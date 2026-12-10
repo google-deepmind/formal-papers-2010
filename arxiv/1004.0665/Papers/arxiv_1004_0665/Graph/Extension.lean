@@ -28,29 +28,65 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.Topology.Compactness.Compact
 
 /-!
-# Section 10: Galois Groups of Graphs
+# Attaching a path to a graph: characteristic polynomials and eigenvalue bounds
 
-This module formalizes Section 10 ("Galois groups of graphs") of Calegari–Morrison–Snyder
-(arXiv:1004.0665v2) under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
+Let `Γ` be a finite simple graph with a chosen vertex `v`. Section 10 of Calegari, Morrison and
+Snyder, *Cyclotomic integers, fusion categories, and subfactors* (arXiv:1004.0665v2), studies the
+graphs `Γ_n` obtained by attaching a path (a "2-valent tree") to `Γ` at `v`. This file defines that
+family, indexed by the number `m` of added vertices (so the paper's `n` is `|V| + m`), and proves
+Lemma 10.1.1 and parts (1)-(3) of Lemma 10.1.2 about the characteristic polynomials
+`P_n(x) = extendCharpoly Γ v m` and their eigenvalues.
 
-1. **Graph extension `extendGraph Γ v m`**: attaching a 2-valent path of length `m` at `v` to a
-   finite connected simple graph `Γ`, its adjacency matrix and integer characteristic polynomial
-   `extendCharpoly Γ v m`.
-2. **Lemma 10.1.1**: Symmetry and real roots, the three-term recurrence
-   `P_{m+2}(x) = x P_{m+1}(x) - P_m(x)`, and the reciprocal polynomial formula
-   `(t^2 - 1) F_m(t) = t^{2m + 2} A(t) - A^{\mathrm{rev}}(t)`.
-3. **Lemma 10.1.2 (`lemma:useful`) & Smith classification**: Cauchy interlacing, uniform bound
-   `≤ 2 |V|` on eigenvalues with `|λ| > 2`, strict monotonicity and uniform upper bound on
-   spectral radius, Dynkin `A_n`/`D_n` characterization via Smith's theorem, and non-reciprocity
-   of `A(t)` whenever `ρ(Γ_m) > 2` for some `m`.
-4. **Lemma 10.1.3 (`lemma:repeat`)**: Uniformly bounded repeated roots on the unit circle.
-5. **Lemma 10.1.4 (`lemma:suf2`)**: Exact quartic trace identity
-   `∑ (λ^2 - 2)^2 = 2 n + K(Γ, v)` for all `m ≥ 1`.
-6. **Gross–Hironaka–McMullen cyclotomic-root finiteness** (proved from Mann's theorem).
-7. **Cyclotomic `9/4` normalized-trace lower bound** (`M(β) ≥ 9/4` outside `deg ≤ 48` or
-   `ζ + ζ⁻¹`).
-8. **Theorem 10.0.1 (`isDynkinAD_or_exists_simple_eigenvalue_sq_not_abelian`)**: Kronecker–Weber
-   bridge and main dichotomy theorem.
+## Main definitions
+
+* `extendGraph Γ v m`: the graph on `V ⊕ Fin m` obtained from `Γ` by attaching a path with `m`
+  vertices at `v`.
+* `dynkinDGraph n`: the Dynkin diagram `D_n` on `Fin n`.
+* `extendCharpoly Γ v m`: the characteristic polynomial `P_n(x) ∈ ℤ[X]` of `extendGraph Γ v m`.
+* `deletedCharpoly Γ v`: the characteristic polynomial of `Γ` with the vertex `v` deleted.
+* `recipLift N P`: the polynomial `t ^ N * P(t + t⁻¹)`, for `P` of degree at most `N`.
+* `polyRev D A`: the polynomial `t ^ D * A(t⁻¹)`, for `A` of degree at most `D`.
+* `extendRecipPoly Γ v m`: the polynomial `t ^ (|V| + m) * P_n(t + t⁻¹)`, which is `t ^ n` times
+  the paper's Laurent polynomial `F_n(t)`.
+* `graphPolyA Γ v`: the fixed polynomial `A(t)` of Lemma 10.1.1(3), normalised to lie in `ℤ[X]`.
+
+## Main results
+
+* `extendAdjMatrix_transpose`, `isReal_of_aeval_extendCharpoly_eq_zero`: the adjacency matrix is
+  symmetric and every complex root of `P_n` is a real adjacency eigenvalue (Lemma 10.1.1(1)).
+* `extendCharpoly_recurrence`: `P_{m+2} = X * P_{m+1} - P_m` (Lemma 10.1.1(2)), with base step
+  `extendCharpoly_one`.
+* `extendRecipPoly_formula`:
+  `(X ^ 2 - 1) * F_m = X ^ (2 * m + 2) * A - polyRev (2 * |V|) A` (Lemma 10.1.1(3)).
+* `extendGraph_interlacing`: the eigenvalues of `extendGraph Γ v m` interlace those of
+  `extendGraph Γ v (m + 1)` (Lemma 10.1.2(1)).
+* `card_eigenvalues_abs_gt_two_le`: at most `2 * |V|` eigenvalues of `extendGraph Γ v m` have
+  absolute value greater than `2` (Lemma 10.1.2(2)).
+* `adjSpectralRadius_extendGraph_strictMono`: for connected `Γ` the spectral radius of
+  `extendGraph Γ v m` is strictly increasing in `m`.
+* `adjSpectralRadius_extendGraph_le`: the spectral radius of `extendGraph Γ v m` is at most
+  `|V| + 2` (Lemma 10.1.2(3)).
+
+Lemma 10.1.2(4) is `exists_gap_gt_two` in `Graph/SpectralGap.lean`.
+
+## Implementation notes
+
+* The paper works with Laurent polynomials in `t`. Here denominators are cleared: with
+  `F_m := extendRecipPoly Γ v m` and `A := graphPolyA Γ v` in `ℤ[X]`, the paper's identity
+  `F_n(t) * (t - t⁻¹) = t ^ n * A(t) - t ^ (-n) * A(t⁻¹)` becomes `extendRecipPoly_formula`.
+* `polyRev D A` agrees with Mathlib's `Polynomial.reflect D A` when `A.natDegree ≤ D`, which is
+  the only case used. (For larger degree `polyRev` drops the coefficients above `D`, while
+  `reflect` keeps them in place.)
+* Lemma 10.1.2(2) is proved by interlacing against the attached path, an induced subgraph all
+  of whose eigenvalues lie in `(-2, 2)`, not by Descartes' rule of signs as in the paper; this
+  gives the explicit bound `2 * |V|`.
+* Lemma 10.1.2(3) is proved by the maximum degree bound, not by convergence of the largest root
+  of `F_n` to the largest root of `A`.
+
+## References
+
+* F. Calegari, S. Morrison, N. Snyder, *Cyclotomic integers, fusion categories, and subfactors*,
+  Comm. Math. Phys. 303 (2011), Section 10.1.
 -/
 
 public section
@@ -60,10 +96,11 @@ open Complex Matrix Polynomial SimpleGraph
 
 namespace Papers.arxiv_1004_0665
 
-/-! ### 1. Graph Extension `extendGraph` and Dynkin `D_n` -/
+/-! ### The extended graphs and the Dynkin diagrams `D_n` -/
 
-/-- The graph $\Gamma_n$ ($n = |V| + m$) obtained from a simple graph `Γ` on `V` by attaching
-a $2$-valent path of length `m` at vertex `v : V`. -/
+/-- The graph `Γ_n` of Section 10 (with `n = |V| + m`): the simple graph on `V ⊕ Fin m` obtained
+from `Γ` by attaching a path with `m` new vertices `inr 0, ..., inr (m - 1)` at the vertex `v`,
+so that `inr 0` is adjacent to `inl v` and `inr i` to `inr (i + 1)`. -/
 def extendGraph {V : Type*} (Γ : SimpleGraph V) (v : V) (m : ℕ) : SimpleGraph (V ⊕ Fin m) where
   Adj x y :=
     match x, y with
@@ -103,8 +140,8 @@ instance instDecidableRelExtendGraphAdj {V : Type*} [DecidableEq V] (Γ : Simple
     | inl w => exact inferInstanceAs (Decidable (w = v ∧ i.val = 0))
     | inr j => exact inferInstanceAs (Decidable (i.val + 1 = j.val ∨ j.val + 1 = i.val))
 
-/-- The Dynkin diagram $D_n$ on `Fin n` (for `n ≥ 4`): two leaves `0, 1` attached to `2`, and a
-path spine `2 - 3 - ... - (n - 1)`. -/
+/-- The Dynkin diagram `D_n` on `Fin n` (intended for `n ≥ 4`): two leaves `0` and `1` attached
+to `2`, and a path `2 - 3 - ... - (n - 1)`. -/
 def dynkinDGraph (n : ℕ) : SimpleGraph (Fin n) where
   Adj u v :=
     ((u.val = 0 ∧ v.val = 2) ∨ (u.val = 1 ∧ v.val = 2) ∨
@@ -142,7 +179,7 @@ def extendGraphZeroIso {V : Type*} (Γ : SimpleGraph V) (v : V) :
       | inr j => exact Fin.elim0 j
     | inr i => exact Fin.elim0 i
 
-/-- Induced subgraph embedding `extendGraph Γ v m ↪g extendGraph Γ v (m + 1)`. -/
+/-- `extendGraph Γ v m` is an induced subgraph of `extendGraph Γ v (m + 1)`. -/
 def extendGraphEmb {V : Type*} (Γ : SimpleGraph V) (v : V) (m : ℕ) :
     extendGraph Γ v m ↪g extendGraph Γ v (m + 1) where
   toFun := Sum.map id Fin.castSucc
@@ -150,14 +187,14 @@ def extendGraphEmb {V : Type*} (Γ : SimpleGraph V) (v : V) (m : ℕ) :
   map_rel_iff' {x y} := by
     cases x <;> cases y <;> rfl
 
-/-- Induced subgraph embedding `Γ ↪g extendGraph Γ v m`. -/
+/-- `Γ` is an induced subgraph of `extendGraph Γ v m`. -/
 def baseEmbExtendGraph {V : Type*} (Γ : SimpleGraph V) (v : V) (m : ℕ) :
     Γ ↪g extendGraph Γ v m where
   toFun := Sum.inl
   inj' := Sum.inl_injective
   map_rel_iff' := Iff.rfl
 
-/-- Induced subgraph embedding `pathGraph m ↪g extendGraph Γ v m` onto the attached tail. -/
+/-- The attached path is an induced subgraph of `extendGraph Γ v m`. -/
 def pathGraphEmbExtendGraph {V : Type*} (Γ : SimpleGraph V) (v : V) (m : ℕ) :
     pathGraph m ↪g extendGraph Γ v m where
   toFun := Sum.inr
@@ -167,6 +204,7 @@ def pathGraphEmbExtendGraph {V : Type*} (Γ : SimpleGraph V) (v : V) (m : ℕ) :
     change (i.val + 1 = j.val ∨ j.val + 1 = i.val) ↔ (pathGraph m).Adj i j
     rw [pathGraph_adj]
 
+/-- Every vertex of the attached path is joined to `v` by a walk in `extendGraph Γ v m`. -/
 lemma reachable_extendGraph_inr_inl {V : Type*} (Γ : SimpleGraph V) (v : V) (m : ℕ)
     (i : Fin m) : (extendGraph Γ v m).Reachable (.inr i) (.inl v) := by
   induction h : i.val generalizing i with
@@ -177,6 +215,7 @@ lemma reachable_extendGraph_inr_inl {V : Type*} (Γ : SimpleGraph V) (v : V) (m 
     have hij : (extendGraph Γ v m).Adj (.inr i) (.inr j) := Or.inr (by simp [j, h])
     exact hij.reachable.trans (ih j rfl)
 
+/-- If `Γ` is connected then so is `extendGraph Γ v m`. -/
 lemma connected_extendGraph {V : Type*} {Γ : SimpleGraph V} (hΓ : Γ.Connected)
     (v : V) (m : ℕ) : (extendGraph Γ v m).Connected := by
   have hne : Nonempty (V ⊕ Fin m) := ⟨.inl v⟩
@@ -190,17 +229,17 @@ lemma connected_extendGraph {V : Type*} {Γ : SimpleGraph V} (hΓ : Γ.Connected
     | inr i => exact reachable_extendGraph_inr_inl Γ v m i
   exact (hto x).trans (hto y).symm
 
-/-- The integer adjacency matrix of `extendGraph Γ v m`. -/
+/-- The adjacency matrix `M_n` of `extendGraph Γ v m`, with integer entries. -/
 def extendAdjMatrix {V : Type*} [DecidableEq V] (Γ : SimpleGraph V) [DecidableRel Γ.Adj]
     (v : V) (m : ℕ) : Matrix (V ⊕ Fin m) (V ⊕ Fin m) ℤ :=
   (extendGraph Γ v m).adjMatrix ℤ
 
-/-- The integer characteristic polynomial $P_n(x) = \det(x I - M_n)$ of `extendGraph Γ v m`. -/
+/-- The characteristic polynomial `P_n(x) = det(x - M_n) ∈ ℤ[X]` of `extendGraph Γ v m`. -/
 noncomputable def extendCharpoly {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
     [DecidableRel Γ.Adj] (v : V) (m : ℕ) : ℤ[X] :=
   (extendAdjMatrix Γ v m).charpoly
 
-/-- The integer characteristic polynomial of $\Gamma \setminus \{v\}$. -/
+/-- The characteristic polynomial in `ℤ[X]` of the graph `Γ` with the vertex `v` deleted. -/
 noncomputable def deletedCharpoly {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
     [DecidableRel Γ.Adj] (v : V) : ℤ[X] :=
   ((Γ.induce {u : V | u ≠ v}).adjMatrix ℤ).charpoly
@@ -213,6 +252,7 @@ lemma extendCharpoly_monic {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleG
     [DecidableRel Γ.Adj] (v : V) (m : ℕ) : (extendCharpoly Γ v m).Monic :=
   Matrix.charpoly_monic _
 
+/-- `P_n` has degree `n = |V| + m`. -/
 lemma extendCharpoly_natDegree {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
     [DecidableRel Γ.Adj] (v : V) (m : ℕ) :
     (extendCharpoly Γ v m).natDegree = Fintype.card V + m := by
@@ -227,6 +267,8 @@ lemma extendCharpoly_map_real {V : Type*} [Fintype V] [DecidableEq V] (Γ : Simp
   ext x y
   simp [SimpleGraph.adjMatrix_apply]
 
+/-- Over `ℂ`, `P_n` is the product of `X - λ_i` over the adjacency eigenvalues `λ_i` of
+`extendGraph Γ v m`. -/
 lemma extendCharpoly_map_complex {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
     [DecidableRel Γ.Adj] (v : V) (m : ℕ) :
     (extendCharpoly Γ v m).map (Int.castRingHom ℂ) =
@@ -239,15 +281,16 @@ lemma extendCharpoly_map_complex {V : Type*} [Fintype V] [DecidableEq V] (Γ : S
   refine Finset.prod_congr rfl fun i _ => ?_
   simp
 
-/-! ### 2. Lemma 10.1.1: Symmetry, Real Roots, Recurrence, and Reciprocal Polynomial `A(t)` -/
+/-! ### Lemma 10.1.1: real roots, the recurrence, and the polynomial `A(t)` -/
 
-/-- **Lemma 10.1.1(1)**: `extendAdjMatrix` is symmetric and every complex root of
-`extendCharpoly Γ v m` is real (in fact, one of the real adjacency eigenvalues). -/
+/-- **Lemma 10.1.1(1), first half.** The adjacency matrix of `extendGraph Γ v m` is symmetric. -/
 lemma extendAdjMatrix_transpose {V : Type*} [DecidableEq V] (Γ : SimpleGraph V)
     [DecidableRel Γ.Adj] (v : V) (m : ℕ) :
     (extendAdjMatrix Γ v m).transpose = extendAdjMatrix Γ v m :=
   SimpleGraph.transpose_adjMatrix _
 
+/-- **Lemma 10.1.1(1), second half.** Every complex root of `extendCharpoly Γ v m` is real: it
+is one of the real adjacency eigenvalues of `extendGraph Γ v m`. -/
 lemma isReal_of_aeval_extendCharpoly_eq_zero {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m : ℕ) {z : ℂ}
     (hz : Polynomial.aeval z (extendCharpoly Γ v m) = 0) :
@@ -259,8 +302,8 @@ lemma isReal_of_aeval_extendCharpoly_eq_zero {V : Type*} [Fintype V] [DecidableE
   obtain ⟨i, _, hi⟩ := h0
   exact ⟨i, sub_eq_zero.mp (by simpa using hi)⟩
 
-/-- Helper: adding a single leaf `none : Option W` attached only to `w₀ : W` satisfies
-`charpoly (addLeaf G w₀) = X * charpoly G - charpoly (G \ {w₀})`. -/
+/-- The graph on `Option W` obtained from `G` by adding one new vertex `none`, adjacent only to
+`w₀`. Its characteristic polynomial is computed in `charpoly_addLeafGraph`. -/
 private def addLeafGraph {W : Type*} (G : SimpleGraph W) (w₀ : W) : SimpleGraph (Option W) where
   Adj x y :=
     match x, y with
@@ -291,6 +334,7 @@ private instance instDecidableRelAddLeafGraph {W : Type*} [DecidableEq W] (G : S
     | none => exact inferInstanceAs (Decidable (u = w₀))
     | some w => exact inferInstanceAs (Decidable (G.Adj u w))
 
+/-- Isomorphic graphs have the same characteristic polynomial. -/
 private lemma charpoly_reindex_iso {V W : Type*} [Fintype V] [DecidableEq V]
     [Fintype W] [DecidableEq W] {G : SimpleGraph V} {H : SimpleGraph W}
     [DecidableRel G.Adj] [DecidableRel H.Adj] (e : G ≃g H) :
@@ -322,6 +366,8 @@ private def graphExt_addLeafOptionEquiv {W : Type*} {n : ℕ} (eW : Fin (n + 1) 
   right_inv x := by
     cases x <;> simp
 
+/-- Adding a leaf at `w₀` gives characteristic polynomial
+`X * charpoly G - charpoly (G with w₀ deleted)`. -/
 private lemma charpoly_addLeafGraph {W : Type*} [Fintype W] [DecidableEq W]
     (G : SimpleGraph W) [DecidableRel G.Adj] (w₀ : W) :
     ((addLeafGraph G w₀).adjMatrix ℤ).charpoly =
@@ -431,7 +477,7 @@ private lemma charpoly_addLeafGraph {W : Type*} [Fintype W] [DecidableEq W]
       (-1 : ℤ[X]) ^ 1 * (-1 : ℤ[X]) * N.det = _
   rw [hdetN]; ring
 
-/-- Base step of the recurrence (`m = 0 → 1`):
+/-- Base step of the recurrence of Lemma 10.1.1(2):
 `extendCharpoly Γ v 1 = X * extendCharpoly Γ v 0 - deletedCharpoly Γ v`. -/
 theorem extendCharpoly_one {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
     [DecidableRel Γ.Adj] (v : V) :
@@ -460,8 +506,8 @@ theorem extendCharpoly_one {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleG
     extendCharpoly, extendAdjMatrix, charpoly_reindex_iso (extendGraphZeroIso Γ v),
     deletedCharpoly]
 
-/-- **Lemma 10.1.1(2)**: Three-term recurrence for the characteristic polynomials of `extendGraph`:
-`P_{m+2}(x) = x P_{m+1}(x) - P_m(x)` for all `m : ℕ`. -/
+/-- **Lemma 10.1.1(2).** The characteristic polynomials of the graphs `extendGraph Γ v m` satisfy
+the recurrence `P_{m+2}(x) = x * P_{m+1}(x) - P_m(x)`. -/
 theorem extendCharpoly_recurrence {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
     [DecidableRel Γ.Adj] (v : V) (m : ℕ) :
     extendCharpoly Γ v (m + 2) =
@@ -563,14 +609,16 @@ theorem extendCharpoly_recurrence {V : Type*} [Fintype V] [DecidableEq V] (Γ : 
     charpoly_reindex_iso eDel]
   rfl
 
-/-- Reciprocal polynomial lift `recipLift N P = ∑_{j ≤ N} c_j * t^{N - j} * (t^2 + 1)^j`,
-satisfying `(recipLift N P)(t) = t^N * P(t + t⁻¹)` whenever `P.natDegree ≤ N`. -/
+/-- The polynomial `recipLift N P = ∑ j ≤ N, c_j * t ^ (N - j) * (t ^ 2 + 1) ^ j`, where
+`c_j = P.coeff j`. It satisfies `(recipLift N P)(t) = t ^ N * P(t + t⁻¹)` whenever
+`P.natDegree ≤ N` (`aeval_recipLift`). -/
 noncomputable def recipLift (N : ℕ) (P : ℤ[X]) : ℤ[X] :=
   ∑ j ∈ Finset.range (N + 1),
     Polynomial.C (P.coeff j) * Polynomial.X ^ (N - j) * (Polynomial.X ^ 2 + 1) ^ j
 
-/-- Reverse of a polynomial `A` relative to degree `D`: `polyRev D A = ∑_{j ≤ D} a_j * X^{D - j}`.
-Satisfies `(polyRev D A)(t) = t^D * A(t⁻¹)` whenever `A.natDegree ≤ D`. -/
+/-- The reversal of `A` relative to degree `D`: `polyRev D A = ∑ j ≤ D, a_j * X ^ (D - j)`. It
+satisfies `(polyRev D A)(t) = t ^ D * A(t⁻¹)` whenever `A.natDegree ≤ D` (`aeval_polyRev`), and
+in that case it equals Mathlib's `Polynomial.reflect D A`. -/
 noncomputable def polyRev (D : ℕ) (A : ℤ[X]) : ℤ[X] :=
   ∑ j ∈ Finset.range (D + 1), Polynomial.C (A.coeff j) * Polynomial.X ^ (D - j)
 
@@ -639,6 +687,7 @@ lemma natDegree_polyRev_le (D : ℕ) (A : ℤ[X]) : (polyRev D A).natDegree ≤ 
     _ ≤ 0 + (D - j) := by simp
     _ ≤ D := by omega
 
+/-- Two integer polynomials that agree at every nonzero rational are equal. -/
 lemma intPoly_eq_of_aeval_rat_eq {P Q : ℤ[X]}
     (h : ∀ t : ℚ, t ≠ 0 → Polynomial.aeval t P = Polynomial.aeval t Q) : P = Q := by
   apply Polynomial.map_injective (Int.castRingHom ℚ) Int.cast_injective
@@ -656,6 +705,7 @@ lemma intPoly_eq_of_aeval_rat_eq {P Q : ℤ[X]}
     simpa [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map, sub_eq_zero] using ht'
   exact hinf ((Finset.finite_toSet _).subset hroots)
 
+/-- `recipLift N P` is self-reciprocal of degree `2 * N`. -/
 lemma polyRev_recipLift {N : ℕ} {P : ℤ[X]} (hdeg : P.natDegree ≤ N) :
     polyRev (2 * N) (recipLift N P) = recipLift N P := by
   apply intPoly_eq_of_aeval_rat_eq
@@ -669,8 +719,8 @@ lemma polyRev_recipLift {N : ℕ} {P : ℤ[X]} (hdeg : P.natDegree ≤ N) :
         = (t ^ (2 * N) * (t⁻¹) ^ N) * Polynomial.aeval (t + t⁻¹) P := by ring
     _ = t ^ N * Polynomial.aeval (t + t⁻¹) P := by rw [hpow]
 
-/-- The cleared-denominator reciprocal polynomial
-$F_m(t) = t^{|V| + m} P_m(t + t^{-1}) \in \mathbb{Z}[t]$. -/
+/-- The polynomial `t ^ (|V| + m) * P_n(t + t⁻¹) ∈ ℤ[t]`, where `P_n = extendCharpoly Γ v m`. This
+is the paper's Laurent polynomial `F_n(t) = P_n(t + t⁻¹)` with denominators cleared. -/
 noncomputable def extendRecipPoly {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
     [DecidableRel Γ.Adj] (v : V) (m : ℕ) : ℤ[X] :=
   recipLift (Fintype.card V + m) (extendCharpoly Γ v m)
@@ -679,9 +729,10 @@ lemma extendRecipPoly_def {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGr
     [DecidableRel Γ.Adj] (v : V) (m : ℕ) :
     extendRecipPoly Γ v m = recipLift (Fintype.card V + m) (extendCharpoly Γ v m) := by rfl
 
-/-- The fixed polynomial $A(t) = F_0(t) - t^{|V|-1} Q(t + t^{-1}) \in \mathbb{Z}[t]$ of degree
-$2 |V|$ governing the sequence $F_m(t)$ via
-$(t^2 - 1) F_m(t) = t^{2m + 2} A(t) - A^{\mathrm{rev}}(t)$. -/
+/-- The fixed polynomial `A(t) ∈ ℤ[t]` of Lemma 10.1.1(3), with denominators cleared:
+`A(t) = F_0(t) - t ^ (|V| - 1) * Q(t + t⁻¹)`, where `F_0 = extendRecipPoly Γ v 0` and
+`Q = deletedCharpoly Γ v`. It has degree at most `2 * |V|` and controls every `F_m` through
+`extendRecipPoly_formula`. -/
 noncomputable def graphPolyA {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
     [DecidableRel Γ.Adj] (v : V) : ℤ[X] :=
   extendRecipPoly Γ v 0 - recipLift (Fintype.card V - 1) (deletedCharpoly Γ v)
@@ -709,8 +760,10 @@ lemma natDegree_graphPolyA_le {V : Type*} [Fintype V] [DecidableEq V] (Γ : Simp
   · simpa [extendRecipPoly] using natDegree_recipLift_le (Fintype.card V) (extendCharpoly Γ v 0)
   · exact (natDegree_recipLift_le (Fintype.card V - 1) (deletedCharpoly Γ v)).trans (by omega)
 
-/-- **Lemma 10.1.1(3)**: Cleared-denominator reciprocal formula
-`(X^2 - 1) * F_m(X) = X^(2*m + 2) * A(X) - polyRev (2 * |V|) A(X)` for every `m : ℕ`. -/
+/-- **Lemma 10.1.1(3).** With `F_m = extendRecipPoly Γ v m` and `A = graphPolyA Γ v`,
+`(X ^ 2 - 1) * F_m = X ^ (2 * m + 2) * A - polyRev (2 * |V|) A` for every `m`. This is the
+paper's identity `F_n(t) * (t - t⁻¹) = t ^ n * A(t) - t ^ (-n) * A(t⁻¹)` with denominators
+cleared. -/
 theorem extendRecipPoly_formula {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
     [DecidableRel Γ.Adj] (v : V) (m : ℕ) :
     (Polynomial.X ^ 2 - 1) * extendRecipPoly Γ v m =
@@ -795,10 +848,11 @@ theorem extendRecipPoly_formula {V : Type*} [Fintype V] [DecidableEq V] (Γ : Si
       rw [hpow1, hpow2]
       ring
 
-/-! ### 3. Lemma 10.1.2 (`lemma:useful`), Interlacing, and Smith Classification ($A_n$ / $D_n$) -/
+/-! ### Lemma 10.1.2(1)-(3): interlacing and bounds on the eigenvalues -/
 
-/-- **Lemma 10.1.2(1)**: Cauchy eigenvalue interlacing between `extendGraph Γ v m` and
-`extendGraph Γ v (m + 1)`. -/
+/-- **Lemma 10.1.2(1).** Cauchy interlacing: writing `μ_i` for the eigenvalues of
+`extendGraph Γ v m` and `λ_i` for those of `extendGraph Γ v (m + 1)`, both indexed by
+`adjEigenvalues`, we have `λ_{i+1} ≤ μ_i ≤ λ_i` for every `i`. -/
 theorem extendGraph_interlacing {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
     [DecidableRel Γ.Adj] (v : V) (m : ℕ) (i : Fin (Fintype.card (V ⊕ Fin m))) :
     (extendGraph Γ v (m + 1)).adjEigenvalues
@@ -819,7 +873,7 @@ theorem extendGraph_interlacing {V : Type*} [Fintype V] [DecidableEq V] (Γ : Si
   · convert hle using 2
     ext; rfl
 
-/-- Every eigenvalue of `pathGraph m` lies strictly in `(-2, 2)`. -/
+/-- Every eigenvalue of the path graph `pathGraph m` lies in the open interval `(-2, 2)`. -/
 lemma abs_adjEigenvalues_pathGraph_lt_two (m : ℕ) (i : Fin (Fintype.card (Fin m))) :
     |(pathGraph m).adjEigenvalues i| < 2 := by
   have h1 : (pathGraph m).adjEigenvalues i = pathAdjEigenvalue m (i.cast (Fintype.card_fin m)) := by
@@ -847,8 +901,9 @@ lemma abs_adjEigenvalues_pathGraph_lt_two (m : ℕ) (i : Fin (Fintype.card (Fin 
   rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
   linarith
 
-/-- **Lemma 10.1.2(2)**: For every `m : ℕ`, at most `2 * |V|` eigenvalues of `extendGraph Γ v m`
-satisfy `|λ| > 2`. -/
+/-- **Lemma 10.1.2(2).** For every `m`, at most `2 * |V|` eigenvalues `λ` of `extendGraph Γ v m`
+(counted with multiplicity) satisfy `|λ| > 2`. The paper only asserts that the number is
+bounded. -/
 theorem card_eigenvalues_abs_gt_two_le {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m : ℕ) :
     (Finset.univ.filter (fun i : Fin (Fintype.card (V ⊕ Fin m)) =>
@@ -924,7 +979,8 @@ theorem card_eigenvalues_abs_gt_two_le {V : Type*} [Fintype V] [DecidableEq V]
       exact Nat.add_le_add hc1 hc2
     _ = 2 * d := by ring
 
-/-- Strict monotonicity of the adjacency spectral radius along `extendGraph Γ v m`. -/
+/-- For connected `Γ`, the spectral radius of `extendGraph Γ v m` is strictly increasing in
+`m`. -/
 theorem adjSpectralRadius_extendGraph_strictMono {V : Type*} [Fintype V] [DecidableEq V]
     {Γ : SimpleGraph V} [DecidableRel Γ.Adj] (hΓ : Γ.Connected) (v : V) :
     StrictMono (fun m => (extendGraph Γ v m).adjSpectralRadius) := by
@@ -941,12 +997,13 @@ theorem adjSpectralRadius_extendGraph_strictMono {V : Type*} [Fintype V] [Decida
   exact hconn.adjSpectralRadius_lt_of_hom_injective_of_not_iso
     (extendGraphEmb Γ v m).toHom (extendGraphEmb Γ v m).injective hnot_bij
 
-/-- **Lemma 10.1.2(3)**: Uniform upper bound on the spectral radius of `extendGraph Γ v m`:
-`ρ(Γ_n) ≤ |V| + 2` for all `m : ℕ` (since every vertex has degree `≤ |V| + 1`). -/
+/-- **Lemma 10.1.2(3).** The largest eigenvalue of `extendGraph Γ v m` is bounded independently
+of `m`: its spectral radius is at most `|V| + 2`, because the spectral radius is at most the
+maximum degree. -/
 theorem adjSpectralRadius_extendGraph_le {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m : ℕ) :
     (extendGraph Γ v m).adjSpectralRadius ≤ (Fintype.card V + 2 : ℝ) := by
-  -- Use `adjSpectralRadius_le_maxDegree` or Rayleigh quotient via degree bound
+  -- Every vertex has degree at most `|V| + 2`.
   have hdeg : ∀ x : V ⊕ Fin m, (extendGraph Γ v m).degree x ≤ Fintype.card V + 2 := by
     intro x
     cases x with
@@ -1009,7 +1066,7 @@ theorem adjSpectralRadius_extendGraph_le {V : Type*} [Fintype V] [DecidableEq V]
       -- Unfold `SimpleGraph.degree` as the cardinality of `neighborFinset`.
       change ((extendGraph Γ v m).neighborFinset (.inr i)).card ≤ Fintype.card V + 2
       omega
-  -- Spectral radius is at most max degree (standard Rayleigh / Gershgorin bound)
+  -- The spectral radius is at most the maximum degree.
   have hle_max := SimpleGraph.adjSpectralRadius_le_maxDegree (extendGraph Γ v m)
   have hmax : (extendGraph Γ v m).maxDegree ≤ Fintype.card V + 2 := by
     rw [SimpleGraph.maxDegree]
@@ -1021,6 +1078,5 @@ theorem adjSpectralRadius_extendGraph_le {V : Type*} [Fintype V] [DecidableEq V]
       rw [← hu]
       exact hdeg u
   exact hle_max.trans (by exact_mod_cast hmax)
-
 
 end Papers.arxiv_1004_0665

@@ -28,19 +28,46 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Tactic.NormNum
 
 /-!
-# Section 8 (Base): Computable Trace & Cosine Verification Engine in $\mathbb{Q}(\zeta_{420})$
+# Computable normalized traces and house lower bounds in `ℚ(ζ₄₂₀)`
 
-This module provides the kernel-fast computable verification primitives and their analytic soundness
-proofs for Section 8 ("Final reductions") of Calegari–Morrison–Snyder (arXiv:1004.0665v2):
-- Exact Ramanujan-sum table `r84` and normalized-trace evaluator `m24` in $\mathbb{Q}(\zeta_{84})$
-  (proven sound via `CasselsCore.normTrace_one_add_zeta`).
-- Verified integer cosine table `cos420` (scaled by $10^4$, proven error $\le 10^{-3}$ via
-  degree-6/8 Taylor polynomials and `Real.pi_gt_d6` / `Real.pi_lt_d6`).
-- Primitive kernel-fast integer predicates (`intGe`, `intEqZero`, `hasLargeConj420`) and
-  structurally recursive range quantifier `allRangeTree`.
-- Exact Cassels Equation (1) identities for Section 8.3 (`cassels_83_normTrace`), Section 8.5
-  $\lambda \ne 0$ (`cassels_85_lam_ne_zero`, repairing the manuscript's missing `M(θ - γ)` term),
-  and Section 8.5 $\lambda = 0$ (`cassels_85_lam_zero`).
+Section 8 of the paper ("Final reductions", the prime `p = 5`) relies on computer enumerations of
+sums of roots of unity in `ℚ(ζ₈₄)` and `ℚ(ζ₄₂₀)`. This file provides the computable functions used
+to carry out those enumerations by `decide`, with their soundness proofs, and the instances of
+Cassels' identity (equation (1) of Section 5 of the paper) used in Section 8.
+
+## Main definitions
+
+* `evalTerms84`, `evalTerms420`: the complex number represented by a list of `(sign, exponent)`
+  pairs, as a signed sum of 84th, respectively 420th, roots of unity.
+* `m24`: the integer `24 * normTrace (evalTerms84 terms)`, computed from the table `r84` of
+  Ramanujan sums modulo `84`. `m24Two`, `m24Diff22` and the `ℕ`-valued `m24TwoNat`, `m24ThreeNat`,
+  `m24Diff22Nat` are special cases that reduce faster.
+* `cos420`: a table of `10000 * cos (2 * π * k / 420)` rounded to integers.
+* `hasLargeConj420`: a check that some Galois conjugate of `evalTerms420 terms` has real part of
+  absolute value at least `2.31`, allowing for the rounding error of `cos420`.
+* `allRangeTree`: a bounded universal quantifier over a range of natural numbers, defined by
+  binary splitting so that the kernel evaluates it efficiently.
+
+## Main results
+
+* `twenty_four_mul_normTrace_evalTerms84`: `24 * normTrace (evalTerms84 terms) = m24 terms`.
+* `evalTerms84_eq_zero_iff`: `evalTerms84 terms = 0 ↔ m24 terms = 0`.
+* `abs_cos420_sub_cos_le`: `cos420 k / 10000` is within `1 / 1000` of `cos (2 * π * k / 420)`.
+* `house_gt_of_hasLargeConj420`: if `hasLargeConj420 terms = true` then
+  `house (evalTerms420 terms) > 76 / 33`.
+* `cassels_83_normTrace`: Cassels' identity for `β = γ + α ζ₅ + ᾱ ζ₅⁻¹` (Section 8.3).
+* `cassels_85_lam_ne_zero`: Cassels' identity for `β = α + λ ζ₅ + θ ζ₅² + γ ζ₅³`, with
+  `λ = α - ᾱ` and `θ = γ̄ + λ` (Section 8.5). The displayed formula in the paper has
+  `2 * normTrace λ` where the correct expression is `normTrace λ + normTrace (θ - γ)`.
+* `cassels_85_lam_zero`: Cassels' identity for `β = α ζ₅ + ᾱ ζ₅⁻¹ + γ ζ₅² + γ̄ ζ₅⁻²`
+  (Section 8.6, despite the name).
+
+## Implementation notes
+
+The `Bool`-valued functions avoid typeclass-driven decidability and well-founded recursion, so
+that `decide` can evaluate them in the kernel. The cosine table is verified against the Taylor
+polynomials of `cos` of degrees `6` and `8`, using the rational enclosure
+`3.141592 < π < 3.141593`.
 -/
 
 public section
@@ -52,17 +79,17 @@ namespace Papers.arxiv_1004_0665
 
 attribute [local instance] Complex.isCyclotomicExtension_cyclotomicIntermediateField
 
-/-! ### 1. Kernel-Fast Integer Predicates & Structurally Recursive Range Quantifier -/
+/-! ### Boolean predicates on `ℤ` and a bounded range quantifier -/
 
-/-- Raw constructor check `a ≥ 0` on `ℤ` (zero typeclass overhead in kernel reduction). -/
+/-- `a ≥ 0` as a `Bool`, by matching on the constructor of `a : ℤ`. -/
 @[expose] def intNonneg : ℤ → Bool
   | .ofNat _ => true
   | .negSucc _ => false
 
-/-- Raw constructor check `b ≤ a` on `ℤ` (zero typeclass overhead in kernel reduction). -/
+/-- `b ≤ a` as a `Bool`, via `intNonneg (a - b)`. -/
 @[expose] def intGe (a b : ℤ) : Bool := intNonneg (a - b)
 
-/-- Raw constructor check `a = 0` on `ℤ` (zero typeclass overhead in kernel reduction). -/
+/-- `a = 0` as a `Bool`, by matching on the constructor of `a : ℤ`. -/
 @[expose] def intEqZero : ℤ → Bool
   | .ofNat 0 => true
   | _ => false
@@ -99,7 +126,8 @@ lemma intEqZero_eq_false (a : ℤ) : intEqZero a = false ↔ a ≠ 0 := by
   have h := intEqZero_eq_true a
   cases hz : intEqZero a <;> simp_all
 
-/-- Structurally recursive universal check over `x ∈ [lo, lo + 2^depth)` clipped to `x < hi`. -/
+/-- `allRangeTree hi p lo depth` checks `p x` for every `x` with `lo ≤ x < lo + 2 ^ depth` and
+`x < hi`, by binary splitting on `depth`. -/
 @[expose] def allRangeTree (hi : ℕ) (p : ℕ → Bool) (lo : ℕ) : ℕ → Bool
   | 0 => match Nat.blt lo hi with | true => p lo | false => true
   | depth + 1 =>
@@ -107,6 +135,7 @@ lemma intEqZero_eq_false (a : ℤ) : intEqZero a = false ↔ a ≠ 0 := by
     | true => true
     | false => allRangeTree hi p lo depth && allRangeTree hi p (lo + 2 ^ depth) depth
 
+/-- If `allRangeTree hi p lo depth = true` then `p x = true` for all `x` in the range checked. -/
 lemma allRangeTree_sound {hi : ℕ} {p : ℕ → Bool} {lo depth x : ℕ}
     (h : allRangeTree hi p lo depth = true) (hlo : lo ≤ x) (hhi : x < lo + 2 ^ depth)
     (hx : x < hi) : p x = true := by
@@ -128,12 +157,13 @@ lemma allRangeTree_sound {hi : ℕ} {p : ℕ → Bool} {lo depth x : ℕ}
     · exact ih h.left hlo hmid
     · exact ih h.right (by omega) (by rw [Nat.pow_succ] at hhi; omega)
 
-/-- Negation modulo `84` as a natural number in `[0..83]`. -/
+/-- Negation modulo `84`: the representative of `-a` in `[0, 84)`. -/
 @[expose] def neg84 (a : ℕ) : ℕ := (84 - a % 84) % 84
 
-/-! ### 2. Exact Ramanujan-Sum Table `r84` and Normalized Trace `m24` -/
+/-! ### The Ramanujan sums modulo `84` and the normalized trace evaluator `m24` -/
 
-/-- Exact value of `24 * μ(84 / gcd(2*h, 84)) / φ(84 / gcd(2*h, 84))` for `h ∈ [0..21]`. -/
+/-- The value `24 * μ(m) / φ(m)` with `m = 84 / gcd(2 * h, 84)`, for `0 ≤ h ≤ 21`, as a lookup
+table. -/
 @[expose] def r84Half (h : ℕ) : ℤ :=
   if h ≤ 10 then
     if h ≤ 5 then
@@ -150,7 +180,7 @@ lemma allRangeTree_sound {hi : ℕ} {p : ℕ → Bool} {lo depth x : ℕ}
       if h ≤ 19 then (if h == 17 then -2 else if h == 18 then -4 else -2)
       else (if h == 20 then 2 else -24)
 
-/-- Exact Ramanujan sum `∑_{u ∈ (ℤ/84ℤ)ˣ} Re(ζ_84^{u d}) = 24 μ(m)/φ(m)` where
+/-- The Ramanujan sum `∑ u : (ZMod 84)ˣ, ζ₈₄ ^ (u * d)`, which equals `24 * μ(m) / φ(m)` with
 `m = 84 / gcd(d, 84)`. -/
 @[expose] def r84 (d : ℕ) : ℤ :=
   let m := d % 84
@@ -159,7 +189,7 @@ lemma allRangeTree_sound {hi : ℕ} {p : ℕ → Bool} {lo depth x : ℕ}
     let h := m / 2
     r84Half (if h ≤ 21 then h else 42 - h)
 
-/-- Signed sum of `84`-th roots of unity represented as a list of `(sign, exponent)` pairs. -/
+/-- The signed sum `∑ s * ζ₈₄ ^ e` of 84th roots of unity over a list of `(s, e)` pairs. -/
 noncomputable def evalTerms84 (terms : List (ℤ × ℕ)) : ℂ :=
   (terms.map (fun p => (p.fst : ℂ) * zeta 84 ^ p.snd)).sum
 
@@ -169,22 +199,25 @@ lemma evalTerms84_cons (p : ℤ × ℕ) (tl : List (ℤ × ℕ)) :
     evalTerms84 (p :: tl) = (p.fst : ℂ) * zeta 84 ^ p.snd + evalTerms84 tl := by
   simp [evalTerms84]
 
-/-- Inner pairing contribution of `(s, e)` against a tail list for `24 * M`. -/
+/-- The cross terms `∑ 2 * s * s' * r84 (e - e')` of `(s, e)` against the pairs `(s', e')` of
+a list, as they appear in `m24`. -/
 @[expose] def m24Pairs (s : ℤ) (e : ℕ) : List (ℤ × ℕ) → ℤ
   | [] => 0
   | (s', e') :: rest =>
     2 * s * s' * r84 (e + 84 - e' % 84) + m24Pairs s e rest
 
-/-- Exact integer value of `24 * normTrace (evalTerms84 terms)` when all signs are `±1`. -/
+/-- The integer `24 * normTrace (evalTerms84 terms)`, valid when all signs are `±1`
+(see `twenty_four_mul_normTrace_evalTerms84`). -/
 @[expose] def m24 : List (ℤ × ℕ) → ℤ
   | [] => 0
   | (s, e) :: rest => 24 + m24Pairs s e rest + m24 rest
 
-/-- Fast inlined `24 * M(ζ_84^a + ζ_84^b)`. -/
+/-- `24 * normTrace (ζ₈₄^a + ζ₈₄^b)`, a special case of `m24` (see `m24Two_eq_m24`). -/
 @[expose] def m24Two (a b : ℕ) : ℤ :=
   48 + 2 * r84 (a + 84 - b % 84)
 
-/-- Fast inlined `24 * M((ζ_84^a + ζ_84^b) - (ζ_84^c + ζ_84^d))`. -/
+/-- `24 * normTrace ((ζ₈₄^a + ζ₈₄^b) - (ζ₈₄^c + ζ₈₄^d))`, a special case of `m24`
+(see `m24Diff22_eq_m24`). -/
 @[expose] def m24Diff22 (a b c d : ℕ) : ℤ :=
   m24Two a b + m24Two c d -
     2 * (r84 (a + 84 - c % 84) + r84 (a + 84 - d % 84) +
@@ -390,6 +423,7 @@ private lemma sum_zeta84_eq_r84 (d : ℕ) :
       linarith
     linarith
 
+/-- `evalTerms84 terms` lies in `ℚ(ζ₈₄)`. -/
 lemma evalTerms84_mem (terms : List (ℤ × ℕ)) :
     evalTerms84 terms ∈ Complex.cyclotomicIntermediateField 84 := by
   induction terms with
@@ -399,6 +433,7 @@ lemma evalTerms84_mem (terms : List (ℤ × ℕ)) :
     exact add_mem (mul_mem (intCast_mem_cyclotomic 84 p.fst)
       (pow_mem zeta_mem_cyclotomicIntermediateField _)) ih
 
+/-- `evalTerms84 terms` is an algebraic integer. -/
 lemma evalTerms84_isIntegral (terms : List (ℤ × ℕ)) :
     IsIntegral ℤ (evalTerms84 terms) := by
   induction terms with
@@ -478,8 +513,8 @@ private lemma m24Pairs_sound (s : ℤ) (e : ℕ) (rest : List (ℤ × ℕ)) :
     simp only [star_mul', star_intCast]
     ring
 
-/-- Soundness of `m24`: `24 * normTrace (evalTerms84 terms) = (m24 terms : ℝ)` whenever all signs
-are `±1`. -/
+/-- Soundness of `m24`: if all signs in `terms` are `±1`, then
+`24 * normTrace (evalTerms84 terms) = m24 terms`. -/
 theorem twenty_four_mul_normTrace_evalTerms84 (terms : List (ℤ × ℕ))
     (hs : ∀ p ∈ terms, p.fst = 1 ∨ p.fst = -1) :
     24 * normTrace (evalTerms84 terms) = (m24 terms : ℝ) := by
@@ -528,8 +563,8 @@ theorem twenty_four_mul_normTrace_evalTerms84 (terms : List (ℤ × ℕ))
   simp only [Complex.re_sum, Complex.ofReal_re, Complex.intCast_re] at hre
   rw [havg, mul_div_cancel₀ _ (by norm_num : (24 : ℝ) ≠ 0), hre]
 
-/-- Exact vanishing criterion in $\mathbb{Q}(\zeta_{84})$:
-`evalTerms84 terms = 0 ↔ m24 terms = 0`. -/
+/-- A signed sum of 84th roots of unity with signs `±1` vanishes if and only if `m24` of its
+list of terms is zero. -/
 theorem evalTerms84_eq_zero_iff (terms : List (ℤ × ℕ))
     (hs : ∀ p ∈ terms, p.fst = 1 ∨ p.fst = -1) :
     evalTerms84 terms = 0 ↔ m24 terms = 0 := by
@@ -550,7 +585,8 @@ lemma m24Diff22_eq_m24 (a b c d : ℕ) :
     m24Diff22 a b c d = m24 [(1, a), (1, b), (-1, c), (-1, d)] := by
   simp only [m24Diff22, m24Two, m24, m24Pairs]; ring
 
-/-- Pure `Nat` shifted Ramanujan sum `r84 d + 24 ∈ [0..48]` via CRT mod `4, 3, 7`. -/
+/-- The shifted Ramanujan sum `r84 d + 24`, a natural number in `[0, 48]`, computed from the
+residues of `d` modulo `4`, `3` and `7` (see `r84Nat_eq`). -/
 @[expose] def r84Nat (d : ℕ) : ℕ :=
   match d % 4 with
   | 0 =>
@@ -563,15 +599,18 @@ lemma m24Diff22_eq_m24 (a b c d : ℕ) :
     | _ => match d % 7 with | 0 => 36 | _ => 22
   | _ => 24
 
-/-- Pure `Nat` inlined `24 * M(ζ_84^a + ζ_84^b)` (for `b < 84`). -/
+/-- `24 * normTrace (ζ₈₄^a + ζ₈₄^b)` as a natural number, for `b < 84`
+(see `m24TwoNat_eq`). -/
 @[expose] def m24TwoNat (a b : ℕ) : ℕ :=
   2 * r84Nat (a + 84 - b)
 
-/-- Pure `Nat` inlined `24 * M(ζ_84^a + ζ_84^b + ζ_84^c)` (for `b, c < 84`). -/
+/-- `24 * normTrace (ζ₈₄^a + ζ₈₄^b + ζ₈₄^c)` as a natural number, for `b, c < 84`
+(see `m24ThreeNat_eq`). -/
 @[expose] def m24ThreeNat (a b c : ℕ) : ℕ :=
   2 * (r84Nat (a + 84 - b) + r84Nat (a + 84 - c) + r84Nat (b + 84 - c)) - 72
 
-/-- Pure `Nat` inlined `24 * M((ζ_84^a + ζ_84^b) - (ζ_84^c + ζ_84^d))` (for `b, c, d < 84`). -/
+/-- `24 * normTrace ((ζ₈₄^a + ζ₈₄^b) - (ζ₈₄^c + ζ₈₄^d))` as a natural number, for
+`b, c, d < 84` (see `m24Diff22Nat_eq`). -/
 @[expose] def m24Diff22Nat (a b c d : ℕ) : ℕ :=
   192 + 2 * (r84Nat (a + 84 - b) + r84Nat (c + 84 - d)) -
     2 * (r84Nat (a + 84 - c) + r84Nat (a + 84 - d) +
@@ -588,6 +627,7 @@ lemma r84Nat_eq (d : ℕ) : (r84Nat d : ℤ) = r84 d + 24 := by
   have hfin : ∀ x : Fin 84, (r84Nat x.val : ℤ) = r84 x.val + 24 := by decide
   exact hfin ⟨d % 84, Nat.mod_lt _ (by norm_num)⟩
 
+/-- `m24 terms` is nonnegative when all signs are `±1`. -/
 lemma m24_nonneg (terms : List (ℤ × ℕ)) (hs : ∀ p ∈ terms, p.fst = 1 ∨ p.fst = -1) :
     0 ≤ m24 terms := by
   have hnt := twenty_four_mul_normTrace_evalTerms84 terms hs
@@ -634,9 +674,10 @@ lemma m24Diff22Nat_eq (a b c d : ℕ) (hb : b < 84) (hc : c < 84) (hd : d < 84) 
   rw [m24Diff22Nat, Nat.cast_sub hle, hm]
   push_cast; rw [r84Nat_eq, r84Nat_eq, r84Nat_eq, r84Nat_eq, r84Nat_eq, r84Nat_eq]; ring
 
-/-! ### 3. Verified Integer Cosine Table `cos420` (Error $\le 10^{-3}$) -/
+/-! ### The integer cosine table `cos420` and its error bound -/
 
-/-- Rounded value of `10000 * cos(π * m / 210)` for `m ∈ [0..105]`, stored as a balanced tree. -/
+/-- `10000 * cos (π * m / 210)` rounded to an integer, for `0 ≤ m ≤ 105`, as a lookup table
+arranged as a binary search tree. -/
 @[expose] def cos420Q1 (m : ℕ) : ℤ :=
   if m ≤ 52 then
     if m ≤ 26 then
@@ -743,7 +784,8 @@ lemma m24Diff22Nat_eq (a b c d : ℕ) (hb : b < 84) (hc : c < 84) (hd : d < 84) 
           else
             if m == 103 then 299 else if m == 104 then 150 else 0
 
-/-- Rounded integer value of `10000 * cos(2πk / 420)` for any `k : ℕ`. -/
+/-- `10000 * cos (2 * π * k / 420)` rounded to an integer, for any `k : ℕ`, reduced to
+`cos420Q1` by the symmetries of the cosine. -/
 @[expose] def cos420 (k : ℕ) : ℤ :=
   let r := k % 420
   let s := if r ≤ 210 then r else 420 - r
@@ -938,7 +980,7 @@ private lemma abs_cos420Q1_sub_cos_le {m : ℕ} (hm : m ≤ 105) :
   rw [hsub] at htri
   linarith
 
-/-- Analytic soundness of `cos420`: `|(cos420 k : ℝ) / 10000 - cos(2πk / 420)| ≤ 1 / 1000` for
+/-- Error bound for `cos420`: `|cos420 k / 10000 - cos (2 * π * k / 420)| ≤ 1 / 1000` for
 every `k : ℕ`. -/
 theorem abs_cos420_sub_cos_le (k : ℕ) :
     |(cos420 k : ℝ) / 10000 - Real.cos (2 * Real.pi * (k : ℝ) / 420)| ≤ 1 / 1000 := by
@@ -992,9 +1034,9 @@ theorem abs_cos420_sub_cos_le (k : ℕ) :
     rw [hrew, abs_neg]
     exact abs_cos420Q1_sub_cos_le h210
 
-/-! ### 4. Soundness of `hasLargeConj420` for House Lower Bounds $> 76/33$ -/
+/-! ### The house lower bound `hasLargeConj420` and its soundness -/
 
-/-- Signed sum of `420`-th roots of unity represented as a list of `(sign, exponent)` pairs. -/
+/-- The signed sum `∑ s * ζ₄₂₀ ^ e` of 420th roots of unity over a list of `(s, e)` pairs. -/
 noncomputable def evalTerms420 (terms : List (ℤ × ℕ)) : ℂ :=
   (terms.map (fun p => (p.fst : ℂ) * zeta 420 ^ p.snd)).sum
 
@@ -1004,27 +1046,30 @@ lemma evalTerms420_cons (p : ℤ × ℕ) (rest : List (ℤ × ℕ)) :
     evalTerms420 (p :: rest) = (p.fst : ℂ) * zeta 420 ^ p.snd + evalTerms420 rest := by
   simp [evalTerms420]
 
-/-- The 48 units in `[1..209]` coprime to `420` (half of `(ℤ/420ℤ)ˣ`). -/
+/-- The 48 integers in `[1, 209]` coprime to `420`: representatives of `(ℤ/420ℤ)ˣ` modulo
+`±1`. -/
 @[expose] def units420Half : List ℕ :=
   [1, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67,
    71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 121, 127, 131,
    137, 139, 143, 149, 151, 157, 163, 167, 169, 173, 179, 181, 187,
    191, 193, 197, 199, 209]
 
-/-- Integer real-part approximation `10000 * Re(σ_u(evalTerms420 terms))`. -/
+/-- An integer approximation to `10000 * Re (σ_u (evalTerms420 terms))`, where `σ_u` is the
+automorphism `ζ₄₂₀ ↦ ζ₄₂₀ ^ u`, computed from `cos420`. -/
 @[expose] def evalCos420 (u : ℕ) : List (ℤ × ℕ) → ℤ
   | [] => 0
   | (s, e) :: rest => s * cos420 (u * e % 420) + evalCos420 u rest
 
-/-- Primitive kernel-fast check across a list of units `us` for `|evalCos420 u terms| ≥ thr`. -/
+/-- Checks whether `|evalCos420 u terms| ≥ thr` for some `u` in the list `us`. -/
 @[expose] def anyUnitLarge420 (thr : ℕ) (terms : List (ℤ × ℕ)) : List ℕ → Bool
   | [] => false
   | u :: rest =>
     if Nat.ble thr (evalCos420 u terms).natAbs then true
     else anyUnitLarge420 thr terms rest
 
-/-- Checks whether some unit `u ∈ units420Half` yields `|Re(σ_u(β))| ≥ 2.31 > 76/33` with
-error margin `10 * terms.length`. -/
+/-- Checks whether `|evalCos420 u terms| ≥ 23100 + 10 * terms.length` for some
+`u ∈ units420Half`. Since each term of `evalCos420` is within `10` of its true value, this
+gives `|Re (σ_u β)| ≥ 2.31 > 76 / 33` for `β = evalTerms420 terms`. -/
 @[expose] def hasLargeConj420 (terms : List (ℤ × ℕ)) : Bool :=
   anyUnitLarge420 (23100 + 10 * terms.length) terms units420Half
 
@@ -1104,8 +1149,8 @@ private lemma evalCos420_approx (u : ℕ) (hu : Nat.Coprime u 420) (terms : List
     have hih := ih hrest
     exact (abs_add_le _ _).trans (by linarith)
 
-/-- Soundness of `hasLargeConj420`: if `hasLargeConj420 terms = true` (with `±1` signs), then
-`76 / 33 < house (evalTerms420 terms)`. -/
+/-- Soundness of `hasLargeConj420`: if all signs in `terms` are `±1` and
+`hasLargeConj420 terms = true`, then `76 / 33 < house (evalTerms420 terms)`. -/
 theorem house_gt_of_hasLargeConj420 (terms : List (ℤ × ℕ))
     (hs : ∀ p ∈ terms, p.fst = 1 ∨ p.fst = -1) (h : hasLargeConj420 terms = true) :
     (76 / 33 : ℝ) < house (evalTerms420 terms) := by
@@ -1136,8 +1181,9 @@ theorem house_gt_of_hasLargeConj420 (terms : List (ℤ × ℕ))
       ‖Complex.cyclotomicRingHom 420 v (evalTerms420 terms)‖) (Finset.mem_univ _)
   linarith
 
-/-! ### 5. `zeta` Conversion & Cassels Equation (1) Identities for Section 8 -/
+/-! ### Conversions between `ζ₅`, `ζ₇`, `ζ₈₄` and `ζ₄₂₀` -/
 
+/-- `ζ₈₄^a * ζ₅^b = ζ₄₂₀^((5 * a + 84 * b) % 420)`. -/
 lemma zeta84_mul_zeta5_eq (a b : ℕ) :
     zeta 84 ^ a * zeta 5 ^ b = zeta 420 ^ ((5 * a + 84 * b) % 420) := by
   have h84 : zeta 84 ^ a = zeta 420 ^ (5 * a) := by
@@ -1148,16 +1194,19 @@ lemma zeta84_mul_zeta5_eq (a b : ℕ) :
     simpa using this
   rw [h84, h5, zeta_mul_zeta_pow]
 
+/-- `ζ₈₄^a = ζ₄₂₀^(5 * a % 420)`. -/
 lemma zeta84_eq_zeta420 (a : ℕ) :
     zeta 84 ^ a = zeta 420 ^ (5 * a % 420) := by
   have h := zeta84_mul_zeta5_eq a 0
   simpa using h
 
+/-- `ζ₇^a = ζ₈₄^(12 * a % 84)`. -/
 lemma zeta7_eq_zeta84 (a : ℕ) :
     zeta 7 ^ a = zeta 84 ^ (12 * a % 84) := by
   have h := zeta_pow_eq_zeta_mul (d := 7) (k := 12) (a := a) (by norm_num) (by norm_num)
   rw [h, zeta_pow_mod]
 
+/-- The complex conjugate of `ζ₈₄^a` is `ζ₈₄^(neg84 a)`. -/
 lemma star_zeta84_pow (a : ℕ) :
     star (zeta 84 ^ a) = zeta 84 ^ neg84 a := by
   rw [zeta_pow_mod 84 a, star_pow, star_zeta]
@@ -1180,12 +1229,19 @@ lemma zeta84_pow_21_eq_I : zeta 84 ^ 21 = Complex.I := by
   rw [harg, Complex.exp_mul_I]
   simp
 
+/-- Every positive divisor of `84` belongs to the explicit list of its twelve divisors. -/
 lemma divs84_mem {d : ℕ} (hd : d ∣ 84) (hd0 : 0 < d) :
     d ∈ ([1, 2, 3, 4, 6, 7, 12, 14, 21, 28, 42, 84] : List ℕ) := by
   have hle : d ≤ 84 := Nat.le_of_dvd (by norm_num) hd
   have hfin : ∀ x : Fin 85, (0 < x.val ∧ x.val ∣ 84) →
       x.val ∈ ([1, 2, 3, 4, 6, 7, 12, 14, 21, 28, 42, 84] : List ℕ) := by decide
   exact hfin ⟨d, by omega⟩ ⟨hd0, hd⟩
+
+/-! ### Cassels' identity for the configurations of Section 8
+
+For `β = ∑ i, c i * ζ₅ ^ i` with `c i ∈ ℤ[ζ₈₄]`, Cassels' identity (`cassels_eq_one_lt`) reads
+`4 * normTrace β = ∑ i < j, normTrace (c i - c j)`. The theorems below evaluate the right-hand
+side for the shapes of `β` occurring in Sections 8.3, 8.5 and 8.6. -/
 
 private lemma sum_fin5_lt (g : Fin 5 → Fin 5 → ℝ) :
     ∑ i : Fin 5, ∑ j ∈ Finset.univ.filter (i < ·), g i j =
@@ -1205,7 +1261,10 @@ private lemma sum_fin5_lt (g : Fin 5 → Fin 5 → ℝ) :
     Finset.sum_singleton, Finset.sum_empty]
   ring
 
-/-- Exact Cassels Equation (1) for Section 8.3 (`X = 3, λ = 0`). -/
+/-- **Section 8.3, Cassels' identity for `X = 3`, `λ = 0`.** For `α, γ ∈ ℤ[ζ₈₄]` with `γ` real
+and `β = γ + α ζ₅ + ᾱ ζ₅⁴`,
+`4 * normTrace β = 4 * normTrace α + 2 * normTrace γ + 2 * normTrace (α - γ) +
+normTrace (α - ᾱ)`. -/
 theorem cassels_83_normTrace {γ α : ℂ} (hγi : IsIntegral ℤ γ)
     (hγm : γ ∈ Complex.cyclotomicIntermediateField 84) (hγr : star γ = γ)
     (hαi : IsIntegral ℤ α) (hαm : α ∈ Complex.cyclotomicIntermediateField 84) :
@@ -1241,8 +1300,14 @@ theorem cassels_83_normTrace {γ α : ℂ} (hγi : IsIntegral ℤ γ)
   rw [h1, h2, h3, normTrace_zero] at heq
   linarith
 
-/-- Exact Cassels Equation (1) for Section 8.5 (`X = 4, λ ≠ 0`):
-`4 M(β) = 2 M(α) + 2 M(γ) + 2 M(α - γ) + 2 M(θ) + M(α - star α) + M(θ - γ)`. -/
+/-- **Section 8.5, Cassels' identity for `X = 4`, `λ ≠ 0`.** For `α, γ ∈ ℤ[ζ₈₄]`, `λ = α - ᾱ`,
+`θ = γ̄ + λ` and `β = α + λ ζ₅ + θ ζ₅² + γ ζ₅³`,
+`4 * normTrace β = 2 * normTrace α + 2 * normTrace γ + 2 * normTrace (α - γ) + 2 * normTrace θ +
+normTrace λ + normTrace (θ - γ)`.
+
+This corrects the formula displayed in the paper, which has `2 * normTrace λ` in place of
+`normTrace λ + normTrace (θ - γ)`: the difference `c₂ - c₃ = θ - γ` of the coefficients of `ζ₅²`
+and `ζ₅³` is recorded there as `α - ᾱ`. (The statement does not use `λ ≠ 0`.) -/
 theorem cassels_85_lam_ne_zero {α γ : ℂ} (hαi : IsIntegral ℤ α)
     (hαm : α ∈ Complex.cyclotomicIntermediateField 84) (hγi : IsIntegral ℤ γ)
     (hγm : γ ∈ Complex.cyclotomicIntermediateField 84) :
@@ -1292,7 +1357,10 @@ theorem cassels_85_lam_ne_zero {α γ : ℂ} (hαi : IsIntegral ℤ α)
   rw [h1, h2, h3, h4] at heq
   linarith
 
-/-- Exact Cassels Equation (1) for Section 8.5 (`X = 4, λ = 0`). -/
+/-- **Section 8.6, Cassels' identity for `X = 4`, `λ = 0`.** For `α, γ ∈ ℤ[ζ₈₄]` and
+`β = α ζ₅ + ᾱ ζ₅⁴ + γ ζ₅² + γ̄ ζ₅³`,
+`4 * normTrace β = 2 * normTrace α + 2 * normTrace γ + 2 * normTrace (α - γ) +
+2 * normTrace (α - γ̄) + normTrace (α - ᾱ) + normTrace (γ - γ̄)`. -/
 theorem cassels_85_lam_zero {α γ : ℂ} (hαi : IsIntegral ℤ α)
     (hαm : α ∈ Complex.cyclotomicIntermediateField 84) (hγi : IsIntegral ℤ γ)
     (hγm : γ ∈ Complex.cyclotomicIntermediateField 84) :
@@ -1340,27 +1408,29 @@ theorem cassels_85_lam_zero {α γ : ℂ} (hαi : IsIntegral ℤ α)
   rw [h1, h2, h3, h4, h5', h6] at heq
   linarith
 
-/-- Product `ζ_84^a * ζ_5 = ζ_420^((5a + 84) % 420)`. -/
+/-! ### Further auxiliary lemmas -/
+
+/-- `ζ₈₄^a * ζ₅ = ζ₄₂₀^((5 * a + 84) % 420)`. -/
 lemma zeta84_mul_zeta5_one (a : ℕ) :
     zeta 84 ^ a * zeta 5 = zeta 420 ^ ((5 * a + 84) % 420) := by
   simpa using zeta84_mul_zeta5_eq a 1
 
-/-- Boolean equality `Nat.beq a b = false` when `a ≠ b`. -/
+/-- `Nat.beq a b = false` when `a ≠ b`. -/
 lemma natBeq_false {a b : ℕ} (h : a ≠ b) : Nat.beq a b = false := by
   cases hb : Nat.beq a b
   · rfl
   · exfalso; exact h (Nat.eq_of_beq_eq_true hb)
 
-/-- Boolean inequality `Nat.ble a b = false` when `b < a`. -/
+/-- `Nat.ble a b = false` when `b < a`. -/
 lemma natBle_false {a b : ℕ} (h : b < a) : Nat.ble a b = false := by
   cases hb : Nat.ble a b
   · rfl
   · exfalso; have := Nat.le_of_ble_eq_true hb; omega
 
-/-- The mod-84 negation index `neg84 a` is strictly less than `84`. -/
+/-- `neg84 a < 84`. -/
 lemma neg84_lt (a : ℕ) : neg84 a < 84 := Nat.mod_lt _ (by norm_num)
 
-/-- Half-turn identity `ζ_84^42 = -1`. -/
+/-- `ζ₈₄^42 = -1`. -/
 lemma zeta84_pow_42 : zeta 84 ^ 42 = -1 := by
   have := neg_one_eq_zeta_even 42 (by norm_num); simpa using this.symm
 

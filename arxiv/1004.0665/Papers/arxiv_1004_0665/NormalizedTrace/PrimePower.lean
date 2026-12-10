@@ -25,20 +25,47 @@ import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 
 /-!
-# Sections 5.3–5.6: Minimal Conductor Infrastructure & Prime-Power Exclusion
+# The conductor is not divisible by `p ^ 2`, except for `4`
 
-This module provides the shared cyclotomic-conductor infrastructure for **Theorem 5.0.13**
-(`conductor_dvd_420_or_house_eq`) and formalizes Sections 5.3–5.6 of Calegari–Morrison–Snyder
-(arXiv:1004.0665v2) under standard Lean axioms:
+This file treats the case `p ^ 2 ∣ N` of Section 5 of Calegari, Morrison, Snyder, *Cyclotomic
+integers, fusion categories, and subfactors* (arXiv:1004.0665v2), namely Sections 5.3 to 5.6
+(the cases `X = 1`, `X = 2`, `X = 3`, `X ≥ 4`, where `X` is the number of nonzero coefficients
+in the expansion of Section 5.2). The conclusion is that if `N` is the least conductor of a real
+cyclotomic integer `β` with `normTrace β < 23 / 6` and `p ^ 2 ∣ N`, then `p = 2` and `4` exactly
+divides `N`.
 
-1. **Conductor & Galois-conjugacy utilities**: `CF` monotonicity, `CF (2 * M) ≤ CF M` for odd `M`,
-   Galois-conjugacy invariance of membership in `CF N`, CRT conjugation over `p * M` (`p ∤ M`),
-   and classification of `ConjFourExceptions` relative to `CF 420` (including the unconditional
-   witness
-   `exc4_counterexample_literal_firstbound` showing that `(1 + √5) / √2 ∉ ℚ(ζ_420)`).
-2. **Prime-power exclusion (`prime_pow_conductor_eq_four`)**: if `β` is a totally real cyclotomic
-   integer with `6 ≤ numRoots β`, `normTrace β < 23 / 6`, and minimal conductor `N`, then for any
-   prime `p` and `m ≥ 2` with `p ^ m ∣ N`, necessarily `p = 2` and `m = 2`.
+It also collects facts about the field `ℚ(ζ_420)` needed for Theorem 5.0.13, including the
+observation that `(1 + √5) / √2` does not lie in it.
+
+## Main definitions
+
+* `unitsCrtEquiv`: the Chinese remainder isomorphism `(ZMod (p * M))ˣ ≃* (ZMod p)ˣ × (ZMod M)ˣ`
+  for a prime `p ∤ M`.
+
+## Main results
+
+* `mem_cyclotomic_of_isGaloisConjugate`, `cyclotomicIntermediateField_two_mul_le`: `ℚ(ζ_N)` is
+  closed under Galois conjugation, and `ℚ(ζ_{2M}) = ℚ(ζ_M)` for odd `M`.
+* `crt_cyclotomicRingHom_apply_sum`, `crt_cyclotomicRingHom_apply_left_right`: the action of the
+  automorphism of `ℚ(ζ_{pM})` with components `(k, v)` on `ℚ(ζ_p)`, on `ℚ(ζ_M)`, and on
+  expansions `∑ i, α i * ζ ^ i`.
+* `exc1_mem_CF420`, `exc2_mem_CF420`, `exc3_mem_CF420`, `exc4_not_mem_CF420`: of the four
+  exceptional numbers `(√3 + √7) / 2`, `√5`, `1 + 2 cos (2π / 7)`, `(1 + √5) / √2`, the first
+  three lie in `ℚ(ζ_420)` and the last does not.
+* `exc4_counterexample_literal_firstbound`: `(1 + √5) / √2` satisfies the hypotheses of
+  Theorem 5.0.13 as printed but neither of its conclusions.
+* `prime_pow_conductor_eq_four`: Sections 5.3 to 5.6. If `β` is a totally real cyclotomic integer
+  with `6 ≤ numRoots β` and `normTrace β < 23 / 6`, and `N` is the least `N` with `β ∈ ℚ(ζ_N)`,
+  then `p ^ m ∣ N` with `p` prime and `m ≥ 2` implies `p = 2` and `m = 2`.
+
+## Implementation notes
+
+The paper works under the standing hypotheses `house β < 76 / 33` and `3 ≤ numRoots β`, and
+disposes of sub-cases in which `β` turns out to be a sum of at most five roots of unity by
+appealing to Corollary 4.2.12. Here `prime_pow_conductor_eq_four` instead assumes
+`6 ≤ numRoots β` (so those sub-cases are contradictory) and `normTrace β < 23 / 6` (the
+conclusion of Lemma 5.1.1); the range `3 ≤ numRoots β ≤ 5` is handled separately in the proof of
+Theorem 5.0.13 in `NormalizedTrace/ConductorBound.lean`.
 -/
 
 public section
@@ -50,7 +77,7 @@ namespace Papers.arxiv_1004_0665
 
 attribute [local instance] Complex.isCyclotomicExtension_cyclotomicIntermediateField
 
-/-! ### 1. Cyclotomic Field Membership, Conjugation, and CRT Helpers -/
+/-! ### Cyclotomic field membership, Galois conjugates, and the Chinese remainder theorem -/
 
 /-- Any Galois conjugate of an element of `ℚ(ζ_N)` also lies in `ℚ(ζ_N)`. -/
 lemma mem_cyclotomic_of_isGaloisConjugate {N : ℕ} [NeZero N] {α β : ℂ}
@@ -66,7 +93,7 @@ lemma mem_cyclotomic_of_isGaloisConjugate {N : ℕ} [NeZero N] {α β : ℂ}
   rw [hcoe]
   exact (Complex.cyclotomicSubfieldAut N u ⟨α, hα⟩).property
 
-/-- For odd `M > 0`, `ℚ(ζ_{2M}) ≤ ℚ(ζ_M)`. -/
+/-- For odd `M > 0`, `ℚ(ζ_{2M}) ≤ ℚ(ζ_M)` (so the two fields are equal). -/
 lemma cyclotomicIntermediateField_two_mul_le {M : ℕ} (hM : 0 < M) (hodd : Odd M) :
     Complex.cyclotomicIntermediateField (2 * M) ≤ Complex.cyclotomicIntermediateField M := by
   have : NeZero M := ⟨hM.ne'⟩
@@ -83,15 +110,16 @@ lemma cyclotomicIntermediateField_two_mul_le {M : ℕ} (hM : 0 < M) (hodd : Odd 
     have hmem : -z ∈ CF M := Complex.mem_cyclotomicIntermediateField_of_pow_eq_one hneg
     simpa using (CF M).neg_mem hmem
 
-/-- Chinese Remainder Theorem isomorphism `(ZMod (p * M))ˣ ≃* (ZMod p)ˣ × (ZMod M)ˣ`
-for prime `p` not dividing `M`. -/
+/-- The Chinese remainder isomorphism `(ZMod (p * M))ˣ ≃* (ZMod p)ˣ × (ZMod M)ˣ` for a prime `p`
+not dividing `M`. -/
 noncomputable def unitsCrtEquiv {p M : ℕ} (hp : p.Prime) (hndvd : ¬ p ∣ M) :
     (ZMod (p * M))ˣ ≃* (ZMod p)ˣ × (ZMod M)ˣ :=
   (Units.mapEquiv (ZMod.chineseRemainder (hp.coprime_iff_not_dvd.mpr hndvd)).toMulEquiv).trans
     MulEquiv.prodUnits
 
-/-- Action of a CRT automorphism `(k, v)` on a sum `∑ i : Fin p, α i * ζ ^ i` with `α i ∈ CF M`
-and `ζ` a primitive `p`-th root of unity. -/
+/-- For a prime `p ∤ M`, the automorphism of `ℚ(ζ_{pM})` with components `(k, v)` under
+`unitsCrtEquiv` sends `∑ i : Fin p, α i * ζ ^ i`, where `α i ∈ ℚ(ζ_M)` and `ζ` is a primitive
+`p`-th root of unity, to `∑ i, cHom M v (α i) * ζ ^ (k * i)`. -/
 lemma crt_cyclotomicRingHom_apply_sum {p M : ℕ} [NeZero p] [NeZero M] [NeZero (p * M)]
     (hp : p.Prime) (hndvd : ¬ p ∣ M) {ζ : ℂ} (hζ : IsPrimitiveRoot ζ p) {α : Fin p → ℂ}
     (hα : ∀ i, α i ∈ Complex.cyclotomicIntermediateField M)
@@ -118,7 +146,8 @@ lemma crt_cyclotomicRingHom_apply_sum {p M : ℕ} [NeZero p] [NeZero M] [NeZero 
       (Complex.mem_cyclotomicIntermediateField_of_pow_eq_one hζ.pow_eq_one),
     Complex.cyclotomicRingHom_apply_of_pow_eq_one k hζ.pow_eq_one, ← pow_mul]
 
-/-- Restriction of a CRT automorphism `(k, v)` to `CF M` and `CF p`. -/
+/-- For a prime `p ∤ M`, the automorphism of `ℚ(ζ_{pM})` with components `(k, v)` under
+`unitsCrtEquiv` restricts to `cHom M v` on `ℚ(ζ_M)` and to `cHom p k` on `ℚ(ζ_p)`. -/
 lemma crt_cyclotomicRingHom_apply_left_right {p M : ℕ} [NeZero p] [NeZero M] [NeZero (p * M)]
     (hp : p.Prime) (hndvd : ¬ p ∣ M) (k : (ZMod p)ˣ) (v : (ZMod M)ˣ)
     {x y : ℂ} (hx : x ∈ Complex.cyclotomicIntermediateField M)
@@ -141,8 +170,8 @@ lemma crt_cyclotomicRingHom_apply_left_right {p M : ℕ} [NeZero p] [NeZero M] [
       ((ZMod.natCast_eq_natCast_iff ..).mp (by
         simpa [ZMod.natCast_zmod_val] using congrArg Prod.fst hap)) hy⟩
 
-/-- There exists a Galois conjugate in `(ZMod M)ˣ` whose squared modulus is at least
-`normTrace x`. -/
+/-- Every `x ∈ ℚ(ζ_M)` has a Galois conjugate `cHom M v x` with `normTrace x ≤ ‖cHom M v x‖ ^ 2`
+(the maximum is at least the average). -/
 lemma exists_cyclotomicRingHom_norm_sq_ge_normTrace {M : ℕ} [NeZero M] {x : ℂ}
     (hx : x ∈ Complex.cyclotomicIntermediateField M) :
     ∃ v : (ZMod M)ˣ, normTrace x ≤ ‖Complex.cyclotomicRingHom M v x‖ ^ 2 := by
@@ -160,7 +189,7 @@ lemma exists_cyclotomicRingHom_norm_sq_ge_normTrace {M : ℕ} [NeZero M] {x : �
     rw [havg, div_mul_cancel₀ _ hcard_pos.ne']
   linarith
 
-/-! ### 2. `ConjFourExceptions` Relative to `ℚ(ζ_420)` and the `exc4` Counterexample -/
+/-! ### The four exceptional numbers and `ℚ(ζ_420)` -/
 
 /-- `exc1 = (√3 + √7) / 2` lies in `ℚ(ζ_420)`. -/
 lemma exc1_mem_CF420 : (exc1 : ℂ) ∈ Complex.cyclotomicIntermediateField 420 := by
@@ -206,7 +235,8 @@ lemma exc3_mem_CF420 : (exc3 : ℂ) ∈ Complex.cyclotomicIntermediateField 420 
     exact add_mem (one_mem _) (add_mem hz (inv_mem hz))
   exact Complex.cyclotomicIntermediateField_le_of_dvd (by norm_num) (by norm_num : 7 ∣ 420) hmem7
 
-/-- Explicit root-of-unity sum for `exc4 = (1 + √5) / √2` in `ℚ(ζ_40)`. -/
+/-- `exc4 = (1 + √5) / √2 = ζ_40 + ζ_40⁻¹ + ζ_40 ^ 9 + ζ_40 ^ (-9)`, a sum of four roots of unity
+in `ℚ(ζ_40)`. -/
 lemma exc4_eq_sum_zeta40 :
     (exc4 : ℂ) = zeta 40 ^ 1 + (zeta 40 ^ 1)⁻¹ + zeta 40 ^ 9 + (zeta 40 ^ 9)⁻¹ := by
   have hc1 := zeta_pow_add_inv (by norm_num : 0 < 40) 1
@@ -224,7 +254,7 @@ lemma exc4_eq_sum_zeta40 :
   field_simp
   nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
 
-/-- `house exc4 = (1 + √5) / √2`. -/
+/-- The house of `exc4 = (1 + √5) / √2` is `exc4` itself. -/
 lemma house_exc4 : house (exc4 : ℂ) = exc4 := by
   have hci : IsCyclotomicInt (exc4 : ℂ) := by
     rw [exc4_eq_sum_zeta40]
@@ -276,8 +306,9 @@ lemma house_exc4 : house (exc4 : ℂ) = exc4 := by
   · have h := self_norm_le_house halg
     simpa [Complex.norm_real, abs_of_nonneg hpos] using h
 
-/-- `exc4 = (1 + √5) / √2` does NOT lie in `ℚ(ζ_420)` (since `√2 ∈ ℚ(ζ_420)` would force
-`ζ_8 = (1 + i)/√2 ∈ ℚ(ζ_420)`, hence `ℚ(ζ_840) ≤ ℚ(ζ_420)` and `φ(840) = 192 ≤ 96 = φ(420)`). -/
+/-- `exc4 = (1 + √5) / √2` does not lie in `ℚ(ζ_420)`: otherwise `√2 ∈ ℚ(ζ_420)`, which would
+force `ζ_8 = (1 + i) / √2 ∈ ℚ(ζ_420)`, hence `ℚ(ζ_840) ≤ ℚ(ζ_420)` and
+`φ(840) = 192 ≤ 96 = φ(420)`. -/
 lemma exc4_not_mem_CF420 : (exc4 : ℂ) ∉ Complex.cyclotomicIntermediateField 420 := by
   intro hmem
   have : NeZero 420 := ⟨by norm_num⟩
@@ -359,9 +390,10 @@ lemma exc4_not_mem_CF420 : (exc4 : ℂ) ∉ Complex.cyclotomicIntermediateField 
   have hpos105 : 0 < (105 : ℕ).totient := Nat.totient_pos.mpr (by norm_num)
   omega
 
-/-- Unconditional counterexample to the literal printed statement of Theorem 5.0.13
-(`theorem:firstbound` in `Small.tex` L881–887), which omitted the `numRoots ≤ 5` exception
-`exc4 = (1 + √5) / √2 ∈ ℚ(ζ_40) \ ℚ(ζ_420)`. -/
+/-- A counterexample to **Theorem 5.0.13** as printed. The number `exc4 = (1 + √5) / √2` is a real
+cyclotomic integer with `house exc4 < 76 / 33` and `3 ≤ numRoots exc4`, but
+`house exc4 ≠ (1 + √13) / 2` and `exc4 ∉ ℚ(ζ_420)` (it lies in `ℚ(ζ_40)`). The repaired statement
+`conductor_dvd_420_or_house_eq` adds `house β = (1 + √5) / √2` as a third alternative. -/
 theorem exc4_counterexample_literal_firstbound :
     IsCyclotomicInt (exc4 : ℂ) ∧ IsTotallyReal (exc4 : ℂ) ∧
     house (exc4 : ℂ) < 76 / 33 ∧ 3 ≤ numRoots (exc4 : ℂ) ∧
@@ -420,8 +452,8 @@ theorem exc4_counterexample_literal_firstbound :
     linarith
   exact ⟨hci, hreal, by rwa [house_exc4], hnum3, hne13, exc4_not_mem_CF420⟩
 
-/-- If `ConjFourExceptions β` holds, then either `±β` is conjugate to `exc4 = (1 + √5)/√2` or
-`β ∈ ℚ(ζ_420)`. -/
+/-- If `ConjFourExceptions β` holds (`β` or `-β` is Galois conjugate to one of `exc1`, ..., `exc4`),
+then either `β` or `-β` is Galois conjugate to `exc4 = (1 + √5) / √2`, or `β ∈ ℚ(ζ_420)`. -/
 lemma mem_CF420_or_exc4_of_conjFourExceptions {β : ℂ} (h : ConjFourExceptions β) :
     (IsGaloisConjugate β (exc4 : ℂ) ∨ IsGaloisConjugate (-β) (exc4 : ℂ)) ∨
     β ∈ Complex.cyclotomicIntermediateField 420 := by
@@ -439,10 +471,10 @@ lemma mem_CF420_or_exc4_of_conjFourExceptions {β : ℂ} (h : ConjFourExceptions
   · exact Or.inr (hmem_of_pm exc3_mem_CF420 h3)
   · exact Or.inl h4
 
-/-! ### 3. Sections 5.3–5.6: Prime-Power Conductor Exclusion (`p ^ 2 ∣ N ⇒ p = 2, 4 ∥ N`) -/
+/-! ### Sections 5.3 to 5.6: `p ^ 2 ∣ N` implies `p = 2` and `4 ∥ N` -/
 
-/-- Shared contradiction for `X = 2` in Case 2: if `β = a * ζ^i + star a * ζ^(-i)` with
-`normTrace β = normTrace a + normTrace (star a) < 23 / 6` and `6 ≤ numRoots β`, contradiction. -/
+/-- Section 5.4 (`X = 2`): it is impossible that `β = a * ζ ^ i + star a * ζ ^ (-i)` with
+`normTrace β = normTrace a + normTrace (star a) < 23 / 6` and `6 ≤ numRoots β`. -/
 private lemma case2_X2_contradiction {β a ζ : ℂ} {i : ℤ}
     (ha : IsCyclotomicInt a) (hζ : IsRootOfUnity ζ) (hnum : 6 ≤ numRoots β)
     (hMlt : normTrace β < 23 / 6)
@@ -463,9 +495,9 @@ private lemma case2_X2_contradiction {β a ζ : ℂ} {i : ℤ}
     rw [normTrace_star ha] at hM
     linarith
 
-/-- Shared contradiction for `X = 3` in Case 2: if `β = a * ζ^i + star a * ζ^(-i) + g * ζ^j` with
-`normTrace β = normTrace a + normTrace (star a) + normTrace g < 23 / 6`, `a ≠ 0`, `g ≠ 0`, and
-`6 ≤ numRoots β`, contradiction. -/
+/-- Section 5.5 (`X = 3`): it is impossible that `β = a * ζ ^ i + star a * ζ ^ (-i) + g * ζ ^ j`
+with `a ≠ 0`, `g ≠ 0`, `normTrace β = normTrace a + normTrace (star a) + normTrace g < 23 / 6`
+and `6 ≤ numRoots β`. -/
 private lemma case2_X3_contradiction {β a g ζ : ℂ} {i j : ℤ}
     (ha : IsCyclotomicInt a) (hg : IsCyclotomicInt g) (hζ : IsRootOfUnity ζ)
     (hane : a ≠ 0) (hgne : g ≠ 0) (hnum : 6 ≤ numRoots β) (hMlt : normTrace β < 23 / 6)
@@ -500,7 +532,8 @@ private lemma case2_X3_contradiction {β a g ζ : ℂ} {i j : ℤ}
               Nat.add_le_add_right (numRoots_add_le hci1 hci2) _
       omega
 
-/-- Helper: `Snz.card ≤ 3` whenever `normTrace β = ∑ i ∈ S, normTrace (α i) < 23 / 6`. -/
+/-- Section 5.6 (`X ≥ 4`): if `normTrace β = ∑ i ∈ S, normTrace (α i) < 23 / 6` with integral
+`α i`, then at most three of the `α i` are nonzero. -/
 private lemma case2_card_le_three {S : Finset ℤ} {α : ℤ → ℂ} {β : ℂ}
     (hint : ∀ i ∈ S, IsIntegral ℤ (α i)) (hM : normTrace β = ∑ i ∈ S, normTrace (α i))
     (hMlt : normTrace β < 23 / 6) : (S.filter (fun i => α i ≠ 0)).card ≤ 3 := by
@@ -520,8 +553,8 @@ private lemma case2_card_le_three {S : Finset ℤ} {α : ℤ → ℂ} {β : ℂ}
   have hlt4 : (Snz.card : ℝ) < 4 := by linarith
   exact Nat.lt_succ_iff.mp (by exact_mod_cast hlt4)
 
-/-- Shared contradiction in Case 2 once a nonzero pair `{i₁, -i₁} ⊆ Snz` with
-`star (α i₁) = α (-i₁)` has been found and `Snz.card ≤ 3`. -/
+/-- Common part of Sections 5.4 and 5.5: a contradiction once there are at most three nonzero
+coefficients and an index `i₁ ≠ -i₁` with `α i₁ ≠ 0` and `star (α i₁) = α (-i₁)`. -/
 private lemma case2_pair_contradiction {β ζ : ℂ} {M : ℕ} {S : Finset ℤ} {α : ℤ → ℂ} {i₁ : ℤ}
     (hM_pos : 0 < M) (hζroot : IsRootOfUnity ζ) (hnum : 6 ≤ numRoots β)
     (hMlt : normTrace β < 23 / 6)
@@ -766,9 +799,13 @@ private lemma prime_pow_conductor_odd_false {β : ℂ} {N p k M : ℕ}
     exact case2_pair_contradiction hM_pos hζroot hnum hMlt hα hβsum hM_eq hcard_le
       hi₀_mem (hS_symm i₀ hi₀S) (hstar i₀ hi₀S) (by omega)
 
-/-- **Sections 5.3–5.6**: If `β` is a totally real cyclotomic integer with `6 ≤ numRoots β`,
-`normTrace β < 23 / 6`, and minimal positive conductor `N`, then for every prime `p` and `m ≥ 2`
-with `p ^ m ∣ N`, necessarily `p = 2 ∧ m = 2`. -/
+/-- **Sections 5.3 to 5.6.** Let `β` be a totally real cyclotomic integer with `6 ≤ numRoots β`
+and `normTrace β < 23 / 6`, and let `N > 0` be minimal with `β ∈ ℚ(ζ_N)`. If `p` is prime, `m ≥ 2`
+and `p ^ m ∣ N`, then `p = 2` and `m = 2`.
+
+The paper assumes `3 ≤ numRoots β` and `house β < 76 / 33` and uses Corollary 4.2.12 when `β` is
+a sum of at most five roots of unity; here that range is excluded by hypothesis, and
+`normTrace β < 23 / 6` is the conclusion of Lemma 5.1.1. -/
 theorem prime_pow_conductor_eq_four {β : ℂ} {N : ℕ} (hβ : IsCyclotomicInt β)
     (hreal : IsTotallyReal β) (hnum : 6 ≤ numRoots β) (hMlt : normTrace β < 23 / 6)
     (hN_pos : 0 < N) (hN_mem : β ∈ Complex.cyclotomicIntermediateField N)

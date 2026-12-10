@@ -23,11 +23,48 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Topology.Compactness.Compact
 
 /-!
-# Section 10 (Part 2): Smith Classification and Unit-Circle Root Multiplicity
+# Extended graphs of spectral radius at most `2`, and repeated roots on the unit circle
 
-This module formalizes the Smith classification of extended graphs (`IsDynkinAD`), non-reciprocity
-of `graphPolyA` when `ρ(Γ_m) > 2`, and Lemma 10.1.3 (`lemma:repeat`) bounding repeated roots on
-the unit circle for Calegari–Morrison–Snyder (arXiv:1004.0665v2).
+This file continues the formalization of Section 10.1 of Calegari, Morrison and Snyder,
+*Cyclotomic integers, fusion categories, and subfactors* (arXiv:1004.0665v2). It treats the two
+ways in which the family `extendGraph Γ v m` can fail to have eigenvalues larger than `2`, or can
+have repeated eigenvalues in `[-2, 2]`.
+
+## Main definitions
+
+* `IsDynkinAD G`: the graph `G` on `n` vertices is isomorphic to the Dynkin diagram `A_n` (a
+  path) or, for `n ≥ 4`, to `D_n`.
+
+## Main results
+
+* `isDynkinAD_of_forall_adjSpectralRadius_le_two`: if `Γ` is connected and every
+  `extendGraph Γ v m` has spectral radius at most `2`, then every `extendGraph Γ v m` is a Dynkin
+  diagram `A_n` or `D_n`. This is the input from Smith's classification used for alternative (1)
+  of Theorems 10.0.1 and 11.0.1.
+* `eigenvalues_eq_rootOfUnity_add_inv_of_adjSpectralRadius_le_two`: if `extendGraph Γ v m` has
+  spectral radius at most `2`, then each of its eigenvalues is `ζ + ζ⁻¹` for a root of unity `ζ`
+  (Kronecker's theorem).
+* `not_reciprocal_graphPolyA_of_exists_two_lt`: if `Γ` is connected and some `extendGraph Γ v m₀`
+  has spectral radius greater than `2`, then `A = graphPolyA Γ v` is not of the form
+  `± X ^ r * polyRev (2 * |V|) A`.
+* `exists_unitCircle_rootMultiplicity_le`: for `m` large, the multiplicity of a point `ρ` of the
+  unit circle as a root of `X ^ (2 * m + 2) * A - polyRev D A` exceeds its multiplicity as a root
+  of `B = gcd(A, polyRev D A)` by at most one (Lemma 10.1.3).
+
+## Implementation notes
+
+* In Lemma 10.1.3 the paper takes for `B` a reciprocal factor of `A` carrying the roots of `A` on
+  the unit circle. Here `B` is the greatest common divisor of `A` and its reversal over `ℚ`, and
+  the conclusion is a bound on multiplicities, which implies that every repeated root of `F_m` on
+  the unit circle is a root of `B`. The threshold is obtained by compactness of the circle and is
+  not computed.
+
+## References
+
+* F. Calegari, S. Morrison, N. Snyder, *Cyclotomic integers, fusion categories, and subfactors*,
+  Comm. Math. Phys. 303 (2011), Section 10.1.
+* J. H. Smith, *Some properties of the spectrum of a graph*, Combinatorial Structures and their
+  Applications (1970).
 -/
 
 public section
@@ -37,14 +74,15 @@ open Complex Matrix Polynomial SimpleGraph
 
 namespace Papers.arxiv_1004_0665
 
-/-! #### Smith Classification of Extended Graphs with `ρ(Γ_m) ≤ 2` for All `m` -/
+/-! ### Extended graphs all of whose spectral radii are at most `2` -/
 
-/-- A graph on `W` is a Dynkin diagram of type $A_n$ or $D_n$ ($n = |W|$). -/
+/-- A graph on `W` is a Dynkin diagram of type `A_n` or `D_n`, where `n = |W|`: it is isomorphic
+to the path graph on `n` vertices or, if `n ≥ 4`, to `dynkinDGraph n`. -/
 def IsDynkinAD {W : Type*} [Fintype W] (G : SimpleGraph W) : Prop :=
   Nonempty (G ≃g pathGraph (Fintype.card W)) ∨
     (4 ≤ Fintype.card W ∧ Nonempty (G ≃g dynkinDGraph (Fintype.card W)))
 
-/-- Any nonempty connected induced subgraph of `pathGraph N` is isomorphic to `pathGraph |S|`. -/
+/-- Any connected induced subgraph of `pathGraph N` is isomorphic to `pathGraph |S|`. -/
 private lemma connected_induce_pathGraph_iso {N : ℕ} {S : Set (Fin N)}
     [Fintype S] (hS : ((pathGraph N).induce S).Connected) :
     Nonempty ((pathGraph N).induce S ≃g pathGraph (Fintype.card S)) := by
@@ -117,7 +155,8 @@ private lemma connected_induce_pathGraph_iso {N : ℕ} {S : Set (Fin N)}
       dsimp only [f]
       omega }⟩
 
-/-- Deleting one vertex from `cycleGraph c` (`c ≥ 3`) embeds into `pathGraph (c - 1)`. -/
+/-- Any connected proper induced subgraph of `cycleGraph c` (`c ≥ 3`) is isomorphic to
+`pathGraph |S|`. -/
 private lemma connected_proper_induce_cycleGraph_iso {c : ℕ} (hc : 3 ≤ c) {S : Set (Fin c)}
     [Fintype S] (hS : ((cycleGraph c).induce S).Connected) (hproper : S ≠ Set.univ) :
     Nonempty ((cycleGraph c).induce S ≃g pathGraph (Fintype.card S)) := by
@@ -190,9 +229,9 @@ private lemma connected_proper_induce_cycleGraph_iso {c : ℕ} (hc : 3 ≤ c) {S
   exact ⟨hiso1.trans (hiso2.trans (RelIso.mk (finCongr hcard) (by
     intro i j; simp [pathGraph_adj])))⟩
 
-/-- Helper: omitting one right leaf `b ∈ {k+4, k+5}` embeds an induced subgraph `S` of
-`smithDoubleForkGraph k` isomorphically into an induced subgraph of `dynkinDGraph (k + 5)`
-preserving `{0, 1}` when `0, 1 ∈ S`. -/
+/-- If an induced subgraph `S` of `smithDoubleForkGraph k` contains the left leaves `0` and `1`
+and omits a right leaf `b ∈ {k + 4, k + 5}`, then it is isomorphic to an induced subgraph `T` of
+`dynkinDGraph (k + 5)` that still contains `0` and `1`. -/
 private lemma graphSmithRepeat_doubleFork_leftFork_embed {k : ℕ}
     {S : Set (Fin (k + 6))} (b : Fin (k + 6)) (hb : b.val = k + 4 ∨ b.val = k + 5)
     (h0S : (⟨0, by omega⟩ : Fin (k + 6)) ∈ S)
@@ -263,9 +302,9 @@ private lemma graphSmithRepeat_doubleFork_leftFork_embed {k : ℕ}
                 (⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _, _⟩ | ⟨_, _⟩) <;> (exfalso; omega) }
   exact ⟨T, ⟨⟨⟨0, by omega⟩, h0S⟩, by simp [f]⟩, ⟨⟨⟨1, by omega⟩, h1S⟩, by simp [f]⟩, ⟨hiso1⟩⟩
 
-/-- Helper for `connected_proper_induce_doubleFork_isDynkinAD`: if a connected induced subgraph
-`S` of `smithDoubleForkGraph k` contains `0` and `1` and omits one of `{k+4, k+5}`, then it is
-a Dynkin diagram `A_n` (when `|S| = 3`) or `D_n` (`|S| ≥ 4`). -/
+/-- If a connected induced subgraph `S` of `smithDoubleForkGraph k` contains `0` and `1` and
+omits one of `k + 4`, `k + 5`, then it is a Dynkin diagram `A_n` (when `|S| = 3`) or `D_n`
+(when `|S| ≥ 4`). -/
 private lemma connected_induce_doubleFork_leftFork_isDynkinAD {k : ℕ}
     {S : Set (Fin (k + 6))} [Fintype S]
     (hS : ((smithDoubleForkGraph k).induce S).Connected)
@@ -372,8 +411,8 @@ private lemma connected_induce_doubleFork_leftFork_isDynkinAD {k : ℕ}
         change (dynkinDGraph (Fintype.card S)).Adj _ _ ↔ (dynkinDGraph (k + 5)).Adj u.val v.val
         rw [dynkinDGraph_adj, dynkinDGraph_adj]; rfl }⟩⟩
 
-/-- Helper: if a connected induced subgraph `S` of `smithDoubleForkGraph k` misses one left leaf
-and one right leaf, then it embeds into `pathGraph (k + 4)` and is isomorphic to `pathGraph |S|`. -/
+/-- If a connected induced subgraph `S` of `smithDoubleForkGraph k` misses one left leaf and one
+right leaf, then it is isomorphic to `pathGraph |S|`. -/
 private lemma connected_induce_doubleFork_bothMissed_isDynkinAD {k : ℕ}
     {S : Set (Fin (k + 6))} [Fintype S]
     (hS : ((smithDoubleForkGraph k).induce S).Connected)
@@ -429,7 +468,7 @@ private lemma connected_induce_doubleFork_bothMissed_isDynkinAD {k : ℕ}
   exact Or.inl ⟨hiso1.trans (hiso2.trans (RelIso.mk (finCongr hcard) (by
     intro i j; simp [pathGraph_adj])))⟩
 
-/-- Vertex-reversal automorphism `u ↦ (k + 5) - u` of `smithDoubleForkGraph k`. -/
+/-- The automorphism `u ↦ (k + 5) - u` of `smithDoubleForkGraph k` exchanging its two forks. -/
 private def graphSmithRepeat_doubleFork_revIso (k : ℕ) :
     smithDoubleForkGraph k ≃g smithDoubleForkGraph k :=
   { toFun := fun u => ⟨k + 5 - u.val, by omega⟩
@@ -470,8 +509,8 @@ private def graphSmithRepeat_doubleFork_revIso (k : ℕ) :
         · exact hfwd u v h1
         · exact (hfwd v u h2).symm }
 
-/-- Any nonempty connected proper induced subgraph of `smithDoubleForkGraph k` is a Dynkin diagram
-of type `A_n` or `D_n`. -/
+/-- Any connected proper induced subgraph of `smithDoubleForkGraph k` is a Dynkin diagram of type
+`A_n` or `D_n`. -/
 private lemma connected_proper_induce_doubleFork_isDynkinAD {k : ℕ}
     {S : Set (Fin (k + 6))} [Fintype S]
     (hS : ((smithDoubleForkGraph k).induce S).Connected) (hproper : S ≠ Set.univ) :
@@ -565,9 +604,10 @@ private lemma connected_proper_induce_doubleFork_isDynkinAD {k : ℕ}
     · exact connected_induce_doubleFork_leftFork_isDynkinAD hS ⟨k + 5, by omega⟩
         (Or.inr rfl) hL.left hL.right h5
 
-/-- **Smith classification of `extendGraph`**: if `(extendGraph Γ v m).adjSpectralRadius ≤ 2`
-for all `m : ℕ`, then every `extendGraph Γ v m` is a Dynkin diagram $A_n$ or $D_n$, and all its
-eigenvalues have the form `ζ + ζ⁻¹` for a root of unity `ζ`. -/
+/-- If `Γ` is connected and `extendGraph Γ v m` has spectral radius at most `2` for every `m`,
+then every `extendGraph Γ v m` is a Dynkin diagram `A_n` or `D_n`. The proof applies Smith's
+classification of the connected graphs of spectral radius at most `2` to a larger member of the
+family, of which `extendGraph Γ v m` is a proper connected induced subgraph. -/
 theorem isDynkinAD_of_forall_adjSpectralRadius_le_two {V : Type*} [Fintype V] [DecidableEq V]
     {Γ : SimpleGraph V} [DecidableRel Γ.Adj] (hΓ : Γ.Connected) (v : V)
     (hle : ∀ m : ℕ, (extendGraph Γ v m).adjSpectralRadius ≤ 2) (m : ℕ) :
@@ -659,8 +699,8 @@ theorem isDynkinAD_of_forall_adjSpectralRadius_le_two {V : Type*} [Fintype V] [D
   · obtain ⟨f⟩ := hf
     have := Fintype.card_le_of_injective f f.injective; simp only [Fintype.card_fin] at this; omega
 
-/-- If `(extendGraph Γ v m).adjSpectralRadius ≤ 2`, then every eigenvalue of `extendGraph Γ v m`
-has the form `ζ + ζ⁻¹` for some root of unity `ζ`. -/
+/-- If `extendGraph Γ v m` has spectral radius at most `2`, then every eigenvalue of
+`extendGraph Γ v m` has the form `ζ + ζ⁻¹` for some root of unity `ζ`. -/
 theorem eigenvalues_eq_rootOfUnity_add_inv_of_adjSpectralRadius_le_two {V : Type*} [Fintype V]
     [DecidableEq V] (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m : ℕ)
     (hle : (extendGraph Γ v m).adjSpectralRadius ≤ 2)
@@ -710,7 +750,7 @@ theorem eigenvalues_eq_rootOfUnity_add_inv_of_adjSpectralRadius_le_two {V : Type
     exact (abs_adjEigenvalues_le_adjSpectralRadius (extendGraph Γ v m) j).trans hle
   exact exists_rootOfUnity_add_inv_of_house_le_two hint htr hho
 
-/-- The auxiliary graph polynomial `graphPolyA Γ v` is nonzero. -/
+/-- The polynomial `graphPolyA Γ v` is nonzero. -/
 private lemma graphSmithRepeat_graphPolyA_ne_zero {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) :
     graphPolyA Γ v ≠ 0 := by
@@ -752,8 +792,9 @@ private lemma graphSmithRepeat_graphPolyA_ne_zero {V : Type*} [Fintype V] [Decid
     simpa [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map] using hP0
   exact hinf ((Finset.finite_toSet _).subset hsub)
 
-/-- If `∃ m₀, 2 < (extendGraph Γ v m₀).adjSpectralRadius`, then `graphPolyA Γ v` is neither
-reciprocal nor anti-reciprocal up to a power of `X`. -/
+/-- If `Γ` is connected and some `extendGraph Γ v m₀` has spectral radius greater than `2`, then
+`A = graphPolyA Γ v` is neither reciprocal nor anti-reciprocal up to a power of `X`: there are no
+`ε = ± 1` and `r` with `A = ε * X ^ r * polyRev (2 * |V|) A`. -/
 theorem not_reciprocal_graphPolyA_of_exists_two_lt {V : Type*} [Fintype V] [DecidableEq V]
     {Γ : SimpleGraph V} [DecidableRel Γ.Adj] (hΓ : Γ.Connected) (v : V)
     (hgt : ∃ m₀ : ℕ, 2 < (extendGraph Γ v m₀).adjSpectralRadius) :
@@ -763,7 +804,7 @@ theorem not_reciprocal_graphPolyA_of_exists_two_lt {V : Type*} [Fintype V] [Deci
   rintro ⟨ε, r, hε, hrec⟩
   obtain ⟨m₀, hm₀⟩ := hgt
   have hAne : graphPolyA Γ v ≠ 0 := graphSmithRepeat_graphPolyA_ne_zero Γ v
-  -- For every m ≥ m₀, ρ(Γ_m) > 2 gives a real root ρ_m > 1 of F_m(t), hence a root of A(t)!
+  -- For every m ≥ m₀, ρ(Γ_m) > 2 gives a real root ρ_m > 1 of F_m(t), hence a root of A(t).
   have hrootA : ∀ m ≥ m₀, ∃ ρ : ℝ, 1 < ρ ∧ ρ + ρ⁻¹ = (extendGraph Γ v m).adjSpectralRadius ∧
       Polynomial.aeval (ρ : ℂ) (graphPolyA Γ v) = 0 := by
     intro m hm
@@ -841,9 +882,9 @@ theorem not_reciprocal_graphPolyA_of_exists_two_lt {V : Type*} [Fintype V] [Deci
       hρ_root (m₀ + k) (Nat.le_add_right m₀ k)
   exact hinf ((Finset.finite_toSet _).subset hsub)
 
-/-! ### 4. Lemma 10.1.3 (`lemma:repeat`): Bounded Repeated Roots on the Unit Circle -/
+/-! ### Lemma 10.1.3: repeated roots on the unit circle -/
 
-/-- Degree-`n` reversal of a complex polynomial `P`. -/
+/-- Degree-`n` reversal of a complex polynomial `P`: the analogue of `polyRev` over `ℂ`. -/
 private noncomputable def graphSmithRepeat_revC (n : ℕ) (P : ℂ[X]) : ℂ[X] :=
   ∑ j ∈ Finset.range (n + 1), Polynomial.C (P.coeff j) * Polynomial.X ^ (n - j)
 
@@ -1055,11 +1096,18 @@ private lemma graphSmithRepeat_gm_rootMultiplicity_le_one {Cℂ Dℂ : ℂ[X]} {
     simp only [Nat.cast_ofNat, Polynomial.C_ofNat]; ring
   exact hderiv_ne (by rw [hderivQ]; simp)
 
-/-- **Lemma 10.1.3 (`lemma:repeat`)**: For any nonzero `A : ℤ[X]` of degree `≤ D`, letting
-`B = gcd(A_ℚ, (polyRev D A)_ℚ)` in `ℚ[X]`, there exists `N_rep : ℕ` such that for all
-`m ≥ N_rep` and every `ρ : ℂ` on the unit circle `‖ρ‖ = 1`:
-1. `rootMultiplicity ρ ((X^2 - 1) * F_m) ≤ rootMultiplicity ρ B_ℂ + 1`,
-2. In particular, every repeated root of `F_m` on the unit circle is a root of `B_ℂ`. -/
+/-- **Lemma 10.1.3.** Let `A : ℤ[X]` be nonzero of degree at most `D`, and let `B` be the
+greatest common divisor of `A` and `polyRev D A` in `ℚ[X]`. Then there is `N_rep` such that for
+all `m ≥ N_rep` and every `ρ : ℂ` with `‖ρ‖ = 1`, the multiplicity of `ρ` as a root of
+`G_m = X ^ (2 * m + 2) * A - polyRev D A` is at most its multiplicity as a root of `B`, plus one.
+
+For `A = graphPolyA Γ v` and `D = 2 * |V|` we have `G_m = (X ^ 2 - 1) * F_m` by
+`extendRecipPoly_formula`, so every repeated root of `F_m` on the unit circle is a root of `B`,
+as in the paper. The paper's "effectively computable" threshold is not made explicit here.
+
+The statement also carries, after `‖ρ‖ = 1`, the hypothesis
+`(X ^ 2 - 1) * (G_m / (X ^ 2 - 1)) = G_m` over `ℂ` (that is, `X ^ 2 - 1` divides `G_m`). This
+hypothesis is not used in the proof. -/
 theorem exists_unitCircle_rootMultiplicity_le {D : ℕ} {A : ℤ[X]} (hAne : A ≠ 0)
     (hdeg : A.natDegree ≤ D) :
     let Aℚ : ℚ[X] := A.map (Int.castRingHom ℚ)
@@ -1159,6 +1207,5 @@ theorem exists_unitCircle_rootMultiplicity_le {D : ℕ} {A : ℤ[X]} (hAne : A �
   rw [hfact, Polynomial.rootMultiplicity_mul (mul_ne_zero hBℂne hgm_ne)]
   dsimp only [Bℂ] at *
   omega
-
 
 end Papers.arxiv_1004_0665

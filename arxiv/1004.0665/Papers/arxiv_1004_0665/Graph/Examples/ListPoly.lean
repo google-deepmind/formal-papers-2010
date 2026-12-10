@@ -23,19 +23,44 @@ import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 
 /-!
-# Section 10: Modular Order Refutation, Computable Hensel Verifier, and Large-`m` Wrapper
+# Computable polynomial certificates for spectral radii of extended graphs
 
-This module builds the computable and algebraic verification machinery for Example 10.1.9 and
-Corollary 10.1.10 of Calegari–Morrison–Snyder (arXiv:1004.0665v2) under standard Lean axioms:
+This file contains the computable checkers, and their soundness proofs, behind the treatment of
+the three graph families of Example 10.1.9 and Corollary 10.1.10 of Calegari, Morrison, Snyder
+(arXiv:1004.0665v2). Polynomials in `ℤ[X]` are represented by coefficient lists `List ℤ`
+(lowest degree first, see `listToPoly`), so that all checks can be evaluated by kernel `decide`.
+None of the checkers appears in the paper, which says only that the polynomials for small `n`
+were enumerated explicitly.
 
-1. **Zero-primality modular cyclotomic-order refutation** (`not_isPrimitiveRoot_of_checkOrderCert`):
-   proves that no primitive `N`-th root of unity satisfies `u^k C(u) = C^rev(u)` using fast binary
-   modular exponentiation (`powMod`) and `Nat.gcd`, without requiring primality proofs for `p`.
-2. **Computable `List ℤ` polynomial operations, exact 6-factor cyclotomic stripping, and Hensel
-   range verifier** (`checkHenselStep_sound`, `checkHenselRec_sound`).
-3. **Large-`m` bipartite Salem wrapper** (`bipartite_extend_large_m_not_isCyclotomicInt`):
-   extracts `P_m(x) = x^(n%2) Q(x^2)` and strips the 6 monic cyclotomic `y`-factors in `ℤ[y]` to
-   invoke `bipartite_salem_large_deg_not_isCyclotomicInt`.
+Throughout, `P_m = extendCharpoly Γ v m` is the characteristic polynomial of the paper's `Γ_n`
+with `n = |V| + m`, and for bipartite `Γ` one writes `P_m(x) = x ^ (n % 2) * Q_m(x ^ 2)`.
+
+## Main definitions
+
+* `listToPoly`, `polyAddList`, `polySubList`, `polyMulList`, `polyTrimList`, `derivList`,
+  `evalListInt`, `evalListMod`: list arithmetic, each with a lemma relating it to `ℤ[X]`.
+* `checkOrderCert cs crev N p r`: certificate that no primitive `N`-th root of unity `u`
+  satisfies `u ^ k * C(u) = C^rev(u)`; here `p ∣ Φ_N(r)`, and `p` need not be prime.
+* `stripCyc6`: removes the factors `y`, `y - 1`, `y - 2`, `y - 3`, `y - 4`, `y ^ 2 - 4 * y + 2`
+  (the minimal polynomials of `2 + ζ + ζ⁻¹` for `ζ` of order `2, 3, 4, 6, 1, 8`) from `Q_m`.
+* `checkHenselS`, `checkHenselQStep`, `checkHenselQBatch`: check the hypotheses of
+  `hensel_not_isCyclotomicInt_of_zmod_roots` for the stripped factor of `Q_m` at a prime `p`,
+  for one `m` or for a list of pairs `(k, p)` with `m = m₀ + 2 * k`.
+
+## Main results
+
+* `not_isPrimitiveRoot_of_checkOrderCert`: soundness of `checkOrderCert`.
+* `checkHenselQStep_sound`: if `checkHenselQStep qs p = true` for a prime `p`, where `qs`
+  represents `Q_m`, and all eigenvalues `z` of `Γ_n` with `z ^ 2 = 2 + ζ + ζ⁻¹` have `ζ` of order
+  `1, 2, 3, 4, 6` or `8`, then the largest eigenvalue `λ` of `Γ_n` is simple and `λ ^ 2` is not a
+  cyclotomic integer.
+* `checkHenselQBatch_sound`: a successful batch check gives `checkHenselQStep` for every entry.
+* `exists_bipartite_charpoly_comp_sq`: the characteristic polynomial of a bipartite graph on
+  `W` is `X ^ (|W| % 2) * Q(X ^ 2)` for a monic `Q` of degree `|W| / 2`.
+* `bipartite_extend_large_m_not_isCyclotomicInt`: the same conclusion as
+  `checkHenselQStep_sound`, for all `m` large enough in terms of `graphK Γ v` (the constant
+  `K(Γ)` of Lemma 10.1.4) and a bound `Cmax` on the total degree of the cyclotomic factors of
+  `P_m`. This is the inequality `n ≥ 4 * K(Γ) + 9 * |𝒮|` from the proof of Theorem 10.0.1.
 -/
 
 public section
@@ -45,9 +70,9 @@ open Complex Matrix Polynomial SimpleGraph
 
 namespace Papers.arxiv_1004_0665
 
-/-! ### 1. Zero-Primality Modular Cyclotomic-Order Refutation -/
+/-! ### Certificates excluding roots of unity of a given order -/
 
-/-- Structurally recursive helper for binary modular exponentiation. -/
+/-- `(acc * base ^ exp) % p` by repeated squaring for `fuel` steps, then direct evaluation. -/
 @[expose] def powModFuel (p : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ
   | 0, base, exp, acc => (acc * base ^ exp) % p
   | fuel + 1, base, exp, acc =>
@@ -86,12 +111,13 @@ private lemma powModFuel_eq (p fuel base exp acc : ℕ) :
         conv_rhs => rw [hdiv, pow_mul, sq]
         simp [Nat.mul_mod, Nat.pow_mod]
 
+/-- `powMod` computes `a ^ e % p`. -/
 lemma powMod_eq (a e p : ℕ) (hp : p ≠ 0) : powMod a e p = (a ^ e) % p := by
   unfold powMod
   simp only [hp, ↓reduceIte]
   rw [powModFuel_eq, one_mul, Nat.pow_mod, Nat.mod_mod, ← Nat.pow_mod]
 
-/-- Convert a list of integer coefficients (low-to-high) to a `ℤ[X]` polynomial. -/
+/-- The polynomial in `ℤ[X]` with the given list of coefficients, lowest degree first. -/
 noncomputable def listToPoly : List ℤ → ℤ[X]
   | [] => 0
   | a :: as => Polynomial.C a + Polynomial.X * listToPoly as
@@ -100,7 +126,7 @@ lemma eval_listToPoly_cons (a : ℤ) (as : List ℤ) (x : ℤ) :
     (listToPoly (a :: as)).eval x = a + x * (listToPoly as).eval x := by
   simp [listToPoly]
 
-/-- Evaluate a `List ℤ` polynomial at `r : ℕ` modulo `p : ℕ` (returning a value in `0..p-1`). -/
+/-- Evaluate a `List ℤ` polynomial at `r : ℕ` modulo `p : ℕ`, with value in `0, ..., p - 1`. -/
 @[expose] def evalListMod (cs : List ℤ) (r p : ℕ) : ℕ :=
   if p = 0 then 0
   else
@@ -117,6 +143,7 @@ private lemma int_emod_add_toNat_mod (c : ℤ) (p : ℕ) (hp : p ≠ 0) :
   rw [Int.ModEq, Int.natCast_emod, Int.toNat_of_nonneg hnn]
   simp
 
+/-- `evalListMod cs r p` is congruent modulo `p` to the value of `listToPoly cs` at `r`. -/
 lemma evalListMod_modEq (cs : List ℤ) (r p : ℕ) (hp : p ≠ 0) :
     ((evalListMod cs r p : ℕ) : ℤ) ≡ (listToPoly cs).eval (r : ℤ) [ZMOD (p : ℤ)] := by
   unfold evalListMod
@@ -135,8 +162,11 @@ lemma evalListMod_modEq (cs : List ℤ) (r p : ℕ) (hp : p ≠ 0) :
       exact Int.emod_emod _ _
     exact h1.trans ((int_emod_add_toNat_mod a p hp).add (Int.ModEq.mul_left (r : ℤ) ih))
 
-/-- Computable certificate checker proving no primitive `N`-th root of unity satisfies
-`u^k * C(u) = C^rev(u)`. Does NOT require checking primality of `p`! -/
+/-- Certificate checker for the claim that no primitive `N`-th root of unity `u` satisfies
+`u ^ k * C(u) = C^rev(u)`, where `cs` and `crev` are the coefficient lists of `C` and `C^rev`.
+It checks that `r ^ N ≡ 1 (mod p)`, that `r ^ (N / q) - 1` is coprime to `p` for each prime
+`q ∈ {2, 3, 5, 7, 11, 13}` dividing `N`, and that `C(r) ^ N ≢ C^rev(r) ^ N (mod p)`. The modulus
+`p` is not required to be prime. -/
 @[expose] def checkOrderCert (cs crev : List ℤ) (N p r : ℕ) : Bool :=
   (1 < p) && (1 ≤ N) &&
   (powMod r N p == 1) &&
@@ -292,10 +322,10 @@ private lemma cyclotomic_int_dvd_of_isPrimitiveRoot {N : ℕ} (hN : 0 < N)
   rw [hr0, zero_add] at hdiv
   exact ⟨q, hdiv.symm⟩
 
-/-- **Zero-primality modular order refutation theorem**: if `checkOrderCert cs crev N p r = true`,
-every prime factor of `N` is in `[2, 3, 5, 7, 11, 13]`, `C = listToPoly cs`,
-`polyRev D C = listToPoly crev`, then NO primitive `N`-th root of unity `u : ℂ` satisfies
-`u ^ k * aeval u C = aeval u (polyRev D C)`. -/
+/-- Soundness of `checkOrderCert`: if `checkOrderCert cs crev N p r = true`, every prime factor
+of `N` is in `[2, 3, 5, 7, 11, 13]`, `C = listToPoly cs` and `polyRev D C = listToPoly crev`,
+then no primitive `N`-th root of unity `u : ℂ` satisfies
+`u ^ k * aeval u C = aeval u (polyRev D C)`, for any `k`. -/
 theorem not_isPrimitiveRoot_of_checkOrderCert {D k N p r : ℕ} {C : ℤ[X]}
     {cs crev : List ℤ} (hC : C = listToPoly cs) (hCrev : polyRev D C = listToPoly crev)
     (hpf : ∀ q : ℕ, q.Prime → q ∣ N → q ∈ ([2, 3, 5, 7, 11, 13] : List ℕ))
@@ -346,7 +376,7 @@ theorem not_isPrimitiveRoot_of_checkOrderCert {D k N p r : ℕ} {C : ℤ[X]}
     simpa [Int.ModEq, Int.natCast_emod, Nat.cast_pow] using hdiff
   exact_mod_cast hmod_int
 
-/-! ### 2. Computable `List ℤ` Polynomial Operations & Hensel Range Verifier -/
+/-! ### List arithmetic for integer polynomials -/
 
 /-- Add two `List ℤ` polynomials (low-to-high). -/
 @[expose] def polyAddList : List ℤ → List ℤ → List ℤ
@@ -419,7 +449,7 @@ lemma listToPoly_polyTrimList (cs : List ℤ) :
         simp [hne]
   simpa using hrev cs.reverse
 
-/-- Structurally recursive helper for synthetic division by `X - c`. -/
+/-- Synthetic division by `X - c` on a highest-degree-first list. -/
 @[expose] def divByLinearGo (c : ℤ) : List ℤ → ℤ → List ℤ → Option (List ℤ)
   | [], carry, acc => if carry = 0 then some acc else none
   | [a], carry, acc => if a + c * carry = 0 then some acc else none
@@ -427,11 +457,12 @@ lemma listToPoly_polyTrimList (cs : List ℤ) :
     let val := a + c * carry
     divByLinearGo c (b :: rest) val (val :: acc)
 
-/-- Candidate synthetic division by `X - c`. -/
+/-- Candidate quotient of `cs` by `X - c`, or `none` if the remainder is nonzero. Its
+correctness is not proved; `stripFactorFuel` multiplies back to check each quotient. -/
 @[expose] def divByLinearList (cs : List ℤ) (c : ℤ) : Option (List ℤ) :=
   divByLinearGo c cs.reverse 0 []
 
-/-- Structurally recursive helper for synthetic division by `X^2 - 4X + 2`. -/
+/-- Synthetic division by `X ^ 2 - 4 * X + 2` on a highest-degree-first list. -/
 @[expose] def divByQuad8Go : List ℤ → ℤ → ℤ → List ℤ → Option (List ℤ)
   | [], c1, c2, acc => if c1 = 0 && c2 = 0 then some acc else none
   | [a], c1, c2, acc => if a + 4 * c1 - 2 * c2 = 0 && c1 = 0 then some acc else none
@@ -440,7 +471,7 @@ lemma listToPoly_polyTrimList (cs : List ℤ) :
     let q := a + 4 * c1 - 2 * c2
     divByQuad8Go (b :: c :: rest) q c1 (q :: acc)
 
-/-- Candidate synthetic division by `X^2 - 4X + 2`. -/
+/-- Candidate quotient of `cs` by `X ^ 2 - 4 * X + 2` (checked by `stripFactorFuel`). -/
 @[expose] def divByQuad8List (cs : List ℤ) : Option (List ℤ) :=
   divByQuad8Go cs.reverse 0 0 []
 
@@ -466,7 +497,8 @@ lemma listToPoly_polyMulList (as bs : List ℤ) :
       zero_add, ih]
     ring
 
-/-- Strip as many factors of `f` as possible using `divFn` and verifying `polyMulList`. -/
+/-- Divide `cs` by `f` up to `fuel` times, using the candidate division `divFn` and checking
+each quotient by multiplying back. Returns `(r, s)` with `cs = r * s` and `r` a power of `f`. -/
 @[expose] def stripFactorFuel (fuel : ℕ) (cs : List ℤ) (f : List ℤ)
     (divFn : List ℤ → Option (List ℤ)) : List ℤ × List ℤ :=
   match fuel with
@@ -481,6 +513,7 @@ lemma listToPoly_polyMulList (as bs : List ℤ) :
       else ([1], cs)
     | none => ([1], cs)
 
+/-- The output `(r, s)` of `stripFactorFuel` satisfies `cs = r * s`, for any `divFn`. -/
 lemma stripFactorFuel_spec (fuel : ℕ) (cs f : List ℤ) (divFn : List ℤ → Option (List ℤ)) :
     let (r, s) := stripFactorFuel fuel cs f divFn
     listToPoly cs = listToPoly r * listToPoly s := by
@@ -518,7 +551,7 @@ lemma evalListInt_eq (cs : List ℤ) (c : ℤ) :
   | cons a as ih =>
     simp only [List.foldr_cons, eval_listToPoly_cons, ih]
 
-/-- Compute remainder of `cs` modulo `X^2 - 4X + 2`. -/
+/-- The remainder `r₀ + r₁ * X` of `cs` modulo `X ^ 2 - 4 * X + 2`, as the pair `(r₀, r₁)`. -/
 @[expose] def remQuad8List (cs : List ℤ) : ℤ × ℤ :=
   cs.foldr (fun a (r0, r1) => (a - 2 * r1, r0 + 4 * r1)) (0, 0)
 
@@ -569,6 +602,7 @@ lemma listToPoly_derivList (cs : List ℤ) :
       zero_add, Polynomial.derivative_mul, Polynomial.derivative_X, one_mul]
     simpa [one_mul] using listToPoly_derivList_aux rest 1
 
+/-- A list with last entry `1` gives a monic polynomial of degree `cs.length - 1`. -/
 lemma listToPoly_monic_of_getLast_eq_one {cs : List ℤ} (hne : cs ≠ [])
     (hlast : cs.getLast hne = 1) :
     (listToPoly cs).Monic ∧ (listToPoly cs).natDegree = cs.length - 1 := by
@@ -602,7 +636,11 @@ lemma listToPoly_monic_of_getLast_eq_one {cs : List ℤ} (hne : cs ≠ [])
         simp
       exact ⟨hmon, hdeg⟩
 
-/-- Computable Hensel & cyclotomic-free check on a candidate `S` polynomial at a prime `p`. -/
+/-! ### The Hensel checker for the polynomials `Q_m` -/
+
+/-- Checks, for the polynomial `S` with coefficient list `s` and a number `p`, that `S` is monic
+of positive degree `d`, does not vanish at `0, 1, 2, 3, 4` or at the roots of `y ^ 2 - 4 * y + 2`,
+and that modulo `p` it has at least one root, fewer than `d` roots, and no multiple root. -/
 @[expose] def checkHenselS (s : List ℤ) (p : ℕ) : Bool :=
   let s' := polyTrimList s
   let d := s'.length - 1
@@ -620,8 +658,9 @@ lemma listToPoly_monic_of_getLast_eq_one {cs : List ℤ} (hne : cs ≠ [])
   (roots.length < d) &&
   (roots.all fun c => evalListMod sd c p != 0)
 
-/-- Strip all 6 allowed cyclotomic `y`-factors `{y, y-1, y-2, y-3, y-4, y^2-4y+2}` from `qs`
-(up to multiplicity 5 each; `checkHenselS` independently verifies none remain). -/
+/-- Strip the six factors `y`, `y - 1`, `y - 2`, `y - 3`, `y - 4`, `y ^ 2 - 4 * y + 2` from `qs`,
+each up to multiplicity `5`, returning `(r, s)` with `qs = r * s`. Whether any of these factors
+remains in `s` is checked separately by `checkHenselS`. -/
 @[expose] def stripCyc6 (qs : List ℤ) : List ℤ × List ℤ :=
   let fuel := 5
   let (r0, s0) := stripFactorFuel fuel qs [0, 1] (divByLinearList · 0)
@@ -634,6 +673,7 @@ lemma listToPoly_monic_of_getLast_eq_one {cs : List ℤ} (hne : cs ≠ [])
     (polyMulList r3 (polyMulList r4 r8)))))
   (r, polyTrimList s8)
 
+/-- The output `(r, s)` of `stripCyc6` satisfies `qs = r * s`. -/
 lemma stripCyc6_spec (qs : List ℤ) :
     let (r, s) := stripCyc6 qs
     listToPoly qs = listToPoly r * listToPoly s := by
@@ -656,7 +696,7 @@ lemma stripCyc6_spec (qs : List ℤ) :
   rw [h0, h1, h2, h3, h4, h8]
   ring
 
-/-- One step of the 2-step `y = x^2` recurrence `Q_{m+4}(y) = (y - 2) Q_{m+2}(y) - Q_m(y)`. -/
+/-- One step of the recurrence `Q_{m+4}(y) = (y - 2) * Q_{m+2}(y) - Q_m(y)`, where `y = x ^ 2`. -/
 @[expose] def qStep (prev curr : List ℤ) : List ℤ :=
   polySubList (polyAddList (0 :: curr) (curr.map (-2 * ·))) prev
 
@@ -672,12 +712,13 @@ lemma listToPoly_qStep (prev curr : List ℤ) :
   | 0, prev, curr => (prev, curr)
   | k + 1, prev, curr => qAdvance k curr (qStep prev curr)
 
-/-- Check a single `Q_m(y)` list against prime `p`. -/
+/-- Run `checkHenselS` at `p` on the factor of `Q_m` left after `stripCyc6`. -/
 @[expose] def checkHenselQStep (qs : List ℤ) (p : ℕ) : Bool :=
   checkHenselS (stripCyc6 qs).snd p
 
-/-- Check a batch of `(offset, p)` pairs starting from `(prev, curr)` (advancing by `offset`
-2-steps from the previous entry's position, with total `fuel` steps). -/
+/-- Worker for `checkHenselQBatch`: with `(prev, curr)` representing `(Q_{m₀+2k}, Q_{m₀+2k+2})`,
+advance `k` to each `target` in turn with `qStep` and run `checkHenselQStep` there. The targets
+must be nondecreasing; the first argument bounds the number of steps. -/
 @[expose] def checkHenselQGo : ℕ → ℕ → List ℤ → List ℤ → List (ℕ × ℕ) → Bool
   | _, _, _, _, [] => true
   | 0, _, _, _, _ :: _ => false
@@ -688,12 +729,13 @@ lemma listToPoly_qStep (prev curr : List ℤ) :
       checkHenselQGo steps (k + 1) curr (qStep prev curr) ((target, p) :: rest)
     else false
 
-/-- Check a batch of `(k, p)` pairs where `k` is the 2-step index starting from `k0`
-(so `m = m0 + 2 * k`). -/
+/-- Given `q0`, `q2` representing `Q_{m₀}`, `Q_{m₀+2}`, check `checkHenselQStep` on `Q_{m₀+2k}` at
+`p` for every pair `(k, p)` in `certs`. The indices `k` must be nondecreasing and at least `k0`. -/
 @[expose] def checkHenselQBatch (q0 q2 : List ℤ) (k0 : ℕ) (certs : List (ℕ × ℕ)) : Bool :=
   let (prev, curr) := qAdvance k0 q0 q2
   checkHenselQGo (certs.length + 30) k0 prev curr certs
 
+/-- The two-step recurrence `P_{m+4} = (X ^ 2 - 2) * P_{m+2} - P_m` for `extendCharpoly`. -/
 lemma extendCharpoly_recurrence_two {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m : ℕ) :
     extendCharpoly Γ v (m + 4) =
@@ -703,6 +745,8 @@ lemma extendCharpoly_recurrence_two {V : Type*} [Fintype V] [DecidableEq V]
   have h3 := extendCharpoly_recurrence Γ v m
   linear_combination h1 + Polynomial.X * h2 + h3
 
+/-- If `q0`, `q2` represent `Q_{m₀}`, `Q_{m₀+2}`, then `qAdvance k q0 q2` represents the pair
+`(Q_{m₀+2k}, Q_{m₀+2k+2})`. -/
 lemma qAdvance_sound {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m0 : ℕ) (q0 q2 : List ℤ)
     (hq0 : extendCharpoly Γ v m0 =
@@ -873,7 +917,12 @@ private lemma graphCerts_zmod_roots_of_filter (s' : List ℤ) {p : ℕ} [hp : Fa
         exact ⟨Finset.mem_univ _, (hZMod_eval k).mpr hk.right⟩
     rw [hcard_eq]; exact hlt_r
 
-/-- Soundness of `checkHenselQStep` for a single `extendGraph Γ v m`. -/
+/-- Soundness of `checkHenselQStep`. Let `Γ` be a finite connected bipartite graph with
+`ρ(Γ \ {v}) ≤ 2`, let `qs` represent `Q_m` (so `P_m = X ^ ((|V| + m) % 2) * Q_m(X ^ 2)`), and
+suppose every root `z` of `P_m` with `z ^ 2 = 2 + ζ + ζ⁻¹`, `ζ` a root of unity, has
+`z ^ 2 ∈ {0, 1, 2, 3, 4}` or `z ^ 2 = 2 ± √2`. If `checkHenselQStep qs p = true` for a prime `p`,
+then the spectral radius `ρ` of `extendGraph Γ v m` is a simple root of `P_m`, `ρ ^ 2` is not a
+cyclotomic integer, and `ℚ(ρ ^ 2)/ℚ` is not abelian. -/
 theorem checkHenselQStep_sound {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (hconn : Γ.Connected) (hbip : Γ.IsBipartite)
     (v : V) (hdel : (Γ.induce {u : V | u ≠ v}).adjSpectralRadius ≤ 2)
@@ -957,7 +1006,8 @@ theorem checkHenselQStep_sound {V : Type*} [Fintype V] [DecidableEq V]
     exact ⟨hmult1, hnc, hna⟩
 
 /-- Soundness of `checkHenselQBatch`: if `checkHenselQBatch q0 q2 k0 certs = true`, then for
-EVERY `(k, p) ∈ certs`, `checkHenselQStep qk p = true` for `qk` representing `Q_{m0 + 2*k}`. -/
+every `(k, p) ∈ certs` there is a list `qk` representing `Q_{m₀ + 2 * k}` with
+`checkHenselQStep qk p = true`. -/
 theorem checkHenselQBatch_sound {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m0 : ℕ) (q0 q2 : List ℤ)
     (hq0 : extendCharpoly Γ v m0 =
@@ -1034,7 +1084,7 @@ theorem checkHenselQBatch_sound {V : Type*} [Fintype V] [DecidableEq V]
     rw [hpair] at hbatch hadv
     exact hgo (certs.length + 30) k0 prev curr certs hadv.left hadv.right hbatch
 
-/-! ### 3. Bipartite Even/Odd Factorization and Large-`m` Wrapper -/
+/-! ### The large-`m` criterion for extended bipartite graphs -/
 
 private lemma graphCerts_bipartite_charpoly_coeff_zero {W : Type*} [Fintype W] [DecidableEq W]
     (G : SimpleGraph W) [DecidableRel G.Adj] (hbip : G.IsBipartite) :
@@ -1098,8 +1148,8 @@ private lemma graphCerts_bipartite_charpoly_coeff_zero {W : Type*} [Fintype W] [
   have h3 : 2 * P.coeff k = 0 := (mul_eq_zero.mp h2).resolve_left h1
   omega
 
-/-- For any finite bipartite graph `G`, its integer characteristic polynomial factors as
-`(G.adjMatrix ℤ).charpoly = X^(|W| % 2) * Q.comp (X^2)` for a monic `Q : ℤ[X]` of degree `|W|/2`. -/
+/-- The integer characteristic polynomial of a finite bipartite graph `G` on `W` has the form
+`X ^ (|W| % 2) * Q.comp (X ^ 2)` for a monic `Q : ℤ[X]` of degree `|W| / 2`. -/
 lemma exists_bipartite_charpoly_comp_sq {W : Type*} [Fintype W] [DecidableEq W]
     (G : SimpleGraph W) [DecidableRel G.Adj] (hbip : G.IsBipartite) :
     ∃ Q : ℤ[X], Q.Monic ∧ Q.natDegree = Fintype.card W / 2 ∧
@@ -1360,15 +1410,18 @@ private lemma graphCerts_strip_six_cyclotomic_factors {Q : ℤ[X]} (hQmon : Q.Mo
   exact ⟨k0, k1, k2, k3, k4, k8, R, S, hSm, hQRS, hR_mon, hR_deg, hRcomp,
     fun y hy => no_six_roots_of_not_dvd hS_nd0 hS_nd1 hS_nd2 hS_nd3 hS_nd4 hnd8 hy⟩
 
-/-- **Large-`m` bipartite Salem wrapper**: for any finite connected bipartite `Γ` with
-`ρ(Γ \ {v}) ≤ 2`, if for a given `m ≥ 1`:
-- every cyclotomic root `x` of `extendCharpoly Γ v m` has `x^2 ∈ {0, 1, 2, 3, 4} ∪ {2 ± √2}`,
-- the total `x`-multiplicity of those 6 cyclotomic `y`-factors in `extendCharpoly Γ v m`
-  is `≤ Cmax`,
-- `98 + Cmax ≤ |V| + m`, and
-- `2 * (|V| + m) + K < (9/4) * (|V| + m - Cmax)` (where `K = graphK Γ v`),
-then `(extendGraph Γ v m).adjSpectralRadius` is a simple eigenvalue with
-`¬ IsCyclotomicInt (ρ^2)` and `¬ IsAbelianGalois ℚ ℚ⟮ρ^2⟯`! -/
+/-- **Large-`m` criterion** (the inequality `n ≥ 4 * K(Γ) + 9 * |𝒮|` in the proof of
+Theorem 10.0.1, for bipartite `Γ`). Let `Γ` be a finite connected bipartite graph with
+`ρ(Γ \ {v}) ≤ 2`, let `m ≥ 1`, `n = |V| + m` and `P_m = extendCharpoly Γ v m`. Suppose that
+* every root `x` of `P_m` with `x ^ 2 = 2 + ζ + ζ⁻¹`, `ζ` a root of unity, has
+  `x ^ 2 ∈ {0, 1, 2, 3, 4}` or `x ^ 2 = 2 ± √2`,
+* every product of powers of `X`, `X ^ 2 - 1`, `X ^ 2 - 2`, `X ^ 2 - 3`, `X ^ 2 - 4` and
+  `X ^ 4 - 4 * X ^ 2 + 2` dividing `P_m` (with the parity of the power of `X` fixed by `n`) has
+  degree at most `Cmax`,
+* `98 + Cmax ≤ n`, and
+* `2 * n + K < (9 / 4) * (n - Cmax)`, where `K = graphK Γ v`.
+Then the spectral radius `ρ` of `extendGraph Γ v m` is a simple root of `P_m`, `ρ ^ 2` is not a
+cyclotomic integer, and `ℚ(ρ ^ 2)/ℚ` is not abelian. -/
 theorem bipartite_extend_large_m_not_isCyclotomicInt {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (hconn : Γ.Connected) (hbip : Γ.IsBipartite)
     (v : V) (hdel : (Γ.induce {u : V | u ≠ v}).adjSpectralRadius ≤ 2)

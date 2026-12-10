@@ -25,18 +25,39 @@ import Mathlib.RingTheory.Polynomial.GaussLemma
 import PaperLib.Combinatorics.SpectralGraph.SpectralOperations
 
 /-!
-# Section 10: Hensel Non-Abelianity & Bipartite Salem Irreducibility Criteria
+# Two criteria for the square of a graph's spectral radius not to be a cyclotomic integer
 
-This module proves the two structural criteria used for Example 10.1.9 and Corollary 10.1.10 of
-Calegari–Morrison–Snyder (arXiv:1004.0665v2) under standard Lean axioms:
+This file proves the two general criteria used to treat the three graph families of
+Example 10.1.9 and Corollary 10.1.10 of Calegari, Morrison, Snyder, *Cyclotomic integers, fusion
+categories, and subfactors* (arXiv:1004.0665v2). Both concern a finite connected bipartite graph
+`G` with a vertex `w₀` such that `G \ {w₀}` has spectral radius at most `2`, so that `G` has at
+most one eigenvalue larger than `2`. Writing the characteristic polynomial of `G` as
+`X ^ (|W| % 2) * Q(X ^ 2)` and `Q = R * S` with `S` free of roots `2 + ζ + ζ⁻¹` (`ζ` a root of
+unity), the factor `S` is the "Salem factor" of Remark 10.1.7 (as a polynomial in `y = x ^ 2`).
 
-1. **Hensel non-abelianity criterion** (`hensel_not_isCyclotomicInt_of_zmod_roots`):
-   if a monic `S : ℤ[X]` irreducible over `ℚ` has at least one root in `ZMod p`, strictly fewer
-   than `S.natDegree` roots in `ZMod p`, and every root in `ZMod p` is simple, then no complex
-   root `α` of `S` is a cyclotomic integer (nor has `ℚ(α)/ℚ` abelian).
-2. **Bipartite Salem irreducibility & large-degree bound**
-   (`extendGraph_isBipartite`, `extendGraph_induce_ne_spectralRadius_le_two`,
-   `bipartite_salem_factor_properties`, `bipartite_salem_large_deg_not_isCyclotomicInt`).
+## Main results
+
+* `hensel_not_isCyclotomicInt_of_zmod_roots`: if a monic `S : ℤ[X]`, irreducible over `ℚ`, has
+  modulo a prime `p` at least one root, only simple roots, and fewer than `S.natDegree` roots,
+  then no complex root of `S` is a cyclotomic integer. This criterion is not stated in the
+  paper; it is how the finitely many small cases of Corollary 10.1.10, which the paper handles
+  by explicit enumeration, are certified here.
+* `extendGraph_isBipartite`, `extendGraph_induce_ne_spectralRadius_le_two`: the hypotheses on
+  `G` above are inherited by `extendGraph Γ v m` (the paper's `Γ_n`, `n = |V| + m`) from `Γ`.
+* `bipartite_abs_adjEigenvalues_le_two_of_ne_ends`: all eigenvalues of `G` other than the
+  largest and the smallest lie in `[-2, 2]`.
+* `bipartite_salem_factor_properties`: `2 < ρ(G)`, `S(ρ(G) ^ 2) = 0`, `S` is irreducible over
+  `ℚ`, and `ρ(G)` is a simple eigenvalue (the bipartite case of Remark 10.1.7).
+* `bipartite_salem_large_deg_not_isCyclotomicInt`: if moreover `48 < S.natDegree` and
+  `∑ (λ ^ 2 - 2) ^ 2 < (9 / 4) * (2 * S.natDegree)`, then `ρ(G) ^ 2` is not a cyclotomic
+  integer. This is the closing argument of the proof of Theorem 10.0.1 (via Corollary 9.0.3),
+  specialised to the bipartite Salem situation.
+
+## Implementation notes
+
+In the paper the exceptional values of Corollary 9.0.3 are excluded as soon as the Salem factor
+has degree larger than `7`. Here the coarser sufficient condition `48 < S.natDegree` is used,
+matching `real_cyclotomic_normTrace_ge_nine_fourths_or_deg_le`.
 -/
 
 public section
@@ -46,7 +67,7 @@ open Complex Matrix Polynomial SimpleGraph
 
 namespace Papers.arxiv_1004_0665
 
-/-! ### 1. Hensel Non-Abelianity Criterion -/
+/-! ### The Hensel criterion -/
 
 private lemma padic_norm_finset_sum_lt {p : ℕ} [Fact p.Prime] {ι : Type*} {s : Finset ι}
     {f : ι → ℚ_[p]} {B : ℝ} (hB : 0 < B) (hf : ∀ i ∈ s, ‖f i‖ < B) :
@@ -139,7 +160,7 @@ private lemma splits_adjoin_of_isCyclotomicInt {α : ℂ} (hcyc : IsCyclotomicIn
   have hαK_memL : αK ∈ L := IntermediateField.mem_adjoin_simple_self ℚ α
   have hmin_eq : minpoly ℚ αK = minpoly ℚ α :=
     (minpoly.algHom_eq K.val K.val.injective αK).symm
-  -- Every root of `minpoly ℚ α` in `K` lies in `L` because `Gal(K/ℚ)` is abelian!
+  -- Every root of `minpoly ℚ α` in `K` lies in `L` because `Gal(K/ℚ)` is abelian.
   have hsplit_K : ((minpoly ℚ α).map (algebraMap ℚ K)).Splits := by
     rw [← hmin_eq]
     exact hnormK.splits αK
@@ -402,10 +423,12 @@ private lemma graphCrit_zmod_roots_card_ge_of_splits_Qp {S : ℤ[X]} (hmon : S.M
   have hcard_le := Finset.card_le_card hsub_fin
   rwa [Multiset.toFinset_card_of_nodup hnodup, hcard_Fp] at hcard_le
 
-/-- **Hensel non-abelianity criterion**: If `S : ℤ[X]` is monic and irreducible over `ℚ`, `p` is
-prime, `S mod p` has at least one root in `ZMod p`, strictly fewer than `S.natDegree` roots in
-`ZMod p`, and every root in `ZMod p` is simple (`S'(c) ≠ 0`), then no complex root `α` of `S`
-is a cyclotomic integer (nor has `ℚ(α)/ℚ` abelian). -/
+/-- **Hensel criterion.** Let `S : ℤ[X]` be monic and irreducible over `ℚ`, and let `p` be a
+prime such that `S` has at least one root in `ZMod p`, strictly fewer than `S.natDegree` roots
+in `ZMod p`, and every root `c` in `ZMod p` is simple (`S'(c) ≠ 0`). Then no complex root `α` of
+`S` is a cyclotomic integer, and `ℚ(α)/ℚ` is not abelian. (If `ℚ(α)/ℚ` were abelian it would be
+Galois, so `S` would split over `ℚ_p` as soon as it has one root there; by Hensel's lemma that
+would give `S.natDegree` distinct roots modulo `p`.) This criterion is not stated in the paper. -/
 theorem hensel_not_isCyclotomicInt_of_zmod_roots {S : ℤ[X]} (hmon : S.Monic)
     (hirr : Irreducible (S.map (Int.castRingHom ℚ)))
     {p : ℕ} [hp : Fact p.Prime]
@@ -424,7 +447,7 @@ theorem hensel_not_isCyclotomicInt_of_zmod_roots {S : ℤ[X]} (hmon : S.Monic)
   have hsplit_Qp := graphCrit_splits_Qp_of_hensel hmon hirr hex hsimp hα hcyc
   exact not_lt_of_ge (graphCrit_zmod_roots_card_ge_of_splits_Qp hmon hsimp hsplit_Qp) hlt
 
-/-! ### 2. Bipartite Extension, Deleted-Graph Spectral Bound, and Salem Irreducibility -/
+/-! ### Bipartite graphs with at most one eigenvalue larger than `2` -/
 
 /-- Extending a bipartite graph by a path preserves bipartiteness. -/
 theorem extendGraph_isBipartite {V : Type*} (Γ : SimpleGraph V) (hΓ : Γ.IsBipartite)
@@ -571,8 +594,9 @@ theorem extendGraph_induce_ne_spectralRadius_le_two {V : Type*} [Fintype V] [Dec
     rw [SimpleGraph.adjSpectralRadius_isEmpty H]
     norm_num
 
-/-- For a finite connected bipartite graph `G` with a vertex `w₀` whose deletion has spectral
-radius `≤ 2`, every eigenvalue except possibly index `0` and `Fin.rev 0` lies in `[-2, 2]`. -/
+/-- For a finite bipartite graph `G` with a vertex `w₀` whose deletion has spectral radius
+`≤ 2`, every eigenvalue `G.adjEigenvalues i` other than the first (`i = 0`) and the last
+(`i = |W| - 1`) lies in `[-2, 2]`. -/
 lemma bipartite_abs_adjEigenvalues_le_two_of_ne_ends {W : Type*} [Fintype W] [DecidableEq W]
     (G : SimpleGraph W) [DecidableRel G.Adj] (hG : G.IsBipartite)
     (w₀ : W) (hdel : (G.induce {w : W | w ≠ w₀}).adjSpectralRadius ≤ 2)
@@ -887,11 +911,12 @@ private lemma graphCrit_salem_factor_irreducible {W : Type*} [Fintype W] [Decida
           (ρ : ℂ) := (Polynomial.le_rootMultiplicity_iff hPne).mpr hdvd_P
       omega
 
-/-- Helper: if a finite connected bipartite graph `G` has a vertex `w₀` with
-`(G \ {w₀}).adjSpectralRadius ≤ 2`, `(G.adjMatrix ℤ).charpoly = X^(|W|%2) * Q(X^2)`,
-and `Q = R * S` where `S : ℤ[X]` is monic of positive degree with no root of the form
-`2 + ζ + ζ⁻¹` (`IsRootOfUnity ζ`), then `2 < G.adjSpectralRadius`, `S` vanishes at `ρ(G)^2`,
-`S` is irreducible over `ℚ`, and `ρ(G)` is a simple eigenvalue of `G`. -/
+/-- **Salem factor** (the bipartite case of Remark 10.1.7). Let `G` be a finite connected
+bipartite graph with a vertex `w₀` such that `(G \ {w₀}).adjSpectralRadius ≤ 2`, let
+`(G.adjMatrix ℤ).charpoly = X ^ (|W| % 2) * Q(X ^ 2)`, and let `Q = R * S` where `S : ℤ[X]` is
+monic of positive degree with no root of the form `2 + ζ + ζ⁻¹` for a root of unity `ζ`. Then
+`2 < ρ(G)`, `S` vanishes at `ρ(G) ^ 2`, `S` is irreducible over `ℚ`, and `ρ(G)` is a simple
+root of the characteristic polynomial of `G`, where `ρ(G) = G.adjSpectralRadius`. -/
 theorem bipartite_salem_factor_properties {W : Type*} [Fintype W] [DecidableEq W]
     (G : SimpleGraph W) [DecidableRel G.Adj] (hconn : G.Connected) (hbip : G.IsBipartite)
     (w₀ : W) (hdel : (G.induce {w : W | w ≠ w₀}).adjSpectralRadius ≤ 2)
@@ -1058,10 +1083,14 @@ private lemma graphCrit_two_mul_conj_normSq_le_trace {W : Type*} [Fintype W] [De
   rw [Finset.sum_union hdisj, hsum_pos, hsum_neg] at hunion
   linarith
 
-/-- **Large-degree Salem non-cyclotomic criterion**: Under the hypotheses of
-`bipartite_salem_factor_properties`, if in addition `48 < S.natDegree` and
-`2 * |W| + K < (9 / 4) * (2 * S.natDegree)` where `∑ i, (λ_i^2 - 2)^2 = 2 * |W| + K`,
-then `(G.adjSpectralRadius : ℂ) ^ 2` is NOT a cyclotomic integer (and its field is not abelian). -/
+/-- **Large-degree criterion** (the closing argument of the proof of Theorem 10.0.1, for a
+bipartite graph with a Salem factor). Under the hypotheses of
+`bipartite_salem_factor_properties`, suppose in addition that `48 < S.natDegree` and
+`2 * |W| + K < (9 / 4) * (2 * S.natDegree)`, where `∑ i, (λ_i ^ 2 - 2) ^ 2 = 2 * |W| + K` is the
+sum over all eigenvalues `λ_i` of `G`. Then `ρ(G)` is a simple root of the characteristic
+polynomial, `ρ(G) ^ 2` is not a cyclotomic integer, and `ℚ(ρ(G) ^ 2)/ℚ` is not abelian.
+The proof applies Corollary 9.0.3 to `β = ρ(G) ^ 2 - 2`, whose conjugates `μ ^ 2 - 2` each arise
+from the two eigenvalues `±μ`. -/
 theorem bipartite_salem_large_deg_not_isCyclotomicInt {W : Type*} [Fintype W] [DecidableEq W]
     (G : SimpleGraph W) [DecidableRel G.Adj] (hconn : G.Connected) (hbip : G.IsBipartite)
     (w₀ : W) (hdel : (G.induce {w : W | w ≠ w₀}).adjSpectralRadius ≤ 2)

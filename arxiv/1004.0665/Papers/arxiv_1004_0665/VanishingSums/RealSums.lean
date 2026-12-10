@@ -21,18 +21,41 @@ import Mathlib.Data.Finset.Card
 import Mathlib.Tactic.NormNum
 
 /-!
-# Section 4.1 (cont.): Lemma 4.1.3 — Real Cyclotomic Integers with $\mathscr{N}(\beta) \le 5$
+# Real sums of at most five roots of unity: exceptional values, 6-term and 8-term cases
 
-This module formalizes **Lemma 4.1.3** (`real_numRoots_le_five_cases`) of Calegari–Morrison–Snyder
-(arXiv:1004.0665v2) completely under standard Lean axioms, classifying all nonzero real cyclotomic
-integers $\beta$ with $\mathscr{N}(\beta) \le 5$.
+This file starts the proof of Lemma 4.1.3 of Calegari, Morrison, Snyder (arXiv:1004.0665v2),
+which describes the nonzero real cyclotomic integers `β` with `numRoots β ≤ 5`. If
+`β = ∑ i, ξ i` is real, with `ξ i` roots of unity, then `∑ i, ξ i + ∑ i, -(ξ i)⁻¹ = 0` is a
+vanishing sum with an even number of terms, at most `10`. When this sum is primitive, Theorem
+4.1.2 identifies it, after multiplying by a root of unity `ρ`, with one of eleven explicit sums,
+and the map `x ↦ -ρ² x⁻¹` pairs up the terms of that sum.
 
-We also include unconditional witnesses (`gamma10a1_real_and_large_house`,
-`gamma10a2_real_and_large_house`) for the two genuine real $\mathscr{N}(\beta) = 5$ Galois orbits
-arising from the $\zeta_7/\zeta_{10}$ 10-term vanishing sum (`vanishingSum10a`) that are computed
-in the
-manuscript's proof of Lemma 4.1.3 (lines 566–570) and omitted from item (8) of the statement; both
-have house $> 4\cos(2\pi/7)$ so all downstream results are unaffected.
+Here we define the exceptional numbers appearing in the statement of the lemma, prove general
+facts about such pairings, and treat the cases where the vanishing sum has `6` or `8` terms. The
+10-term cases are in `VanishingSums/RealTenTerm.lean`, and Lemma 4.1.3 itself
+(`real_numRoots_le_five_cases`) is in `VanishingSums/RealFiveRoots.lean`.
+
+## Main definitions
+
+* `eta3`: `ζ₁₂ + ζ₂₀ + ζ₂₀¹⁷`, item (6) of Lemma 4.1.3.
+* `gamma7a`, `gamma7b`: the numbers of items (7a) and (7b).
+* `gamma8d`, `gamma8e`: the numbers of items (8d) and (8e).
+* `gamma10a1`, `gamma10a2`: representatives of the two Galois orbits that the paper's proof
+  obtains from the 10-term sum `vanishingSum10a`. They do not appear in the paper's statement of
+  the lemma.
+
+## Main results
+
+* `isGaloisConjugate_eta3_neg`, `isGaloisConjugate_gamma7a_neg`, `isGaloisConjugate_gamma7b_neg`,
+  `isGaloisConjugate_gamma8d_neg`, `isGaloisConjugate_gamma8e_neg`: each exceptional number is
+  Galois conjugate to its negative.
+* `multiset_pairing_choice`: if the terms `ρ * ξ i` and `-(ρ * (ξ i)⁻¹)` together form `k`
+  pairs of mutually inverse numbers, then `∑ i, ρ * ξ i` picks one number from each pair.
+* `real_case_vanishingSum6`: in the 6-term case `β` is Galois conjugate to `eta3`.
+* `real_case_vanishingSum8a`: in the 8-term case `vanishingSum8a`, `β` is Galois conjugate to
+  `gamma7a` or `gamma7b`.
+* `real_case_fiveCosetSplit`: in the 8-term five-coset-split case, `β` has the form
+  `ω₁ + ω₁⁻¹ + ω₂ + ω₂⁻¹`.
 -/
 
 public section
@@ -42,31 +65,30 @@ open Complex
 
 namespace Papers.arxiv_1004_0665
 
-/-! ### 1. Named exceptional real cyclotomic integers from Lemma 4.1.3 -/
+/-! ### The exceptional real cyclotomic integers of Lemma 4.1.3 -/
 
-/-- $\eta_3 = \zeta_{12} + \zeta_{20} + \zeta_{20}^{17}$ (Lemma 4.1.3 item (6)). -/
+/-- `ζ₁₂ + ζ₂₀ + ζ₂₀¹⁷`, the number of item (6) of Lemma 4.1.3 (called `η` in the paper's
+proof). -/
 noncomputable def eta3 : ℂ := zeta 12 + zeta 20 + zeta 20 ^ 17
 
 lemma eta3_def : eta3 = zeta 12 + zeta 20 + zeta 20 ^ 17 := by rfl
 
-/-- $\gamma_{7a} = \zeta_{84}^{-9} + \zeta_{84}^{-7} + \zeta_{84}^3 + \zeta_{84}^{15}$
-(Lemma 4.1.3 item (7a)). -/
+/-- `ζ₈₄⁻⁹ + ζ₈₄⁻⁷ + ζ₈₄³ + ζ₈₄¹⁵`, the number of item (7a) of Lemma 4.1.3. -/
 noncomputable def gamma7a : ℂ :=
   zeta 84 ^ (-9 : ℤ) + zeta 84 ^ (-7 : ℤ) + zeta 84 ^ (3 : ℤ) + zeta 84 ^ (15 : ℤ)
 
 lemma gamma7a_def : gamma7a =
     zeta 84 ^ (-9 : ℤ) + zeta 84 ^ (-7 : ℤ) + zeta 84 ^ (3 : ℤ) + zeta 84 ^ (15 : ℤ) := by rfl
 
-/-- $\gamma_{7b} = \zeta_{84}^{-9} + \zeta_{84}^{-7} + \zeta_{84}^3 + \zeta_{84}^{27}$
-(Lemma 4.1.3 item (7b), equal to $(\sqrt{3} + \sqrt{7})/2$). -/
+/-- `ζ₈₄⁻⁹ + ζ₈₄⁻⁷ + ζ₈₄³ + ζ₈₄²⁷`, the number of item (7b) of Lemma 4.1.3. The paper notes that
+it equals `(√3 + √7) / 2`. -/
 noncomputable def gamma7b : ℂ :=
   zeta 84 ^ (-9 : ℤ) + zeta 84 ^ (-7 : ℤ) + zeta 84 ^ (3 : ℤ) + zeta 84 ^ (27 : ℤ)
 
 lemma gamma7b_def : gamma7b =
     zeta 84 ^ (-9 : ℤ) + zeta 84 ^ (-7 : ℤ) + zeta 84 ^ (3 : ℤ) + zeta 84 ^ (27 : ℤ) := by rfl
 
-/-- $\gamma_{8d} = \zeta_{84}^{-9} + \zeta_{84}^{-7} + \zeta_{84} + \zeta_{84}^3
-+ \zeta_{84}^{13}$ (Lemma 4.1.3 item (8d)). -/
+/-- `ζ₈₄⁻⁹ + ζ₈₄⁻⁷ + ζ₈₄ + ζ₈₄³ + ζ₈₄¹³`, the number of item (8d) of Lemma 4.1.3. -/
 noncomputable def gamma8d : ℂ :=
   zeta 84 ^ (-9 : ℤ) + zeta 84 ^ (-7 : ℤ) + zeta 84 + zeta 84 ^ (3 : ℤ) + zeta 84 ^ (13 : ℤ)
 
@@ -74,8 +96,7 @@ lemma gamma8d_def : gamma8d =
     zeta 84 ^ (-9 : ℤ) + zeta 84 ^ (-7 : ℤ) + zeta 84 + zeta 84 ^ (3 : ℤ) + zeta 84 ^ (13 : ℤ) := by
   rfl
 
-/-- $\gamma_{8e} = \zeta_{84}^{-9} + \zeta_{84}^{-7} + \zeta_{84}^{15} + \zeta_{84}^{25}
-+ \zeta_{84}^{73}$ (Lemma 4.1.3 item (8e)). -/
+/-- `ζ₈₄⁻⁹ + ζ₈₄⁻⁷ + ζ₈₄¹⁵ + ζ₈₄²⁵ + ζ₈₄⁷³`, the number of item (8e) of Lemma 4.1.3. -/
 noncomputable def gamma8e : ℂ :=
   zeta 84 ^ (-9 : ℤ) + zeta 84 ^ (-7 : ℤ) + zeta 84 ^ (15 : ℤ) +
     zeta 84 ^ (25 : ℤ) + zeta 84 ^ (73 : ℤ)
@@ -84,22 +105,29 @@ lemma gamma8e_def : gamma8e =
     zeta 84 ^ (-9 : ℤ) + zeta 84 ^ (-7 : ℤ) + zeta 84 ^ (15 : ℤ) +
       zeta 84 ^ (25 : ℤ) + zeta 84 ^ (73 : ℤ) := by rfl
 
-/-- First real 5-root orbit from `vanishingSum10a` (computed in the proof of Lemma 4.1.3,
-lines 566–570, house $\approx 3.7295$). -/
+/-- `ζ₄ (ζ₇ + ζ₇² + ζ₇³ - ζ₅ - ζ₅²)`. The paper's proof of Lemma 4.1.3 shows that the 10-term sum
+`vanishingSum10a` leads to the numbers `ζ₄^{±1} (ζ₇^{±1} + ζ₇^{±2} + ζ₇^{±3} - ζ₅^{±1} - ζ₅^{±2})`,
+which form two Galois orbits; this is a representative of the orbit for which the paper reports
+house `3.7294849…`. The paper's statement of the lemma does not list these orbits, whereas
+`RealFiveRootCases` does. The value of the house is not proved here; see
+`gamma10a1_real_and_house_gt` for what is proved about this number. -/
 noncomputable def gamma10a1 : ℂ :=
   zeta 4 * (zeta 7 + zeta 7 ^ 2 + zeta 7 ^ 3 - zeta 5 - zeta 5 ^ 2)
 
 lemma gamma10a1_def : gamma10a1 =
     zeta 4 * (zeta 7 + zeta 7 ^ 2 + zeta 7 ^ 3 - zeta 5 - zeta 5 ^ 2) := by rfl
 
-/-- Second real 5-root orbit from `vanishingSum10a` (computed in the proof of Lemma 4.1.3,
-lines 566–570, house $\approx 2.8617$). -/
+/-- `ζ₄ (ζ₇ + ζ₇² + ζ₇⁴ - ζ₅ - ζ₅²)`, a representative of the second Galois orbit arising from
+`vanishingSum10a` in the paper's proof of Lemma 4.1.3 (see `gamma10a1`), for which the paper
+reports house `2.861717…`. The value of the house is not proved here; see
+`gamma10a2_real_and_house_gt` for what is proved about this number. -/
 noncomputable def gamma10a2 : ℂ :=
   zeta 4 * (zeta 7 + zeta 7 ^ 2 + zeta 7 ^ 4 - zeta 5 - zeta 5 ^ 2)
 
 lemma gamma10a2_def : gamma10a2 =
     zeta 4 * (zeta 7 + zeta 7 ^ 2 + zeta 7 ^ 4 - zeta 5 - zeta 5 ^ 2) := by rfl
 
+/-- A finite sum of cyclotomic integers is a cyclotomic integer. -/
 lemma isCyclotomicInt_finset_sum {ι : Type*} (s : Finset ι) {f : ι → ℂ}
     (hf : ∀ i ∈ s, IsCyclotomicInt (f i)) : IsCyclotomicInt (∑ i ∈ s, f i) := by
   classical
@@ -110,8 +138,9 @@ lemma isCyclotomicInt_finset_sum {ι : Type*} (s : Finset ι) {f : ι → ℂ}
     exact (hf a (Finset.mem_insert_self a t)).add
       (ih fun i hi => hf i (Finset.mem_insert_of_mem hi))
 
-/-! ### 2. Galois-conjugacy closure lemmas -/
+/-! ### Galois conjugacy of the exceptional numbers with their negatives -/
 
+/-- Negation preserves Galois conjugacy. -/
 lemma isGaloisConjugate_neg {α β : ℂ} (h : IsGaloisConjugate α β) :
     IsGaloisConjugate (-α) (-β) := by
   rcases isGaloisConjugate_iff.mp h with ⟨hα, hmp⟩
@@ -130,6 +159,7 @@ lemma isGaloisConjugate_neg {α β : ℂ} (h : IsGaloisConjugate α β) :
   exact (isGaloisConjugate_iff_mem_rootSet hna).mpr
     ((Polynomial.mem_rootSet_of_ne (minpoly.ne_zero hna.isIntegral)).mpr hroot)
 
+/-- Adding `1` preserves Galois conjugacy. -/
 lemma isGaloisConjugate_one_add {α β : ℂ} (h : IsGaloisConjugate α β) :
     IsGaloisConjugate (1 + α) (1 + β) := by
   rcases isGaloisConjugate_iff.mp h with ⟨hα, hmp⟩
@@ -149,31 +179,13 @@ lemma isGaloisConjugate_one_add {α β : ℂ} (h : IsGaloisConjugate α β) :
   exact (isGaloisConjugate_iff_mem_rootSet h1a).mpr
     ((Polynomial.mem_rootSet_of_ne (minpoly.ne_zero h1a.isIntegral)).mpr hroot)
 
+/-- Powers of `zeta N` are cyclotomic integers. -/
 lemma isCyclotomicInt_zeta_pow (N : ℕ) (hN : 0 < N) (a : ℕ) :
     IsCyclotomicInt (zeta N ^ a) :=
   IsCyclotomicInt.of_isRootOfUnity (isRootOfUnity_zeta_pow N hN a)
 
-private lemma isCyclotomicInt_zeta_zpow (N : ℕ) (hN : 0 < N) (z : ℤ) :
-    IsCyclotomicInt (zeta N ^ z) :=
-  IsCyclotomicInt.of_isRootOfUnity (isRootOfUnity_zeta_zpow N hN z)
-
-private lemma mem_cyclotomic_zeta_pow {N : ℕ} (hN : 0 < N) (a : ℕ) :
-    zeta N ^ a ∈ Complex.cyclotomicIntermediateField N := by
-  have : NeZero N := ⟨hN.ne'⟩
-  exact pow_mem (Complex.mem_cyclotomicIntermediateField_of_pow_eq_one (zeta_pow_self N)) a
-
-private lemma mem_cyclotomic_zeta_zpow {N : ℕ} (hN : 0 < N) (z : ℤ) :
-    zeta N ^ z ∈ Complex.cyclotomicIntermediateField N := by
-  rw [zeta_zpow_eq_pow hN]; exact mem_cyclotomic_zeta_pow hN _
-
-private lemma cyclotomicRingHom_zeta_zpow {N : ℕ} [NeZero N] (u : (ZMod N)ˣ) (z : ℤ) :
-    Complex.cyclotomicRingHom N u (zeta N ^ z) =
-      zeta N ^ ((u : ZMod N).val * (z % (N : ℤ)).toNat % N) := by
-  have hN : 0 < N := NeZero.pos N
-  rw [zeta_zpow_eq_pow hN, cyclotomicRingHom_zeta_pow]
-
-/-- Convenience helper: given `N > 0`, `a : ℕ` with `Nat.Coprime a N`, and `x` algebraic over `ℚ`,
-`cyclotomicRingHom N (ZMod.unitOfCoprime a hcop) x` is Galois conjugate to `x`. -/
+/-- If the Galois automorphism of `ℚ(ζ_N)` attached to a unit `a` of `ZMod N` sends an algebraic
+number `x` to `y`, then `x` and `y` are Galois conjugate. -/
 lemma isGaloisConjugate_of_unit {N : ℕ} [NeZero N] (a : ℕ) (hcop : Nat.Coprime a N)
     {x y : ℂ} (hx : IsAlgebraic ℚ x)
     (heq : Complex.cyclotomicRingHom N (ZMod.unitOfCoprime a hcop) x = y) :
@@ -317,11 +329,12 @@ lemma isGaloisConjugate_gamma8e_neg : IsGaloisConjugate gamma8e (-gamma8e) := by
       _ = zeta 84 ^ ((42 + k) % 84) := zeta_mul_zeta_pow
   rw [neg_add, neg_add, neg_add, neg_add, hneg 75, hneg 77, hneg 15, hneg 25, hneg 73]
 
-/-! ### 3. General pairing infrastructure for `β - conj β = 0` -/
+/-! ### Pairing the terms `ρ * ξ i` with the terms `-(ρ * (ξ i)⁻¹)` -/
 
-/-- If `A + B = P` as multisets where `P` consists of `k` pairwise-distinct conjugate pairs
-`((pairs j).fst, (pairs j).snd)` with `(pairs j).fst * (pairs j).snd = 1`, `A = {ρ ξ_i}`,
-`B = {-ρ ξ_i⁻¹}`, and `-ρ^2 = 1`, then `A` picks exactly one element from each pair. -/
+/-- Let `ξ i`, `i : Fin k`, be roots of unity and let `-ρ² = 1`. Suppose that the multiset of the
+`2k` numbers `ρ * ξ i` and `-(ρ * (ξ i)⁻¹)` is the multiset of entries of `k` pairs
+`(pairs j).fst`, `(pairs j).snd` with `(pairs j).fst * (pairs j).snd = 1`, all `2k` entries being
+distinct. Then `∑ i, ρ * ξ i` is a sum of one entry from each pair. -/
 lemma multiset_pairing_choice {k : ℕ} {ξ : Fin k → ℂ} {ρ : ℂ}
     (hξ : ∀ i, IsRootOfUnity (ξ i)) (hρsq : -(ρ ^ 2) = 1)
     {pairs : Fin k → ℂ × ℂ}
@@ -421,6 +434,8 @@ lemma multiset_pairing_choice {k : ℕ} {ξ : Fin k → ℂ} {ρ : ℂ}
   have hsum := congr_arg Multiset.sum hAQ
   simpa [A, Q, Finset.sum] using hsum
 
+/-- The multiset `S` of the numbers `ρ * ξ i` and `-(ρ * (ξ i)⁻¹)` is stable under
+`x ↦ -ρ² * x⁻¹`. -/
 lemma mul_inv_mem_of_pairing {k : ℕ} {ξ : Fin k → ℂ} {ρ : ℂ}
     (hξ : ∀ i, IsRootOfUnity (ξ i)) (hρ : IsRootOfUnity ρ) {S : Multiset ℂ}
     (hm : (Finset.univ.val.map fun i => ρ * ξ i) +
@@ -433,6 +448,8 @@ lemma mul_inv_mem_of_pairing {k : ℕ} {ξ : Fin k → ℂ} {ρ : ℂ}
   · right; refine ⟨i, ?_⟩; field_simp [hρ.ne_zero, (hξ i).ne_zero]
   · left; refine ⟨i, ?_⟩; field_simp [hρ.ne_zero, (hξ i).ne_zero]
 
+/-- The product of the `2k` numbers `ρ * ξ i` and `-(ρ * (ξ i)⁻¹)`, `i : Fin k`, is
+`(-ρ²) ^ k`. -/
 lemma prod_eq_of_pairing {k : ℕ} {ξ : Fin k → ℂ} {ρ : ℂ}
     (hξ : ∀ i, IsRootOfUnity (ξ i)) {S : Multiset ℂ}
     (hm : (Finset.univ.val.map fun i => ρ * ξ i) +
@@ -449,7 +466,7 @@ lemma prod_eq_of_pairing {k : ℕ} {ξ : Fin k → ℂ} {ρ : ℂ}
             _ = -(ρ ^ 2) := by rw [mul_inv_cancel₀ (hξ i).ne_zero, mul_one]
     _ = (-(ρ ^ 2)) ^ k := by simp
 
-/-- If `-ρ^2 = 1`, then `ρ⁻¹ = zeta 4` or `ρ⁻¹ = -zeta 4`. -/
+/-- If `-ρ² = 1`, then `ρ⁻¹ = ζ₄` or `ρ⁻¹ = -ζ₄`. -/
 lemma inv_eq_pm_zeta4 {ρ : ℂ} (hρsq : -(ρ ^ 2) = 1) :
     ρ⁻¹ = zeta 4 ∨ ρ⁻¹ = -(zeta 4) := by
   have hz4 : zeta 4 ^ 2 = -1 := by
@@ -465,7 +482,7 @@ lemma inv_eq_pm_zeta4 {ρ : ℂ} (hρsq : -(ρ ^ 2) = 1) :
     rw [this]; norm_num
   exact sq_eq_sq_iff_eq_or_eq_neg.mp hinv_sq
 
-/-- Helper: distinctness of powers of `zeta N` on a nodup list of exponents `< N`. -/
+/-- Distinct exponents below `N` give distinct powers of `zeta N`. -/
 lemma nodup_map_zeta_pow {N : ℕ} (hN : 0 < N) {l : List ℕ}
     (hl : l.Nodup) (hlt : ∀ a ∈ l, a < N) :
     (l.map fun a => zeta N ^ a).Nodup := by
@@ -473,7 +490,8 @@ lemma nodup_map_zeta_pow {N : ℕ} (hN : 0 < N) {l : List ℕ}
   intro a ha b hb heq
   exact (isPrimitiveRoot_zeta hN).pow_inj (hlt a ha) (hlt b hb) heq
 
-/-- Helper: `1 ∉ S` whenever `S` is `Nodup` and `A + B = S` with `-ρ^2 = 1`. -/
+/-- If `-ρ² = 1` and the multiset `S` of the numbers `ρ * ξ i` and `-(ρ * (ξ i)⁻¹)` has no
+repeated element, then `1 ∉ S`. -/
 lemma one_not_mem_of_pairing_nodup {k : ℕ} {ξ : Fin k → ℂ} {ρ : ℂ}
     (hξ : ∀ i, IsRootOfUnity (ξ i)) (hρsq : -(ρ ^ 2) = 1) {S : Multiset ℂ}
     (hnodup : S.Nodup)
@@ -504,13 +522,16 @@ lemma one_not_mem_of_pairing_nodup {k : ℕ} {ξ : Fin k → ℂ} {ρ : ℂ}
   rw [← hm, Multiset.count_add] at hcount
   omega
 
-/-- Helper: `numRoots β ≤ m` from an explicit `Fin m → ℂ` sum of roots of unity. -/
+/-- If `β` is a sum of `m` roots of unity then `numRoots β ≤ m`. This is `numRoots_le_of_eq_sum`
+with the equation reversed. -/
 lemma numRoots_le_of_sum {β : ℂ} {m : ℕ} (f : Fin m → ℂ)
     (hf : ∀ i, IsRootOfUnity (f i)) (hsum : ∑ i, f i = β) : numRoots β ≤ m :=
   numRoots_le_of_eq_sum f hf hsum.symm
 
-/-! ### 4. The five irreducible pairing cases of Lemma 4.1.3 -/
+/-! ### The 6-term case and the 8-term cases -/
 
+/-- If the numbers `ρ * ξ i` and `-(ρ * (ξ i)⁻¹)`, `i : Fin 3`, are the terms of `vanishingSum6`,
+then `-ρ² = 1`. -/
 private lemma rsr_vanishingSum6_neg_sq_eq_one {ξ : Fin 3 → ℂ} (hξ : ∀ i, IsRootOfUnity (ξ i))
     {ρ : ℂ} (hρ : IsRootOfUnity ρ)
     (hm : (Finset.univ.val.map fun i => ρ * ξ i) +
@@ -565,6 +586,7 @@ private lemma rsr_vanishingSum6_neg_sq_eq_one {ξ : Fin 3 → ℂ} (hξ : ∀ i,
   · exact h5_to_1' _ (by rw [← pow_mul, mul_comm, pow_mul, zeta_pow_self, one_pow]) h
   · exact h5_to_1' _ (by rw [← pow_mul, mul_comm, pow_mul, zeta_pow_self, one_pow]) h
 
+/-- Each of the eight numbers `ζ₄ (ζ₆^{±1} + ζ₅^{±1} + ζ₅^{±2})` is Galois conjugate to `eta3`. -/
 private lemma rsr_vanishingSum6_sign_choices_conj (b0 b1 b2 : Bool) :
     IsGaloisConjugate (zeta 4 * ((if b0 then zeta 6 else zeta 6 ^ 5) +
       (if b1 then zeta 5 else zeta 5 ^ 4) + (if b2 then zeta 5 ^ 2 else zeta 5 ^ 3))) eta3 := by
@@ -617,7 +639,9 @@ private lemma rsr_vanishingSum6_sign_choices_conj (b0 b1 b2 : Bool) :
   · exact hcheck _ _ _ 53 (by decide) (by decide)
   · exact hcheck _ _ _ 29 (by decide) (by decide)
 
-/-- Case $2k = 6$ (`vanishingSum6`): yields `IsGaloisConjugate β eta3`. -/
+/-- The 6-term case of Lemma 4.1.3. Let `ξ i`, `i : Fin 3`, be roots of unity such that, for some
+root of unity `ρ`, the six numbers `ρ * ξ i` and `-(ρ * (ξ i)⁻¹)` are the terms of
+`vanishingSum6`. Then `∑ i, ξ i` is Galois conjugate to `eta3`. -/
 lemma real_case_vanishingSum6 {ξ : Fin 3 → ℂ} (hξ : ∀ i, IsRootOfUnity (ξ i))
     {ρ : ℂ} (hρ : IsRootOfUnity ρ)
     (hm : (Finset.univ.val.map fun i => ρ * ξ i) +
@@ -678,6 +702,8 @@ lemma real_case_vanishingSum6 {ξ : Fin 3 → ℂ} (hξ : ∀ i, IsRootOfUnity (
     exact (isGaloisConjugate_neg (rsr_vanishingSum6_sign_choices_conj (s 0) (s 1) (s 2))).trans
       isGaloisConjugate_eta3_neg.symm
 
+/-- If the numbers `ρ * ξ i` and `-(ρ * (ξ i)⁻¹)`, `i : Fin 4`, are the terms of `vanishingSum8a`,
+then `-ρ² = 1`. -/
 private lemma rsr_vanishingSum8a_neg_sq_eq_one {ξ : Fin 4 → ℂ} (hξ : ∀ i, IsRootOfUnity (ξ i))
     {ρ : ℂ} (hρ : IsRootOfUnity ρ)
     (hm : (Finset.univ.val.map fun i => ρ * ξ i) +
@@ -735,6 +761,8 @@ private lemma rsr_vanishingSum8a_neg_sq_eq_one {ξ : Fin 4 → ℂ} (hξ : ∀ i
   · exact h7_to_1 _ (by rw [← pow_mul, mul_comm, pow_mul, zeta_pow_self, one_pow]) h
   · exact h7_to_1 _ (by rw [← pow_mul, mul_comm, pow_mul, zeta_pow_self, one_pow]) h
 
+/-- Two sums of four powers of `ζ₈₄` are Galois conjugate if multiplying the exponents of the first
+by a unit `u` modulo `84` gives the exponents of the second. -/
 private lemma rsr_zeta84_four_sum_conj (e0 e1 e2 e3 t0 t1 t2 t3 u : ℕ) (hcop : Nat.Coprime u 84)
     (hm_eq : ([u * e0 % 84, u * e1 % 84, u * e2 % 84, u * e3 % 84] : Multiset ℕ) =
       ↑([t0, t1, t2, t3] : List ℕ)) :
@@ -755,6 +783,8 @@ private lemma rsr_zeta84_four_sum_conj (e0 e1 e2 e3 t0 t1 t2 t3 u : ℕ) (hcop :
   simpa only [Multiset.map_coe, List.map_cons, List.map_nil, Multiset.sum_coe,
     List.sum_cons, List.sum_nil, add_zero, add_assoc] using hsum
 
+/-- Each of the sixteen numbers `ζ₄ (ζ₆^{±1} + ζ₇^{±1} + ζ₇^{±2} + ζ₇^{±3})` is Galois conjugate to
+`gamma7a` or to `gamma7b`. -/
 private lemma rsr_vanishingSum8a_sign_choices_conj (b0 b1 b2 b3 : Bool) :
     IsGaloisConjugate (zeta 4 * ((if b0 then zeta 6 else zeta 6 ^ 5) +
       (if b1 then zeta 7 else zeta 7 ^ 6) + (if b2 then zeta 7 ^ 2 else zeta 7 ^ 5) +
@@ -845,7 +875,9 @@ private lemma rsr_vanishingSum8a_sign_choices_conj (b0 b1 b2 b3 : Bool) :
     · exact Or.inr (hconj.trans h)
   · exact hstep1 b1 b2 b3
 
-/-- Case $2k = 8$ (`vanishingSum8a`): yields `IsGaloisConjugate β gamma7a` or `gamma7b`. -/
+/-- The first 8-term case of Lemma 4.1.3. Let `ξ i`, `i : Fin 4`, be roots of unity such that, for
+some root of unity `ρ`, the eight numbers `ρ * ξ i` and `-(ρ * (ξ i)⁻¹)` are the terms of
+`vanishingSum8a`. Then `∑ i, ξ i` is Galois conjugate to `gamma7a` or to `gamma7b`. -/
 lemma real_case_vanishingSum8a {ξ : Fin 4 → ℂ} (hξ : ∀ i, IsRootOfUnity (ξ i))
     {ρ : ℂ} (hρ : IsRootOfUnity ρ)
     (hm : (Finset.univ.val.map fun i => ρ * ξ i) +
@@ -1335,9 +1367,13 @@ private lemma rsr_fiveCosetSplit_resolve_signs {β ρ' : ℂ} (hnum : numRoots �
           (by rw [Fin.sum_univ_two]; exact hcol.symm)
       omega
 
-/-- Case $2k = 8$ (`IsFiveCosetSplit` with $|D| = 3$): every real sum of 4 roots of unity
-either collapses to $\mathscr{N}(\beta) \le 3$ (contradicting `hnum : numRoots β = 4`) OR equals
-`±(ζ_12 + ζ_12⁻¹ + ω + ω⁻¹)` (item (4) of Lemma 4.1.3)! -/
+/-- The remaining 8-term case of Lemma 4.1.3. Let `ξ i`, `i : Fin 4`, be roots of unity with
+`numRoots (∑ i, ξ i) = 4` such that, for some root of unity `ρ`, the eight numbers `ρ * ξ i` and
+`-(ρ * (ξ i)⁻¹)` are the terms of a five-coset split. Then `∑ i, ξ i = ω₁ + ω₁⁻¹ + ω₂ + ω₂⁻¹` for
+some roots of unity `ω₁`, `ω₂`, which is item (4) of the lemma.
+
+The paper argues instead that no `β` gives rise to this vanishing sum. The conclusion here is
+what the proof of `real_numRoots_le_five_cases` needs. -/
 lemma real_case_fiveCosetSplit {ξ : Fin 4 → ℂ} (hξ : ∀ i, IsRootOfUnity (ξ i))
     (hnum : numRoots (∑ i, ξ i) = 4)
     {D : Finset (Fin 5)} {ρ : ℂ} (hρ : IsRootOfUnity ρ)

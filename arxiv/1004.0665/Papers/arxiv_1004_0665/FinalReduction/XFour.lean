@@ -28,21 +28,45 @@ import Mathlib.Data.ZMod.Units
 import Mathlib.Tactic.NormNum
 
 /-!
-# Section 8 ("The final reduction") of Calegari–Morrison–Snyder
+# The final reduction at `p = 5`: the case `X = 4`, and the classification in `ℚ(ζ₄₂₀)`
 
-This module completes Section 8 of Calegari–Morrison–Snyder (arXiv:1004.0665v2) under standard
-Lean axioms (`propext`, `Classical.choice`, `Quot.sound`), eliminating the prime $p = 5$ from
-$\mathbb{Q}(\zeta_{420})$ down to $\mathbb{Q}(\zeta_{84})$:
-- **Section 8.5 (`final_reduction_X4_lam_ne0`, `final_reduction_X4_lam0`)**: Elimination of
-  $X = 4, p = 5$ (both $\lambda \ne 0$ using the repaired 6-term Cassels Equation (1) identity
-  and $\lambda = 0$).
-- **Section 8.6 & Main Theorem (`field420_real_classification_of_house_lt`)**: Every totally real
-  cyclotomic
-  integer $\beta \in \mathbb{Q}(\zeta_{420})$ with $\mathrm{house}(\beta) < 76/33$ satisfies either
-  $\mathscr{N}(\beta) \le 2$ or `ConjFourExceptions β`.
+This file treats Sections 8.5 and 8.6 of the paper (`X = 4`), and assembles Sections 8.1 to 8.7
+into the classification of real cyclotomic integers of small house in `ℚ(ζ₄₂₀)`.
 
-Note: **Corollary 7.0.10 (`field84_real_classification_of_house_lt`)** is publicly re-exported via
-`FinalReductionField84`.
+## Main results
+
+* `final_reduction_X4_lam_ne0`: Section 8.5 (`X = 4`, `λ ≠ 0`). No
+  `β = α + λ ζ₅ + θ ζ₅² + γ ζ₅³` with `α, γ ∈ ℤ[ζ₈₄]`, `λ = α - ᾱ`, `θ = γ̄ + λ` and pairwise
+  distinct coefficients has `normTrace β < 23 / 6` and `house β < 76 / 33`.
+* `final_reduction_X4_lam0`: Section 8.6 (`X = 4`, `λ = 0`). The same for
+  `β = α ζ₅ + ᾱ ζ₅⁻¹ + γ ζ₅² + γ̄ ζ₅⁻²`.
+* `field420_real_classification_of_house_lt`: Theorem 8.0.1 combined with Corollary 7.0.10. A
+  totally real cyclotomic integer `β ∈ ℚ(ζ₄₂₀)` with `house β < 76 / 33` has `numRoots β ≤ 2` or
+  is one of the four exceptions of Corollary 4.2.12.
+
+## Implementation notes
+
+Section 8.5 departs from the paper in two places.
+
+* The paper's formula for `4 * normTrace β` has `2 * normTrace λ` where the correct expression is
+  `normTrace λ + normTrace (θ - γ)` (see `cassels_85_lam_ne_zero`). Lemma 8.5.2 is deduced in the
+  paper from the incorrect formula and is not used here; the case analysis is redone from the
+  correct identity.
+* The paper invokes a symmetry exchanging `γ` and `θ`. That exchange replaces `β` by
+  `α + λ ζ₅ + γ ζ₅² + θ ζ₅³`, and the paper does not show that this number has the same house.
+  The symmetry used here is the automorphism `σ₃ : ζ₅ ↦ ζ₅³` fixing `ℚ(ζ₈₄)`, which sends `β` to
+  the number of the same shape with `(α, γ)` replaced by `(α - γ, -θ̄)`, and so maps
+  `(α, γ, α - γ, θ)` to `(α - γ, -θ̄, ᾱ, -γ)` (`sigma3_X4_lam_ne0`).
+
+With these, Section 8.5 needs only the enumeration of Lemma 8.5.1 (`bigcomp1_house_gt`) and the
+one at the end of the paper's case 5 (`case85_5b_house_gt`), each also applied after `σ₃`. The
+remaining configurations contradict `normTrace β < 23 / 6` by Cassels' identity, except when `γ`
+and `θ` are both roots of unity, which is excluded by a direct argument. The enumerations of the
+paper's cases 5(a) and 8 are not needed.
+
+Section 8.7 (`X = 5`) is the choice, in `field420_real_classification_of_house_lt`, of a most
+frequent coefficient to subtract (Lemma 6.4.1), which gives `X ≤ 4` and, when `X = 4`, pairwise
+distinct coefficients. Section 8.1 (`X = 1`) is Corollary 7.0.10 applied to `β ∈ ℚ(ζ₈₄)`.
 -/
 
 public section
@@ -54,7 +78,7 @@ namespace Papers.arxiv_1004_0665
 
 attribute [local instance] Complex.isCyclotomicExtension_cyclotomicIntermediateField
 
-/-! ### 1. Pure-Algebra Unit-Circle Helpers for Section 8.5 -/
+/-! ### Auxiliary lemmas -/
 
 private lemma isIntegral_star_local {z : ℂ} (hz : IsIntegral ℤ z) : IsIntegral ℤ (star z) :=
   hz.map (starRingEnd ℂ).toIntAlgHom
@@ -199,8 +223,10 @@ private lemma cHom420_crt1_beta_lam0 (v : (ZMod 84)ˣ) {α γ : ℂ}
     cHom420_crt_zeta5, cHom420_crt_zeta5_pow, h1v, pow_one, one_mul,
     ← cyclotomicRingHom_comm_star v hαm, ← cyclotomicRingHom_comm_star v hγm]
 
-/-! ### 2. Section 8.5 Part 1 (`X = 4, p = 5, λ ≠ 0`) -/
+/-! ### Section 8.5: the case `X = 4`, `p = 5`, `λ ≠ 0` -/
 
+/-- **Lemma 8.5.1.** In the setting of `final_reduction_X4_lam_ne0`, `numRoots α ≤ 2` and
+`numRoots γ ≤ 2` cannot both hold. -/
 private lemma kill_bigcomp1 {α γ : ℂ} (hαi : IsIntegral ℤ α)
     (hαm : α ∈ Complex.cyclotomicIntermediateField 84) (hγi : IsIntegral ℤ γ)
     (hγm : γ ∈ Complex.cyclotomicIntermediateField 84)
@@ -271,6 +297,8 @@ private lemma kill_bigcomp1 {α γ : ℂ} (hαi : IsIntegral ℤ α)
       (hα'_eq ▸ hγ'_eq2 ▸ hM')
     rw [← hα'_eq, ← hγ'_eq2] at hgt; linarith
 
+/-- Section 8.5, end of case 5: in the setting of `final_reduction_X4_lam_ne0`, `γ` cannot be a
+root of unity with `numRoots (α - γ) ≤ 2`. -/
 private lemma kill_case5b {α γ : ℂ} (hαi : IsIntegral ℤ α)
     (hαm : α ∈ Complex.cyclotomicIntermediateField 84) (hγi : IsIntegral ℤ γ)
     (hγm : γ ∈ Complex.cyclotomicIntermediateField 84)
@@ -342,8 +370,9 @@ private lemma kill_case5b {α γ : ℂ} (hαi : IsIntegral ℤ α)
       (hα'_eq2 ▸ hγ'_eq ▸ hM')
     rw [← hα'_eq2, ← hγ'_eq] at hgt; linarith
 
-/-- Galois symmetry `σ₃` (`ζ_5 ↦ ζ_5^3`, fixing `ℚ(ζ_84)`) for Section 8.5 (`X = 4, λ ≠ 0`):
-maps `(α, γ, α - γ, θ)` to `(α - γ, -star θ, star α, -γ)`. -/
+/-- The automorphism `σ₃ : ζ₅ ↦ ζ₅³` fixing `ℚ(ζ₈₄)` sends `β = α + λ ζ₅ + θ ζ₅² + γ ζ₅³` to the
+number of the same shape built from `α' = α - γ` and `γ' = -θ̄`. It maps `(α, γ, α - γ, θ)` to
+`(α - γ, -θ̄, ᾱ, -γ)`. This replaces the exchange of `γ` and `θ` used in the paper. -/
 private lemma sigma3_X4_lam_ne0 {α γ : ℂ} (hαm : α ∈ Complex.cyclotomicIntermediateField 84)
     (hγm : γ ∈ Complex.cyclotomicIntermediateField 84) :
     let k3 : (ZMod 5)ˣ := ZMod.unitOfCoprime 3 (by norm_num)
@@ -378,8 +407,10 @@ private lemma sigma3_X4_lam_ne0 {α γ : ℂ} (hαm : α ∈ Complex.cyclotomicI
   dsimp only [α']
   linear_combination γ * zeta5_sum_zero
 
-/-- Pure-algebra contradiction for Section 8.5 (`X = 4, λ ≠ 0`) when `numRoots γ = numRoots θ = 1`
-and `numRoots α, numRoots (α - γ) ≥ 3`. -/
+/-- Section 8.5 when `γ` and `θ` are roots of unity and `numRoots α, numRoots (α - γ) ≥ 3`.
+Cassels' identity and `normTrace β < 23 / 6` force `λ` or `θ - γ` to be a root of unity, hence
+`±I`, and two points of the unit circle differing by `±I` are complex conjugates, which gives
+`θ = γ` or `λ = 0`. This replaces the enumeration in the paper's case 5(a). -/
 private lemma finalReduction_X4_lam_ne0_kill_γθ {α γ : ℂ} (hαi : IsIntegral ℤ α)
     (hαm : α ∈ Complex.cyclotomicIntermediateField 84) (hγi : IsIntegral ℤ γ)
     (hγm : γ ∈ Complex.cyclotomicIntermediateField 84)
@@ -433,8 +464,9 @@ private lemma finalReduction_X4_lam_ne0_kill_γθ {α γ : ℂ} (hαi : IsIntegr
     have heq := eq_star_of_norm_one_sub_eq_pm_I hθn hγn hpm
     apply hlam0; dsimp only [θ] at heq; linear_combination heq
 
-/-- Transfer `σ₃` hypotheses for Section 8.5 (`X = 4, λ ≠ 0`): maps `(α, γ)` to
-`(α - γ, -star (star γ + α - star α))`. -/
+/-- The hypotheses of `final_reduction_X4_lam_ne0` are preserved by `σ₃`: if they hold for
+`(α, γ)`, then they hold for `(α - γ, -θ̄)`, so anything they imply for the latter pair may be
+used. -/
 private lemma finalReduction_X4_lam_ne0_sigma3 {α γ : ℂ} (hαi : IsIntegral ℤ α)
     (hαm : α ∈ Complex.cyclotomicIntermediateField 84) (hγi : IsIntegral ℤ γ)
     (hγm : γ ∈ Complex.cyclotomicIntermediateField 84)
@@ -484,12 +516,14 @@ private lemma finalReduction_X4_lam_ne0_sigma3 {α γ : ℂ} (hαi : IsIntegral 
     (by rw [← heq, cHom_preserves_normTrace _ hβi.tower_top.isAlgebraic]; exact hM)
     (by rw [← heq, cHom_preserves_house _ hβi.tower_top.isAlgebraic]; exact hho)
 
-/-- **Section 8.5 (`X = 4, p = 5, λ ≠ 0`)**: there are no algebraic integers
-$\alpha, \gamma \in \mathbb{Q}(\zeta_{84})$ with all 5 coefficients
-$(\alpha, \alpha - \bar\alpha, \bar\gamma + \alpha - \bar\alpha, \gamma, 0)$ pairwise distinct
-such that $\beta = \alpha + (\alpha - \bar\alpha)\zeta_5 + (\bar\gamma + \alpha - \bar\alpha)
-\zeta_5^2 + \gamma \zeta_5^3$ has $\mathscr{M}(\beta) < 23/6$ and
-$\mathrm{house}(\beta) < 76/33$. -/
+/-- **Section 8.5 (`X = 4`, `p = 5`, `λ ≠ 0`).** Let `α, γ ∈ ℤ[ζ₈₄]`, `λ = α - ᾱ` and
+`θ = γ̄ + λ`, and suppose the five coefficients `α, λ, θ, γ, 0` of
+`β = α + λ ζ₅ + θ ζ₅² + γ ζ₅³` are pairwise distinct. Then `normTrace β < 23 / 6` and
+`house β < 76 / 33` cannot both hold.
+
+The proof uses the corrected form `cassels_85_lam_ne_zero` of the paper's formula for
+`4 * normTrace β`, and the automorphism `σ₃ : ζ₅ ↦ ζ₅³` in place of the paper's exchange of `γ`
+and `θ`; Lemma 8.5.2 is not used. -/
 theorem final_reduction_X4_lam_ne0 {α γ : ℂ} (hαi : IsIntegral ℤ α)
     (hαm : α ∈ Complex.cyclotomicIntermediateField 84) (hγi : IsIntegral ℤ γ)
     (hγm : γ ∈ Complex.cyclotomicIntermediateField 84)
@@ -598,8 +632,11 @@ theorem final_reduction_X4_lam_ne0 {α γ : ℂ} (hαi : IsIntegral ℤ α)
         five_thirds_le_normTrace_of_two_le_numRoots_84 hγi hγm (by omega),
         two_le_normTrace_of_three_le_numRoots_84 (hαi.sub hγi) (sub_mem hαm hγm) hαγ3]
 
-/-! ### 3. Section 8.5 Part 2 (`X = 4, p = 5, λ = 0`) -/
+/-! ### Section 8.6: the case `X = 4`, `p = 5`, `λ = 0` -/
 
+/-- **Lemma 8.6.1**, under the additional normalization
+`2 * normTrace α + normTrace (α - ᾱ) ≤ 2 * normTrace γ + normTrace (γ - γ̄)`: in the setting of
+`final_reduction_X4_lam0`, `numRoots α ≤ 2` and `numRoots γ ≤ 2` cannot both hold. -/
 private lemma kill_bigcomp2 {α γ : ℂ} (hαi : IsIntegral ℤ α)
     (hαm : α ∈ Complex.cyclotomicIntermediateField 84) (hγi : IsIntegral ℤ γ)
     (hγm : γ ∈ Complex.cyclotomicIntermediateField 84)
@@ -672,6 +709,9 @@ private lemma kill_bigcomp2 {α γ : ℂ} (hαi : IsIntegral ℤ α)
       (hα'_eq ▸ hγ'_eq2 ▸ hsym') (hα'_eq ▸ hγ'_eq2 ▸ hM')
     rw [← hα'_eq, ← hγ'_eq2] at hgt; linarith
 
+/-- Section 8.6.4 with `γ` a root of unity: in the setting of `final_reduction_X4_lam0`,
+`α - γ` (`flip = false`) or `α - γ̄` (`flip = true`) is not a sum of at most two roots of
+unity. -/
 private lemma kill_lam0_A (flip : Bool) {α γ : ℂ} (hαi : IsIntegral ℤ α)
     (hαm : α ∈ Complex.cyclotomicIntermediateField 84) (hγi : IsIntegral ℤ γ)
     (hγm : γ ∈ Complex.cyclotomicIntermediateField 84)
@@ -742,6 +782,8 @@ private lemma kill_lam0_A (flip : Bool) {α γ : ℂ} (hαi : IsIntegral ℤ α)
       (hα'_eq2 ▸ hγ'_eq ▸ hα'γ') (hα'_eq2 ▸ hγ'_eq ▸ hα'γ's) (hα'_eq2 ▸ hγ'_eq ▸ hM')
     rw [← hα'_eq2, ← hγ'_eq] at hgt; linarith
 
+/-- Section 8.6.4 with `numRoots γ ≤ 2`: in the setting of `final_reduction_X4_lam0`,
+`α - γ` (`flip = false`) or `α - γ̄` (`flip = true`) is not a root of unity. -/
 private lemma kill_lam0_B (flip : Bool) {α γ : ℂ} (hαi : IsIntegral ℤ α)
     (hαm : α ∈ Complex.cyclotomicIntermediateField 84) (hγi : IsIntegral ℤ γ)
     (hγm : γ ∈ Complex.cyclotomicIntermediateField 84)
@@ -807,7 +849,9 @@ private lemma kill_lam0_B (flip : Bool) {α γ : ℂ} (hαi : IsIntegral ℤ α)
     (hα'_eq ▸ hγ'_eq ▸ hα'γ') (hα'_eq ▸ hγ'_eq ▸ hα'γ's) (hα'_eq ▸ hγ'_eq ▸ hM')
   rw [← hα'_eq, ← hγ'_eq] at hgt; linarith
 
-/-- Subcase of Section 8.5 (`X = 4, λ = 0`) when `3 ≤ numRoots x`. -/
+/-- Section 8.6 when `numRoots x ≥ 3`, covering Lemma 8.6.2 and Sections 8.6.3 and 8.6.4: no
+`x * ζ₅ + x̄ * ζ₅⁴ + y * ζ₅² + ȳ * ζ₅³` with pairwise distinct coefficients has normalized trace
+less than `23 / 6` and house less than `76 / 33`. -/
 private lemma finalReduction_X4_lam0_ge3 {x y : ℂ} (hxi : IsIntegral ℤ x)
     (hxm : x ∈ Complex.cyclotomicIntermediateField 84) (hyi : IsIntegral ℤ y)
     (hym : y ∈ Complex.cyclotomicIntermediateField 84)
@@ -891,10 +935,9 @@ private lemma finalReduction_X4_lam0_ge3 {x y : ℂ} (hxi : IsIntegral ℤ x)
             five_thirds_le_normTrace_of_two_le_numRoots_84 (hxi.sub (isIntegral_star_local hyi))
               (sub_mem hxm (star_mem_cyclotomicIntermediateField hym)) (by omega)]
 
-/-- **Section 8.5 (`X = 4, p = 5, λ = 0`)**: there are no algebraic integers
-$\alpha, \gamma \in \mathbb{Q}(\zeta_{84})$ with $\{0, \alpha, \bar\alpha, \gamma, \bar\gamma\}$
-pairwise distinct such that $\beta = \alpha \zeta_5 + \bar\alpha \zeta_5^4 + \gamma \zeta_5^2 +
-\bar\gamma \zeta_5^3$ has $\mathscr{M}(\beta) < 23/6$ and $\mathrm{house}(\beta) < 76/33$. -/
+/-- **Section 8.6 (`X = 4`, `p = 5`, `λ = 0`).** Let `α, γ ∈ ℤ[ζ₈₄]` with `0, α, ᾱ, γ, γ̄`
+pairwise distinct, and let `β = α ζ₅ + ᾱ ζ₅⁴ + γ ζ₅² + γ̄ ζ₅³`. Then `normTrace β < 23 / 6` and
+`house β < 76 / 33` cannot both hold. -/
 theorem final_reduction_X4_lam0 {α γ : ℂ} (hαi : IsIntegral ℤ α)
     (hαm : α ∈ Complex.cyclotomicIntermediateField 84) (hγi : IsIntegral ℤ γ)
     (hγm : γ ∈ Complex.cyclotomicIntermediateField 84)
@@ -954,8 +997,10 @@ theorem final_reduction_X4_lam0 {α γ : ℂ} (hαi : IsIntegral ℤ α)
       hαi hαm hγs0 hα0 hγs_ne hαs (Ne.symm hαγs) hγsαs
       (by rw [numRoots_star hγci]; omega) (by omega) hsym' hM' hho'
 
-/-! ### 4. Section 8.6 and Main Theorem (`field420_real_classification_of_house_lt`) -/
+/-! ### Theorem 8.0.1: the classification in `ℚ(ζ₄₂₀)` -/
 
+/-- The conclusion of `field420_real_classification_of_house_lt` for a Galois conjugate of `β`
+implies it for `β`. -/
 private lemma transfer_cHom420 {β : ℂ} (hβi : IsIntegral ℤ β)
     (hβm : β ∈ Complex.cyclotomicIntermediateField 420) (u : (ZMod 420)ˣ)
     (hres : numRoots (Complex.cyclotomicRingHom 420 u β) ≤ 2 ∨
@@ -989,7 +1034,7 @@ private lemma finalReduction_cHom_k {β : ℂ} {a : Fin 5 → ℂ}
   rw [zeta_pow_mod 5 ((k : ZMod 5).val * 2), zeta_pow_mod 5 ((k : ZMod 5).val * 3),
     zeta_pow_mod 5 ((k : ZMod 5).val * 4)]
 
-/-- Case `X = 2` (`λ = 0`) of `field420_real_classification_of_house_lt`. -/
+/-- Case `X = 2` (`λ = 0`) of `field420_real_classification_of_house_lt` (Section 8.2). -/
 private lemma finalReduction_case_X2 {β : ℂ} {a : Fin 5 → ℂ}
     (hβ : IsCyclotomicInt β) (hmem : β ∈ Complex.cyclotomicIntermediateField 420)
     (hhouse : house β < 76 / 33)
@@ -1154,7 +1199,7 @@ private lemma finalReduction_case_X3_lam_ne0 {β lam : ℂ} {a : Fin 5 → ℂ}
     have hk2 : (k2 : ZMod 5).val = 2 := by rw [ZMod.coe_unitOfCoprime, ZMod.val_natCast]
     exact hkill_k k2 (by rw [hcHom k2, hk2, h2, h4, h1v, h3v]; norm_num; ring)
 
-/-- Case `X = 4, λ ≠ 0` of `field420_real_classification_of_house_lt` (Section 8.5, `λ ≠ 0`). -/
+/-- Case `X = 4, λ ≠ 0` of `field420_real_classification_of_house_lt` (Section 8.5). -/
 private lemma finalReduction_case_X4_lam_ne0 {β lam : ℂ} {a : Fin 5 → ℂ} {i₀ : Fin 5}
     (hβ : IsCyclotomicInt β) (hM : normTrace β < 23 / 6) (hhouse : house β < 76 / 33)
     (ha_im : ∀ i : Fin 5, IsIntegral ℤ (a i) ∧ a i ∈ Complex.cyclotomicIntermediateField 84)
@@ -1235,8 +1280,8 @@ private lemma finalReduction_case_X4_lam_ne0 {β lam : ℂ} {a : Fin 5 → ℂ} 
     exact hdispatch 1 3 2 (by rw [h4]; decide) (by decide) (by decide)
       (by rw [hcHom 1, h1u, ha4, ha1, ha2]; norm_num) ha2
 
-/-- Case `X = 1` (`λ = 0`) of `field420_real_classification_of_house_lt`: `β = a 0 ∈ ℚ(ζ_84)`,
-apply `field84_real_classification_of_house_lt`. -/
+/-- Case `X = 1` (`λ = 0`) of `field420_real_classification_of_house_lt` (Section 8.1): here
+`β = a 0 ∈ ℚ(ζ₈₄)`, and Corollary 7.0.10 (`field84_real_classification_of_house_lt`) applies. -/
 private lemma finalReduction_case_X1 {β : ℂ} {a : Fin 5 → ℂ}
     (hβ : IsCyclotomicInt β) (hreal : IsTotallyReal β) (hhouse : house β < 76 / 33)
     (ha0_m : a 0 ∈ Complex.cyclotomicIntermediateField 84)
@@ -1271,14 +1316,14 @@ private lemma finalReduction_case_X1 {β : ℂ} {a : Fin 5 → ℂ}
   · exact Or.inr ((conjFourExceptions_iff β).mpr (Or.inl h1))
   · exact Or.inr ((conjFourExceptions_iff β).mpr (Or.inr (Or.inr (Or.inl h3))))
 
-/-- **Section 8 Main Result (`field420_real_classification_of_house_lt`)** of
-Calegari–Morrison–Snyder
-(arXiv:1004.0665v2):
-Every totally real cyclotomic integer $\beta \in \mathbb{Q}(\zeta_{420})$ with
-$\mathrm{house}(\beta) < 76/33$ satisfies either $\mathscr{N}(\beta) \le 2$ (hence
-$\mathrm{house}(\beta) \le 2$) or $\pm\beta$ is Galois conjugate to one of the four exceptional
-numbers $(\sqrt{3} + \sqrt{7})/2$, $\sqrt{5}$, $1 + 2\cos(2\pi/7)$, or $(1 + \sqrt{5})/\sqrt{2}$
-(`ConjFourExceptions β`). -/
+/-- **Theorem 8.0.1, combined with Corollary 7.0.10.** Let `β ∈ ℚ(ζ₄₂₀)` be a totally real
+cyclotomic integer with `house β < 76 / 33`. Then `numRoots β ≤ 2`, or one of `β`, `-β` is Galois
+conjugate to one of `(√3 + √7) / 2`, `√5`, `1 + 2 cos (2 π / 7)`, `(1 + √5) / √2`
+(`ConjFourExceptions β`).
+
+The paper's Theorem 8.0.1 assumes `numRoots β ≥ 3` and concludes that `β ∈ ℚ(ζ₈₄)` or
+`house β ∈ {√5, (1 + √5) / √2}`. The statement here does not assert `β ∈ ℚ(ζ₈₄)`: it also applies
+Corollary 7.0.10 to the elements of `ℚ(ζ₈₄)`, and so gives the classification of `β` itself. -/
 theorem field420_real_classification_of_house_lt {β : ℂ} (hβ : IsCyclotomicInt β)
     (hreal : IsTotallyReal β)
     (hmem : β ∈ Complex.cyclotomicIntermediateField 420) (hhouse : house β < 76 / 33) :

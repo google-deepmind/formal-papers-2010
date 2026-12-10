@@ -21,17 +21,32 @@ public import PaperLib.NumberTheory.MahlerMeasure.KroneckerCyclotomicUnit
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 /-!
-# Example 2.0.4: Totally Real Algebraic Integers with $\mathrm{house}(\beta) \le 2$
+# Totally real algebraic integers of house at most `2`
 
-This module formalizes Example 2.0.4 (`example:cos`) of Calegari–Morrison–Snyder
-(arXiv:1004.0665v2):
-- `exists_rootOfUnity_add_inv_of_house_le_two`: if $\beta$ is a totally real algebraic integer
-  with $\mathrm{house}(\beta) \le 2$, then $\beta = \alpha + \alpha^{-1}$ for a root of unity
-  $\alpha$.
-- `house_le_two_cases`: consequently, either $\mathrm{house}(\beta) = 2$ (when $\beta = \pm 2$) or
-  $\mathrm{house}(\beta) = 2 \cos(\pi / n)$ for some integer $n \ge 2$.
-- `house_two_ne_two_cos_pi_div`: boundary counterexample showing $2 \ne 2 \cos(\pi / n)$ for
-  every nonzero integer $n$.
+This file formalizes Example 2.0.4 of Calegari, Morrison, Snyder, *Cyclotomic integers, fusion
+categories, and subfactors* (arXiv:1004.0665v2). If `β` is a totally real algebraic integer with
+`house β ≤ 2` and `β = α + α⁻¹`, then all conjugates of `α` have absolute value `1`, so `α` is a
+root of unity by Kronecker's theorem, and a computation with cosines determines `house β`.
+
+## Main results
+
+* `exists_rootOfUnity_add_inv_of_house_le_two`: a totally real algebraic integer `β` with
+  `house β ≤ 2` is `α + α⁻¹` for a root of unity `α` (Example 2.0.4, first part).
+* `house_le_two_cases`: for such `β`, either `house β = 2` or `house β = 2 cos(π/n)` for some
+  integer `n ≥ 2` (Example 2.0.4, second part).
+* `house_eq_two_or_two_cos_of_le_two`: the same conclusion for real cyclotomic integers, the
+  form used for Lemma 3.0.8 and the first assertion of Theorem 1.0.5.
+* `house_two_ne_two_cos_pi_div`: `house 2 = 2` is not `2 cos(π/n)` for any nonzero integer `n`.
+
+## Implementation notes
+
+The paper states the conclusion of Example 2.0.4 as "`house β = 2 cos(π/n)` for some integer
+`n`". The value `house β = 2`, attained exactly for `β = ±2`, is not of this form
+(`house_two_ne_two_cos_pi_div`), so the Lean statements list it as a separate alternative.
+
+Kronecker's theorem is taken from `PaperLib.NumberTheory.MahlerMeasure.KroneckerCyclotomicUnit`
+in the form: a nonzero algebraic integer all of whose conjugates have absolute value at most `1`
+is a root of unity.
 -/
 
 public section
@@ -41,6 +56,8 @@ open Complex Polynomial
 
 namespace Papers.arxiv_1004_0665
 
+/-- If `β = α + α⁻¹` is totally real with `house β ≤ 2` and `α` is an algebraic integer, then
+every conjugate of `α` has absolute value at most `1`. -/
 private lemma kronecker_conjugate_norm_le_one {β α : ℂ} (htr : IsTotallyReal β)
     (hho : house β ≤ 2) (hα_ne : α ≠ 0) (hβ_eq : β = α + α⁻¹) (hα_int : IsIntegral ℤ α) :
     ∀ w ∈ (minpoly ℚ α).rootSet ℂ, ‖w‖ ≤ 1 := by
@@ -134,9 +151,9 @@ private lemma kronecker_conjugate_norm_le_one {β α : ℂ} (htr : IsTotallyReal
       exact inv_eq_one.mp this
     nlinarith [norm_nonneg w]
 
-/-- **Example 2.0.4** (Kronecker's theorem applied to totally real algebraic integers):
-If $\beta$ is a totally real algebraic integer with $\mathrm{house}(\beta) \le 2$, then there
-exists a root of unity $\alpha$ such that $\beta = \alpha + \alpha^{-1}$. -/
+/-- **Example 2.0.4** (first part). If `β` is a totally real algebraic integer with
+`house β ≤ 2`, then `β = α + α⁻¹` for some root of unity `α`. The proof applies Kronecker's
+theorem to a root `α` of `X² - β X + 1`. -/
 theorem exists_rootOfUnity_add_inv_of_house_le_two {β : ℂ} (hint : IsIntegral ℤ β)
     (htr : IsTotallyReal β) (hho : house β ≤ 2) :
     ∃ α : ℂ, IsRootOfUnity α ∧ β = α + α⁻¹ := by
@@ -194,6 +211,8 @@ theorem exists_rootOfUnity_add_inv_of_house_le_two {β : ℂ} (hint : IsIntegral
       ((PaperLib.NumberField.kronecker_mahlerMeasure_eq_one_iff hα_int hα_ne).mp hM1)
   exact ⟨α, hroot, hβ_eq⟩
 
+/-- If `x ∈ [0, 2π]` is at distance at least `θ` from `0`, `π` and `2π`, then
+`|cos x| ≤ cos θ`. -/
 private lemma abs_cos_le_of_gap {x θ : ℝ} (hθ0 : 0 ≤ θ) (hθpi : θ ≤ Real.pi / 2)
     (hrange : θ ≤ x ∧ x ≤ Real.pi - θ ∨ Real.pi + θ ≤ x ∧ x ≤ 2 * Real.pi - θ) :
     |Real.cos x| ≤ Real.cos θ := by
@@ -217,6 +236,8 @@ private lemma abs_cos_le_of_gap {x θ : ℝ} (hθ0 : 0 ≤ θ) (hθpi : θ ≤ R
     · exact Real.strictAntiOn_cos.antitoneOn ⟨hθ0, by linarith⟩
         ⟨by linarith, by linarith⟩ (by linarith)
 
+/-- For a primitive `d`-th root of unity `α`, the house of `α + α⁻¹` is the maximum of
+`|2 cos(2πv/d)|` over the residues `v` coprime to `d`. -/
 private lemma kronecker_house_eq_sup_cos {β α : ℂ} {d : ℕ} [NeZero d] (hd_pos : 0 < d)
     (hprim : IsPrimitiveRoot α d) (hβ_eq : β = α + α⁻¹)
     (hβ_mem : β ∈ Complex.cyclotomicIntermediateField d) :
@@ -283,6 +304,7 @@ private lemma kronecker_house_eq_sup_cos {β α : ℂ} {d : ℕ} [NeZero d] (hd_
     exact Finset.le_sup' (f := fun w : (ZMod d)ˣ => ‖Complex.cyclotomicRingHom d w β‖)
       (Finset.mem_univ u)
 
+/-- For odd `d ≥ 3`, the maximum of `|2 cos(2πv/d)|` over `v` coprime to `d` is `2 cos(π/d)`. -/
 private lemma kronecker_sup_cos_odd {d : ℕ} [NeZero d] (hd3 : 3 ≤ d) (hodd : d % 2 = 1) :
     Finset.univ.sup' Finset.univ_nonempty
       (fun v : (ZMod d)ˣ => |2 * Real.cos (2 * Real.pi * (v : ZMod d).val / d)|) =
@@ -352,6 +374,8 @@ private lemma kronecker_sup_cos_odd {d : ℕ} [NeZero d] (hd3 : 3 ≤ d) (hodd :
     exact Finset.le_sup' (f := fun v : (ZMod d)ˣ =>
       |2 * Real.cos (2 * Real.pi * (v : ZMod d).val / d)|) (Finset.mem_univ v₀)
 
+/-- For even `d ≥ 4`, the maximum of `|2 cos(2πv/d)|` over `v` coprime to `d` is
+`2 cos(π/(d/2))`. -/
 private lemma kronecker_sup_cos_even {d : ℕ} [NeZero d] (hd3 : 3 ≤ d) (heven : d % 2 ≠ 1) :
     Finset.univ.sup' Finset.univ_nonempty
       (fun v : (ZMod d)ˣ => |2 * Real.cos (2 * Real.pi * (v : ZMod d).val / d)|) =
@@ -418,9 +442,10 @@ private lemma kronecker_sup_cos_even {d : ℕ} [NeZero d] (hd3 : 3 ≤ d) (heven
     exact Finset.le_sup' (f := fun v : (ZMod d)ˣ =>
       |2 * Real.cos (2 * Real.pi * (v : ZMod d).val / d)|) (Finset.mem_univ 1)
 
-/-- **Example 2.0.4 (sharp house form)**: If $\beta$ is a totally real algebraic integer with
-$\mathrm{house}(\beta) \le 2$, then either $\mathrm{house}(\beta) = 2$ (when $\beta = \pm 2$) or
-$\mathrm{house}(\beta) = 2 \cos(\pi / n)$ for some integer $n \ge 2$. -/
+/-- **Example 2.0.4** (second part). If `β` is a totally real algebraic integer with
+`house β ≤ 2`, then either `house β = 2` or `house β = 2 cos(π/n)` for some integer `n ≥ 2`.
+The paper states only the second alternative; the first is needed for `β = ±2`, see
+`house_two_ne_two_cos_pi_div`. -/
 theorem house_le_two_cases {β : ℂ} (hint : IsIntegral ℤ β) (htr : IsTotallyReal β)
     (hho : house β ≤ 2) :
     house β = 2 ∨ ∃ n : ℕ, 2 ≤ n ∧ house β = 2 * Real.cos (Real.pi / n) := by
@@ -457,9 +482,10 @@ theorem house_le_two_cases {β : ℂ} (hint : IsIntegral ℤ β) (htr : IsTotall
       · exact ⟨d, by omega, hho_eq.trans (kronecker_sup_cos_odd hd3 hodd)⟩
       · exact ⟨d / 2, by omega, hho_eq.trans (kronecker_sup_cos_even hd3 hodd)⟩
 
-/-- Boundary discrepancy witness for Example 2.0.4 and Theorem 1.0.5:
-for the totally real cyclotomic integer $\beta = 2$, $\mathrm{house}(2) = 2 \le 2$, yet
-$2 \ne 2 \cos(\pi / n)$ for every nonzero integer $n \in \mathbb{Z}$. -/
+/-- The boundary case of Example 2.0.4 and of the first assertion of Theorem 1.0.5: the totally
+real cyclotomic integer `β = 2` has `house β = 2 ≤ 2`, but `2 ≠ 2 cos(π/n)` for every nonzero
+integer `n`. So the conclusion "`house β = 2 cos(π/n)` for some integer `n`" of the paper has
+to be read as allowing the limiting value `2`. -/
 theorem house_two_ne_two_cos_pi_div (n : ℤ) (hn : n ≠ 0) :
     house (2 : ℂ) ≠ 2 * Real.cos (Real.pi / (n : ℝ)) := by
   rw [house_two]
@@ -478,9 +504,9 @@ theorem house_two_ne_two_cos_pi_div (n : ℤ) (hn : n ≠ 0) :
   rw [Real.cos_zero, hcos_abs] at hlt1
   exact lt_irrefl 1 hlt1
 
-/-- **Example 2.0.4 for real cyclotomic integers** (the arithmetic content of Lemma 3.0.8): if
-`β` is a real cyclotomic integer with `house β ≤ 2`, then `house β = 2` or
-`house β = 2 cos(π/n)` for some integer `n ≥ 2`. -/
+/-- **Example 2.0.4 for real cyclotomic integers** (the arithmetic content of Lemma 3.0.8 and
+of the first assertion of Theorem 1.0.5): if `β` is a real cyclotomic integer with
+`house β ≤ 2`, then `house β = 2` or `house β = 2 cos(π/n)` for some integer `n ≥ 2`. -/
 theorem house_eq_two_or_two_cos_of_le_two {β : ℂ} (hcyc : IsCyclotomicInt β) (hreal : β.im = 0)
     (hho : house β ≤ 2) :
     house β = 2 ∨ ∃ n : ℕ, 2 ≤ n ∧ house β = 2 * Real.cos (Real.pi / n) := by

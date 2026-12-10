@@ -24,9 +24,10 @@ import Mathlib.NumberTheory.Cyclotomic.Basic
 /-!
 # Abelian extensions of `ℚ` and cyclotomic integers
 
-The paper moves freely between "`ℚ(α)` is abelian" (the form in which Etingof–Nikshych–Ostrik's
-theorem is stated, Theorem 3.0.6) and "`α` lies in a cyclotomic field" (the form used by the
-arithmetic of Sections 4–9). The translation is the Kronecker–Weber theorem.
+The paper moves freely between "`ℚ(α)` is an abelian extension of `ℚ`" (the form in which the
+theorem of Etingof, Nikshych and Ostrik is stated, Theorem 3.0.6) and "`α` lies in a cyclotomic
+field" (the form used by the arithmetic of Sections 4 to 9). As recalled at the start of
+Section 2, the two are equivalent by the Kronecker-Weber theorem.
 
 ## Main definitions
 
@@ -34,10 +35,15 @@ arithmetic of Sections 4–9). The translation is the Kronecker–Weber theorem.
 
 ## Main results
 
-* `isAbelianOverRat_iff_exists_mem_cyclotomic`: `ℚ(α)/ℚ` is abelian iff `α ∈ ℚ(ζ_n)` for some
-  `n ≥ 1` (Kronecker–Weber).
+* `isAbelianOverRat_iff_exists_mem_cyclotomic`: `ℚ(α)/ℚ` is abelian if and only if `α ∈ ℚ(ζ_n)`
+  for some `n ≥ 1` (Kronecker-Weber).
 * `isCyclotomicInt_iff_isIntegral_and_isAbelianOverRat`: the cyclotomic integers are exactly the
   algebraic integers generating an abelian extension of `ℚ`.
+
+## Implementation notes
+
+The Kronecker-Weber theorem is used in the form `TauCeti.ClassFieldTheory.kroneckerWeber`: an
+abelian number field embeds in a cyclotomic field.
 -/
 
 public section
@@ -57,22 +63,8 @@ lemma isAbelianOverRat_iff {α : ℂ} :
     IsAbelianOverRat α ↔
       IsAlgebraic ℚ α ∧ IsAbelianGalois ℚ (IntermediateField.adjoin ℚ ({α} : Set ℂ)) := Iff.rfl
 
-private lemma mem_cyclotomic_of_mem_rootSet' {n : ℕ} [NeZero n] {β z : ℂ}
-    (hmem : β ∈ Complex.cyclotomicIntermediateField n) (hz : z ∈ (minpoly ℚ β).rootSet ℂ) :
-    z ∈ Complex.cyclotomicIntermediateField n := by
-  let K := Complex.cyclotomicIntermediateField n
-  have : FiniteDimensional ℚ K := IsCyclotomicExtension.finiteDimensional {n} ℚ K
-  have hβ : IsAlgebraic ℚ β :=
-    (Algebra.IsIntegral.isIntegral (⟨β, hmem⟩ : K)).map K.val |>.isAlgebraic
-  have hmem' : z ∈ conjFinset β := (mem_conjFinset_iff hβ).mpr hz
-  rw [← image_cyclotomicRingHom_eq_conjFinset hmem] at hmem'
-  rcases Finset.mem_image.mp hmem' with ⟨u, _, rfl⟩
-  have hcoe : Complex.cyclotomicRingHom n u β = (Complex.cyclotomicSubfieldAut n u ⟨β, hmem⟩ : ℂ) :=
-    Complex.cyclotomicRingEquiv_coe n u ⟨β, hmem⟩
-  rw [hcoe]; exact (Complex.cyclotomicSubfieldAut n u ⟨β, hmem⟩).2
-
-/-- **Kronecker–Weber bridge (forward)**: if `α ∈ ℂ` is algebraic over `ℚ` and `ℚ(α)/ℚ` is
-abelian, then `α ∈ ℚ(ζ_n)` for some `n ≥ 1`. -/
+/-- **Kronecker-Weber theorem**, for a complex number: if `α : ℂ` is algebraic over `ℚ` and
+`ℚ(α)/ℚ` is abelian, then `α ∈ ℚ(ζ_n)` for some `n ≥ 1`. -/
 theorem exists_mem_cyclotomic_of_isAbelianOverRat {α : ℂ} (hα : IsAbelianOverRat α) :
     ∃ n : ℕ, 0 < n ∧ α ∈ Complex.cyclotomicIntermediateField n := by
   rcases hα with ⟨halg, hab⟩
@@ -91,11 +83,11 @@ theorem exists_mem_cyclotomic_of_isAbelianOverRat {α : ℂ} (hα : IsAbelianOve
   have hmin : minpoly ℚ (ψ ⟨α, hαE⟩) = minpoly ℚ α :=
     (minpoly.algHom_eq ψ ψ.injective ⟨α, hαE⟩).trans
       (minpoly.algHom_eq E.val E.val.injective ⟨α, hαE⟩).symm
-  exact ⟨n, Nat.pos_of_ne_zero hn, mem_cyclotomic_of_mem_rootSet' (eCyc (φ ⟨α, hαE⟩)).2
+  exact ⟨n, Nat.pos_of_ne_zero hn, mem_cyclotomic_of_mem_rootSet (eCyc (φ ⟨α, hαE⟩)).2
     (hmin ▸ (isGaloisConjugate_iff_mem_rootSet halg).mp (IsGaloisConjugate.refl halg))⟩
 
-/-- **Kronecker–Weber bridge (converse)**: every element of `ℚ(ζ_n)` (`n > 0`) generates a
-finite abelian extension of `ℚ`. -/
+/-- The converse of Kronecker-Weber: every element of `ℚ(ζ_n)` (`n > 0`) generates a finite
+abelian extension of `ℚ`. -/
 theorem isAbelianOverRat_of_mem_cyclotomic {n : ℕ} (hn : 0 < n) {α : ℂ}
     (hmem : α ∈ Complex.cyclotomicIntermediateField n) : IsAbelianOverRat α := by
   have : NeZero n := ⟨Nat.ne_of_gt hn⟩
@@ -106,7 +98,7 @@ theorem isAbelianOverRat_of_mem_cyclotomic {n : ℕ} (hn : 0 < n) {α : ℂ}
     IsAbelianGalois.of_algHom (IntermediateField.inclusion
       (IntermediateField.adjoin_le_iff.mpr (Set.singleton_subset_iff.mpr hmem)))⟩
 
-/-- **Kronecker–Weber characterization**: `ℚ(α)/ℚ` is a finite abelian extension iff
+/-- **Kronecker-Weber characterization**: `ℚ(α)/ℚ` is a finite abelian extension if and only if
 `α ∈ ℚ(ζ_n)` for some `n ≥ 1`. -/
 theorem isAbelianOverRat_iff_exists_mem_cyclotomic (α : ℂ) :
     IsAbelianOverRat α ↔ ∃ n : ℕ, 0 < n ∧ α ∈ Complex.cyclotomicIntermediateField n :=
@@ -118,11 +110,13 @@ theorem isCyclotomicInt_of_isIntegral_of_isAbelianOverRat {α : ℂ}
     (hint : IsIntegral ℤ α) (hab : IsAbelianOverRat α) : IsCyclotomicInt α :=
   isCyclotomicInt_iff.mpr ⟨hint, exists_mem_cyclotomic_of_isAbelianOverRat hab⟩
 
-/-- Characterization of cyclotomic integers via integrality and abelianity over `ℚ`. -/
+/-- A complex number is a cyclotomic integer if and only if it is an algebraic integer
+generating an abelian extension of `ℚ`. -/
 theorem isCyclotomicInt_iff_isIntegral_and_isAbelianOverRat (α : ℂ) :
     IsCyclotomicInt α ↔ IsIntegral ℤ α ∧ IsAbelianOverRat α := by
   rw [isCyclotomicInt_iff, isAbelianOverRat_iff_exists_mem_cyclotomic]
 
+/-- Rational numbers generate the trivial (abelian) extension of `ℚ`. -/
 lemma isAbelianOverRat_of_ratCast (q : ℚ) : IsAbelianOverRat (q : ℂ) :=
   isAbelianOverRat_of_mem_cyclotomic Nat.one_pos
     ((Complex.cyclotomicIntermediateField 1).algebraMap_mem q)

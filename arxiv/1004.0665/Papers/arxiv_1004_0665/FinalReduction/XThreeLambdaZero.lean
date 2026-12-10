@@ -30,10 +30,38 @@ import Mathlib.RingTheory.Polynomial.GaussLemma
 import Mathlib.Tactic.NormNum
 
 /-!
-# Section 8.3 ($X = 3, p = 5, \lambda = 0$) of Calegari–Morrison–Snyder
+# The final reduction at `p = 5`: the case `X = 3` with `λ = 0`
 
-This module proves **Section 8.3** (`final_reduction_X3_lam0`, covering Subsections 8.3.1–8.3.5)
-of Calegari–Morrison–Snyder (arXiv:1004.0665v2) under standard Lean axioms.
+This file treats Section 8.3 of the paper: `β = γ + α ζ₅ + ᾱ ζ₅⁻¹` with `α, γ ∈ ℤ[ζ₈₄]` nonzero
+and `γ` real.
+
+## Main results
+
+* `final_reduction_X3_lam0`: Section 8.3. If `house β < 76 / 33`, then `numRoots β ≤ 2` or `β` is
+  one of the four exceptions of Corollary 4.2.12.
+
+## Implementation notes
+
+The proof follows the five subsections of Section 8.3, with fewer enumerations than the paper.
+
+* Section 8.3.1 (`α = γ`): `β = 2 cos (π / 5) * γ`, and `house γ < 3 / 2` forces `γ` to be
+  conjugate to `2 cos (2 π d / 84)` for a divisor `d` of `84`; the divisors `d ≤ 12` are excluded
+  by a computation and the divisors `d ≥ 14` give `numRoots β ≤ 2`.
+* Section 8.3.2 (`numRoots γ ≤ 2`, `numRoots α ≥ 3`, `α` not real): Cassels' identity gives
+  `normTrace α < 9 / 4`, so `α = ζ₈₄^r (1 + ζ₇^i + ζ₇^j)` and `case832_house_gt` applies.
+* Section 8.3.3 (`numRoots α ≥ 3`, `α` real): the paper enumerates; here two conjugates of `β`
+  differ by `√5 σ(α)`, so `√5 * house α ≤ 2 * house β`, which contradicts the lower bound
+  `house α > 2.188` for real elements of `ℚ(ζ₈₄)` with `numRoots α ≥ 3`.
+* Section 8.3.4 (`numRoots γ ≤ 2`, `numRoots α ≤ 2`): `case834_house_gt`.
+* Section 8.3.5 (`numRoots γ ≥ 3`): the paper enumerates; here `γ` is, up to sign, conjugate to
+  `(√3 + √7) / 2` or `1 + 2 cos (2 π / 7)`, and the bounds
+  `|σ(γ)| + 2 cos (2 π / 5) * |σ(α)| < 76 / 33` and `2 cos (π / 5) * |σ(α)| - |σ(γ)| < 76 / 33`
+  for all automorphisms `σ` of `ℚ(ζ₈₄)` force `∏ σ, |σ(α)| < 1`, which is impossible for a
+  nonzero algebraic integer.
+
+Before Sections 8.3.2 to 8.3.5 the proof uses Lemma 5.1.1 to reduce to `normTrace β < 23 / 6`
+(the alternatives `β² = 4` and `β² = 5` give the two outcomes of the theorem), and applies an
+automorphism of `ℚ(ζ₈₄)` to bring `γ` to the form `ζ₈₄^l + ζ₈₄^(-l)` with `l ∣ 84`.
 -/
 
 public section
@@ -45,8 +73,10 @@ namespace Papers.arxiv_1004_0665
 
 attribute [local instance] Complex.isCyclotomicExtension_cyclotomicIntermediateField
 
-/-! ### 6. Section 8.3 (`X = 3, p = 5, λ = 0`) -/
+/-! ### Section 8.3.1: `α = γ` -/
 
+/-- For `d ∈ {1, 2, 3, 4, 6, 7, 12}` and `γ = ζ₈₄^d + ζ₈₄^(-d)`, the number
+`γ (1 + ζ₅ + ζ₅⁴)` has house greater than `76 / 33`. -/
 private lemma check831_divs :
     ([1, 2, 3, 4, 6, 7, 12] : List ℕ).all (fun d =>
       let nd := neg84 d
@@ -55,6 +85,8 @@ private lemma check831_divs :
          (1, (5 * d + 84) % 420), (1, (5 * nd + 84) % 420),
          (1, (5 * d + 336) % 420), (1, (5 * nd + 336) % 420)]) = true := by decide
 
+/-- Section 8.3.1 for `γ` conjugate to `ζ₈₄^d + ζ₈₄^(-d)` with `d ∈ {14, 21, 28, 42, 84}`: then
+`numRoots β ≤ 2`. -/
 private lemma final_reduction_X3_lam0_eq_large_div {γ : ℂ} {v : (ZMod 84)ˣ} {k : Fin 84}
     (hγi : IsIntegral ℤ γ) (hγm : γ ∈ Complex.cyclotomicIntermediateField 84) (hγ0 : γ ≠ 0)
     (hγ_ho : house γ < 3 / 2)
@@ -151,6 +183,8 @@ private lemma final_reduction_X3_lam0_eq_large_div {γ : ℂ} {v : (ZMod 84)ˣ} 
       rw [← cHom_preserves_house v (hγi.tower_top.isAlgebraic), hγ', house_two]
     linarith
 
+/-- **Section 8.3.1.** If `γ ∈ ℤ[ζ₈₄]` is real and nonzero and `β = γ (1 + ζ₅ + ζ₅⁴)` has
+`house β < 76 / 33`, then `numRoots β ≤ 2`. -/
 private lemma final_reduction_X3_lam0_eq {γ : ℂ} (hγi : IsIntegral ℤ γ)
     (hγm : γ ∈ Complex.cyclotomicIntermediateField 84) (hγr : star γ = γ) (hγ0 : γ ≠ 0)
     (hhouse : house (γ + γ * zeta 5 + star γ * zeta 5 ^ 4) < 76 / 33) :
@@ -254,6 +288,8 @@ private lemma final_reduction_X3_lam0_eq {γ : ℂ} (hγi : IsIntegral ℤ γ)
   · exact final_reduction_X3_lam0_eq_large_div hγi hγm hγ0 hγ_ho hk_eq hv hβi hβm hβ'
       (Or.inr (Or.inr (Or.inr (Or.inr h))))
 
+/-! ### Section 8.3.5: `numRoots γ ≥ 3` -/
+
 private lemma prod_le_prod_nonneg {ι : Type*} (s : Finset ι) {f g : ι → ℝ}
     (hf : ∀ i ∈ s, 0 ≤ f i) (hfg : ∀ i ∈ s, f i ≤ g i) : ∏ i ∈ s, f i ≤ ∏ i ∈ s, g i := by
   classical
@@ -318,6 +354,8 @@ private lemma prod_lt_one_of_filter_bounds {G : Type*} [Fintype G] (p : G → Pr
     mul_le_mul hp1 hp2 h2p (pow_nonneg hA0 k)
   rw [← hsp]; linarith
 
+/-- The product of `|σ(α)|` over the automorphisms `σ` of `ℚ(ζ_n)` is at least `1` for a nonzero
+algebraic integer `α ∈ ℚ(ζ_n)`. -/
 private lemma prod_cHom_norm_ge_one {n : ℕ} [NeZero n] {α : ℂ} (hαi : IsIntegral ℤ α)
     (hαm : α ∈ Complex.cyclotomicIntermediateField n) (hα0 : α ≠ 0) :
     (1 : ℝ) ≤ ∏ u : (ZMod n)ˣ, ‖Complex.cyclotomicRingHom n u α‖ := by
@@ -597,6 +635,9 @@ private lemma sec83_exc1_poly_aeval_zero :
   simp only [map_add, map_sub, map_mul, map_pow, Polynomial.aeval_X, map_ofNat, map_one]
   exact hc
 
+/-- If `house (γ + α ζ₅ + ᾱ ζ₅⁴) < 76 / 33` with `γ` totally real, then for every automorphism
+`σ` of `ℚ(ζ₈₄)` both `|σ(γ)| + (√5 - 1) / 2 * |σ(α)|` and `(√5 + 1) / 2 * |σ(α)| - |σ(γ)|` are
+less than `76 / 33`. -/
 private lemma sec83_gamma_ge3_bounds {γ α : ℂ} (hγi : IsIntegral ℤ γ)
     (hγm : γ ∈ Complex.cyclotomicIntermediateField 84) (hγtr : IsTotallyReal γ)
     (hαm : α ∈ Complex.cyclotomicIntermediateField 84)
@@ -813,6 +854,7 @@ private lemma sec83_exc1_normTrace_eq_five_halves {γ : ℂ} (hγi : IsIntegral 
     dsimp only [r4]; rw [norm_neg, hn3]
   rw [hn1, hn2, hn3, hn4]; nlinarith only [h3sq, h7sq]
 
+/-- Section 8.3.5 for `±γ` conjugate to `(√3 + √7) / 2`. -/
 private lemma sec83_gamma_ge3_exc1_false {γ α : ℂ} (hγi : IsIntegral ℤ γ)
     (hγm : γ ∈ Complex.cyclotomicIntermediateField 84) (hγtr : IsTotallyReal γ)
     (hγci : IsCyclotomicInt γ)
@@ -1021,6 +1063,7 @@ private lemma sec83_exc3_unique_large_conj {γ : ℂ} (hγi : IsIntegral ℤ γ)
       · exact absurd rfl hne
       · exact hlt
 
+/-- Section 8.3.5 for `±γ` conjugate to `1 + 2 cos (2 π / 7)`. -/
 private lemma sec83_gamma_ge3_exc3_false {γ α : ℂ} (hγi : IsIntegral ℤ γ)
     (hγm : γ ∈ Complex.cyclotomicIntermediateField 84) (hγtr : IsTotallyReal γ)
     (hγci : IsCyclotomicInt γ)
@@ -1095,6 +1138,8 @@ private lemma sec83_gamma_ge3_exc3_false {γ α : ℂ} (hγi : IsIntegral ℤ γ
       (by norm_num) (by rw [card_units_84_local]; norm_num)
   linarith
 
+/-- **Section 8.3.5.** There are no `α, γ ∈ ℤ[ζ₈₄]` with `γ` real, `numRoots γ ≥ 3`, `α ≠ 0` and
+`house (γ + α ζ₅ + ᾱ ζ₅⁴) < 76 / 33`. -/
 private lemma final_reduction_X3_lam0_gamma_ge3 {γ α : ℂ} (hγi : IsIntegral ℤ γ)
     (hγm : γ ∈ Complex.cyclotomicIntermediateField 84) (hγr : star γ = γ)
     (hγ3 : 3 ≤ numRoots γ) (hαi : IsIntegral ℤ α)
@@ -1131,7 +1176,10 @@ private lemma final_reduction_X3_lam0_gamma_ge3 {γ α : ℂ} (hγi : IsIntegral
   · exact sec83_gamma_ge3_exc1_false hγi hγm hγtr hγci hbound_plus hbound_minus hs5_lo hprod_ge h1
   · exact sec83_gamma_ge3_exc3_false hγi hγm hγtr hγci hbound_plus hbound_minus hs5_lo hprod_ge h3
 
-/-- Section 8.3.3 helper: rules out real `α'` with `3 ≤ numRoots α'`. -/
+/-! ### Sections 8.3.2 and 8.3.3, and the proof of Section 8.3 -/
+
+/-- **Section 8.3.3.** There are no `α', γ' ∈ ℚ(ζ₈₄)` with `α'` a real algebraic integer,
+`numRoots α' ≥ 3` and `house (γ' + α' ζ₅ + α' ζ₅⁴) < 76 / 33`. -/
 private lemma final_reduction_X3_lam0_alpha_real_ge3 {γ' α' : ℂ}
     (hγ'm : γ' ∈ Complex.cyclotomicIntermediateField 84)
     (hα'i : IsIntegral ℤ α') (hα'm : α' ∈ Complex.cyclotomicIntermediateField 84)
@@ -1190,7 +1238,9 @@ private lemma final_reduction_X3_lam0_alpha_real_ge3 {γ' α' : ℂ}
     exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
   nlinarith
 
-/-- Section 8.3.2 helper: rules out non-real `α'` with `3 ≤ numRoots α'` and `numRoots γ' ≤ 2`. -/
+/-- **Section 8.3.2.** There is no `β = γ' + α' ζ₅ + ᾱ' ζ₅⁴` with `house β < 76 / 33` and
+`normTrace β < 23 / 6`, where `γ' = ζ₈₄^l + ζ₈₄^(-l) ≠ 0` with `l ∣ 84`, and `α' ∈ ℤ[ζ₈₄]` is
+not real, has `numRoots α' ≥ 3`, and `α' ≠ γ'`. -/
 private lemma final_reduction_X3_lam0_alpha_nonreal_ge3 {l : ℕ} {γ' α' : ℂ}
     (hl_dvd : l ∣ 84) (hl_pos : 0 < l)
     (hγ'i : IsIntegral ℤ γ') (hγ'm : γ' ∈ Complex.cyclotomicIntermediateField 84)
@@ -1229,10 +1279,10 @@ private lemma final_reduction_X3_lam0_alpha_nonreal_ge3 {l : ℕ} {γ' α' : ℂ
     (hγ'_eq ▸ hα'_eq ▸ hα'γ') (hγ'_eq ▸ hα'_eq ▸ hM')
   rw [← hγ'_eq, ← hα'_eq] at hgt; linarith
 
-/-- **Section 8.3 (`X = 3, p = 5, λ = 0`)**: if $\gamma, \alpha \in \mathbb{Q}(\zeta_{84})$ are
-nonzero algebraic integers with $\bar\gamma = \gamma$ and
-$\beta = \gamma + \alpha \zeta_5 + \bar\alpha \zeta_5^4$ has $\mathrm{house}(\beta) < 76/33$, then
-$\mathscr{N}(\beta) \le 2$ or `ConjFourExceptions β`. -/
+/-- **Section 8.3 (`X = 3`, `p = 5`, `λ = 0`).** If `α, γ ∈ ℤ[ζ₈₄]` are nonzero with `γ` real,
+and `β = γ + α ζ₅ + ᾱ ζ₅⁴` has `house β < 76 / 33`, then `numRoots β ≤ 2` or `β` is, up to sign
+and Galois conjugacy, one of the four exceptional numbers of Corollary 4.2.12
+(`ConjFourExceptions β`). -/
 theorem final_reduction_X3_lam0 {γ α : ℂ} (hγi : IsIntegral ℤ γ)
     (hγm : γ ∈ Complex.cyclotomicIntermediateField 84) (hγr : star γ = γ) (hγ0 : γ ≠ 0)
     (hαi : IsIntegral ℤ α) (hαm : α ∈ Complex.cyclotomicIntermediateField 84) (hα0 : α ≠ 0)
@@ -1347,6 +1397,5 @@ theorem final_reduction_X3_lam0 {γ α : ℂ} (hγi : IsIntegral ℤ γ)
           (hβ'_eq ▸ cHom_mem_cyclotomic (crtUnit420 1 v0) hβm) hho'
       · exact final_reduction_X3_lam0_alpha_nonreal_ge3 hl_dvd hl_pos hγ'i hγ'm hγ'r hγ'0 hγ'_eq
           hα'i hα'm hα'γ' hα3 hαr hho' hM'
-
 
 end Papers.arxiv_1004_0665

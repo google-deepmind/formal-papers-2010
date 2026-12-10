@@ -23,22 +23,40 @@ import Mathlib.Data.Finset.Card
 import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 
 /-!
-# Section 7 (Part 1): Analysis of the Field $\mathbb{Q}(\zeta_7)$
+# Integers of `ℚ(ζ₇)` with small normalized trace
 
-This module formalizes Lemma 7.0.1 and Corollary 7.0.2 of Calegari–Morrison–Snyder
-(arXiv:1004.0665v2) under standard Lean axioms, together with exact Parseval identities for
-elements of $\mathbb{Z}[\zeta_7]$ used in `Field21` and `Field84`:
-- **`normTrace_sum_zeta7`**, **`normTrace_indicator_fin7`**,
-  **`normTrace_sub_indicators_fin7`**, **`normTrace_add_indicators_fin7`**: Exact normalized-trace
-  formulas for integer combinations and indicator sums of $7$th roots of unity.
-- **Lemma 7.0.1 (`field7_classification_of_normTrace_le_four`)**: Complete classification of
-  algebraic integers
-  $\alpha \in \mathbb{Q}(\zeta_7)$ with $\mathscr{M}(\alpha) \le 4$.
-- **Corollary 7.0.2 (`field7_four_le_normTrace_of_four_le_numRoots`)**: Every algebraic integer
-  $\alpha \in \mathbb{Q}(\zeta_7)$
-  with $\mathscr{N}(\alpha) \ge 4$ satisfies $\mathscr{M}(\alpha) \ge 4$, together with the
-  companion bounds $\mathscr{N}(\alpha) \ge 3 \Rightarrow \mathscr{M}(\alpha) \ge 2$ and
-  $\mathscr{N}(\alpha) \ge 2 \Rightarrow \mathscr{M}(\alpha) \ge 5/3$.
+This file covers the first part of Section 7 of Calegari, Morrison, Snyder, *Cyclotomic integers,
+fusion categories, and subfactors* (arXiv:1004.0665v2): the classification of the algebraic
+integers `α ∈ ℚ(ζ₇)` with `normTrace α ≤ 4` (the paper's `ℳ(α) ≤ 4`), and the lower bounds on
+`normTrace α` in terms of `numRoots α` (the paper's `𝒩(α)`) that follow from it.
+
+The method is the paper's: write `α = ∑ r, b r * ζ₇ ^ r` with `b r ∈ ℤ`, use the identity
+`12 * normTrace α = ∑ r, ∑ s, (b r - b s) ^ 2`, and enumerate the possible multiplicities of the
+values of `b`. The same identity gives closed formulas for the normalized trace of sums and
+differences of distinct 7th roots of unity, which are reused for `ℚ(ζ₂₁)` and `ℚ(ζ₈₄)`.
+
+## Main results
+
+* `normTrace_sum_zeta7`: `12 * normTrace (∑ r, b r * ζ₇ ^ r) = ∑ r, ∑ s, (b r - b s) ^ 2` for
+  `b : Fin 7 → ℤ`.
+* `normTrace_indicator_fin7`: a sum of `k` distinct 7th roots of unity has normalized trace
+  `k * (7 - k) / 6`.
+* `normTrace_sub_indicators_fin7`, `normTrace_add_indicators_fin7`: the analogous formulas for a
+  difference and for a sum of two such sums.
+* `field7_classification_of_normTrace_le_four`: Lemma 7.0.1, the classification of the integers
+  of `ℚ(ζ₇)` with `normTrace α ≤ 4`, up to sign and a 7th root of unity.
+* `field7_four_le_normTrace_of_four_le_numRoots`: Corollary 7.0.2, `numRoots α ≥ 4` implies
+  `normTrace α ≥ 4` for integers of `ℚ(ζ₇)`.
+* `two_le_normTrace_of_three_le_numRoots_7`, `five_thirds_le_normTrace_of_two_le_numRoots_7`:
+  the companion bounds `numRoots α ≥ 3 → normTrace α ≥ 2` and
+  `numRoots α ≥ 2 → normTrace α ≥ 5 / 3`.
+
+## Implementation notes
+
+Membership in `ℚ(ζ₇)` is expressed as `α ∈ Complex.cyclotomicIntermediateField 7`, and the paper's
+implicit assumption that `α` is an algebraic integer as `IsIntegral ℤ α`. The first section
+collects small facts about `zeta N`, roots of unity and `numRoots` that are used throughout the
+`Cyclotomic84` directory.
 -/
 
 public section
@@ -50,8 +68,9 @@ namespace Papers.arxiv_1004_0665
 
 attribute [local instance] Complex.isCyclotomicExtension_cyclotomicIntermediateField
 
-/-! ### 1. Basic Cyclotomic and Root-of-Unity Helpers -/
+/-! ### Roots of unity and cyclotomic fields: auxiliary lemmas -/
 
+/-- The cyclotomic field of conductor `1` is `ℚ`. -/
 lemma cyclotomicIntermediateField_one_eq_bot :
     Complex.cyclotomicIntermediateField 1 = ⊥ := by
   apply le_antisymm _ bot_le
@@ -61,6 +80,7 @@ lemma cyclotomicIntermediateField_one_eq_bot :
   rw [hz]
   exact one_mem _
 
+/-- An algebraic integer lying in `ℚ` is a rational integer. -/
 lemma exists_int_of_mem_cyclotomic_one {x : ℂ} (hint : IsIntegral ℤ x)
     (hmem : x ∈ Complex.cyclotomicIntermediateField 1) : ∃ a : ℤ, x = (a : ℂ) := by
   rw [cyclotomicIntermediateField_one_eq_bot, IntermediateField.mem_bot] at hmem
@@ -84,6 +104,7 @@ lemma intCast_mem_cyclotomic (N : ℕ) (a : ℤ) :
   rw [this]
   exact IntermediateField.algebraMap_mem _ _
 
+/-- The normalized trace of a rational integer `a` is `a ^ 2`. -/
 lemma normTrace_int (a : ℤ) : normTrace (a : ℂ) = (a : ℝ) ^ 2 := by
   have hmem : (a : ℂ) ∈ Complex.cyclotomicIntermediateField 1 := intCast_mem_cyclotomic 1 a
   rw [normTrace_eq_avg_cyclotomic (n := 1) hmem]
@@ -92,6 +113,7 @@ lemma normTrace_int (a : ℤ) : normTrace (a : ℂ) = (a : ℝ) ^ 2 := by
   have huniv : (Finset.univ : Finset (ZMod 1)ˣ) = {1} := by decide
   rw [huniv, Finset.sum_singleton, map_intCast, Complex.norm_intCast, sq_abs]
 
+/-- `ζ_{ab} ^ a = ζ_b`. -/
 lemma zeta_mul_pow_left_field {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
     zeta (a * b) ^ a = zeta b := by
   have hab : a * b ≠ 0 := (Nat.mul_pos ha hb).ne'
@@ -101,6 +123,7 @@ lemma zeta_mul_pow_left_field {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
   have haC : (a : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr ha.ne'
   field_simp
 
+/-- Exponents of `ζ_N` may be reduced modulo `N`. -/
 lemma zeta_pow_mod_field (N k : ℕ) :
     zeta N ^ k = zeta N ^ (k % N) := by
   have hdiv := Nat.div_add_mod k N
@@ -114,6 +137,7 @@ lemma zeta_pow_neg_fin {N : ℕ} [NeZero N] (a : Fin N) :
     zeta N ^ (-a).val * zeta N ^ a.val = 1 := by
   rw [zeta_pow_add_fin, neg_add_cancel, Fin.val_zero, pow_zero]
 
+/-- For a prime `p`, the `p`th roots of unity sum to zero. -/
 lemma sum_zeta_prime_eq_zero {p : ℕ} (hp : p.Prime) :
     ∑ r : Fin p, zeta p ^ r.val = 0 := by
   have hprim : IsPrimitiveRoot (zeta p) p := isPrimitiveRoot_zeta hp.pos
@@ -137,6 +161,7 @@ lemma zeta3_sq_add_zeta3_add_one : zeta 3 ^ 2 + zeta 3 + 1 = 0 := by
   simp only [Fin.val_zero, pow_zero, Fin.val_one, pow_one, Fin.val_two] at h
   linear_combination h
 
+/-- An algebraic integer in `ℚ(ζ_N)` is a cyclotomic integer. -/
 lemma isCyclotomicInt_of_mem {N : ℕ} (hN : 0 < N) {x : ℂ}
     (hint : IsIntegral ℤ x) (hmem : x ∈ Complex.cyclotomicIntermediateField N) :
     IsCyclotomicInt x :=
@@ -150,6 +175,8 @@ lemma isRootOfUnity_pm_zeta {N : ℕ} (hN : 0 < N) {ε : ℂ} (hε : ε = 1 ∨ 
     · exact isRootOfUnity_neg_one
   exact hεr.mul ((isRootOfUnity_zeta hN).pow r.val)
 
+/-- A sum of two roots of unity has `numRoots` at most `2`; the next three lemmas are the
+analogues for three, four and five roots of unity. -/
 lemma numRoots_le_two_of_add {a b : ℂ} (ha : IsRootOfUnity a) (hb : IsRootOfUnity b) :
     numRoots (a + b) ≤ 2 :=
   numRoots_le_of_eq_sum ![a, b] (fun i => by fin_cases i <;> assumption)
@@ -174,10 +201,11 @@ lemma numRoots_le_five_of_add {a b c d e : ℂ}
   numRoots_le_of_eq_sum ![a, b, c, d, e] (fun i => by fin_cases i <;> assumption)
     (by rw [Fin.sum_univ_five]; simp [add_assoc])
 
-/-! ### 2. Exact Parseval Formulas in $\mathbb{Q}(\zeta_7)$ -/
+/-! ### Exact formulas for the normalized trace in `ℚ(ζ₇)` -/
 
-/-- Exact normalized-trace identity for any integer combination of $7$th roots of unity:
-`12 * normTrace (∑ r : Fin 7, b r * ζ_7^r) = ∑ r, ∑ s, (b r - b s)^2`. -/
+/-- The normalized trace of an integer combination of 7th roots of unity:
+`12 * normTrace (∑ r, b r * ζ₇ ^ r) = ∑ r, ∑ s, (b r - b s) ^ 2`. This is the identity
+`6 ℳ(α) = ∑_{i < j} (a_i - a_j)²` from the proof of Lemma 7.0.1. -/
 lemma normTrace_sum_zeta7 (b : Fin 7 → ℤ) :
     12 * normTrace (∑ r : Fin 7, (b r : ℂ) * zeta 7 ^ r.val) =
       ∑ r : Fin 7, ∑ s : Fin 7, ((b r - b s : ℤ) : ℝ) ^ 2 := by
@@ -350,8 +378,8 @@ private lemma sum_fin7_eq_indicator (S : Finset (Fin 7)) :
   simp only [Int.cast_ite, Int.cast_one, Int.cast_zero, ite_mul, one_mul, zero_mul,
     Finset.sum_ite_mem, Finset.univ_inter]
 
-/-- Exact normalized trace of a sum of distinct $7$th roots of unity:
-`normTrace (∑ r ∈ S, ζ_7^r) = |S| * (7 - |S|) / 6`. -/
+/-- The normalized trace of a sum of distinct 7th roots of unity:
+`normTrace (∑ r ∈ S, ζ₇ ^ r) = |S| * (7 - |S|) / 6`. -/
 lemma normTrace_indicator_fin7 (S : Finset (Fin 7)) :
     normTrace (∑ r ∈ S, zeta 7 ^ r.val) = (S.card * (7 - S.card) : ℝ) / 6 := by
   set b : Fin 7 → ℤ := fun r => if r ∈ S then 1 else 0
@@ -385,7 +413,8 @@ lemma normTrace_indicator_fin7 (S : Finset (Fin 7)) :
   rw [hsub] at h12
   linarith
 
-/-- Exact normalized trace of a difference of two sums of distinct $7$th roots of unity. -/
+/-- The normalized trace of a difference of two sums of distinct 7th roots of unity: with
+`a = |T \ S|`, `c = |S \ T|` and `b = 7 - a - c`, it equals `(a * b + b * c + 4 * a * c) / 6`. -/
 lemma normTrace_sub_indicators_fin7 (S T : Finset (Fin 7)) :
     normTrace ((∑ r ∈ S, zeta 7 ^ r.val) - ∑ r ∈ T, zeta 7 ^ r.val) =
       ((T \ S).card * (7 - (T \ S).card - (S \ T).card) +
@@ -445,7 +474,9 @@ lemma normTrace_sub_indicators_fin7 (S T : Finset (Fin 7)) :
   rw [hA1] at h12
   linarith
 
-/-- Exact normalized trace of a sum of two sums of distinct $7$th roots of unity. -/
+/-- The normalized trace of a sum of two sums of distinct 7th roots of unity: with
+`b = |S \ T| + |T \ S|`, `c = |S ∩ T|` and `a = 7 - b - c`, it equals
+`(a * b + b * c + 4 * a * c) / 6`. -/
 lemma normTrace_add_indicators_fin7 (S T : Finset (Fin 7)) :
     normTrace ((∑ r ∈ S, zeta 7 ^ r.val) + ∑ r ∈ T, zeta 7 ^ r.val) =
       ((7 - ((S \ T).card + (T \ S).card) - (S ∩ T).card : ℝ) *
@@ -514,7 +545,7 @@ lemma normTrace_add_indicators_fin7 (S T : Finset (Fin 7)) :
   rw [hA0] at h12
   linarith
 
-/-! ### 3. Lemma 7.0.1 (`field7_classification_of_normTrace_le_four`) -/
+/-! ### Lemma 7.0.1: integers of `ℚ(ζ₇)` with `normTrace α ≤ 4` -/
 
 private lemma partition7_cases (a0 a1 a2 : ℕ) (hsum : a0 + a1 + a2 = 7) (h0 : 1 ≤ a0)
     (hle : a0 * a1 + a1 * a2 + 4 * a0 * a2 ≤ 24) :
@@ -810,9 +841,11 @@ private lemma field7_shift_card3_sub_card1 {S T : Finset (Fin 7)} (hdisj : Disjo
         rw [zeta_pow_neg_fin, zeta_pow_add_fin, zeta_pow_add_fin, zeta_pow_add_fin,
           neg_add_eq_sub, neg_add_eq_sub, neg_add_eq_sub]
 
-/-- **Lemma 7.0.1 (`lemma:bound7`)**: Every algebraic integer $\alpha \in \mathbb{Q}(\zeta_7)$ with
-$\mathscr{M}(\alpha) \le 4$ equals, up to sign and multiplication by a $7$th root of unity, one of
-the seven canonical forms with exact normalized trace in $\{0, 1, 5/3, 7/3, 2, 10/3, 4\}$. -/
+/-- **Lemma 7.0.1.** Let `α` be an algebraic integer of `ℚ(ζ₇)` with `normTrace α ≤ 4`. Then,
+up to sign and multiplication by a 7th root of unity, `α` is one of:
+`0` (normalized trace `0`); `1` (`1`); `1 + ζ₇ ^ i` (`5 / 3`); `1 - ζ₇ ^ i` (`7 / 3`);
+`1 + ζ₇ ^ i + ζ₇ ^ j` (`2`); `1 + ζ₇ ^ i - ζ₇ ^ j` (`10 / 3`); `2` (`4`);
+`ζ₇ ^ i + ζ₇ ^ j + ζ₇ ^ k - 1` (`4`), where `i`, `j`, `k` are distinct and nonzero. -/
 theorem field7_classification_of_normTrace_le_four {α : ℂ} (hint : IsIntegral ℤ α)
     (hmem : α ∈ Complex.cyclotomicIntermediateField 7) (hM : normTrace α ≤ 4) :
     ∃ (ε : ℂ) (r : Fin 7), (ε = 1 ∨ ε = -1) ∧
@@ -915,11 +948,10 @@ theorem field7_classification_of_normTrace_le_four {α : ℂ} (hint : IsIntegral
        by rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith⟩))))))⟩
     rw [one_mul, hαs1, hreq]
 
-/-! ### 4. Corollary 7.0.2 (`field7_four_le_normTrace_of_four_le_numRoots`) and
-$\mathbb{Q}(\zeta_7)$ Lower Bounds -/
+/-! ### Corollary 7.0.2 and lower bounds for `normTrace` in `ℚ(ζ₇)` -/
 
-/-- **Corollary 7.0.2 (`corr:bound7`)**: If $\alpha \in \mathbb{Q}(\zeta_7)$ is an algebraic
-integer with $\mathscr{N}(\alpha) \ge 4$, then $\mathscr{M}(\alpha) \ge 4$. -/
+/-- **Corollary 7.0.2.** If `α` is an algebraic integer of `ℚ(ζ₇)` with `numRoots α ≥ 4`, then
+`normTrace α ≥ 4`. -/
 theorem field7_four_le_normTrace_of_four_le_numRoots {α : ℂ} (hint : IsIntegral ℤ α)
     (hmem : α ∈ Complex.cyclotomicIntermediateField 7) (hnum : 4 ≤ numRoots α) :
     (4 : ℝ) ≤ normTrace α := by
@@ -945,8 +977,8 @@ theorem field7_four_le_normTrace_of_four_le_numRoots {α : ℂ} (hint : IsIntegr
   · linarith
   · linarith
 
-/-- **Cassels' Lemma 3 in $\mathbb{Q}(\zeta_7)$**: If $\alpha \in \mathbb{Q}(\zeta_7)$ is an
-algebraic integer with $\mathscr{N}(\alpha) \ge 3$, then $\mathscr{M}(\alpha) \ge 2$. -/
+/-- If `α` is an algebraic integer of `ℚ(ζ₇)` with `numRoots α ≥ 3`, then `normTrace α ≥ 2`.
+This is read off from Lemma 7.0.1. -/
 theorem two_le_normTrace_of_three_le_numRoots_7 {α : ℂ} (hint : IsIntegral ℤ α)
     (hmem : α ∈ Complex.cyclotomicIntermediateField 7) (hnum : 3 ≤ numRoots α) :
     (2 : ℝ) ≤ normTrace α := by
@@ -969,8 +1001,8 @@ theorem two_le_normTrace_of_three_le_numRoots_7 {α : ℂ} (hint : IsIntegral �
   · linarith
   · linarith
 
-/-- Lower bound for non-roots of unity in $\mathbb{Q}(\zeta_7)$: if $\mathscr{N}(\alpha) \ge 2$,
-then $\mathscr{M}(\alpha) \ge 5/3$. -/
+/-- If `α` is an algebraic integer of `ℚ(ζ₇)` with `numRoots α ≥ 2`, then
+`normTrace α ≥ 5 / 3`. This is read off from Lemma 7.0.1. -/
 theorem five_thirds_le_normTrace_of_two_le_numRoots_7 {α : ℂ} (hint : IsIntegral ℤ α)
     (hmem : α ∈ Complex.cyclotomicIntermediateField 7) (hnum : 2 ≤ numRoots α) :
     (5 / 3 : ℝ) ≤ normTrace α := by

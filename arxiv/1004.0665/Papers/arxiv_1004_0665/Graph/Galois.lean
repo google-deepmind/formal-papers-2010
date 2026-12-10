@@ -18,15 +18,50 @@ module
 public import Papers.arxiv_1004_0665.Graph.TraceMann
 
 /-!
-# Section 10: Galois Groups of Graphs (Lemma 10.1.5 and Theorem 10.0.1)
+# Galois groups of graphs: a simple eigenvalue with `ℚ(λ ^ 2)` not abelian
 
-This module completes the proof of Theorem 10.0.1
-(`isDynkinAD_or_exists_simple_eigenvalue_sq_not_abelian`) of
-Calegari–Morrison–Snyder (arXiv:1004.0665v2): for any finite connected simple graph `Γ` with
-base vertex `v`, there exists an effective `N` such that for every `m ≥ N`, either
-`extendGraph Γ v m` is a Dynkin diagram `A_n` or `D_n` (with all eigenvalues of the form
-`ζ + ζ⁻¹` for roots of unity `ζ`), or `extendGraph Γ v m` has a simple eigenvalue `λ` such
-that `λ^2` is not a cyclotomic integer and `ℚ(λ^2)/ℚ` is not an abelian Galois extension.
+This file proves Theorem 10.0.1 of Calegari, Morrison and Snyder, *Cyclotomic integers, fusion
+categories, and subfactors* (arXiv:1004.0665v2). Let `Γ` be a finite connected graph with a
+vertex `v`, and let `extendGraph Γ v m` be `Γ` with a path of `m` vertices attached at `v`. For
+all large `m`, either `extendGraph Γ v m` is a Dynkin diagram `A_n` or `D_n`, or it has an
+eigenvalue `λ` of multiplicity one such that `ℚ(λ ^ 2)` is not an abelian extension of `ℚ`.
+
+## Main results
+
+* `isDynkinAD_or_exists_simple_eigenvalue_sq_not_abelian`: Theorem 10.0.1.
+
+## Implementation notes
+
+The proof follows the paper. If every `extendGraph Γ v m` has spectral radius at most `2` we are
+in the Dynkin case. Otherwise suppose that `λ ^ 2` is a cyclotomic integer for every simple
+eigenvalue `λ` of `extendGraph Γ v m`. The eigenvalues are divided into three exceptional classes,
+each of size bounded independently of `m`:
+
+* repeated eigenvalues, bounded using Lemma 10.1.3 (`exists_unitCircle_rootMultiplicity_le`) and
+  Lemma 10.1.2(2) (`card_eigenvalues_abs_gt_two_le`);
+* eigenvalues of the form `ζ + ζ⁻¹` with `ζ` a root of unity, bounded using
+  `mann_cyclotomic_root_order_bound`;
+* the remaining eigenvalues `λ` with `normTrace (λ ^ 2 - 2) < 9 / 4`. By a weak form of
+  Corollary 9.0.3 (`real_cyclotomic_normTrace_ge_nine_fourths_or_deg_le`) such a `λ ^ 2 - 2` has
+  at most `48` conjugates, one of which is `μ ^ 2 - 2` for an eigenvalue `μ` with `|μ| > 2`, so
+  there are at most `192 * |V|` of them. This counting argument takes the place of Lemma 10.1.5,
+  which bounds the number of times two explicit polynomials can divide `P_n`; that lemma is not
+  formalized as a separate statement.
+
+The other eigenvalues `λ` form a union of Galois orbits and satisfy
+`normTrace (λ ^ 2 - 2) ≥ 9 / 4`, so by Lemma 10.1.4
+(`sum_extendGraph_eigenvalues_sq_sub_two_sq`) their number `g` satisfies
+`(9 / 4) * g ≤ 2 * (|V| + m) + graphK Γ v`, which fails for large `m`.
+
+The paper describes the threshold `N` as effective. The statement here is a plain existence
+statement; the proof takes `N` to be the maximum of `1`, the threshold of Lemma 10.1.3 (obtained
+by compactness, not computed) and `4 * |graphK Γ v| + 9 * C + 1`, where `C` is the total bound on
+the three exceptional classes.
+
+## References
+
+* F. Calegari, S. Morrison, N. Snyder, *Cyclotomic integers, fusion categories, and subfactors*,
+  Comm. Math. Phys. 303 (2011), Section 10.
 -/
 
 public section
@@ -36,8 +71,9 @@ open Complex Matrix Polynomial SimpleGraph
 
 namespace Papers.arxiv_1004_0665
 
-/-! ### 8. Eigenvalue Multiplicities, Bad-Set Bounds, Orbit Averaging, and Theorem 10.0.1 -/
+/-! ### Multiplicities of eigenvalues as roots of `P_n` and `F_n` -/
 
+/-- Over `ℂ`, `extendCharpoly Γ v m` is the product of `X - λ_i` over the eigenvalues. -/
 private lemma charpoly_map_complex_eq_prod {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m : ℕ) :
     (extendCharpoly Γ v m).map (Int.castRingHom ℂ) =
@@ -62,6 +98,8 @@ private lemma rootMultiplicity_finset_prod {ι : Type*} (s : Finset ι)
         (Finset.prod_ne_zero_iff.mpr fun i hi => hf i (Finset.mem_insert_of_mem hi))),
       ih (fun i hi => hf i (Finset.mem_insert_of_mem hi))]
 
+/-- The multiplicity of a real number `x` as a root of `extendCharpoly Γ v m` is the number of
+indices `i` with `λ_i = x`. -/
 private lemma rootMultiplicity_extendCharpoly_eq_card {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m : ℕ) (x : ℝ) :
     ((extendCharpoly Γ v m).map (Int.castRingHom ℂ)).rootMultiplicity (x : ℂ) =
@@ -85,6 +123,8 @@ private lemma quadratic_factor_ne_zero (c : ℂ) :
   have := congrArg (fun p : ℂ[X] => p.eval 0) h
   simp at this
 
+/-- For `ρ ∉ {0, 1, -1}`, the multiplicity of `ρ` as a root of `extendRecipPoly Γ v m` is the
+number of indices `i` with `λ_i = ρ + ρ⁻¹`. -/
 private lemma rootMultiplicity_extendRecipPoly_eq_card {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m : ℕ) {ρ : ℂ}
     (hρ0 : ρ ≠ 0) (hρ1 : ρ ≠ 1) (hρm1 : ρ ≠ -1) :
@@ -130,6 +170,8 @@ private lemma rootMultiplicity_extendRecipPoly_eq_card {V : Type*} [Fintype V] [
       linear_combination -h2
   · exact fun i _ => quadratic_factor_ne_zero _
 
+/-- For `s = ± 1`, the multiplicity of `s` as a root of `extendRecipPoly Γ v m` is at least twice
+the number of indices `i` with `λ_i = 2 * s`. -/
 private lemma two_mul_card_eq_pm_two_le_rootMultiplicity {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m : ℕ) (s : ℝ) (hs : s = 1 ∨ s = -1) :
     2 * (Finset.univ.filter (fun i : Fin (Fintype.card (V ⊕ Fin m)) =>
@@ -153,7 +195,8 @@ private lemma two_mul_card_eq_pm_two_le_rootMultiplicity {V : Type*} [Fintype V]
     · rw [ite_eq_right h, mul_zero]; exact Nat.zero_le _
   · exact fun i _ => quadratic_factor_ne_zero _
 
-/-- Upper-semicircle lift `x ↦ x/2 + i√(1 - (x/2)^2)` for `|x| < 2`. -/
+/-- The point `x / 2 + i * √(1 - (x / 2) ^ 2)` of the upper unit semicircle, which for `|x| < 2`
+satisfies `liftCircle x + (liftCircle x)⁻¹ = x`. -/
 private noncomputable def liftCircle (x : ℝ) : ℂ :=
   ⟨x / 2, Real.sqrt (1 - (x / 2) ^ 2)⟩
 
@@ -187,6 +230,9 @@ private lemma liftCircle_inj {x y : ℝ} (h : liftCircle x = liftCircle y) : x =
   simp only [liftCircle] at this
   linarith
 
+/-- Lemma 10.1.3 applied to `A = graphPolyA Γ v`: for `m` large, the multiplicity of any point
+`ρ` of the unit circle as a root of `extendRecipPoly Γ v m` is at most one more than its
+multiplicity as a root of `B = gcd(A, polyRev (2 * |V|) A)`. -/
 private lemma rootMultiplicity_extendRecipPoly_le_of_ge {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) :
     let D := 2 * Fintype.card V
@@ -230,6 +276,10 @@ private lemma rootMultiplicity_extendRecipPoly_le_of_ge {V : Type*} [Fintype V] 
     exact Nat.le_add_left _ _
   exact hle.trans hbound
 
+/-! ### Conjugates of `λ ^ 2 - 2` -/
+
+/-- If `x ^ 2 - 2 = ω + ω⁻¹` for a root of unity `ω`, then `x = ζ + ζ⁻¹` for a root of unity
+`ζ`. -/
 private lemma isRootOfUnity_of_sq_sub_two_eq {x ω : ℂ} (hω : IsRootOfUnity ω)
     (heq : x ^ 2 - 2 = ω + ω⁻¹) :
     ∃ ζ : ℂ, IsRootOfUnity ζ ∧ x = ζ + ζ⁻¹ := by
@@ -257,6 +307,7 @@ private lemma isRootOfUnity_of_sq_sub_two_eq {x ω : ℂ} (hω : IsRootOfUnity �
   · exact ⟨ζ₀, hζ₀_rou, hpos⟩
   · exact ⟨-ζ₀, hζ₀_rou.neg, by rw [hneg, inv_neg]; ring⟩
 
+/-- The conjugates of `λ ^ 2 - 2` are the numbers `z ^ 2 - 2` for `z` a conjugate of `λ`. -/
 private lemma conjFinset_sq_sub_two_eq_image {lam : ℂ} (hlam_int : IsIntegral ℤ lam)
     (hβ_cyc : IsCyclotomicInt (lam ^ 2 - 2)) :
     conjFinset (lam ^ 2 - 2) = (conjFinset lam).image (fun z => z ^ 2 - 2) := by
@@ -378,6 +429,9 @@ private lemma gg_neg_mem_conjFinset_iff {lam : ℂ} (hlam_int : IsIntegral ℤ l
       simpa [Polynomial.aeval_comp] using h1
   rw [hcomp_iff z hz, hcomp_iff lam (self_mem_conjFinset hlam_alg)]
 
+/-- If `λ ≠ 0` is an algebraic integer and `λ ^ 2 - 2` is a cyclotomic integer, then the sum of
+`‖z ^ 2 - 2‖ ^ 2` over the conjugates `z` of `λ` is the number of conjugates of `λ` times
+`normTrace (λ ^ 2 - 2)`. -/
 private lemma sum_sq_sub_two_over_conjFinset_eq {lam : ℂ} (hlam_int : IsIntegral ℤ lam)
     (hlam_ne0 : lam ≠ 0)
     (hβ_cyc : IsCyclotomicInt (lam ^ 2 - 2)) :
@@ -452,6 +506,10 @@ private lemma sum_sq_sub_two_over_conjFinset_eq {lam : ℂ} (hlam_int : IsIntegr
   rw [hsum_rel, hcard_rel, Nat.cast_mul, normTrace_of_isAlgebraic hβ_alg, mul_assoc,
     mul_div_cancel₀ _ hβ_card_pos.ne']
 
+/-! ### Bounds on the three exceptional classes of eigenvalues -/
+
+/-- The eigenvalues of `extendGraph Γ v m` are algebraic integers, and every conjugate of an
+eigenvalue is again an eigenvalue. -/
 private lemma gg_eig_int_and_conj_mem {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m : ℕ) :
     (∀ i : Fin (Fintype.card (V ⊕ Fin m)),
@@ -499,6 +557,7 @@ private lemma gg_eig_int_and_conj_mem {V : Type*} [Fintype V] [DecidableEq V]
   simp only [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C, sub_eq_zero] at hj
   exact ⟨j, hj⟩
 
+/-- A bound on the number of eigenvalues equal to `± 2`. -/
 private lemma gg_card_pm2_le {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m D : ℕ)
     (hmult_le_D : ∀ ρ : ℂ, ‖ρ‖ = 1 →
@@ -527,6 +586,8 @@ private lemma gg_card_pm2_le {V : Type*} [Fintype V] [DecidableEq V]
   have hle := (Finset.card_le_card hsub).trans (Finset.card_union_le S2 Sm2)
   dsimp only [eigs] at hle; omega
 
+/-- A bound, independent of `m`, on the number of indices `i` such that `λ_i` is a repeated
+eigenvalue. -/
 private lemma gg_badRep_card_le {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m D : ℕ) (Bℂ : ℂ[X])
     (hBℂ_deg : Bℂ.natDegree ≤ D)
@@ -623,6 +684,9 @@ private lemma gg_badRep_card_le {V : Type*} [Fintype V] [DecidableEq V]
     ((Finset.card_union_le _ _).trans (Nat.add_le_add_left (Finset.card_union_le _ _) _))
   dsimp only [Bad_rep, Pmℂ, eigs] at hle; omega
 
+/-- If `A = graphPolyA Γ v` is not reciprocal up to sign and a power of `X`, and `λ_i = ζ + ζ⁻¹`
+for a root of unity `ζ` with `|λ_i| ≠ 2`, then `liftCircle λ_i` is a root of `A` or of
+`X ^ M - 1`, where `M = (2 * D)! * primorial (2 * polyL1Norm A)` and `D = 2 * |V|`. -/
 private lemma gg_badCyc_mem_roots {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m : ℕ)
     (hnotrec : ¬ ∃ (ε : ℤ) (r : ℕ), (ε = 1 ∨ ε = -1) ∧
@@ -712,6 +776,8 @@ private lemma gg_badCyc_mem_roots {V : Type*} [Fintype V] [DecidableEq V]
       obtain ⟨q, hq⟩ := hdvd; rw [hq, pow_mul, hpow, one_pow]
 
 open Classical in
+/-- A bound, independent of `m`, on the number of indices `i` such that `λ_i = ζ + ζ⁻¹` for a
+root of unity `ζ`. -/
 private lemma gg_badCyc_card_le {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m : ℕ)
     (hnotrec : ¬ ∃ (ε : ℤ) (r : ℕ), (ε = 1 ∨ ε = -1) ∧
@@ -801,6 +867,11 @@ private lemma gg_badCyc_card_le {V : Type*} [Fintype V] [DecidableEq V]
   have hmul_le : U_roots.card * (D + 1) ≤ (D + M_ord) * (D + 1) := Nat.mul_le_mul_right _ hU_card
   dsimp only [Bad_cyc, eigs, M_ord] at hle hmul_le ⊢; omega
 
+/-- Assume `λ ^ 2` is a cyclotomic integer for every simple eigenvalue `λ`. Suppose `λ_i` is a
+simple eigenvalue, not of the form `ζ + ζ⁻¹`, with `normTrace (λ_i ^ 2 - 2) < 9 / 4`. Then, by
+`real_cyclotomic_normTrace_ge_nine_fourths_or_deg_le` (a weak form of Corollary 9.0.3),
+`λ_i ^ 2 - 2` has at most `48` conjugates, and one of them is `λ_j ^ 2 - 2` for an eigenvalue
+with `|λ_j| > 2`. -/
 private lemma gg_badLow_exists_big {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m : ℕ)
     (heig_int : ∀ i : Fin (Fintype.card (V ⊕ Fin m)),
@@ -872,6 +943,9 @@ private lemma gg_conjFinset_eq_of_mem {x y : ℂ} (hx : IsIntegral ℚ x) (hy : 
   ext z; rw [mem_conjFinset_iff hy.isAlgebraic, mem_conjFinset_iff hx.isAlgebraic, hmin]
 
 open Classical in
+/-- Assume `λ ^ 2` is a cyclotomic integer for every simple eigenvalue `λ`. Then at most
+`192 * |V|` indices `i` give a simple eigenvalue `λ_i`, not of the form `ζ + ζ⁻¹`, with
+`normTrace (λ_i ^ 2 - 2) < 9 / 4`. This takes the place of Lemma 10.1.5. -/
 private lemma gg_badLow_card_le {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m : ℕ)
     (heig_int : ∀ i : Fin (Fintype.card (V ⊕ Fin m)),
@@ -985,6 +1059,9 @@ private lemma gg_badLow_card_le {V : Type*} [Fintype V] [DecidableEq V]
     _ ≤ 96 * (2 * Fintype.card V) := Nat.mul_le_mul_left 96 (card_eigenvalues_abs_gt_two_le Γ v m)
     _ = 192 * Fintype.card V := by ring
 
+/-! ### The remaining eigenvalues and the proof of Theorem 10.0.1 -/
+
+/-- A conjugate of a simple eigenvalue is a simple eigenvalue. -/
 private lemma gg_not_mult_ge_two_of_conj {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m : ℕ) (hm1 : 1 ≤ m)
     {i j : Fin (Fintype.card (V ⊕ Fin m))}
@@ -1066,6 +1143,8 @@ private lemma gg_not_mult_ge_two_of_conj {V : Type*} [Fintype V] [DecidableEq V]
   dsimp only [Pmℂ, Pm, eigs] at hmult_ge2; omega
 
 open Classical in
+/-- The set of indices outside the three exceptional classes is closed under Galois
+conjugation of the corresponding eigenvalues. -/
 private lemma gg_good_galois_closed {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m : ℕ) (hm1 : 1 ≤ m)
     (heig_int : ∀ i : Fin (Fintype.card (V ⊕ Fin m)),
@@ -1147,6 +1226,8 @@ private lemma gg_good_galois_closed {V : Type*} [Fintype V] [DecidableEq V]
     · exact hj_nlow h⟩
 
 open Classical in
+/-- The sum of `(λ_i ^ 2 - 2) ^ 2` over the indices outside the three exceptional classes is at
+least `9 / 4` times their number. -/
 private lemma gg_good_orbit_sum_ge {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m : ℕ) (hm1 : 1 ≤ m)
     (heig_int : ∀ i : Fin (Fintype.card (V ⊕ Fin m)),
@@ -1244,14 +1325,16 @@ private lemma gg_good_orbit_sum_ge {V : Type*} [Fintype V] [DecidableEq V]
   have hc_nn : (0 : ℝ) ≤ (Fq.card : ℝ) := Nat.cast_nonneg _
   nlinarith
 
-/-- **Theorem 10.0.1 (`isDynkinAD_or_exists_simple_eigenvalue_sq_not_abelian`)**
-(Calegari–Morrison–Snyder, Section 10):
-For any finite connected simple graph `Γ` with fixed vertex `v`, there exists `N : ℕ` such that
-for all `m ≥ N`, either:
-1. `extendGraph Γ v m` is isomorphic to a Dynkin diagram `A_n` or `D_n` and every eigenvalue of
+/-- **Theorem 10.0.1.** For any finite connected simple graph `Γ` with a vertex `v`, there exists
+`N` such that for all `m ≥ N`, either:
+1. `extendGraph Γ v m` is a Dynkin diagram `A_n` or `D_n` and every eigenvalue of
    `extendGraph Γ v m` has the form `ζ + ζ⁻¹` for a root of unity `ζ`, or
-2. `extendGraph Γ v m` has an eigenvalue `λ` of multiplicity `1` such that `λ^2` is not a
-   cyclotomic integer and `ℚ(λ^2)/ℚ` is not an abelian Galois extension. -/
+2. `extendGraph Γ v m` has an eigenvalue `λ` of multiplicity `1` such that `ℚ(λ ^ 2)/ℚ` is not an
+   abelian Galois extension.
+
+In alternative 2 the statement also records that `λ ^ 2` is not a cyclotomic integer, which is
+how the non-abelian conclusion is obtained. The paper calls `N` effective; here only its
+existence is asserted. -/
 theorem isDynkinAD_or_exists_simple_eigenvalue_sq_not_abelian {V : Type*} [Fintype V]
     [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (hΓ : Γ.Connected) (v : V) :

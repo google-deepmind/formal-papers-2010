@@ -24,26 +24,46 @@ import Papers.arxiv_1004_0665.CyclotomicInteger.Kronecker
 import Mathlib.Tactic.NormNum
 
 /-!
-# Section 4.2 (end): Theorem 4.2.10 (`real_numRoots_le_five_classification`) and Corollary 4.2.12
-(`conjFourExceptions_or_le_house`)
+# Totally real sums of at most five roots of unity with small house
 
-This module combines Lemma 4.1.3 (`Lemma84.real_numRoots_le_five_cases`), the Jacobsthal /
-geometry-of-numbers
-estimates (`JacobsthalCore.fourZeta_exists_large_conj_strong`,
-`JacobsthalCore.house_etaVal_add_classification`), the verified
-finite check (`SmallRootFiniteCheck`), and the survivor and exceptional-orbit house classifications
-(`SmallRootSurvivors`, `SmallRootHouses`) to prove:
+This file proves Theorem 4.2.10 and Corollary 4.2.12 of Calegari, Morrison, Snyder, *Cyclotomic
+integers, fusion categories, and subfactors* (arXiv:1004.0665v2), which classify the totally real
+cyclotomic integers `β` with `numRoots β ≤ 5` (the paper's `𝒩(β) ≤ 5`) and
+`house β < 4 cos(2π/7)`.
 
-- **Theorem 4.2.10** (`real_numRoots_le_five_classification`): Complete classification of totally
-  real cyclotomic integers
-  $\beta$ with $\mathscr{N}(\beta) \le 5$ and $\mathrm{house}(\beta) < 4\cos(2\pi/7)$ (up to sign).
-- **Corollary 4.2.12** (`conjFourExceptions_or_le_house`): Totally real cyclotomic integers $\beta$
-  with
-  $3 \le \mathscr{N}(\beta) \le 5$ satisfy $\mathrm{house}(\beta) \ge 76/33$ or (up to sign) are
-  conjugate to one of $(\sqrt{3}+\sqrt{7})/2$, $\sqrt{5}$, $1+2\cos(2\pi/7)$,
-  $(1+\sqrt{5})/\sqrt{2}$.
-- `neg_one_add_sqrt_two_not_conj`: Unconditional witness documenting the missing "up to sign"
-  clause in the printed statements of Theorem 4.2.10 and Corollary 4.2.12.
+The proof follows the paper. Lemma 4.1.3 (`real_numRoots_le_five_cases`) lists the possible
+shapes of `β`. For `β = ω₁ + ω₁⁻¹ + ω₂ + ω₂⁻¹` and `β = 1 + ω₁ + ω₁⁻¹ + ω₂ + ω₂⁻¹` the sum is
+first brought to normal form over `ℚ(ζ_N)` (`exists_reduced_pair_of_two_roots`); for `N > 230`,
+`N ≠ 330, 390` Theorem 4.2.6 applies (`fourZeta_house_classification`,
+`fourZeta_exists_large_conj_strong`), and the remaining `N` are covered by the finite computation
+(`finite_four_term_or_survivor`, `finite_five_term_or_survivor`, `survivors4_classified`,
+`survivors5_classified`). The sums `±(1 + ω + ω⁻¹)` are handled by
+`one_add_rootOfUnity_add_inv_classification`, the sums `η + ω + ω⁻¹` by Lemma 4.2.5
+(`house_etaVal_add_classification`), and the other exceptional orbits of Lemma 4.1.3 by the house
+bounds of `Papers.arxiv_1004_0665.SmallSums.Houses`.
+
+## Main results
+
+* `real_numRoots_le_five_classification`: Theorem 4.2.10. A totally real cyclotomic integer `β`
+  with `numRoots β ≤ 5` satisfies `numRoots β ≤ 2`, or `4 cos(2π/7) ≤ house β`, or `β` or `-β`
+  is Galois conjugate to one of the ten numbers `exc1`, ..., `exc10`.
+* `conjFourExceptions_or_le_house`: Corollary 4.2.12. A totally real cyclotomic integer `β` with
+  `3 ≤ numRoots β ≤ 5` satisfies `76/33 ≤ house β`, or `β` or `-β` is Galois conjugate to one of
+  `(√3 + √7)/2`, `√5`, `1 + 2 cos(2π/7)`, `(1 + √5)/√2`.
+* `neg_one_add_sqrt_two_not_conj`: `-(1 + √2)` is a totally real cyclotomic integer with
+  `numRoots ≤ 5` and house less than `4 cos(2π/7)` that is not Galois conjugate to `1 + √2`.
+
+## Implementation notes
+
+Both statements are formalized up to sign: the paper says "a conjugate of `β` is one of the
+following numbers" (Theorem 4.2.10) and "`β` is conjugate to" (Corollary 4.2.12), whereas here
+`β` or `-β` is conjugate to a listed number. The hypotheses are invariant under `β ↦ -β`, and
+the lists are not. For Theorem 4.2.10, `-(1 + √2)` has house `1 + √2 < 4 cos(2π/7)` and
+conjugates `-1 ± √2`, which are not listed. For Corollary 4.2.12, `-(1 + 2 cos(2π/7))` has
+house `≈ 2.247 < 76/33` and negative largest conjugate, so it is not conjugate to any of the
+four listed positive numbers with that house. Lemma 4.1.3, on which the proof rests, is itself
+stated up to sign. Of these remarks only the part in `neg_one_add_sqrt_two_not_conj` is
+formalized in this file; see its docstring for exactly what it proves.
 -/
 
 public section
@@ -53,8 +73,9 @@ open Complex
 
 namespace Papers.arxiv_1004_0665
 
-/-! ### 1. Galois Conjugacy Transfer Helpers -/
+/-! ### Transfer along Galois conjugacy and the four and five term sums -/
 
+/-- `ConjTenExceptions` is invariant under Galois conjugacy. -/
 private lemma conjTenExceptions_of_isGaloisConjugate {α β : ℂ} (h : IsGaloisConjugate α β)
     (he : ConjTenExceptions β) : ConjTenExceptions α := by
   have hneg := isGaloisConjugate_neg h
@@ -91,6 +112,8 @@ private lemma conjTenExceptions_of_isGaloisConjugate {α β : ℂ} (h : IsGalois
 private lemma conjTenExceptions_neg_iff (β : ℂ) : ConjTenExceptions (-β) ↔ ConjTenExceptions β := by
   simp only [conjTenExceptions_iff, neg_neg, or_comm]
 
+/-- A Galois conjugate of a cyclotomic integer `α` is a sum of at most `numRoots α` roots of
+unity. -/
 private lemma numRoots_le_of_isGaloisConjugate {α β : ℂ} (hα : IsCyclotomicInt α)
     (hconj : IsGaloisConjugate α β) : numRoots β ≤ numRoots α := by
   obtain ⟨f, hf, hsum⟩ := numRoots_mem_of_isCyclotomicInt hα
@@ -148,6 +171,8 @@ private lemma isCyclotomicInt_fourZeta {N : ℕ} (hN : 0 < N) (a b : ℕ) :
     (isCyclotomicInt_zeta_pow N hN b)).add
     (IsCyclotomicInt.of_isRootOfUnity (isRootOfUnity_zeta_pow N hN b).inv)
 
+/-- Theorem 4.2.10 for item (4) of Lemma 4.1.3: `β = ω₁ + ω₁⁻¹ + ω₂ + ω₂⁻¹` with
+`numRoots β = 4`. -/
 private lemma four_term_classified {ω₁ ω₂ : ℂ} (hω₁ : IsRootOfUnity ω₁)
     (hω₂ : IsRootOfUnity ω₂) (hnum : numRoots (ω₁ + ω₁⁻¹ + ω₂ + ω₂⁻¹) = 4) :
     4 * Real.cos (2 * Real.pi / 7) ≤ house (ω₁ + ω₁⁻¹ + ω₂ + ω₂⁻¹) ∨
@@ -196,6 +221,8 @@ private lemma four_term_classified {ω₁ ω₂ : ℂ} (hω₁ : IsRootOfUnity �
       rw [exc9_def]; exact hconj4.trans hexc9
     · exact Or.inl (hhouse_eq ▸ hge)
 
+/-- Theorem 4.2.10 for item (5) of Lemma 4.1.3: `β = 1 + ω₁ + ω₁⁻¹ + ω₂ + ω₂⁻¹` with
+`numRoots β = 5`. -/
 private lemma five_term_classified {ω₁ ω₂ : ℂ} (hω₁ : IsRootOfUnity ω₁)
     (hω₂ : IsRootOfUnity ω₂) (hnum : numRoots (1 + ω₁ + ω₁⁻¹ + ω₂ + ω₂⁻¹) = 5) :
     4 * Real.cos (2 * Real.pi / 7) ≤ house (1 + ω₁ + ω₁⁻¹ + ω₂ + ω₂⁻¹) ∨
@@ -261,12 +288,20 @@ private lemma five_term_classified {ω₁ ω₂ : ℂ} (hω₁ : IsRootOfUnity �
       rw [hnorm] at hle
       exact hgt5.le.trans hle
 
-/-! ### 2. Main Classification: Theorem 4.2.10 (`real_numRoots_le_five_classification`) & Corollary
-4.2.12 (`conjFourExceptions_or_le_house`) -/
+/-! ### Theorem 4.2.10 and Corollary 4.2.12 -/
 
-/-- **Theorem 4.2.10** (`theorem:use`, sharp up-to-sign form): Let `β` be a totally real cyclotomic
-integer with `numRoots β ≤ 5`. Then either `numRoots β ≤ 2`, or `4 cos(2π/7) ≤ house β`, or `±β`
-is Galois conjugate to one of the 10 exceptional real numbers `exc1, ..., exc10`. -/
+/-- **Theorem 4.2.10** (up to sign). Let `β` be a totally real cyclotomic integer with
+`numRoots β ≤ 5`. Then `β` is a sum of at most two roots of unity (`numRoots β ≤ 2`), or
+`4 cos(2π/7) ≤ house β`, or `β` or `-β` is Galois conjugate to one of the ten real numbers
+`exc1`, ..., `exc10`:
+`(√3 + √7)/2`, `√5`, `1 + 2 cos(2π/7)`, `(1 + √5)/√2`, `1 + 2 cos(4π/13) + 2 cos(6π/13)`,
+`1 + 2 cos(2π/11) + 2 cos(6π/11)`, `2 cos(π/30) + 2 cos(13π/30)`, `1 + √2`, `√6`,
+`2 cos(11π/42) + 2 cos(13π/42)`.
+
+The printed third alternative is "a conjugate of `β` is one of the following numbers", with no
+sign. The statement here allows `-β` as well (`ConjTenExceptions`). Some such change is needed:
+`-(1 + √2)` satisfies the hypotheses, has house `1 + √2`, which lies strictly between `2` and
+`4 cos(2π/7)`, and its conjugates `-1 ± √2` are not on the list. -/
 theorem real_numRoots_le_five_classification {β : ℂ} (hβ : IsCyclotomicInt β)
     (hreal : IsTotallyReal β)
     (hnum : numRoots β ≤ 5) :
@@ -360,21 +395,30 @@ theorem real_numRoots_le_five_classification {β : ℂ} (hβ : IsCyclotomicInt �
     · right; left; rw [house_eq_of_isGaloisConjugate h10b]
       exact gamma10a2_real_and_house_gt.right.right.right.le
 
-/-- **Corollary 4.2.12** (`corr:useful`, sharp up-to-sign form): Let `β` be a totally real
-cyclotomic integer with `3 ≤ numRoots β ≤ 5`. Then either `±β` is Galois conjugate to one of
-`(√3 + √7)/2`, `√5`, `1 + 2 cos(2π/7)`, `(1 + √5)/√2`, or `76/33 ≤ house β`. -/
+/-- **Corollary 4.2.12** (up to sign). Let `β` be a totally real cyclotomic integer with
+`3 ≤ numRoots β ≤ 5`. Then `β` or `-β` is Galois conjugate to one of `(√3 + √7)/2`, `√5`,
+`1 + 2 cos(2π/7)`, `(1 + √5)/√2`, or `76/33 ≤ house β`.
+
+The printed statement reads "`β` is conjugate to", with no sign, and assumes `β` real; here
+`-β` is allowed as well (`ConjFourExceptions`) and `β` is assumed totally real, which is the same
+thing for a cyclotomic integer. -/
 theorem conjFourExceptions_or_le_house {β : ℂ} (hβ : IsCyclotomicInt β) (hreal : IsTotallyReal β)
     (h3 : 3 ≤ numRoots β) (h5 : numRoots β ≤ 5) :
     ConjFourExceptions β ∨ (76 / 33 : ℝ) ≤ house β :=
   conjFourExceptions_or_le_house_of_cases hβ h3 (real_numRoots_le_five_classification hβ hreal h5)
 
-/-! ### 3. Witness for the Missing "Up to Sign" Clause in Theorem 4.2.10 -/
+/-! ### The sign in Theorem 4.2.10: the example `-(1 + √2)` -/
 
-/-- Unconditional witness showing that the literal statement of Theorem 4.2.10 without "up to sign"
-is false: `β = -(1 + √2)` is a totally real cyclotomic integer with `numRoots β ≤ 5` and
-`house β < 4 cos(2π/7)`, yet `β` is not Galois conjugate to `1 + √2` (since its minimal
-polynomial `X² + 2X - 1` has roots `-1 ± √2`, whereas `1 + √2` has minimal polynomial
-`X² - 2X - 1`). -/
+/-- The number `β = -(1 + √2)` is a totally real cyclotomic integer with `numRoots β ≤ 5` and
+`house β < 4 cos(2π/7)`, and it is not Galois conjugate to `1 + √2`: its minimal polynomial is
+`X² + 2X - 1`, with roots `-1 ± √2`, whereas that of `1 + √2` is `X² - 2X - 1`.
+
+This shows that in `real_numRoots_le_five_classification` the alternative "`-β` is conjugate to
+`1 + √2`" cannot be replaced by "`β` is conjugate to `1 + √2`" for this `β`. It is not a full
+refutation of the printed Theorem 4.2.10, since it does not prove that `β` is not a sum of at
+most two roots of unity, nor that `β` is not conjugate to one of the other nine listed numbers.
+It says nothing against the printed Corollary 4.2.12: the house of `β` is `1 + √2 ≈ 2.414`, which
+is at least `76/33`. -/
 theorem neg_one_add_sqrt_two_not_conj :
     let β : ℂ := -(exc8 : ℂ)
     IsCyclotomicInt β ∧ IsTotallyReal β ∧ numRoots β ≤ 5 ∧

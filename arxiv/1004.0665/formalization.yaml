@@ -58,53 +58,53 @@ status:
   sorry_count: 0
   sorry_in_definitions: 0
   main_results:
-    - declaration: "Papers.arxiv_1004_0665.theorem_fusion_unconditional"
-      file: "Papers/arxiv_1004_0665/Main.lean"
+    - declaration: "Papers.arxiv_1004_0665.frobeniusPerronDim_mem_exceptionalSmallHouses"
+      file: "Papers/arxiv_1004_0665/Applications.lean"
       sorry_count: 0
-    - declaration: "Papers.arxiv_1004_0665.isDynkinAD_or_not_isPrincipalGraph_extendGraph"
-      file: "Papers/arxiv_1004_0665/Main.lean"
+    - declaration: "Papers.arxiv_1004_0665.isDynkinAD_or_not_isGraph_extendGraph"
+      file: "Papers/arxiv_1004_0665/Applications.lean"
       sorry_count: 0
     - declaration: "Papers.arxiv_1004_0665.house_classification_of_lt"
-      file: "Papers/arxiv_1004_0665/Main.lean"
+      file: "Papers/arxiv_1004_0665/MainTheorem.lean"
       sorry_count: 0
-    - declaration: "Papers.arxiv_1004_0665.theorem_submain_unconditional"
-      file: "Papers/arxiv_1004_0665/Main.lean"
+    - declaration: "Papers.arxiv_1004_0665.PrincipalGraphData.index_eq_of_four_lt_of_lt"
+      file: "Papers/arxiv_1004_0665/Applications.lean"
       sorry_count: 0
-    - declaration: "Papers.arxiv_1004_0665.minimalVanishing_even_le_ten_classification"
-      file: "Papers/arxiv_1004_0665/VanishingSumsClass.lean"
+    - declaration: "Papers.arxiv_1004_0665.isMinimalVanishingRootSum_even_le_ten_iff"
+      file: "Papers/arxiv_1004_0665/VanishingSums/Primitive.lean"
       sorry_count: 0
     - declaration: "Papers.arxiv_1004_0665.real_numRoots_le_five_cases"
-      file: "Papers/arxiv_1004_0665/Lemma84.lean"
+      file: "Papers/arxiv_1004_0665/VanishingSums/RealFiveRoots.lean"
       sorry_count: 0
     - declaration: "Papers.arxiv_1004_0665.real_numRoots_le_five_classification"
-      file: "Papers/arxiv_1004_0665/SmallRootSums.lean"
+      file: "Papers/arxiv_1004_0665/SmallSums/Classification.lean"
       sorry_count: 0
     - declaration: "Papers.arxiv_1004_0665.conductor_dvd_420_or_isGaloisConjugate"
-      file: "Papers/arxiv_1004_0665/FirstBound.lean"
+      file: "Papers/arxiv_1004_0665/NormalizedTrace/ConductorBound.lean"
       sorry_count: 0
     - declaration: "Papers.arxiv_1004_0665.field420_real_classification_of_house_lt"
-      file: "Papers/arxiv_1004_0665/FinalReduction.lean"
+      file: "Papers/arxiv_1004_0665/FinalReduction/XFour.lean"
       sorry_count: 0
     - declaration: "Papers.arxiv_1004_0665.classification_of_normTrace_lt_nine_fourths"
-      file: "Papers/arxiv_1004_0665/DiscreteTrace.lean"
+      file: "Papers/arxiv_1004_0665/Discreteness/SmallTrace.lean"
       sorry_count: 0
     - declaration: "Papers.arxiv_1004_0665.closure_normTraceSet_subset_range_ratCast"
-      file: "Papers/arxiv_1004_0665/LoxtonClosed.lean"
+      file: "Papers/arxiv_1004_0665/Discreteness/Loxton.lean"
       sorry_count: 0
     - declaration: "Papers.arxiv_1004_0665.exists_loxton_function"
-      file: "Papers/arxiv_1004_0665/LoxtonClosed.lean"
+      file: "Papers/arxiv_1004_0665/Discreteness/Loxton.lean"
       sorry_count: 0
     - declaration: "Papers.arxiv_1004_0665.isDynkinAD_or_exists_simple_eigenvalue_sq_not_abelian"
-      file: "Papers/arxiv_1004_0665/GraphGalois.lean"
+      file: "Papers/arxiv_1004_0665/Graph/Galois.lean"
       sorry_count: 0
-    - declaration: "Papers.arxiv_1004_0665.sq_adjSpectralRadius_not_cyclotomic_threeFamilies"
-      file: "Papers/arxiv_1004_0665/GraphExamples.lean"
+    - declaration: "Papers.arxiv_1004_0665.sq_adjSpectralRadius_not_cyclotomic_of_notMem_exceptionalPairs"
+      file: "Papers/arxiv_1004_0665/Graph/Examples/ExceptionalPairs.lean"
       sorry_count: 0
     - declaration: "Papers.arxiv_1004_0665.isDynkinAD_or_adjSpectralRadius_sq_not_abelian"
-      file: "Papers/arxiv_1004_0665/GraphHeights.lean"
+      file: "Papers/arxiv_1004_0665/Graph/Heights.lean"
       sorry_count: 0
-    - declaration: "Papers.arxiv_1004_0665.OstrikCategoryInput.odd_simples"
-      file: "Papers/arxiv_1004_0665/OstrikAppendix.lean"
+    - declaration: "Papers.arxiv_1004_0665.totallyPositive_decomposition_classification"
+      file: "Papers/arxiv_1004_0665/Appendix/TotallyPositive.lean"
       sorry_count: 0
 
 review:

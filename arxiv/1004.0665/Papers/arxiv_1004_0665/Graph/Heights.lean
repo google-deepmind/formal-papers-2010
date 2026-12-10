@@ -32,37 +32,72 @@ import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 import Mathlib.FieldTheory.Normal.Closure
 
 /-!
-# Section 11: Heights, Chebyshev Amplification, and Extension of Theorem 10.0.1
+# Heights of roots of `F_n` and the largest eigenvalue of an extended graph
 
-This module formalizes Section 11 ("An Extension of Theorem 10.0.1") of Calegari–Morrison–Snyder
-(*Cyclotomic integers, fusion categories, and subfactors*, arXiv:1004.0665v2) under standard Lean
-axioms (`propext`, `Classical.choice`, `Quot.sound`):
+This file formalizes Section 11 of Calegari, Morrison and Snyder, *Cyclotomic integers, fusion
+categories, and subfactors* (arXiv:1004.0665v2). The main result is Theorem 11.0.1: for a finite
+connected graph `Γ` with a vertex `v` and all large `m`, either `extendGraph Γ v m` is a Dynkin
+diagram `A_n` or `D_n`, or its largest eigenvalue `λ` satisfies `λ > 2` and `ℚ(λ ^ 2)` is not an
+abelian extension of `ℚ`. The scaled Chebyshev polynomials `Φ_k = scaledChebyshev k` and
+Lemma 10.1.2(4) are in `Graph/SpectralGap.lean`.
 
-1. **Scaled Chebyshev polynomials `scaledChebyshev m`** ($\Phi_m(x)$): satisfying
-   $\Phi_m(t + t^{-1}) = t^m + t^{-m}$, $|\Phi_m(x)| \le 2$ for $|x| \le 2$,
-   $\Phi_{2k}(x) = Q_k(x^2)$, monotonicity on $[2, \infty)$, and $\Phi_{2k}(\alpha) \to \infty$
-   for $\alpha > 2$.
-2. **Lemma 10.1.2(4) (`exists_gap_gt_two`)**: uniform gap $\alpha > 2$ below all eigenvalues
-   $|\lambda| > 2$ of `extendGraph Γ v m` for $m \ge M_0$.
-3. **Algebraic integer Weil height `algIntHeight`**, **Lemma 11.1.1 (`algIntHeight_rat_le`)**
-   (formalizing the sharp upper bound $h(P(\rho)/Q(\rho)) \le D \cdot h(\rho) + C$, repairing the
-   sign typo `≥` in the paper's statement), and **Lemma 11.1.2
-   (`algIntHeight_le_of_aeval_extendRecipPoly_eq_zero`)** with the
-   sharp non-vanishing hypothesis `aeval ρ (graphPolyA Γ v) ≠ 0`.
-4. **Lemma 11.1.3 (`natDegree_minpoly_ge_of_aeval_extendRecipPoly_eq_zero`,
-   `natDegree_minpoly_add_inv_ge_of_aeval_extendRecipPoly_eq_zero`)**: linear degree lower
-   bounds $[\mathbb{Q}(\rho):\mathbb{Q}] \ge a m$ and $[\mathbb{Q}(\lambda):\mathbb{Q}] \ge b m$
-   under `aeval ρ (graphPolyA Γ v) ≠ 0`.
-5. **Lemma 11.1.4 (`normTrace_scaledChebyshev_le_five`)**: $\mathscr{M}(\Phi_k(\lambda)) \le 5$ for
-   all
-   sufficiently large $m$ and eigenvalues $\lambda = \rho + \rho^{-1}$ with $A(\rho) \ne 0$.
-6. **Theorem 11.0.1 (`isDynkinAD_or_adjSpectralRadius_sq_not_abelian`)**: unconditional dichotomy
-   for `extendGraph Γ v m`
-   (the largest eigenvalue $\lambda_{\max}$ is strictly increasing, so $A(\rho_{\max}) \ne 0$ for
-   all sufficiently large $m$).
-7. **Discrepancy witness (`doubleK5_fixed_eigenvalue_three`)**: for $\Gamma = K_5 \vee_v K_5$,
-   $\lambda = 3$ is an eigenvalue of `extendGraph Γ v m` for every $m \in \mathbb{N}$ (showing
-   the hypothesis $A(\rho) \ne 0$ in Lemmas 11.1.2–11.1.3 is sharp).
+## Main definitions
+
+* `algIntHeight α`: the average of `log (max ‖z‖ 1)` over the conjugates `z` of `α` in `ℂ`. For
+  an algebraic integer this is the logarithmic Weil height.
+* `polyL1 P`: the sum of the absolute values of the coefficients of `P : ℤ[X]`, as a real number.
+* `doubleK5Graph`: two copies of `K₅` sharing one vertex.
+
+## Main results
+
+* `algIntHeight_rat_le`: for an algebraic integer `α` and `P, Q : ℤ[X]` of degree at most `D`
+  with `Q(α) ≠ 0`, `algIntHeight (P(α) / Q(α)) ≤ D * algIntHeight α + log (max ‖P‖₁ ‖Q‖₁)`. This
+  is the special case of Lemma 11.1.1 that is used later.
+* `algIntHeight_le_of_aeval_extendRecipPoly_eq_zero`: there is `c > 0` such that for large `m`
+  every root `ρ` of `extendRecipPoly Γ v m` that is not a root of `A = graphPolyA Γ v` satisfies
+  `algIntHeight ρ ≤ c / m` (Lemma 11.1.2, with the extra hypothesis `A(ρ) ≠ 0`).
+* `natDegree_minpoly_ge_of_aeval_extendRecipPoly_eq_zero`: there is `a > 0` such that for large
+  `m` every such `ρ` is a root of unity or has degree at least `a * m` over `ℚ` (Lemma 11.1.3,
+  with the extra hypothesis `A(ρ) ≠ 0`);
+  `natDegree_minpoly_add_inv_ge_of_aeval_extendRecipPoly_eq_zero` is the same for `ρ + ρ⁻¹`.
+* `normTrace_scaledChebyshev_le_five`: for fixed `k` and large `m`, every eigenvalue
+  `μ = ρ + ρ⁻¹` of `extendGraph Γ v m` with `A(ρ) ≠ 0` satisfies `normTrace (Φ_k(μ)) ≤ 5`
+  (Lemma 11.1.4, with the extra hypothesis `A(ρ) ≠ 0`).
+* `isDynkinAD_or_adjSpectralRadius_sq_not_abelian`: Theorem 11.0.1.
+* `doubleK5_fixed_eigenvalue_three`: for `Γ = doubleK5Graph` and `v` the shared vertex, `3` is an
+  eigenvalue of `extendGraph Γ v m` for every `m`, and `ρ = (3 + √5) / 2` is a root of every
+  `extendRecipPoly Γ v m` and of `graphPolyA Γ v`.
+
+## Implementation notes
+
+* **The height.** `algIntHeight` only sums over the archimedean places. For an algebraic integer
+  this is the Weil height `h` of the paper, since the other places contribute `0`. For an
+  algebraic number that is not an integer it is in general smaller than the Weil height.
+* **Lemma 11.1.1.** The paper states, for a morphism `φ : ℙ¹ → ℙ¹`, the lower bound
+  `h(φ(P)) ≥ deg φ * h(P) + C(φ)`. The proof of Lemma 11.1.2 needs the upper bound
+  `h(φ(P)) ≤ deg φ * h(P) + C(φ)`, and it is the upper bound that `algIntHeight_rat_le` proves,
+  only for `φ = P / Q` with `P, Q : ℤ[X]`, at algebraic integers `α` with `Q(α) ≠ 0`, with
+  `algIntHeight` in place of the Weil height, and with the explicit constant
+  `log (max ‖P‖₁ ‖Q‖₁)`. Neither the lower bound nor general morphisms and points are formalized.
+* **The hypothesis `A(ρ) ≠ 0`.** Lemmas 11.1.2, 11.1.3 and 11.1.4 are stated in the paper for
+  every root of `F_n`, respectively `P_n`. They are false in that generality: a root `ρ ≠ ± 1`
+  of `A = graphPolyA Γ v` with `A(ρ⁻¹) = 0` is a root of every `F_n`, and need not be a root of
+  unity. For `Γ = doubleK5Graph` this happens with `ρ = (3 + √5) / 2`, which has degree `2` and
+  positive height, and `λ = ρ + ρ⁻¹ = 3` has `Φ_k(3) ^ 2 > 5` for `k ≥ 1`;
+  `doubleK5_fixed_eigenvalue_three` records the facts about roots, and the consequences for
+  heights and degrees are not formalized here. The three lemmas are therefore proved for roots
+  `ρ` with `A(ρ) ≠ 0`.
+* **Theorem 11.0.1** is proved as stated in the paper. For the largest eigenvalue `λ_m` the
+  hypothesis `A(ρ_m) ≠ 0` holds for all large `m`: the spectral radius is strictly increasing in
+  `m`, so the numbers `ρ_m > 1` with `ρ_m + ρ_m⁻¹ = λ_m` are distinct, and `A ≠ 0` has finitely
+  many roots. The case where all spectral radii are at most `2` is handled by Smith's
+  classification (`isDynkinAD_of_forall_adjSpectralRadius_le_two`). The thresholds are in terms
+  of the number `m` of added vertices, where the paper uses `n = |V| + m`.
+
+## References
+
+* F. Calegari, S. Morrison, N. Snyder, *Cyclotomic integers, fusion categories, and subfactors*,
+  Comm. Math. Phys. 303 (2011), Section 11.
 -/
 
 public section
@@ -72,7 +107,7 @@ open Complex Matrix Polynomial SimpleGraph
 
 namespace Papers.arxiv_1004_0665
 
-/-! ### 3. Galois Averaging, Weil Height `algIntHeight`, and Lemmas 11.1.1–11.1.2 -/
+/-! ### Averages over Galois conjugates -/
 
 /-- Every algebraic complex number lies in a finite normal intermediate field `K ⊆ ℂ`. -/
 private lemma exists_normal_subfield_mem {α : ℂ} (hα : IsAlgebraic ℚ α) :
@@ -200,7 +235,8 @@ private lemma avg_conjFinset_eq_avg_algEquiv {K : IntermediateField ℚ ℂ}
     rw [Finset.card_univ] at h1; rw [h1, h2, mul_comm]; push_cast; rfl
   rw [hsum_eq, hcard_eq, mul_div_mul_left _ _ (Nat.cast_ne_zero.mpr hstab_pos.ne')]
 
-/-- Functoriality of conjugate averages under `z ↦ P(z) / Q(z)` (`P, Q ∈ ℤ[X]`). -/
+/-- For algebraic `α` and `P, Q : ℤ[X]`, the average of `φ` over the conjugates of `P(α) / Q(α)`
+equals the average of `φ (P(z) / Q(z))` over the conjugates `z` of `α`. -/
 private lemma avg_conjFinset_rat_eq {α : ℂ} (hα : IsAlgebraic ℚ α) (P Q : ℤ[X]) (φ : ℂ → ℝ) :
     (∑ w ∈ conjFinset (Polynomial.aeval α P / Polynomial.aeval α Q), φ w) /
         ((conjFinset (Polynomial.aeval α P / Polynomial.aeval α Q)).card : ℝ) =
@@ -252,7 +288,8 @@ private lemma isIntegral_aeval_int {α : ℂ} (hint : IsIntegral ℤ α) (P : �
   rw [zsmul_eq_mul]
   exact IsIntegral.mul isIntegral_algebraMap (IsIntegral.pow hint i)
 
-/-- `normTrace` of `P(α)` equals the average of `‖P(z)‖^2` over `conjFinset α`. -/
+/-- For algebraic `α` and `P : ℤ[X]`, `normTrace (P(α))` is the average of `‖P(z)‖ ^ 2` over the
+conjugates `z` of `α`. -/
 lemma normTrace_aeval_eq_avg {α : ℂ} (hα : IsAlgebraic ℚ α) (P : ℤ[X]) :
     normTrace (Polynomial.aeval α P) =
       (∑ z ∈ conjFinset α, ‖Polynomial.aeval z P‖ ^ 2) / ((conjFinset α).card : ℝ) := by
@@ -266,9 +303,13 @@ lemma normTrace_aeval_eq_avg {α : ℂ} (hα : IsAlgebraic ℚ α) (P : ℤ[X]) 
   rw [normTrace_of_isAlgebraic hP]
   exact avg_conjFinset_aeval_eq hα P (fun w => ‖w‖ ^ 2)
 
-/-- The logarithmic Weil height $h(\alpha) = \frac{1}{[\mathbb{Q}(\alpha):\mathbb{Q}]}
-\sum_{\sigma} \log \max(|\sigma(\alpha)|, 1)$ for an algebraic integer $\alpha \in \mathbb{C}$
-(where all non-archimedean valuations satisfy $|\alpha|_v \le 1$). -/
+/-! ### The height `algIntHeight` and Lemmas 11.1.1 and 11.1.2 -/
+
+/-- The archimedean part of the logarithmic Weil height of `α : ℂ`: the average of
+`log (max ‖z‖ 1)` over the conjugates `z` of `α`. For an algebraic integer `α` this is the Weil
+height `h(α)` of Section 11.1, because the non-archimedean places contribute nothing. For an
+algebraic number that is not an integer the non-archimedean contributions are omitted, so
+`algIntHeight α` is only a lower bound for `h(α)`. -/
 noncomputable def algIntHeight (α : ℂ) : ℝ :=
   (1 / ((conjFinset α).card : ℝ)) * ∑ z ∈ conjFinset α, Real.log (max ‖z‖ 1)
 
@@ -277,12 +318,13 @@ lemma algIntHeight_eq_div (α : ℂ) :
       (∑ z ∈ conjFinset α, Real.log (max ‖z‖ 1)) / ((conjFinset α).card : ℝ) := by
   unfold algIntHeight; ring
 
+/-- `algIntHeight` is nonnegative. -/
 lemma algIntHeight_nonneg (α : ℂ) : 0 ≤ algIntHeight α := by
   rw [algIntHeight_eq_div]
   exact div_nonneg (Finset.sum_nonneg fun _ _ => Real.log_nonneg (le_max_right _ _))
     (Nat.cast_nonneg _)
 
-/-- Power homogeneity of Weil height: `algIntHeight (α ^ k) = k * algIntHeight α`. -/
+/-- `algIntHeight (α ^ k) = k * algIntHeight α` for algebraic `α`. -/
 theorem algIntHeight_pow {α : ℂ} (hα : IsAlgebraic ℚ α) (k : ℕ) :
     algIntHeight (α ^ k) = (k : ℝ) * algIntHeight α := by
   rw [algIntHeight_eq_div, algIntHeight_eq_div]
@@ -299,7 +341,8 @@ theorem algIntHeight_pow {α : ℂ} (hα : IsAlgebraic ℚ α) (k : ℕ) :
     rw [hmax, Real.log_pow]
   rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum, mul_div_assoc]
 
-/-- Lower bound on `card * algIntHeight α` from any single conjugate `z ∈ conjFinset α`. -/
+/-- For any conjugate `z` of an algebraic number `α`, `log ‖z‖` is at most the degree of `α`
+times `algIntHeight α`. -/
 lemma log_norm_le_card_mul_algIntHeight {α z : ℂ} (hα : IsAlgebraic ℚ α)
     (hz : z ∈ conjFinset α) :
     Real.log ‖z‖ ≤ ((conjFinset α).card : ℝ) * algIntHeight α := by
@@ -312,13 +355,16 @@ lemma log_norm_le_card_mul_algIntHeight {α z : ℂ} (hα : IsAlgebraic ℚ α)
     · exact Real.log_le_log (lt_of_le_of_ne (norm_nonneg z) (Ne.symm hz0)) (le_max_left _ _)
   exact hterm.trans (Finset.single_le_sum (fun _ _ => Real.log_nonneg (le_max_right _ _)) hz)
 
-/-- The `L¹` norm of an integer polynomial `P`: sum of absolute values of its coefficients. -/
+/-- The `ℓ¹` norm of an integer polynomial `P`: the sum of the absolute values of its
+coefficients, as a real number. (`polyL1Norm` in `Graph/TraceMann.lean` is the same quantity as a
+natural number.) -/
 noncomputable def polyL1 (P : ℤ[X]) : ℝ :=
   ∑ i ∈ P.support, |(P.coeff i : ℝ)|
 
 lemma polyL1_nonneg (P : ℤ[X]) : 0 ≤ polyL1 P :=
   Finset.sum_nonneg fun _ _ => abs_nonneg _
 
+/-- A nonzero integer polynomial has `ℓ¹` norm at least `1`. -/
 lemma one_le_polyL1 {P : ℤ[X]} (hP : P ≠ 0) : 1 ≤ polyL1 P := by
   rcases Polynomial.support_nonempty.mpr hP with ⟨i, hi⟩
   have h1 : (1 : ℝ) ≤ |(P.coeff i : ℝ)| := by
@@ -327,6 +373,7 @@ lemma one_le_polyL1 {P : ℤ[X]} (hP : P ≠ 0) : 1 ≤ polyL1 P := by
   exact h1.trans (Finset.single_le_sum (f := fun j => |(P.coeff j : ℝ)|)
     (fun _ _ => abs_nonneg _) hi)
 
+/-- `‖P(z)‖ ≤ ‖P‖₁ * (max ‖z‖ 1) ^ D` for `P : ℤ[X]` of degree at most `D`. -/
 private lemma norm_aeval_le_polyL1_mul_pow {P : ℤ[X]} {D : ℕ} (hdeg : P.natDegree ≤ D) (z : ℂ) :
     ‖Polynomial.aeval z P‖ ≤ polyL1 P * (max ‖z‖ 1) ^ D := by
   rw [Polynomial.aeval_eq_sum_range' (Nat.lt_succ_of_le hdeg)]
@@ -387,10 +434,16 @@ private lemma avg_log_norm_aeval_nonneg {α : ℂ} (hint : IsIntegral ℤ α) (Q
   rw [← Real.log_prod hnz]
   exact Real.log_nonneg (prod_conjFinset_norm_ge_one hγ_int hQ)
 
-/-- **Lemma 11.1.1 (sharp upper bound)**: For an algebraic integer `α ∈ ℂ` and integer polynomials
-`P, Q ∈ ℤ[X]` of degree `≤ D` with `Q(α) ≠ 0`,
-$$h(P(\alpha) / Q(\alpha)) \le D \cdot h(\alpha) + \log \max(\|P\|_1, \|Q\|_1).$$
-(Note: `Small.tex` L2805 prints `≥` by typo, while its proof at L2819 uses this upper bound.) -/
+/-- **Lemma 11.1.1, in a special case.** For an algebraic integer `α : ℂ` and integer polynomials
+`P, Q : ℤ[X]` of degree at most `D` with `Q(α) ≠ 0`,
+`algIntHeight (P(α) / Q(α)) ≤ D * algIntHeight α + log (max ‖P‖₁ ‖Q‖₁)`.
+
+This differs from the paper's Lemma 11.1.1 in three ways. The paper prints the lower bound
+`h(φ(P)) ≥ deg φ * h(P) + C(φ)`, whereas this is the upper bound, which is the inequality used
+in the proof of Lemma 11.1.2. The paper allows any morphism `φ : ℙ¹ → ℙ¹` and any algebraic
+point; here `φ = P / Q` has integer coefficients and is evaluated at an algebraic integer. And
+`algIntHeight` is the Weil height only for algebraic integers: on the left-hand side it is the
+archimedean part of the height of `P(α) / Q(α)`, which need not be an algebraic integer. -/
 theorem algIntHeight_rat_le {α : ℂ} (hint : IsIntegral ℤ α) {D : ℕ} (P Q : ℤ[X])
     (hPdeg : P.natDegree ≤ D) (hQdeg : Q.natDegree ≤ D) (hQ : Polynomial.aeval α Q ≠ 0) :
     algIntHeight (Polynomial.aeval α P / Polynomial.aeval α Q) ≤
@@ -486,11 +539,15 @@ lemma isIntegral_and_ne_zero_of_aeval_extendRecipPoly {V : Type*} [Fintype V] [D
   rw [hmap, Polynomial.eval_prod] at h1
   simp at h1
 
-/-- **Lemma 11.1.2 (`algIntHeight_le_of_aeval_extendRecipPoly_eq_zero`)**: There exists an explicit
-constant `c > 0` depending
-only on `(Γ, v)` such that for all `m ≥ max (2 * |V|) 1` and every root `ρ` of
-`extendRecipPoly Γ v m` with `aeval ρ (graphPolyA Γ v) ≠ 0`,
-`algIntHeight ρ ≤ c / m`. -/
+/-- **Lemma 11.1.2, with an extra hypothesis.** There exists a constant `c > 0` depending only
+on `Γ` and `v` such that for all `m ≥ max (2 * |V|) 1` and every root `ρ` of
+`extendRecipPoly Γ v m` that is not a root of `A = graphPolyA Γ v`, we have
+`algIntHeight ρ ≤ c / m`.
+
+The paper states this for every root of `F_n`. The hypothesis `A(ρ) ≠ 0` cannot be dropped: a
+common root of `A` and its reversal, other than `± 1`, is a root of every `F_n`, and its height
+is positive unless it is a root of unity (see `doubleK5_fixed_eigenvalue_three`). The bound is
+in terms of `m`, where the paper uses `n = |V| + m`. -/
 theorem algIntHeight_le_of_aeval_extendRecipPoly_eq_zero {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) :
     ∃ c : ℝ, 0 < c ∧ ∀ m ≥ max (2 * Fintype.card V) 1, ∀ ρ : ℂ,
@@ -535,7 +592,7 @@ theorem algIntHeight_le_of_aeval_extendRecipPoly_eq_zero {V : Type*} [Fintype V]
       _ ≤ c := by linarith
   exact (le_div_iff₀ hm_pos).mpr (by linarith)
 
-/-! ### 4. Lemma 11.1.3: Linear Degree Lower Bound -/
+/-! ### Lemma 11.1.3: the degree of a root of `F_n` grows linearly -/
 
 private lemma im_eq_zero_of_norm_gt_one_of_add_inv_real {z : ℂ} (hz : 1 < ‖z‖)
     (hreal : (z + z⁻¹).im = 0) : z.im = 0 := by
@@ -569,11 +626,12 @@ private lemma exists_conj_norm_gt_one_of_not_rootOfUnity {ρ : ℂ} (hint : IsIn
   exact hnot (isRootOfUnity_iff.mpr
     ((PaperLib.NumberField.kronecker_mahlerMeasure_eq_one_iff hint h0).mp hM1))
 
-/-- **Lemma 11.1.3 (`natDegree_minpoly_ge_of_aeval_extendRecipPoly_eq_zero`)**: There exist `a > 0`
-and `M : ℕ` depending only on
-`(Γ, v)` such that for all `m ≥ M` and every root `ρ` of `extendRecipPoly Γ v m` with
-`aeval ρ (graphPolyA Γ v) ≠ 0`, either `IsRootOfUnity ρ` or
-`a * m ≤ ((minpoly ℚ ρ).natDegree : ℝ)`. -/
+/-- **Lemma 11.1.3, with an extra hypothesis.** There exist `a > 0` and `M : ℕ` depending only
+on `Γ` and `v` such that for all `m ≥ M` and every root `ρ` of `extendRecipPoly Γ v m` that is
+not a root of `A = graphPolyA Γ v`, either `ρ` is a root of unity or `[ℚ(ρ) : ℚ] ≥ a * m`.
+
+The paper states this for every root of `F_n`; the hypothesis `A(ρ) ≠ 0` is inherited from
+`algIntHeight_le_of_aeval_extendRecipPoly_eq_zero` and cannot be dropped. -/
 theorem natDegree_minpoly_ge_of_aeval_extendRecipPoly_eq_zero {V : Type*} [Fintype V]
     [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) :
@@ -640,7 +698,7 @@ theorem natDegree_minpoly_ge_of_aeval_extendRecipPoly_eq_zero {V : Type*} [Finty
   rw [mul_assoc, div_mul_cancel₀ _ hm_pos.ne'] at hmul
   linarith
 
-/-- Degree comparison `[ℚ(ρ) : ℚ] ≤ 2 * [ℚ(ρ + ρ⁻¹) : ℚ]` for nonzero algebraic `ρ`. -/
+/-- For nonzero algebraic `ρ`, `[ℚ(ρ) : ℚ] ≤ 2 * [ℚ(ρ + ρ⁻¹) : ℚ]`. -/
 lemma natDegree_minpoly_le_two_mul_add_inv {ρ : ℂ} (hρ : IsAlgebraic ℚ ρ) (h0 : ρ ≠ 0) :
     (minpoly ℚ ρ).natDegree ≤ 2 * (minpoly ℚ (ρ + ρ⁻¹)).natDegree := by
   set μ : ℂ := ρ + ρ⁻¹
@@ -698,9 +756,10 @@ lemma natDegree_minpoly_le_two_mul_add_inv {ρ : ℂ} (hρ : IsAlgebraic ℚ ρ)
     ← Module.finrank_mul_finrank ℚ F E, mul_comm]
   exact Nat.mul_le_mul_right _ hFE_le
 
-/-- **Lemma 11.1.3 for eigenvalues
-(`natDegree_minpoly_add_inv_ge_of_aeval_extendRecipPoly_eq_zero`)**: linear degree lower bound for
-`λ = ρ + ρ⁻¹`. -/
+/-- The version of Lemma 11.1.3 for `λ = ρ + ρ⁻¹`, noted after its proof in the paper: there
+exist `b > 0` and `M : ℕ` such that for all `m ≥ M` and every root `ρ` of
+`extendRecipPoly Γ v m` that is neither a root of `graphPolyA Γ v` nor a root of unity,
+`[ℚ(ρ + ρ⁻¹) : ℚ] ≥ b * m`. -/
 theorem natDegree_minpoly_add_inv_ge_of_aeval_extendRecipPoly_eq_zero {V : Type*} [Fintype V]
     [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) :
@@ -717,7 +776,7 @@ theorem natDegree_minpoly_add_inv_ge_of_aeval_extendRecipPoly_eq_zero {V : Type*
     exact_mod_cast natDegree_minpoly_le_two_mul_add_inv hint.tower_top.isAlgebraic hρ0
   linarith
 
-/-! ### 5. Lemma 11.1.4: Chebyshev Amplification Bound -/
+/-! ### Lemma 11.1.4: the normalized trace of `Φ_k(λ)` -/
 
 /-- If `ρ` is a root of unity, then every Galois conjugate of `ρ + ρ⁻¹` has norm `≤ 2`. -/
 private lemma norm_conj_le_two_of_isRootOfUnity {ρ z : ℂ} (hρ : IsRootOfUnity ρ)
@@ -742,10 +801,14 @@ private lemma norm_conj_le_two_of_isRootOfUnity {ρ z : ℂ} (hρ : IsRootOfUnit
   calc ‖ω + ω⁻¹‖ ≤ ‖ω‖ + ‖ω⁻¹‖ := norm_add_le _ _
     _ = 2 := by rw [norm_inv, hω_rou.norm_eq_one, inv_one]; norm_num
 
-/-- **Lemma 11.1.4 (`normTrace_scaledChebyshev_le_five`)**: Fix `k : ℕ`. For all sufficiently large
-`m`, every
-eigenvalue `μ` of `extendGraph Γ v m` written as `μ = ρ + ρ⁻¹` with `ρ ≠ 0` and
-`aeval ρ (graphPolyA Γ v) ≠ 0` satisfies `normTrace (aeval (μ : ℂ) (scaledChebyshev k)) ≤ 5`. -/
+/-- **Lemma 11.1.4, with an extra hypothesis.** Fix `k : ℕ`. For all sufficiently large `m`,
+every eigenvalue `μ` of `extendGraph Γ v m`, written as `μ = ρ + ρ⁻¹` with `ρ ≠ 0` not a root of
+`A = graphPolyA Γ v`, satisfies `normTrace (Φ_k(μ)) ≤ 5`, where `Φ_k = scaledChebyshev k`. By
+`normTrace_aeval_eq_avg`, `normTrace (Φ_k(μ))` is the average of `Φ_k(σ μ) ^ 2` over the
+conjugates of `μ`, as in the paper.
+
+The paper states this for every root of `P_n`. The hypothesis `A(ρ) ≠ 0` cannot be dropped: for
+`doubleK5Graph`, `μ = 3` is an eigenvalue for every `m` and `Φ_k(3) ^ 2 > 5` for `k ≥ 1`. -/
 theorem normTrace_scaledChebyshev_le_five {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (k : ℕ) :
     ∃ M : ℕ, ∀ m ≥ M, ∀ (μ : ℝ) (ρ : ℂ),
@@ -862,17 +925,14 @@ theorem normTrace_scaledChebyshev_le_five {V : Type*} [Fintype V] [DecidableEq V
           rw [show (S.card : ℝ) + 4 * (S.card : ℝ) = 5 * (S.card : ℝ) by ring,
             mul_div_cancel_right₀ 5 hS_pos.ne']
 
-/-! ### 6. Theorem 11.0.1 (`isDynkinAD_or_adjSpectralRadius_sq_not_abelian`): Extension of Theorem
-10.0.1 -/
+/-! ### Theorem 11.0.1: the largest eigenvalue -/
 
-/-- **Theorem 11.0.1 (`isDynkinAD_or_adjSpectralRadius_sq_not_abelian`)**
-(Calegari–Morrison–Snyder, Section 11):
-For any finite connected simple graph `Γ` on `V` and vertex `v : V`, there exists `M : ℕ` such that
-for every `m ≥ M`, either:
-1. `extendGraph Γ v m` is a Dynkin diagram $A_n$ or $D_n$ and every eigenvalue of
-   `extendGraph Γ v m` has the form $\zeta + \zeta^{-1}$ for a root of unity $\zeta$, or
-2. The largest eigenvalue $\lambda = \rho(\Gamma_n)$ satisfies $\lambda > 2$ and
-   $\mathbb{Q}(\lambda^2)/\mathbb{Q}$ is not an abelian extension. -/
+/-- **Theorem 11.0.1.** For any finite connected simple graph `Γ` on `V` and vertex `v : V`,
+there exists `M : ℕ` such that for every `m ≥ M`, either:
+1. `extendGraph Γ v m` is a Dynkin diagram `A_n` or `D_n` and every eigenvalue of
+   `extendGraph Γ v m` has the form `ζ + ζ⁻¹` for a root of unity `ζ`, or
+2. the largest eigenvalue `λ` of `extendGraph Γ v m` (its spectral radius) satisfies `λ > 2`,
+   and `ℚ(λ ^ 2)/ℚ` is not an abelian extension (stated as `¬ IsAbelianOverRat (λ ^ 2)`). -/
 theorem isDynkinAD_or_adjSpectralRadius_sq_not_abelian {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (hΓ : Γ.Connected) (v : V) :
     ∃ M : ℕ, ∀ m ≥ M,
@@ -984,10 +1044,10 @@ theorem isDynkinAD_or_adjSpectralRadius_sq_not_abelian {V : Type*} [Fintype V] [
       linarith
     linarith
 
-/-! ### 7. Sharpness Witness for Lemmas 11.1.2–11.1.3 ($K_5 \vee_v K_5$) -/
+/-! ### An example with a fixed eigenvalue: two copies of `K₅` sharing a vertex -/
 
-/-- Two copies of $K_5$ joined at a single shared vertex `0 : Fin 9`
-(first $K_5$ on `{0, 1, 2, 3, 4}`, second $K_5$ on `{0, 5, 6, 7, 8}`). -/
+/-- Two copies of the complete graph `K₅` sharing the single vertex `0 : Fin 9`: the first on
+`{0, 1, 2, 3, 4}` and the second on `{0, 5, 6, 7, 8}`. -/
 def doubleK5Graph : SimpleGraph (Fin 9) where
   Adj i j :=
     i ≠ j ∧
@@ -1061,12 +1121,17 @@ private lemma aeval_three_extendCharpoly_doubleK5 (n : ℕ) :
     (extendCharpoly doubleK5Graph 0 n)
   simpa [hreal] using hcoe
 
-/-- **Sharpness witness for Lemmas 11.1.2–11.1.3**: for the finite connected graph
-$\Gamma = K_5 \vee_0 K_5$ (`doubleK5Graph`), `3` is an eigenvalue of `extendGraph doubleK5Graph 0 m`
-for EVERY `m : ℕ` (with eigenvector `+1` on `{1..4}`, `-1` on `{5..8}`, `0` on `0` and the tail).
-Consequently, $\rho = (3 + \sqrt{5})/2$ is a root of `extendRecipPoly doubleK5Graph 0 m` for every
-`m` with constant degree `2` and constant height `> 0`, forcing
-`aeval ρ (graphPolyA doubleK5Graph 0) = 0`. -/
+/-- For `Γ = doubleK5Graph` and `v = 0`, and for every `m : ℕ`:
+1. `3` is an eigenvalue of `extendGraph Γ v m` (an eigenvector is `+1` on `{1, ..., 4}`, `-1` on
+   `{5, ..., 8}` and `0` on the shared vertex and the attached path);
+2. `ρ = (3 + √5) / 2`, which satisfies `ρ + ρ⁻¹ = 3`, is a root of `extendRecipPoly Γ v m`;
+3. `ρ` is a root of `graphPolyA Γ v`.
+
+This shows that the hypothesis `aeval ρ (graphPolyA Γ v) ≠ 0` is not vacuous, and it is the
+example behind the extra hypothesis in Lemmas 11.1.2 to 11.1.4: `ρ` is not a root of unity and
+is a root of every `F_n`. The statement itself says nothing about heights or degrees; that `ρ`
+has degree `2` and positive height, which is what contradicts the paper's statements of those
+lemmas, is not proved here. -/
 theorem doubleK5_fixed_eigenvalue_three (m : ℕ) :
     (∃ i : Fin (Fintype.card (Fin 9 ⊕ Fin m)),
         (extendGraph doubleK5Graph 0 m).adjEigenvalues i = 3) ∧

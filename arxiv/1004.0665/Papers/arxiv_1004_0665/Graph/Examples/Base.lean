@@ -22,20 +22,40 @@ import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import PaperLib.Combinatorics.SpectralGraph.SpectralOperations
 
 /-!
-# Section 10: Base Graphs, Exact $A_i(t)$, and Allowed Cyclotomic Orders
+# The three base graphs of Example 10.1.9
 
-This module builds the base-graph data for **Example 10.1.9 (`ex:threecases`)** and
-**Corollary 10.1.10** of Calegari–Morrison–Snyder (arXiv:1004.0665v2) under standard Lean axioms
-(`propext`, `Classical.choice`, `Quot.sound`):
+This file defines the base graphs `Γ_1`, `Γ_2`, `Γ_3` of Example 10.1.9 of Calegari, Morrison,
+Snyder (arXiv:1004.0665v2) and computes the data attached to them there. The family `Γ_{i,n}` of
+the paper is `extendGraph gamma_i 0 m` with `n = |Γ_i| + m`, where `|Γ_i| = 7, 6, 8`.
 
-- Defines the three base graphs `gamma1 : SimpleGraph (Fin 7)`, `gamma2 : SimpleGraph (Fin 6)`,
-  and `gamma3 : SimpleGraph (Fin 8)` with base vertex `v = 0`.
-- Computes their exact polynomials $A_1(t), A_2(t), A_3(t)$ (`graphPolyA`) and exact quartic
-  trace constants $K(\Gamma_1) = 2$, $K(\Gamma_2) = 4$, $K(\Gamma_3) = 8$ (`graphK`).
-- Proves via Mann's theorem (`mann_cyclotomic_root_order_bound`) and kernel-verified modular
-  order certificates (`GraphExampleData`) that every cyclotomic root $t$ of $F_{i,m}(t)$ has
-  $\mathrm{ord}(t^2) \in \{1, 2, 3, 4, 8\}$ ($i=1$), $\{1, 2, 3, 4, 6\}$ ($i=2$), or
-  $\{1, 2, 3, 4, 6, 8\}$ ($i=3$).
+## Main definitions
+
+* `gamma1`, `gamma2`, `gamma3`: the three base graphs, with distinguished vertex `v = 0`.
+
+## Main results
+
+* `graphK_gamma1`, `graphK_gamma2`, `graphK_gamma3`: `K(Γ_1) = 2`, `K(Γ_2) = 4`, `K(Γ_3) = 8`,
+  as stated in Example 10.1.9 (`K` is the constant of Lemma 10.1.4).
+* `graphPolyA_gamma1`, `graphPolyA_gamma2`, `graphPolyA_gamma3`: the polynomials `A_i(t)` of
+  Example 10.1.9, normalised to lie in `ℤ[t]`.
+* `extendRecipPoly_formula_gamma1` (and `_gamma2`, `_gamma3`): the resulting closed form of
+  `(t ^ 2 - 1) * F_m(t)` as a cyclotomic factor times `u ^ (m + 2) * C_i(u) - C_i^rev(u)` at
+  `u = t ^ 2`.
+* `c1_allowed_orders`, `c2_allowed_orders`, `c3_allowed_orders`: a root of unity `u` with
+  `u ^ k * C_i(u) = C_i^rev(u)` has order in `{1, 2, 3, 4, 8}`, `{1, 2, 3, 4, 6}`,
+  `{1, 2, 3, 4, 6, 8}` for `i = 1, 2, 3`.
+* `gamma1_cyc_ord`, `gamma2_cyc_ord`, `gamma3_cyc_ord`: for every `m`, an eigenvalue `z` of
+  `Γ_{i,n}` with `z ^ 2 = 2 + ζ + ζ⁻¹`, `ζ` a root of unity, has `z ^ 2 ∈ {0, 1, 2, 3, 4}` or
+  `z ^ 2 = 2 ± √2`.
+* `gamma1_Q_inits` (and `gamma2_`, `gamma3_`): the characteristic polynomials for `m ≤ 3`.
+
+## Implementation notes
+
+Example 10.1.9 asserts that for `n ≥ 11` the cyclotomic factors of the characteristic polynomial
+of `Γ_{i,n}` depend only on `n` modulo `24`, `12`, `24` and have degree at most `9`, `6`, `8`.
+That periodicity statement is not formalized. In its place this file proves the order
+restrictions above, valid for all `m`, by combining Mann's theorem
+(`mann_cyclotomic_root_order_bound`) with the certificates `orderCerts1`, ..., `orderCerts3`.
 -/
 
 public section
@@ -45,9 +65,10 @@ open Complex Matrix Polynomial SimpleGraph
 
 namespace Papers.arxiv_1004_0665
 
-/-! ### 1. Concrete Base Graphs $\Gamma_1$, $\Gamma_2$, $\Gamma_3$ -/
+/-! ### The base graphs `Γ_1`, `Γ_2`, `Γ_3` -/
 
-/-- Base graph $\Gamma_1$ on `Fin 7`: two length-3 arms `0-1-2-3` and `0-4-5-6` from `v = 0`. -/
+/-- The base graph `Γ_1` of Example 10.1.9, on `Fin 7`: two arms `0-1-2-3` and `0-4-5-6` of
+length `3` attached to `v = 0`. It is the path `A_7` with `v` its middle vertex. -/
 @[expose] def gamma1 : SimpleGraph (Fin 7) where
   Adj u v :=
     let p := (u.val, v.val)
@@ -60,7 +81,7 @@ namespace Papers.arxiv_1004_0665
 instance instDecidableRelGamma1 : DecidableRel gamma1.Adj :=
   fun _ _ => by dsimp [gamma1]; infer_instance
 
-/-- Base graph $\Gamma_2$ on `Fin 6`: 6-cycle `0-1-2-3-5-4-0` with base vertex `v = 0`. -/
+/-- The base graph `Γ_2` of Example 10.1.9, on `Fin 6`: the hexagon `0-1-2-3-5-4-0`, `v = 0`. -/
 @[expose] def gamma2 : SimpleGraph (Fin 6) where
   Adj u v :=
     let p := (u.val, v.val)
@@ -73,7 +94,8 @@ instance instDecidableRelGamma1 : DecidableRel gamma1.Adj :=
 instance instDecidableRelGamma2 : DecidableRel gamma2.Adj :=
   fun _ _ => by dsimp [gamma2]; infer_instance
 
-/-- Base graph $\Gamma_3$ on `Fin 8`: 6-cycle `0-1-2-3-5-4-0` plus tail `3-6-7`, base `v = 0`. -/
+/-- The base graph `Γ_3` of Example 10.1.9, on `Fin 8`: the hexagon `0-1-2-3-5-4-0` with a tail
+`3-6-7` attached at the vertex opposite `v = 0`. -/
 @[expose] def gamma3 : SimpleGraph (Fin 8) where
   Adj u v :=
     let p := (u.val, v.val)
@@ -164,17 +186,19 @@ theorem gamma3_isBipartite : gamma3.IsBipartite :=
     match u.val with | 0 | 2 | 5 | 6 => 0 | _ => 1)
     (fun {u v} h => by fin_cases u <;> fin_cases v <;> simp_all [gamma3])⟩
 
-/-- Exact quartic trace constants $K(\Gamma_1) = 2$, $K(\Gamma_2) = 4$, $K(\Gamma_3) = 8$. -/
+/-- `K(Γ_1) = 2`, as in Example 10.1.9. -/
 theorem graphK_gamma1 : graphK gamma1 0 = 2 := by
   decide +kernel
 
+/-- `K(Γ_2) = 4`, as in Example 10.1.9. -/
 theorem graphK_gamma2 : graphK gamma2 0 = 4 := by
   decide +kernel
 
+/-- `K(Γ_3) = 8`, as in Example 10.1.9. -/
 theorem graphK_gamma3 : graphK gamma3 0 = 8 := by
   decide +kernel
 
-/-! ### 2. Exact Characteristic Polynomials, Deleted Spectral Bounds, and $A_1, A_2, A_3$ -/
+/-! ### Characteristic polynomials, the deleted graphs, and the polynomials `A_i` -/
 
 private lemma pathGraph_charpoly_2 :
     ((pathGraph 2).adjMatrix ℤ).charpoly = Polynomial.X ^ 2 - 1 := by
@@ -267,7 +291,6 @@ private lemma adjSpectralRadius_le_two_of_charpoly_roots {W : Type*} [Fintype W]
   rw [← hmap] at hroot
   exact (le_abs_self _).trans (hroots _ hroot)
 
-/-- Exact `P_{1, 0}`, `Qdel_1`, `P_{1, 1}`, and `ρ(Γ_1 \ {0}) ≤ 2`. -/
 private lemma gamma1_charpoly_0 :
     extendCharpoly gamma1 0 0 =
       Polynomial.X ^ 7 - 6 * Polynomial.X ^ 5 + 10 * Polynomial.X ^ 3 - 4 * Polynomial.X := by
@@ -307,6 +330,7 @@ private lemma gamma1_deletedCharpoly :
   rw [deletedCharpoly_def, e.charpoly_adjMatrix_eq ℤ, charpoly_sum_eq_mul, pathGraph_charpoly_3]
   ring
 
+/-- `Γ_1 \ {v}` (two paths with three vertices) has spectral radius at most `2`. -/
 theorem gamma1_del_spectralRadius_le_two :
     (gamma1.induce {u : Fin 7 | u ≠ 0}).adjSpectralRadius ≤ 2 := by
   have : Nonempty {u : Fin 7 | u ≠ 0} := ⟨⟨1, by decide⟩⟩
@@ -326,7 +350,6 @@ theorem gamma1_del_spectralRadius_le_two :
       linarith
   nlinarith [sq_abs x, abs_nonneg x]
 
-/-- Exact `P_{2, 0}`, `Qdel_2`, `P_{2, 1}`, and `ρ(Γ_2 \ {0}) ≤ 2`. -/
 private lemma gamma2_charpoly_0 :
     extendCharpoly gamma2 0 0 =
       Polynomial.X ^ 6 - 6 * Polynomial.X ^ 4 + 9 * Polynomial.X ^ 2 - 4 := by
@@ -419,6 +442,7 @@ private lemma gamma2_deletedCharpoly :
             simp [toP, gamma2, pathGraph_adj] }
   rw [deletedCharpoly_def, e.charpoly_adjMatrix_eq ℤ, pathGraph_charpoly_5]
 
+/-- `Γ_2 \ {v}` (a path with five vertices) has spectral radius at most `2`. -/
 theorem gamma2_del_spectralRadius_le_two :
     (gamma2.induce {u : Fin 6 | u ≠ 0}).adjSpectralRadius ≤ 2 := by
   have : Nonempty {u : Fin 6 | u ≠ 0} := ⟨⟨1, by decide⟩⟩
@@ -452,7 +476,6 @@ private lemma gamma2_charpoly_2 :
   rw [extendCharpoly_recurrence, gamma2_charpoly_1, gamma2_charpoly_0]
   ring
 
-/-- Exact `P_{3, 0}`, `Qdel_3`, `P_{3, 1}`, and `ρ(Γ_3 \ {0}) ≤ 2`. -/
 private lemma gamma3_charpoly_0 :
     extendCharpoly gamma3 0 0 =
       Polynomial.X ^ 8 - 8 * Polynomial.X ^ 6 + 19 * Polynomial.X ^ 4 -
@@ -477,7 +500,7 @@ private lemma gamma3_charpoly_0 :
 private lemma gamma3_deletedCharpoly :
     deletedCharpoly gamma3 0 =
       Polynomial.X ^ 7 - 6 * Polynomial.X ^ 5 + 9 * Polynomial.X ^ 3 - 4 * Polynomial.X := by
-  -- `gamma3 \ {0} ≃g extendGraph (pathGraph 5) ⟨2, _⟩ 2`!
+  -- `gamma3 \ {0} ≃g extendGraph (pathGraph 5) 2 2`.
   let toExt : {u : Fin 8 | u ≠ 0} → Fin 5 ⊕ Fin 2 := fun u =>
     match u.val.val with
     | 1 => Sum.inl 0 | 2 => Sum.inl 1 | 3 => Sum.inl 2
@@ -531,6 +554,7 @@ private lemma gamma3_deletedCharpoly :
     rw [extendCharpoly_recurrence, hp5_1, hp5_0]; ring
   rw [deletedCharpoly_def, e.charpoly_adjMatrix_eq ℤ, ← extendCharpoly_eq_adjMatrix_charpoly, hp5_2]
 
+/-- `Γ_3 \ {v}` (the extended Dynkin diagram of `E_6`) has spectral radius at most `2`. -/
 theorem gamma3_del_spectralRadius_le_two :
     (gamma3.induce {u : Fin 8 | u ≠ 0}).adjSpectralRadius ≤ 2 := by
   have : Nonempty {u : Fin 8 | u ≠ 0} := ⟨⟨1, by decide⟩⟩
@@ -552,7 +576,7 @@ theorem gamma3_del_spectralRadius_le_two :
     · linarith
   nlinarith [sq_abs x, abs_nonneg x]
 
-/-- Unfolding equations for `listToPoly` (derived without exposing `listToPoly`). -/
+/-- `listToPoly [] = 0`, proved without unfolding the non-exposed `listToPoly`. -/
 theorem listToPoly_nil : listToPoly [] = 0 := by
   have h := listToPoly_polyAddList [] []
   -- Unfold `polyAddList [] [] = []`.
@@ -560,6 +584,7 @@ theorem listToPoly_nil : listToPoly [] = 0 := by
   have hsub := congrArg (fun p => p - listToPoly []) h
   simpa using hsub.symm
 
+/-- `listToPoly (a :: as) = C a + X * listToPoly as`. -/
 theorem listToPoly_cons (a : ℤ) (as : List ℤ) :
     listToPoly (a :: as) = Polynomial.C a + Polynomial.X * listToPoly as := by
   apply Polynomial.funext
@@ -576,7 +601,8 @@ private lemma graphExBase_listToPoly_comp_cons (a : ℤ) (as : List ℤ) (p : �
   rw [listToPoly_cons, Polynomial.add_comp, Polynomial.C_comp, Polynomial.mul_comp,
     Polynomial.X_comp]
 
-/-- Exact $Q_{i, 0..3}$ polynomial identifications for `checkHenselQBatch_sound`. -/
+/-- The characteristic polynomials of `Γ_{1,n}` for `n = 7, 8, 9, 10` (`m = 0, 1, 2, 3`) are
+`X ^ (n % 2) * Q(X ^ 2)` with `Q` given by `q10Coeffs`, `q11Coeffs`, `q12Coeffs`, `q13Coeffs`. -/
 theorem gamma1_Q_inits :
     (extendCharpoly gamma1 0 0 =
       Polynomial.X ^ ((Fintype.card (Fin 7) + 0) % 2) *
@@ -619,6 +645,8 @@ theorem gamma1_Q_inits :
       graphExBase_listToPoly_comp_nil, map_zero, map_one, map_neg, map_ofNat]
     ring
 
+/-- The characteristic polynomials of `Γ_{2,n}` for `n = 6, 7, 8, 9` (`m = 0, 1, 2, 3`) are
+`X ^ (n % 2) * Q(X ^ 2)` with `Q` given by `q20Coeffs`, `q21Coeffs`, `q22Coeffs`, `q23Coeffs`. -/
 theorem gamma2_Q_inits :
     (extendCharpoly gamma2 0 0 =
       Polynomial.X ^ ((Fintype.card (Fin 6) + 0) % 2) *
@@ -654,6 +682,8 @@ theorem gamma2_Q_inits :
       graphExBase_listToPoly_comp_nil, map_one, map_neg, map_ofNat]
     ring
 
+/-- The characteristic polynomials of `Γ_{3,n}` for `n = 8, 9, 10, 11` (`m = 0, 1, 2, 3`) are
+`X ^ (n % 2) * Q(X ^ 2)` with `Q` given by `q30Coeffs`, `q31Coeffs`, `q32Coeffs`, `q33Coeffs`. -/
 theorem gamma3_Q_inits :
     (extendCharpoly gamma3 0 0 =
       Polynomial.X ^ ((Fintype.card (Fin 8) + 0) % 2) *
@@ -697,7 +727,9 @@ theorem gamma3_Q_inits :
       graphExBase_listToPoly_comp_nil, map_one, map_neg, map_ofNat]
     ring
 
-/-- Exact polynomials $A_1(t)$, $A_2(t)$, $A_3(t)$ from Example 10.1.9. -/
+/-- The polynomial `A_1` of Example 10.1.9. The paper writes
+`A_1(t) = (t ^ 2 + 1) * (t ^ 4 + 1) * (t ^ 6 - t ^ 4 - t ^ 2 - 1) * t ^ (-11)`; `graphPolyA` is
+normalised to be a polynomial, and equals `t ^ 13` times this. -/
 theorem graphPolyA_gamma1 :
     graphPolyA gamma1 0 =
       Polynomial.X ^ 2 * (Polynomial.X ^ 2 + 1) * (Polynomial.X ^ 4 + 1) *
@@ -714,6 +746,8 @@ theorem graphPolyA_gamma1 :
   field_simp [ht]
   ring
 
+/-- The polynomial `A_2` of Example 10.1.9: `graphPolyA` equals `t ^ 11` times the paper's
+`A_2(t) = (t ^ 2 - t + 1) * (t ^ 2 + t + 1) * (t ^ 6 - 2 * t ^ 4 - 1) * t ^ (-9)`. -/
 theorem graphPolyA_gamma2 :
     graphPolyA gamma2 0 =
       Polynomial.X ^ 2 * (Polynomial.X ^ 2 - Polynomial.X + 1) *
@@ -731,6 +765,8 @@ theorem graphPolyA_gamma2 :
   field_simp [ht]
   ring
 
+/-- The polynomial `A_3` of Example 10.1.9: `graphPolyA` equals `t ^ 15` times the paper's
+`(t ^ 2 - t + 1) * (t ^ 2 + t + 1) * (t ^ 10 - 2 * t ^ 8 - t ^ 6 - t ^ 4 - 1) * t ^ (-13)`. -/
 theorem graphPolyA_gamma3 :
     graphPolyA gamma3 0 =
       Polynomial.X ^ 2 * (Polynomial.X ^ 2 - Polynomial.X + 1) *
@@ -748,8 +784,10 @@ theorem graphPolyA_gamma3 :
   field_simp [ht]
   ring
 
-/-! ### 3. Factored Reciprocal Formulas, Allowed Orders, and Cyclotomic Multiplicity Bounds -/
+/-! ### Roots of unity among the roots of `F_m` -/
 
+/-- For `Γ_1`, with `F_m = extendRecipPoly gamma1 0 m` and `u = t ^ 2`:
+`(t ^ 2 - 1) * F_m(t) = (u + 1) * (u ^ 2 + 1) * (u ^ (m + 2) * C_1(u) - C_1^rev(u))`. -/
 theorem extendRecipPoly_formula_gamma1 (m : ℕ) :
     (Polynomial.X ^ 2 - 1) * extendRecipPoly gamma1 0 m =
       ((Polynomial.X + 1) * (Polynomial.X ^ 2 + 1) *
@@ -766,6 +804,8 @@ theorem extendRecipPoly_formula_gamma1 (m : ℕ) :
   field_simp [ht]
   ring
 
+/-- For `Γ_2`, with `F_m = extendRecipPoly gamma2 0 m` and `u = t ^ 2`:
+`(t ^ 2 - 1) * F_m(t) = (u ^ 2 + u + 1) * (u ^ (m + 2) * C_2(u) - C_2^rev(u))`. -/
 theorem extendRecipPoly_formula_gamma2 (m : ℕ) :
     (Polynomial.X ^ 2 - 1) * extendRecipPoly gamma2 0 m =
       ((Polynomial.X ^ 2 + Polynomial.X + 1) *
@@ -782,6 +822,8 @@ theorem extendRecipPoly_formula_gamma2 (m : ℕ) :
   field_simp [ht]
   ring
 
+/-- For `Γ_3`, with `F_m = extendRecipPoly gamma3 0 m` and `u = t ^ 2`:
+`(t ^ 2 - 1) * F_m(t) = (u ^ 2 + u + 1) * (u ^ (m + 2) * C_3(u) - C_3^rev(u))`. -/
 theorem extendRecipPoly_formula_gamma3 (m : ℕ) :
     (Polynomial.X ^ 2 - 1) * extendRecipPoly gamma3 0 m =
       ((Polynomial.X ^ 2 + Polynomial.X + 1) *
@@ -798,18 +840,10 @@ theorem extendRecipPoly_formula_gamma3 (m : ℕ) :
   field_simp [ht]
   ring
 
-/-- Helper: if `N ∣ d * M` where every prime factor of `M` and `d` is `≤ 13`, then every prime
-factor of `N` lies in `[2, 3, 5, 7, 11, 13]`. -/
-private lemma prime_factors_in_13_of_dvd {N M : ℕ} (hNM : N ∣ M)
-    (hM : ∀ q : ℕ, q.Prime → q ∣ M → q ∈ ([2, 3, 5, 7, 11, 13] : List ℕ)) :
-    ∀ q : ℕ, q.Prime → q ∣ N → q ∈ ([2, 3, 5, 7, 11, 13] : List ℕ) :=
-  fun q hq hqN => hM q hq (dvd_trans hqN hNM)
-
 private lemma prime_le_13_mem {q : ℕ} (hq : q.Prime) (hle : q ≤ 13) :
     q ∈ ([2, 3, 5, 7, 11, 13] : List ℕ) := by
   interval_cases q <;> first | decide | exact absurd hq (by decide)
 
-/-- Helper: `primorial 8 = 210` and `primorial 12 = 2310`. -/
 private lemma primorial_8_eq : primorial 8 = 210 := by
   unfold primorial
   decide
@@ -818,8 +852,7 @@ private lemma primorial_12_eq : primorial 12 = 2310 := by
   unfold primorial
   decide
 
-/-- Helper: for any `N ∣ d * 210` (`1 ≤ d ≤ 3`), `N` can be written as `d1 * d2` with
-`d1 ∈ divs210` and `d2 ∈ [1, 2, 3]`. -/
+/-- Any `N ∣ d * 210` with `1 ≤ d ≤ 3` is `d1 * d2` with `d1 ∈ divs210`, `d2 ∈ [1, 2, 3]`. -/
 private lemma dvd_mul_210_decomp {N d : ℕ} (hd1 : 1 ≤ d) (hd3 : d ≤ 3) (hpos : 0 < N)
     (hdvd : N ∣ d * 210) :
     ∃ d1 ∈ divs210, ∃ d2 ∈ ([1, 2, 3] : List ℕ), N = d1 * d2 := by
@@ -846,6 +879,7 @@ private lemma dvd_mul_210_decomp {N d : ℕ} (hd1 : 1 ≤ d) (hd3 : d ≤ 3) (hp
   refine ⟨g, hg_mem, d2, ?_, hN_eq⟩
   interval_cases d2 <;> decide
 
+/-- Any `N ∣ d * 2310` with `1 ≤ d ≤ 5` is `d1 * d2` with `d1 ∈ divs2310`, `d2 ≤ 5`. -/
 private lemma dvd_mul_2310_decomp {N d : ℕ} (hd1 : 1 ≤ d) (hd5 : d ≤ 5) (hpos : 0 < N)
     (hdvd : N ∣ d * 2310) :
     ∃ d1 ∈ divs2310, ∃ d2 ∈ ([1, 2, 3, 4, 5] : List ℕ), N = d1 * d2 := by
@@ -963,8 +997,8 @@ private lemma dvd_mul_2310_decomp {N d : ℕ} (hd1 : 1 ≤ d) (hd5 : d ≤ 5) (h
   refine ⟨g, hg_mem, d2, ?_, hN_eq⟩
   interval_cases d2 <;> decide
 
-/-- Exact cyclotomic order classification for `C_1`, `C_2`, `C_3` via Mann's theorem +
-`GraphExampleData` modular certificates! -/
+/-- A root of unity `u` with `u ^ k * C_1(u) = C_1^rev(u)` for some `k` has order `1`, `2`, `3`,
+`4` or `8`. Mann's theorem bounds the order, and `orderCerts1` excludes the remaining values. -/
 theorem c1_allowed_orders {k : ℕ} {u : ℂ} (hu : IsRootOfUnity u)
     (hroot : u ^ k * Polynomial.aeval u (listToPoly c1Coeffs) =
       Polynomial.aeval u (listToPoly c1RevCoeffs)) :
@@ -1000,7 +1034,7 @@ theorem c1_allowed_orders {k : ℕ} {u : ℂ} (hu : IsRootOfUnity u)
     (by rw [hC_eq]; simp [Polynomial.coeff_X_pow, Polynomial.coeff_X, Polynomial.coeff_one])
     hnotrec hu (by rwa [hCrev])
   rw [hL1, show 2 * 4 = 8 by norm_num, primorial_8_eq] at hmann
-  -- Show `orderOf u ∈ [1, 2, 3, 4, 8]` or has a cert in `orderCerts1` (which gives `False`)!
+  -- Show `orderOf u ∈ [1, 2, 3, 4, 8]` or has a cert in `orderCerts1` (which gives `False`).
   set N := orderOf u
   have hcov : ([1, 2, 3, 4, 8].contains N) = true ∨
       (orderCerts1.any fun c => c.fst == N) = true := by
@@ -1051,6 +1085,8 @@ theorem c1_allowed_orders {k : ℕ} {u : ℂ} (hu : IsRootOfUnity u)
         exact prime_le_13_mem hq (le_trans (Nat.le_of_dvd (by omega) hqM) (by omega))
     exact not_isPrimitiveRoot_of_checkOrderCert rfl hCrev hpf hc_valid hprim (by rwa [hCrev])
 
+/-- A root of unity `u` with `u ^ k * C_2(u) = C_2^rev(u)` for some `k` has order `1`, `2`, `3`,
+`4` or `6`. Mann's theorem bounds the order, and `orderCerts2` excludes the remaining values. -/
 theorem c2_allowed_orders {k : ℕ} {u : ℂ} (hu : IsRootOfUnity u)
     (hroot : u ^ k * Polynomial.aeval u (listToPoly c2Coeffs) =
       Polynomial.aeval u (listToPoly c2RevCoeffs)) :
@@ -1138,6 +1174,8 @@ theorem c2_allowed_orders {k : ℕ} {u : ℂ} (hu : IsRootOfUnity u)
         exact prime_le_13_mem hq (le_trans (Nat.le_of_dvd (by omega) hqM) (by omega))
     exact not_isPrimitiveRoot_of_checkOrderCert rfl hCrev hpf hc_valid hprim (by rwa [hCrev])
 
+/-- A root of unity `u` with `u ^ k * C_3(u) = C_3^rev(u)` for some `k` has order `1`, `2`, `3`,
+`4`, `6` or `8`. Mann's theorem bounds the order; `orderCerts3` excludes the remaining values. -/
 theorem c3_allowed_orders {k : ℕ} {u : ℂ} (hu : IsRootOfUnity u)
     (hroot : u ^ k * Polynomial.aeval u (listToPoly c3Coeffs) =
       Polynomial.aeval u (listToPoly c3RevCoeffs)) :
@@ -1225,7 +1263,7 @@ theorem c3_allowed_orders {k : ℕ} {u : ℂ} (hu : IsRootOfUnity u)
               (hcop.dvd_of_dvd_mul_left (by simpa using hq2310)))
           exact prime_le_13_mem hq (by omega)
       · have hqM : q ∣ 2 * d := dvd_trans hqN (orderOf_dvd_of_pow_eq_one hpow)
-        -- `q ∣ 2 * d` with `d ≤ 10`, so `q ≤ 10`!
+        -- `q ∣ 2 * d` with `d ≤ 10`, so `q ≤ 10`.
         rcases hq.dvd_mul.mp hqM with hq2 | hqd
         · exact prime_le_13_mem hq (le_trans (Nat.le_of_dvd (by omega) hq2) (by omega))
         · exact prime_le_13_mem hq (le_trans (Nat.le_of_dvd (by omega) hqd) (by omega))
@@ -1291,7 +1329,9 @@ private lemma sq_values_of_order_in {u : ℂ} (hu : IsRootOfUnity u)
     field_simp [hu0]
     linear_combination hcyc
 
-/-- Every cyclotomic root `z` of `extendCharpoly gamma_i 0 m` satisfies the 6-value condition! -/
+/-- For every `m`, a root `z` of the characteristic polynomial of `extendGraph gamma1 0 m` with
+`z ^ 2 = 2 + ζ + ζ⁻¹` for a root of unity `ζ` satisfies `z ^ 2 ∈ {0, 1, 2, 3, 4}` or
+`(z ^ 2) ^ 2 - 4 * z ^ 2 + 2 = 0`. -/
 theorem gamma1_cyc_ord (m : ℕ) (z : ℂ) (hz : Polynomial.aeval z (extendCharpoly gamma1 0 m) = 0)
     (hcyc : ∃ ζ : ℂ, IsRootOfUnity ζ ∧ z ^ 2 = 2 + ζ + ζ⁻¹) :
     z ^ 2 = 0 ∨ z ^ 2 = 1 ∨ z ^ 2 = 2 ∨ z ^ 2 = 3 ∨ z ^ 2 = 4 ∨
@@ -1349,6 +1389,9 @@ theorem gamma1_cyc_ord (m : ℕ) (z : ℂ) (hz : Polynomial.aeval z (extendCharp
     exact sq_values_of_order_in hu
       (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hord ⊢; tauto)
 
+/-- For every `m`, a root `z` of the characteristic polynomial of `extendGraph gamma2 0 m` with
+`z ^ 2 = 2 + ζ + ζ⁻¹` for a root of unity `ζ` satisfies `z ^ 2 ∈ {0, 1, 2, 3, 4}` or
+`(z ^ 2) ^ 2 - 4 * z ^ 2 + 2 = 0`. -/
 theorem gamma2_cyc_ord (m : ℕ) (z : ℂ) (hz : Polynomial.aeval z (extendCharpoly gamma2 0 m) = 0)
     (hcyc : ∃ ζ : ℂ, IsRootOfUnity ζ ∧ z ^ 2 = 2 + ζ + ζ⁻¹) :
     z ^ 2 = 0 ∨ z ^ 2 = 1 ∨ z ^ 2 = 2 ∨ z ^ 2 = 3 ∨ z ^ 2 = 4 ∨
@@ -1398,6 +1441,9 @@ theorem gamma2_cyc_ord (m : ℕ) (z : ℂ) (hz : Polynomial.aeval z (extendCharp
     exact sq_values_of_order_in hu
       (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hord ⊢; tauto)
 
+/-- For every `m`, a root `z` of the characteristic polynomial of `extendGraph gamma3 0 m` with
+`z ^ 2 = 2 + ζ + ζ⁻¹` for a root of unity `ζ` satisfies `z ^ 2 ∈ {0, 1, 2, 3, 4}` or
+`(z ^ 2) ^ 2 - 4 * z ^ 2 + 2 = 0`. -/
 theorem gamma3_cyc_ord (m : ℕ) (z : ℂ) (hz : Polynomial.aeval z (extendCharpoly gamma3 0 m) = 0)
     (hcyc : ∃ ζ : ℂ, IsRootOfUnity ζ ∧ z ^ 2 = 2 + ζ + ζ⁻¹) :
     z ^ 2 = 0 ∨ z ^ 2 = 1 ∨ z ^ 2 = 2 ∨ z ^ 2 = 3 ∨ z ^ 2 = 4 ∨

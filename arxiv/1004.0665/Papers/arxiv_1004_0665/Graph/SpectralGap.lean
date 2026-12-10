@@ -31,37 +31,47 @@ import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 import Mathlib.FieldTheory.Normal.Closure
 
 /-!
-# Section 11: Heights, Chebyshev Amplification, and Extension of Theorem 10.0.1
+# Scaled Chebyshev polynomials and the spectral gap above `2`
 
-This module formalizes Section 11 ("An Extension of Theorem 10.0.1") of Calegari–Morrison–Snyder
-(*Cyclotomic integers, fusion categories, and subfactors*, arXiv:1004.0665v2) under standard Lean
-axioms (`propext`, `Classical.choice`, `Quot.sound`):
+This file contains two preliminaries for the proof of Theorem 11.0.1 of Calegari, Morrison and
+Snyder, *Cyclotomic integers, fusion categories, and subfactors* (arXiv:1004.0665v2): the scaled
+Chebyshev polynomials `Φ_m` of Definition 11.0.3, characterised by
+`Φ_m(t + t⁻¹) = t ^ m + t ^ (-m)`, and Lemma 10.1.2(4), which says that for large `m` the
+eigenvalues of `extendGraph Γ v m` of absolute value greater than `2` are bounded away from `2`.
 
-1. **Scaled Chebyshev polynomials `scaledChebyshev m`** ($\Phi_m(x)$): satisfying
-   $\Phi_m(t + t^{-1}) = t^m + t^{-m}$, $|\Phi_m(x)| \le 2$ for $|x| \le 2$,
-   $\Phi_{2k}(x) = Q_k(x^2)$, monotonicity on $[2, \infty)$, and $\Phi_{2k}(\alpha) \to \infty$
-   for $\alpha > 2$.
-2. **Lemma 10.1.2(4) (`exists_gap_gt_two`)**: uniform gap $\alpha > 2$ below all eigenvalues
-   $|\lambda| > 2$ of `extendGraph Γ v m` for $m \ge M_0$.
-3. **Algebraic integer Weil height `algIntHeight`**, **Lemma 11.1.1 (`algIntHeight_rat_le`)**
-   (formalizing the sharp upper bound $h(P(\rho)/Q(\rho)) \le D \cdot h(\rho) + C$, repairing the
-   sign typo `≥` in the paper's statement), and **Lemma 11.1.2
-   (`algIntHeight_le_of_aeval_extendRecipPoly_eq_zero`)** with the
-   sharp non-vanishing hypothesis `aeval ρ (graphPolyA Γ v) ≠ 0`.
-4. **Lemma 11.1.3 (`natDegree_minpoly_ge_of_aeval_extendRecipPoly_eq_zero`,
-   `natDegree_minpoly_add_inv_ge_of_aeval_extendRecipPoly_eq_zero`)**: linear degree lower
-   bounds $[\mathbb{Q}(\rho):\mathbb{Q}] \ge a m$ and $[\mathbb{Q}(\lambda):\mathbb{Q}] \ge b m$
-   under `aeval ρ (graphPolyA Γ v) ≠ 0`.
-5. **Lemma 11.1.4 (`normTrace_scaledChebyshev_le_five`)**: $\mathscr{M}(\Phi_k(\lambda)) \le 5$ for
-   all
-   sufficiently large $m$ and eigenvalues $\lambda = \rho + \rho^{-1}$ with $A(\rho) \ne 0$.
-6. **Theorem 11.0.1 (`isDynkinAD_or_adjSpectralRadius_sq_not_abelian`)**: unconditional dichotomy
-   for `extendGraph Γ v m`
-   (the largest eigenvalue $\lambda_{\max}$ is strictly increasing, so $A(\rho_{\max}) \ne 0$ for
-   all sufficiently large $m$).
-7. **Discrepancy witness (`doubleK5_fixed_eigenvalue_three`)**: for $\Gamma = K_5 \vee_v K_5$,
-   $\lambda = 3$ is an eigenvalue of `extendGraph Γ v m` for every $m \in \mathbb{N}$ (showing
-   the hypothesis $A(\rho) \ne 0$ in Lemmas 11.1.2–11.1.3 is sharp).
+## Main definitions
+
+* `scaledChebyshev m`: the polynomial `Φ_m ∈ ℤ[X]` of Definition 11.0.3, defined by `Φ_0 = 2`,
+  `Φ_1 = X` and `Φ_{m+2} = X * Φ_{m+1} - Φ_m`.
+* `realQuadRoot x`: the root `(x + √(x ^ 2 - 4)) / 2` of `t + t⁻¹ = x`, for real `x ≥ 2`.
+
+## Main results
+
+* `aeval_scaledChebyshev_add_inv`: `Φ_m(t + t⁻¹) = t ^ m + t ^ (-m)` for nonzero `t` in a field.
+* `abs_aeval_scaledChebyshev_le_two`: `|Φ_m(x)| ≤ 2` for real `|x| ≤ 2`.
+* `exists_comp_X_sq_scaledChebyshev_two_mul`: `Φ_{2k}` is a polynomial in `X ^ 2`
+  (Remark 11.0.4).
+* `aeval_scaledChebyshev_mono`, `abs_aeval_scaledChebyshev_le_of_abs_le`: `Φ_m` is monotone on
+  `[2, ∞)`, and `|Φ_m(x)| ≤ Φ_m(B)` for `|x| ≤ B` with `B ≥ 2`.
+* `tendsto_aeval_scaledChebyshev_two_mul`: `Φ_{2k}(α) → ∞` as `k → ∞`, for real `α > 2`.
+* `exists_gap_gt_two`: there are `M₀` and `α > 2` such that for `m ≥ M₀` every eigenvalue `λ` of
+  `extendGraph Γ v m` with `|λ| > 2` satisfies `|λ| ≥ α` (Lemma 10.1.2(4)).
+
+## Implementation notes
+
+* `scaledChebyshev m` satisfies the same recurrence and initial values as Mathlib's rescaled
+  Chebyshev polynomial `Polynomial.Chebyshev.C ℤ m` (indexed there by `ℤ`), so the two agree for
+  natural `m`. The results here are proved directly from the recurrence and do not use the
+  Mathlib definition.
+* `exists_gap_gt_two` is proved from interlacing (Lemma 10.1.2(1)) and the bound `2 * |V|` on
+  the number of eigenvalues outside `[-2, 2]` (Lemma 10.1.2(2)): for each `k < 2 * |V|` the
+  `k`-th largest eigenvalue and the negative of the `k`-th smallest are monotone in `m`, so once
+  one of them exceeds `2` it stays above its value at that moment.
+
+## References
+
+* F. Calegari, S. Morrison, N. Snyder, *Cyclotomic integers, fusion categories, and subfactors*,
+  Comm. Math. Phys. 303 (2011), Sections 10.1 and 11.
 -/
 
 public section
@@ -71,11 +81,12 @@ open Complex Matrix Polynomial SimpleGraph
 
 namespace Papers.arxiv_1004_0665
 
-/-! ### 1. Scaled Chebyshev Polynomials $\Phi_m(x)$ -/
+/-! ### The scaled Chebyshev polynomials `Φ_m` -/
 
-/-- The scaled Chebyshev polynomial $\Phi_m(x) \in \mathbb{Z}[X]$ defined by
-$\Phi_0(x) = 2$, $\Phi_1(x) = x$, and $\Phi_{m+2}(x) = x \Phi_{m+1}(x) - \Phi_m(x)$,
-satisfying $\Phi_m(t + t^{-1}) = t^m + t^{-m}$. -/
+/-- **Definition 11.0.3.** The scaled Chebyshev polynomial `Φ_m ∈ ℤ[X]`, defined by `Φ_0 = 2`,
+`Φ_1 = X` and `Φ_{m+2} = X * Φ_{m+1} - Φ_m`. The paper defines it by the property
+`Φ_m(t + t⁻¹) = t ^ m + t ^ (-m)`, which is `aeval_scaledChebyshev_add_inv`. It agrees with
+Mathlib's `Polynomial.Chebyshev.C ℤ m`. -/
 noncomputable def scaledChebyshev : ℕ → ℤ[X]
   | 0 => 2
   | 1 => Polynomial.X
@@ -88,7 +99,8 @@ lemma scaledChebyshev_one : scaledChebyshev 1 = Polynomial.X := by rfl
 lemma scaledChebyshev_add_two (m : ℕ) :
     scaledChebyshev (m + 2) = Polynomial.X * scaledChebyshev (m + 1) - scaledChebyshev m := by rfl
 
-/-- Fundamental identity $\Phi_m(t + t^{-1}) = t^m + t^{-m}$ for every nonzero `t` in a field. -/
+/-- The defining property of Definition 11.0.3: `Φ_m(t + t⁻¹) = t ^ m + t ^ (-m)` for every nonzero
+`t` in a field. -/
 theorem aeval_scaledChebyshev_add_inv {K : Type*} [Field K] [Algebra ℤ K] (m : ℕ) {t : K}
     (ht : t ≠ 0) :
     Polynomial.aeval (t + t⁻¹) (scaledChebyshev m) = t ^ m + (t⁻¹) ^ m := by
@@ -111,7 +123,7 @@ theorem aeval_scaledChebyshev_add_inv {K : Type*} [Field K] [Algebra ℤ K] (m :
               rw [h1, h2, ← pow_succ', ← pow_succ']
         _ = t ^ (m + 2) + (t⁻¹) ^ (m + 2) := by ring
 
-/-- Parity of `scaledChebyshev`: $\Phi_m(-x) = (-1)^m \Phi_m(x)$. -/
+/-- Parity of `scaledChebyshev`: `Φ_m(-x) = (-1) ^ m * Φ_m(x)`. -/
 lemma aeval_scaledChebyshev_neg {R : Type*} [CommRing R] [Algebra ℤ R] (m : ℕ) (x : R) :
     Polynomial.aeval (-x) (scaledChebyshev m) =
       (-1 : R) ^ m * Polynomial.aeval x (scaledChebyshev m) := by
@@ -125,7 +137,7 @@ lemma aeval_scaledChebyshev_neg {R : Type*} [CommRing R] [Algebra ℤ R] (m : �
         map_sub, map_mul, Polynomial.aeval_X, ih (m + 1) (by omega), ih m (by omega)]
       ring
 
-/-- For $|x| \le 2$, $|\Phi_m(x)| \le 2$ (and hence $\Phi_m(x)^2 \le 4$). -/
+/-- For real `x` with `|x| ≤ 2` we have `|Φ_m(x)| ≤ 2`, and hence `Φ_m(x) ^ 2 ≤ 4`. -/
 theorem abs_aeval_scaledChebyshev_le_two (m : ℕ) {x : ℝ} (hx : |x| ≤ 2) :
     |Polynomial.aeval x (scaledChebyshev m)| ≤ 2 := by
   have hx' : -1 ≤ x / 2 ∧ x / 2 ≤ 1 := by
@@ -157,7 +169,7 @@ theorem abs_aeval_scaledChebyshev_le_two (m : ℕ) {x : ℝ} (hx : |x| ≤ 2) :
     _ = ‖t‖ ^ m + (‖t‖⁻¹) ^ m := by rw [norm_pow, norm_pow, norm_inv]
     _ = 2 := by rw [ht_norm]; norm_num
 
-/-- Parity polynomial decomposition: $\Phi_{2k}(x) = Q(x^2)$ and $\Phi_{2k+1}(x) = x R(x^2)$. -/
+/-- `Φ_{2k}` is a polynomial in `X ^ 2`, and `Φ_{2k+1}` is `X` times a polynomial in `X ^ 2`. -/
 private lemma exists_comp_X_sq_scaledChebyshev_both (k : ℕ) :
     (∃ Q : ℤ[X], scaledChebyshev (2 * k) = Q.comp (Polynomial.X ^ 2)) ∧
     (∃ R : ℤ[X], scaledChebyshev (2 * k + 1) = Polynomial.X * R.comp (Polynomial.X ^ 2)) := by
@@ -179,12 +191,12 @@ private lemma exists_comp_X_sq_scaledChebyshev_both (k : ℕ) :
       simp only [Polynomial.sub_comp]; ring
     exact ⟨⟨Polynomial.X * R - Q, h2⟩, ⟨(Polynomial.X * R - Q) - R, h3⟩⟩
 
-/-- For every even index `2 * k`, $\Phi_{2k}(x)$ is an integer polynomial in $x^2$. -/
+/-- **Remark 11.0.4.** For even index, `Φ_{2k}` is an integer polynomial in `X ^ 2`. -/
 theorem exists_comp_X_sq_scaledChebyshev_two_mul (k : ℕ) :
     ∃ Q : ℤ[X], scaledChebyshev (2 * k) = Q.comp (Polynomial.X ^ 2) :=
   (exists_comp_X_sq_scaledChebyshev_both k).left
 
-/-- For $x \ge 2$, the real root $r(x) = (x + \sqrt{x^2 - 4}) / 2 \ge 1$ with $r + r^{-1} = x$. -/
+/-- For real `x ≥ 2`, the root `r = (x + √(x ^ 2 - 4)) / 2 ≥ 1` of `r + r⁻¹ = x`. -/
 noncomputable def realQuadRoot (x : ℝ) : ℝ :=
   (x + Real.sqrt (x ^ 2 - 4)) / 2
 
@@ -225,7 +237,7 @@ private lemma add_inv_le_add_inv {r s : ℝ} (hr : 1 ≤ r) (hrs : r ≤ s) :
     div_nonneg (mul_nonneg (by linarith) (by nlinarith)) (mul_pos hr0 hs0).le
   linarith
 
-/-- On $[2, \infty)$, $\Phi_m$ is monotone nondecreasing. -/
+/-- `Φ_m` is monotone on `[2, ∞)`. -/
 theorem aeval_scaledChebyshev_mono (m : ℕ) {x y : ℝ} (hx : 2 ≤ x) (hxy : x ≤ y) :
     Polynomial.aeval x (scaledChebyshev m) ≤ Polynomial.aeval y (scaledChebyshev m) := by
   have hr : 1 ≤ realQuadRoot x := one_le_realQuadRoot hx
@@ -236,7 +248,7 @@ theorem aeval_scaledChebyshev_mono (m : ℕ) {x y : ℝ} (hx : 2 ≤ x) (hxy : x
   exact add_inv_le_add_inv (one_le_pow₀ hr)
     (pow_le_pow_left₀ (by linarith) (realQuadRoot_mono hx hxy) m)
 
-/-- For $x \ge 2$, $\Phi_m(x) \ge 2$. -/
+/-- For real `x ≥ 2` we have `Φ_m(x) ≥ 2`. -/
 lemma two_le_aeval_scaledChebyshev (m : ℕ) {x : ℝ} (hx : 2 ≤ x) :
     2 ≤ Polynomial.aeval x (scaledChebyshev m) := by
   have h2 : Polynomial.aeval (2 : ℝ) (scaledChebyshev m) = 2 := by
@@ -244,7 +256,7 @@ lemma two_le_aeval_scaledChebyshev (m : ℕ) {x : ℝ} (hx : 2 ≤ x) :
     norm_num at h1; exact h1
   rw [← h2]; exact aeval_scaledChebyshev_mono m le_rfl hx
 
-/-- Uniform bound on $[-B, B]$ for $B \ge 2$: $|\Phi_m(x)| \le \Phi_m(B)$. -/
+/-- For `B ≥ 2` and `|x| ≤ B` we have `|Φ_m(x)| ≤ Φ_m(B)`. -/
 lemma abs_aeval_scaledChebyshev_le_of_abs_le (m : ℕ) {x B : ℝ} (hB : 2 ≤ B) (hx : |x| ≤ B) :
     |Polynomial.aeval x (scaledChebyshev m)| ≤ Polynomial.aeval B (scaledChebyshev m) := by
   by_cases h2 : |x| ≤ 2
@@ -261,7 +273,7 @@ lemma abs_aeval_scaledChebyshev_le_of_abs_le (m : ℕ) {x B : ℝ} (hB : 2 ≤ B
       rw [habs, abs_of_nonneg (by linarith [two_le_aeval_scaledChebyshev m hge])]
       exact aeval_scaledChebyshev_mono m hge (by rwa [abs_of_neg hx0] at hx)
 
-/-- For $\alpha > 2$, $\Phi_{2k}(\alpha) \to +\infty$ as $k \to \infty$. -/
+/-- For real `α > 2`, `Φ_{2k}(α)` tends to infinity as `k → ∞`. -/
 theorem tendsto_aeval_scaledChebyshev_two_mul {α : ℝ} (hα : 2 < α) :
     Filter.Tendsto (fun k : ℕ => Polynomial.aeval α (scaledChebyshev (2 * k)))
       Filter.atTop Filter.atTop := by
@@ -273,8 +285,9 @@ theorem tendsto_aeval_scaledChebyshev_two_mul {α : ℝ} (hα : 2 < α) :
     aeval_scaledChebyshev_add_inv (2 * k) (zero_lt_one.trans hr).ne', pow_mul]
   linarith [pow_nonneg (inv_nonneg.mpr (zero_lt_one.trans hr).le) (2 * k)]
 
-/-! ### 2. Lemma 10.1.2(4): Uniform Spectral Gap Above $2$ -/
+/-! ### Lemma 10.1.2(4): eigenvalues outside `[-2, 2]` are bounded away from `2` -/
 
+/-- The `k`-th largest eigenvalue of `extendGraph Γ v m` is monotone in `m`. -/
 private lemma extendGraph_topEig_mono {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (k : ℕ) {m₁ m₂ : ℕ}
     (h12 : m₁ ≤ m₂) (hk₁ : k < Fintype.card (V ⊕ Fin m₁)) :
@@ -289,6 +302,7 @@ private lemma extendGraph_topEig_mono {V : Type*} [Fintype V] [DecidableEq V]
       simp only [Fintype.card_sum, Fintype.card_fin]; omega
     exact ih.trans (extendGraph_interlacing Γ v n ⟨k, hkn⟩).right
 
+/-- The negative of the `k`-th smallest eigenvalue of `extendGraph Γ v m` is monotone in `m`. -/
 private lemma extendGraph_botEig_mono {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (k : ℕ) {m₁ m₂ : ℕ}
     (h12 : m₁ ≤ m₂) (hk₁ : k < Fintype.card (V ⊕ Fin m₁)) :
@@ -340,8 +354,8 @@ private lemma adjEigenvalues_cast_eq {V : Type*} [Fintype V] [DecidableEq V]
     (extendGraph Γ v m₁).adjEigenvalues i₁ = (extendGraph Γ v m₂).adjEigenvalues i₂ := by
   subst hm; congr 1; exact Fin.ext hi
 
-/-- **Lemma 10.1.2(4)** (`lemma:useful` (4)): There exist `M₀ : ℕ` and `α > 2` such that for all
-`m ≥ M₀` and every eigenvalue `λ` of `extendGraph Γ v m`, if `|λ| > 2` then `|λ| ≥ α`. -/
+/-- **Lemma 10.1.2(4).** There exist `M₀ : ℕ` and `α > 2` such that for all `m ≥ M₀` and every
+eigenvalue `λ` of `extendGraph Γ v m`, if `|λ| > 2` then `|λ| ≥ α`. -/
 theorem exists_gap_gt_two {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) :
     ∃ (M₀ : ℕ) (α : ℝ), 2 < α ∧

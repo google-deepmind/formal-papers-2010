@@ -36,29 +36,57 @@ import TauCeti.RingTheory.Semisimple.Wedderburn.Presentation
 /-!
 # Applications to fusion categories and subfactors
 
-The three applications stated in the introduction of the paper, deduced from the arithmetic
-Theorem 1.0.5 (`house_classification_of_lt`) and Theorem 1.0.6
-(`isDynkinAD_or_adjSpectralRadius_sq_not_abelian`).
+This file states and proves the applications announced in the introduction of the paper:
+Theorem 1.0.1 on small Frobenius-Perron dimensions, Theorem 1.0.8 on small indices of finite-depth
+subfactors, Theorem 1.0.3 on families of graphs that are not principal graphs, and
+Corollary 10.1.10 on three specific families. They are deduced from the arithmetic results
+Theorem 1.0.5 (`house_mem_exceptionalSmallHouses`), Theorem 11.0.1
+(`isDynkinAD_or_adjSpectralRadius_sq_not_abelian`, whose statement is that of Theorem 1.0.6) and
+the computations of Example 10.1.9.
 
-All three depend on the theorem of Etingof–Nikshych–Ostrik (Theorem 3.0.6), which is not
-formalized: it appears as the hypothesis `ENOCyclotomic C`. Subfactors appear through the
-structure `FiniteDepthSubfactorData`; see `Subfactor/PrincipalGraph.lean` for what that structure
-does and does not capture.
+## Hypotheses that are not proved
+
+Two things are assumed, not formalized, and both are visible in every statement below.
+
+* **The theorem of Etingof, Nikshych and Ostrik** (Theorem 3.0.6). Each result takes the
+  hypothesis `ENOCyclotomic C`, which is the conclusion of that theorem for the fusion category
+  `C` in question. See `Fusion/Dimension.lean`.
+* **Subfactors.** The results about subfactors are stated for the structure
+  `PrincipalGraphData C`: an object `X` of a fusion category `C` with an `ℕ`-valued
+  biadjacency matrix `B` such that `B Bᵀ` is left multiplication by `[X]` on `K₀(C)`. Its index
+  is `FP(X)`, and a simple graph "is the principal graph" of such data when it is isomorphic to
+  the bipartite graph of `B`. Every finite-depth subfactor gives such data (with `C` its
+  principal even part), but that fact is not formalized, and the structure also has instances
+  that do not come from subfactors. So these theorems imply the statements in the paper once
+  that fact is granted. See `Subfactor/PrincipalGraph.lean`.
 
 ## Main results
 
-* `frobeniusPerronDim_mem_exceptionalSmallHouses`: Theorem 1.0.1. A Frobenius–Perron dimension in
-  `(2, 76/33]` is one of the
-  five numbers in `exceptionalSmallHouses`.
-* `isDynkinAD_or_not_isPrincipalGraph_extendGraph`: Theorem 1.0.3. For a connected graph `Γ` with a
-  marked vertex, all but
-  finitely many members of the family `Γ_n` are either `A_n`, `D_n`, or not the principal graph
-  of a finite-depth subfactor.
-* `FiniteDepthSubfactorData.index_eq_of_four_lt_of_lt`: Theorem 1.0.8. The index of a finite-depth
-  subfactor in `(4, 4 + 10/33)` is
+* `frobeniusPerronDim_mem_exceptionalSmallHouses`: Theorem 1.0.1. If `C` is a fusion category
+  over `ℂ` with `ENOCyclotomic C` and `X : C` has `2 < FP(X) ≤ 76/33`, then `FP(X)` is one of
+  the five numbers in `exceptionalSmallHouses`.
+* `PrincipalGraphData.index_eq_of_four_lt_of_lt`: Theorem 1.0.8. If `ENOCyclotomic C` holds
+  and `D : PrincipalGraphData C` has `4 < D.index < 4 + 10/33`, then `D.index` is
   `3 + 2 cos(2π/7)` or `(5 + √13)/2`.
-* `not_isPrincipalGraph_gamma1`, `not_isPrincipalGraph_gamma2`, `not_isPrincipalGraph_gamma3`:
-  Corollary 10.1.10 for the three families of Example 10.1.9.
+* `isDynkinAD_or_not_isGraph_extendGraph`: Theorem 1.0.3. For a finite connected graph
+  `Γ` with a marked vertex `v` there is `N` such that for every `m ≥ N` the graph
+  `extendGraph Γ v m` (a path of `m` new vertices attached to `Γ` at `v`) is the Dynkin diagram
+  `A_n` or `D_n`, or is not the principal graph of any `D : PrincipalGraphData C` with
+  `ENOCyclotomic C`.
+* `not_isGraph_gamma1`, `not_isGraph_gamma2`, `not_isGraph_gamma3`:
+  Corollary 10.1.10. The graphs `Γ_{1,n}`, `Γ_{2,n}`, `Γ_{3,n}` of Example 10.1.9 are not
+  principal graphs of such data, except possibly for `(i, n)` among `(1,7)`, `(1,8)`, `(1,10)`,
+  `(1,14)`, `(2,6)`, `(2,7)`, `(2,8)`, `(2,9)`, `(2,11)`, `(3,8)`.
+
+## Implementation notes
+
+* Theorem 1.0.3 in the paper asserts an *effective* constant `N`. The Lean statement asserts
+  only that `N` exists. The same `N` works for all fusion categories `C`.
+* The paper indexes the families by the total number of vertices `n`; here they are indexed by
+  the number `m` of added vertices, so `n = |Γ| + m`.
+* Only the first sentence of Corollary 10.1.10 is formalized. The identification of the ten
+  remaining graphs and of their norms, and the closing remark that four of them are excluded by
+  another method, are not.
 -/
 
 public section
@@ -71,8 +99,9 @@ universe u v w
 
 namespace Papers.arxiv_1004_0665
 
-/-! ### Theorem 1.0.1: small Frobenius–Perron dimensions -/
+/-! ### Theorem 1.0.1: small Frobenius-Perron dimensions -/
 
+/-- `76/33` is not an algebraic integer, so it is not a Frobenius-Perron dimension. -/
 private lemma not_isIntegral_76_div_33 : ¬ IsIntegral ℤ ((76 / 33 : ℝ) : ℂ) := by
   intro ⟨p, hpm, hpe⟩
   have hrat_eq : ((76 / 33 : ℚ) : ℂ) = ((76 / 33 : ℝ) : ℂ) := by push_cast; rfl
@@ -86,14 +115,14 @@ private lemma not_isIntegral_76_div_33 : ¬ IsIntegral ℤ ((76 / 33 : ℝ) : �
   have : (33 * k : ℤ) = 76 := by exact_mod_cast (by linarith : (33 * k : ℚ) = 76)
   omega
 
-/-- **Theorem 1.0.1 (`theorem:fusion`)**: let `C` be a fusion category over `ℂ` satisfying the
-conclusion of Etingof–Nikshych–Ostrik's theorem (`ENOCyclotomic C`). If `X : C` has
-`2 < FP(X) ≤ 76/33`, then `FP(X)` is one of `(√7 + √3)/2`, `√5`, `1 + 2 cos(2π/7)`,
-`(1 + √5)/√2`, `(1 + √13)/2`. -/
+/-- **Theorem 1.0.1.** Let `C` be a fusion category over `ℂ` satisfying `ENOCyclotomic C`, the
+conclusion of the theorem of Etingof, Nikshych and Ostrik (Theorem 3.0.6), which is assumed here
+and not proved. If an object `X : C` has `2 < FP(X) ≤ 76/33`, then `FP(X)` is one of
+`(√7 + √3)/2`, `√5`, `1 + 2 cos(2π/7)`, `(1 + √5)/√2`, `(1 + √13)/2`. -/
 theorem frobeniusPerronDim_mem_exceptionalSmallHouses {C : Type u} [Category.{v} C] [Abelian C]
     [Linear ℂ C]
-  [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear ℂ C] [RigidCategory C]
-  [IsFiniteSemisimpleCategory C] [EssentiallySmall.{w} C] [IsFusionCategory ℂ C]
+    [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear ℂ C] [RigidCategory C]
+    [IsFiniteSemisimpleCategory C] [EssentiallySmall.{w} C] [IsFusionCategory ℂ C]
     (hENO : ENOCyclotomic.{u, v, w} C) (X : C)
     (hgt :
       have : Finite (SimpleClasses C) := IsFusionCategory.finiteSimpleClasses (k := ℂ) (C := C)
@@ -118,9 +147,13 @@ theorem frobeniusPerronDim_mem_exceptionalSmallHouses {C : Type u} [Category.{v}
 
 /-! ### Theorem 1.0.8: small indices of finite-depth subfactors
 
-Three of the five exceptional values `β` have `-β` as a Galois conjugate. If `α = β + 2` were an
-index then every conjugate of `α` would be nonnegative, which rules those three out. -/
+If `α` is an index in `(4, 4 + 10/33)` then `β = α - 2` is a real cyclotomic integer with
+`2 < house β < 76/33`, so `β` is one of the five exceptional values of Theorem 1.0.5. Three of
+them, `(√7 + √3)/2`, `√5` and `(1 + √5)/√2`, have `-β` as a Galois conjugate, which would give
+`α` the negative conjugate `2 - β`. Every conjugate of an index is nonnegative, so those three
+are ruled out. -/
 
+/-- The sum of the Galois conjugates of an algebraic number is rational. -/
 private lemma exists_rat_eq_sum_conjFinset {β : ℂ} (hβ : IsAlgebraic ℚ β) :
     ∃ q : ℚ, (q : ℂ) = ∑ r ∈ conjFinset β, r := by
   let f : ℚ[X] := minpoly ℚ β
@@ -150,6 +183,8 @@ private lemma exists_rat_eq_sum_conjFinset {β : ℂ} (hβ : IsAlgebraic ℚ β)
   rw [← show fC.coeff (fC.natDegree - 1) = ((f.coeff (f.natDegree - 1) : ℚ) : ℂ) by
     rw [hdeg]; simp [fC], hvieta]; ring
 
+/-- If `±β`, `±γ` are the roots of `X⁴ - a X² + b` with `a, b` rational, and none of `β`,
+`β + γ`, `β - γ` is rational, then `-β` is a Galois conjugate of `β`. -/
 private lemma neg_mem_rootSet_of_biquadratic {β γ : ℝ} {a b : ℚ} (hb : b ≠ 0)
     (hsum : β ^ 2 + γ ^ 2 = (a : ℝ)) (hprod : β ^ 2 * γ ^ 2 = (b : ℝ))
     (hγ0 : γ ≠ 0) (hβ_irr : ∀ q : ℚ, (q : ℝ) ≠ β)
@@ -219,11 +254,13 @@ private lemma neg_mem_rootSet_of_biquadratic {β γ : ℝ} {a b : ℚ} (hb : b �
     rw [hEq, Finset.sum_singleton] at hq
     exact hβ_irr q (Complex.ofReal_injective (by simpa using hq))
 
+/-- `√m` is irrational when `k² < m < (k + 1)²`. -/
 private lemma not_rat_sqrt_nat (m k : ℕ) (h1 : k * k < m) (h2 : m < (k + 1) * (k + 1)) (q : ℚ) :
     (q : ℝ) ≠ Real.sqrt (m : ℝ) := fun h =>
   (irrational_sqrt_natCast_iff.mpr fun ⟨r, hr⟩ => by
     rcases (by omega : r ≤ k ∨ k + 1 ≤ r) with h | h <;> nlinarith) ⟨q, h⟩
 
+/-- `-(√7 + √3)/2` is a Galois conjugate of `(√7 + √3)/2`. -/
 private lemma neg_mem_rootSet_sqrt_seven_add_sqrt_three :
     (-(((Real.sqrt 7 + Real.sqrt 3) / 2 : ℝ) : ℂ)) ∈
       (minpoly ℚ (((Real.sqrt 7 + Real.sqrt 3) / 2 : ℝ) : ℂ)).rootSet ℂ := by
@@ -249,6 +286,7 @@ private lemma neg_mem_rootSet_sqrt_seven_add_sqrt_three :
     (fun q hq => not_rat_sqrt_nat 3 1 (by norm_num) (by norm_num) q
       (by dsimp only [β, γ] at hq; norm_num; linarith))
 
+/-- `-√5` is a Galois conjugate of `√5`. -/
 private lemma neg_mem_rootSet_sqrt_five :
     (-(Real.sqrt 5 : ℂ)) ∈ (minpoly ℚ ((Real.sqrt 5 : ℝ) : ℂ)).rootSet ℂ := by
   let β : ℝ := Real.sqrt 5
@@ -280,6 +318,7 @@ private lemma neg_mem_rootSet_sqrt_five :
   exact not_rat_sqrt_nat 5 2 (by norm_num) (by norm_num) q
     (by simpa [β] using Complex.ofReal_injective (by simpa using hq : ((q : ℝ) : ℂ) = (β : ℂ)))
 
+/-- `-(1 + √5)/√2` is a Galois conjugate of `(1 + √5)/√2`. -/
 private lemma neg_mem_rootSet_one_add_sqrt_five_div_sqrt_two :
     (-(((1 + Real.sqrt 5) / Real.sqrt 2 : ℝ) : ℂ)) ∈
       (minpoly ℚ (((1 + Real.sqrt 5) / Real.sqrt 2 : ℝ) : ℂ)).rootSet ℂ := by
@@ -307,6 +346,7 @@ private lemma neg_mem_rootSet_one_add_sqrt_five_div_sqrt_two :
       have : β - γ = Real.sqrt 10 := by dsimp only [β, γ]; rw [← h10]; field_simp [h2ne]; nlinarith
       rw [hq, this]; norm_num))
 
+/-- If `z` is a Galois conjugate of `α - 2` then `z + 2` is a Galois conjugate of `α`. -/
 private lemma rootSet_sub_two {α : ℂ} (hα : IsAlgebraic ℚ α) (z : ℂ) :
     z ∈ (minpoly ℚ (α - 2)).rootSet ℂ → z + 2 ∈ (minpoly ℚ α).rootSet ℂ := by
   intro hz
@@ -318,8 +358,8 @@ private lemma rootSet_sub_two {α : ℂ} (hα : IsAlgebraic ℚ α) (z : ℂ) :
     rw [hq, map_mul, (Polynomial.mem_rootSet.mp hz).2, zero_mul]
   simpa [P, Polynomial.aeval_comp] using hzP
 
-/-- **Theorem 1.0.8 (`theorem:submain`), arithmetic form**: if `α : ℝ` is a cyclotomic integer
-with `4 < α < 4 + 10/33` all of whose Galois conjugates lie in `[0, α]`, then
+/-- The arithmetic content of **Theorem 1.0.8**: if `α : ℝ` is a cyclotomic integer with
+`4 < α < 4 + 10/33`, all of whose Galois conjugates are real and lie in `[0, α]`, then
 `α = 3 + 2 cos(2π/7)` or `α = (5 + √13)/2`. -/
 theorem eq_of_four_lt_of_conjugates_mem_Icc {α : ℝ}
     (hcyc : IsCyclotomicInt (α : ℂ))
@@ -358,27 +398,35 @@ theorem eq_of_four_lt_of_conjugates_mem_Icc {α : ℝ}
     simp at h; linarith
   · right; rw [Set.mem_singleton_iff] at h5; dsimp only [β] at h5; linarith
 
-/-- **Theorem 1.0.8 (`theorem:submain`)**: if `4 < [B : A] < 4 + 10/33` is the index of a
-finite-depth subfactor whose principal even part satisfies `ENOCyclotomic`, then
-`[B : A] = 3 + 2 cos(2π/7)` or `[B : A] = (5 + √13)/2`. -/
-theorem FiniteDepthSubfactorData.index_eq_of_four_lt_of_lt {C : Type u} [Category.{v} C]
+/-- **Theorem 1.0.8.** Let `C` be a fusion category over `ℂ` satisfying `ENOCyclotomic C`
+(assumed, not proved), and let `D` be finite-depth subfactor data on `C`. If
+`4 < D.index < 4 + 10/33`, then `D.index = 3 + 2 cos(2π/7)` or `D.index = (5 + √13)/2`.
+
+The paper states this for the index of a finite-depth subfactor. Here it is stated for the
+combinatorial structure `PrincipalGraphData`, whose index is `FP(X)`; the passage from a
+subfactor to this structure is not formalized. -/
+theorem PrincipalGraphData.index_eq_of_four_lt_of_lt {C : Type u} [Category.{v} C]
     [Abelian C] [Linear ℂ C]
-  [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear ℂ C] [RigidCategory C]
-  [IsFiniteSemisimpleCategory C] [EssentiallySmall.{w} C] [IsFusionCategory ℂ C]
+    [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear ℂ C] [RigidCategory C]
+    [IsFiniteSemisimpleCategory C] [EssentiallySmall.{w} C] [IsFusionCategory ℂ C]
     [Fintype (SimpleClasses C)] [DecidableEq (SimpleClasses C)]
     (hENO : ENOCyclotomic.{u, v, w} C)
-    (D : FiniteDepthSubfactorData.{u, v, w} C) (hgt : 4 < D.index) (hlt : D.index < 4 + 10 / 33) :
+    (D : PrincipalGraphData.{u, v, w} C) (hgt : 4 < D.index) (hlt : D.index < 4 + 10 / 33) :
     D.index = 3 + 2 * Real.cos (2 * Real.pi / 7) ∨ D.index = (5 + Real.sqrt 13) / 2 :=
   eq_of_four_lt_of_conjugates_mem_Icc (D.index_isCyclotomicInt hENO) D.index_conjugates_bounds.2
       hgt hlt
 
-/-! ### Theorem 1.0.3: families of graphs that are not principal graphs -/
+/-! ### Theorem 1.0.3: families of graphs that are not principal graphs
 
-/-- **Theorem 1.0.3 (`theorem:graphs`), index form**: for a finite connected graph `Γ` and a
-vertex `v`, there is `N` such that for all `m ≥ N`, either `Γ_m` is the Dynkin diagram `A_n` or
-`D_n`, or `ρ(Γ_m)^2` is not the index of any finite-depth subfactor whose principal even part
-satisfies `ENOCyclotomic`. Here `Γ_m = extendGraph Γ v m` is `Γ` with a path of `m` new vertices
-attached at `v`. -/
+By Theorem 11.0.1, for large `m` either `Γ_m` is `A_n` or `D_n`, or `ℚ(ρ(Γ_m)²)` is not abelian.
+In the second case `ρ(Γ_m)²` cannot be an index, because under `ENOCyclotomic C` every index is
+a cyclotomic integer, and the index is `ρ²` of the principal graph. -/
+
+/-- **Theorem 1.0.3**, in terms of the index: let `Γ` be a finite connected graph and `v` a
+vertex, and let `Γ_m = extendGraph Γ v m` be `Γ` with a path of `m` new vertices attached at
+`v`. There is `N` such that for all `m ≥ N`, either `Γ_m` is the Dynkin diagram `A_n` or `D_n`,
+or `ρ(Γ_m) ^ 2` (the square of the largest adjacency eigenvalue) is not the index of any
+finite-depth subfactor data `D` on any fusion category `C` satisfying `ENOCyclotomic C`. -/
 theorem isDynkinAD_or_sq_adjSpectralRadius_extendGraph_ne_index {V : Type*} [Fintype V]
     [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (hΓ : Γ.Connected) (v : V) :
@@ -388,7 +436,7 @@ theorem isDynkinAD_or_sq_adjSpectralRadius_extendGraph_ne_index {V : Type*} [Fin
         [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear ℂ C] [RigidCategory C]
         [IsFiniteSemisimpleCategory C] [EssentiallySmall.{w} C] [IsFusionCategory ℂ C]
         [Fintype (SimpleClasses C)] [DecidableEq (SimpleClasses C)]
-        (_ : ENOCyclotomic.{u, v, w} C) (D : FiniteDepthSubfactorData.{u, v, w} C),
+        (_ : ENOCyclotomic.{u, v, w} C) (D : PrincipalGraphData.{u, v, w} C),
         (extendGraph Γ v m).adjSpectralRadius ^ 2 ≠ D.index := by
   obtain ⟨N, hN⟩ := isDynkinAD_or_adjSpectralRadius_sq_not_abelian Γ hΓ v
   refine ⟨N, fun m hm => ?_⟩
@@ -397,14 +445,21 @@ theorem isDynkinAD_or_sq_adjSpectralRadius_extendGraph_ne_index {V : Type*} [Fin
   · exact Or.inr fun C _ _ _ _ _ _ _ _ _ _ _ _ hENO D heq =>
       hnonab (D.isAbelianOverRat_sq_of_sq_eq_index hENO heq)
 
-/-- **Theorem 1.0.3 (`theorem:graphs`)**: let `Γ` be a finite connected graph and `v` a vertex,
-and let `Γ_m = extendGraph Γ v m` be `Γ` with a path of `m` new vertices attached at `v`. There
-is `N` such that for all `m ≥ N`, either `Γ_m` is the Dynkin diagram `A_n` or `D_n`, or `Γ_m` is
-not the principal graph of a finite-depth subfactor (whose principal even part satisfies
-`ENOCyclotomic`).
+/-- **Theorem 1.0.3.** Let `Γ` be a finite connected graph and `v` a vertex, and let
+`Γ_m = extendGraph Γ v m` be `Γ` with a path of `m` new vertices attached at `v`. There is `N`
+such that for all `m ≥ N`, either
 
-The paper indexes the family by the total number of vertices `n = |Γ| + m`. -/
-theorem isDynkinAD_or_not_isPrincipalGraph_extendGraph {V : Type*} [Fintype V] [DecidableEq V]
+1. `Γ_m` is the Dynkin diagram `A_n` or `D_n`, or
+2. `Γ_m` is not the principal graph of any finite-depth subfactor data `D` on any fusion
+   category `C` over `ℂ` satisfying `ENOCyclotomic C`.
+
+Differences from the statement in the paper: `ENOCyclotomic C` (the conclusion of Theorem 3.0.6)
+is a hypothesis; "principal graph of a subfactor" is read as
+`PrincipalGraphData.IsGraph`, a combinatorial condition satisfied by the principal
+graph of every finite-depth subfactor (that fact is not formalized); the constant `N` is only
+shown to exist, not computed; and the family is indexed by the number `m` of added vertices
+where the paper uses the total number of vertices `n = |Γ| + m`. -/
+theorem isDynkinAD_or_not_isGraph_extendGraph {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (hΓ : Γ.Connected) (v : V) :
     ∃ N : ℕ, ∀ m ≥ N,
       IsDynkinAD (extendGraph Γ v m) ∨
@@ -412,13 +467,19 @@ theorem isDynkinAD_or_not_isPrincipalGraph_extendGraph {V : Type*} [Fintype V] [
         [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear ℂ C] [RigidCategory C]
         [IsFiniteSemisimpleCategory C] [EssentiallySmall.{w} C] [IsFusionCategory ℂ C]
         [Fintype (SimpleClasses C)] [DecidableEq (SimpleClasses C)]
-        (_ : ENOCyclotomic.{u, v, w} C) (D : FiniteDepthSubfactorData.{u, v, w} C),
-        ¬ D.IsPrincipalGraph (extendGraph Γ v m) := by
+        (_ : ENOCyclotomic.{u, v, w} C) (D : PrincipalGraphData.{u, v, w} C),
+        ¬ D.IsGraph (extendGraph Γ v m) := by
   obtain ⟨N, hN⟩ := isDynkinAD_or_sq_adjSpectralRadius_extendGraph_ne_index.{u, v, w} Γ hΓ v
   exact ⟨N, fun m hm => (hN m hm).imp_right fun h C _ _ _ _ _ _ _ _ _ _ _ _ hENO D hD =>
     h C hENO D hD.index_eq.symm⟩
 
-/-! ### Corollary 10.1.10: three families from the classification of small-index subfactors -/
+/-! ### Corollary 10.1.10: three families from the classification of small-index subfactors
+
+The graphs `Γ_1`, `Γ_2`, `Γ_3` of Example 10.1.9 are `gamma1`, `gamma2`, `gamma3`, each with
+marked vertex `0`. For all but ten pairs `(i, n)` the square of the largest eigenvalue of
+`Γ_{i,n}` is not a cyclotomic integer (`sq_adjSpectralRadius_not_cyclotomic_gamma1` and its
+analogues), so `Γ_{i,n}` is not a principal graph. Only this first sentence of the corollary is
+formalized; nothing is proved here about the ten remaining graphs. -/
 
 section ThreeFamilies
 
@@ -427,29 +488,32 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [Linear ℂ C]
   [IsFiniteSemisimpleCategory C] [EssentiallySmall.{w} C] [IsFusionCategory ℂ C]
   [Fintype (SimpleClasses C)] [DecidableEq (SimpleClasses C)]
 
-/-- **Corollary 10.1.10, first family**: `Γ_{1,n}` is not the principal graph of a finite-depth
-subfactor for `n ∉ {7, 8, 10, 14}`. Here `n = 7 + m` is the number of vertices. -/
-theorem not_isPrincipalGraph_gamma1 (hENO : ENOCyclotomic.{u, v, w} C)
-    (D : FiniteDepthSubfactorData.{u, v, w} C) (m : ℕ)
+/-- **Corollary 10.1.10**, first family: for `n ∉ {7, 8, 10, 14}`, the graph `Γ_{1,n}` is not the
+principal graph of any finite-depth subfactor data on a fusion category `C` satisfying
+`ENOCyclotomic C`. Here `n = 7 + m` is the number of vertices of `extendGraph gamma1 0 m`. -/
+theorem not_isGraph_gamma1 (hENO : ENOCyclotomic.{u, v, w} C)
+    (D : PrincipalGraphData.{u, v, w} C) (m : ℕ)
     (hnot : 7 + m ∉ ({7, 8, 10, 14} : Finset ℕ)) :
-    ¬ D.IsPrincipalGraph (extendGraph gamma1 0 m) := fun h =>
+    ¬ D.IsGraph (extendGraph gamma1 0 m) := fun h =>
   (sq_adjSpectralRadius_not_cyclotomic_gamma1 m hnot).2.1
       (h.isCyclotomicInt_sq_adjSpectralRadius hENO)
 
-/-- **Corollary 10.1.10, second family**: `Γ_{2,n}` is not the principal graph of a finite-depth
-subfactor for `n ∉ {6, 7, 8, 9, 11}`. Here `n = 6 + m` is the number of vertices. -/
-theorem not_isPrincipalGraph_gamma2 (hENO : ENOCyclotomic.{u, v, w} C)
-    (D : FiniteDepthSubfactorData.{u, v, w} C) (m : ℕ)
+/-- **Corollary 10.1.10**, second family: for `n ∉ {6, 7, 8, 9, 11}`, the graph `Γ_{2,n}` is not
+the principal graph of any finite-depth subfactor data on a fusion category `C` satisfying
+`ENOCyclotomic C`. Here `n = 6 + m` is the number of vertices of `extendGraph gamma2 0 m`. -/
+theorem not_isGraph_gamma2 (hENO : ENOCyclotomic.{u, v, w} C)
+    (D : PrincipalGraphData.{u, v, w} C) (m : ℕ)
     (hnot : 6 + m ∉ ({6, 7, 8, 9, 11} : Finset ℕ)) :
-    ¬ D.IsPrincipalGraph (extendGraph gamma2 0 m) := fun h =>
+    ¬ D.IsGraph (extendGraph gamma2 0 m) := fun h =>
   (sq_adjSpectralRadius_not_cyclotomic_gamma2 m hnot).2.1
       (h.isCyclotomicInt_sq_adjSpectralRadius hENO)
 
-/-- **Corollary 10.1.10, third family**: `Γ_{3,n}` is not the principal graph of a finite-depth
-subfactor for `n ≠ 8`. Here `n = 8 + m` is the number of vertices. -/
-theorem not_isPrincipalGraph_gamma3 (hENO : ENOCyclotomic.{u, v, w} C)
-    (D : FiniteDepthSubfactorData.{u, v, w} C) (m : ℕ) (hnot : 8 + m ≠ 8) :
-    ¬ D.IsPrincipalGraph (extendGraph gamma3 0 m) := fun h =>
+/-- **Corollary 10.1.10**, third family: for `n ≠ 8`, the graph `Γ_{3,n}` is not the principal
+graph of any finite-depth subfactor data on a fusion category `C` satisfying `ENOCyclotomic C`.
+Here `n = 8 + m` is the number of vertices of `extendGraph gamma3 0 m`. -/
+theorem not_isGraph_gamma3 (hENO : ENOCyclotomic.{u, v, w} C)
+    (D : PrincipalGraphData.{u, v, w} C) (m : ℕ) (hnot : 8 + m ≠ 8) :
+    ¬ D.IsGraph (extendGraph gamma3 0 m) := fun h =>
   (sq_adjSpectralRadius_not_cyclotomic_gamma3 m hnot).2.1
       (h.isCyclotomicInt_sq_adjSpectralRadius hENO)
 

@@ -29,10 +29,66 @@ import Mathlib.RingTheory.Norm.Defs
 import Mathlib.RingTheory.RootsOfUnity.Complex
 
 /-!
-# Core Analytic and Algebraic Lemmas of Sections 5, 6, and 9
-Formalizes Sections 5, 6, and 9 of Calegari–Morrison–Snyder (arXiv:1004.0665v2) under standard Lean
-axioms: Lemma 5.1.1, Lemma 5.2.1, cyclotomic decompositions, Cassels Equations (1)–(2), Lemmas
-6.0.1/6.4.1/6.4.2, Cassels' Lemmas 1–3, `normTrace_one_add_zeta`, and rationality of `normTrace`. -/
+# The normalized trace: the house bound and Cassels' decompositions
+
+This file develops the basic tools for the normalized trace `normTrace β` (the paper's `ℳ(β)`,
+the average of `|σ β| ^ 2` over the Galois conjugates `σ β`) that are used in Sections 5 and 6 of
+Calegari, Morrison, Snyder, *Cyclotomic integers, fusion categories, and subfactors*
+(arXiv:1004.0665v2).
+
+Following Cassels, write `N = q * M` and expand `β ∈ ℚ(ζ_N)` as `β = ∑ i, α i * ζ ^ i` with
+coefficients `α i ∈ ℚ(ζ_M)`. The file proves existence and uniqueness of such expansions, the
+reality conditions on the coefficients, and the formulas expressing `normTrace β` through the
+`normTrace (α i)`, both when `p ^ 2 ∣ N` (Section 5.2) and when the prime `p` exactly divides
+`N` (Section 6 and its interlude, Section 6.4).
+
+## Main definitions
+
+* `CF`, `cHom`: abbreviations for the cyclotomic field `ℚ(ζ_n) ⊆ ℂ` and for the endomorphism
+  of `ℂ` extending the automorphism `ζ_n ↦ ζ_n ^ u` of `ℚ(ζ_n)`.
+* `nzFin`, `freqFin`: the support of a tuple `Fin p → ℂ`, and the number of indices at which it
+  takes a given value.
+
+## Main results
+
+* `normTrace_lt_of_house_lt`: **Lemma 5.1.1**. A totally real algebraic integer `β` with
+  `house β < 76 / 33` has `β ^ 2 = 4`, `β ^ 2 = 5` or `normTrace β < 23 / 6`.
+* `cyclotomicRingHom_eq_of_dvd`, `cyclotomicRingHom_mul_apply`, `cyclotomicRingHom_comm_star`:
+  restriction, composition and compatibility with complex conjugation of the automorphisms
+  `cHom N u` on `ℚ(ζ_N)`.
+* `exists_cyclotomic_decomp_case2`, `cyclotomic_decomp_unique`, `cyclotomic_decomp_real_odd`,
+  `cyclotomic_decomp_real_two`: the expansion of Section 5.2 exists, is unique, and for real `β`
+  satisfies `star (α i) = α (-i)` (with the stated modification at `i = 2 ^ (m - 2)` when
+  `p = 2`).
+* `normTrace_sum_mul_pow_of_sq_dvd`: **Lemma 5.2.1**, `normTrace β = ∑ i, normTrace (α i)` when
+  `p ^ 2 ∣ N`. The general form is `normTrace_sum_case2_general`.
+* `exists_cyclotomic_decomp_coprime`, `cyclotomic_decomp_coprime_unique`,
+  `cyclotomic_decomp_coprime_real`: when `p ∤ M` the expansion exists, is unique up to adding a
+  common constant to all coefficients, and for real `β` there is `λ ∈ ℚ(ζ_M)` with
+  `star (α i) = α (-i) + λ`.
+* `cassels_eq_one`, `cassels_eq_two`: Equations (1) and (2) of Section 6.4.
+* `shift_properties_of_star_eq_neg_add`: **Lemma 6.0.1**.
+* `sum_sub_const_mul_pow_primitiveRoot`: **Lemma 6.4.1**.
+
+## Implementation notes
+
+* In Section 5.2 the index set is an arbitrary `S : Finset ℤ` whose elements are pairwise
+  incongruent modulo `p ^ (m - 1)`. In Section 6 the coefficients are indexed by `Fin p`, with
+  `ζ ^ (i : ℕ)` in place of the paper's symmetric range `-(p - 1) / 2, ..., (p - 1) / 2`; the
+  paper's `α_{-i}` is `α (-i)` with negation taken in `Fin p`.
+* The inequality `Θ(x) > 0` on `[0, (76 / 33) ^ 2]` in the proof of Lemma 5.1.1 is the private
+  `theta_pos`. It is proved on eight subintervals, on each of which the logarithms are bounded
+  above by linear functions and the resulting bound is compared with rational bounds for
+  `exp (k / 4)` (`theta_cert`, `exp_quarter_bounds`).
+
+## References
+
+* F. Calegari, S. Morrison, N. Snyder, *Cyclotomic integers, fusion categories, and subfactors*,
+  arXiv:1004.0665v2, Sections 5 and 6.
+* J. W. S. Cassels, *On a conjecture of R. M. Robinson about sums of roots of unity*,
+  J. Reine Angew. Math. 238 (1969).
+-/
+
 public section
 
 open scoped BigOperators ComplexConjugate Real Polynomial ArithmeticFunction.Moebius
@@ -42,27 +98,32 @@ namespace Papers.arxiv_1004_0665
 
 attribute [local instance] Complex.isCyclotomicExtension_cyclotomicIntermediateField
 
-/-- Shorthand for the cyclotomic intermediate field `ℚ(ζ_M) ⊆ ℂ`. -/
+/-- `CF n` is the cyclotomic field `ℚ(ζ_n)`, as an intermediate field of `ℂ / ℚ`. -/
 noncomputable abbrev CF := Complex.cyclotomicIntermediateField
 
-/-- Shorthand for the cyclotomic Galois automorphism ring hom on `ℂ`. -/
+/-- `cHom n u`, for `u : (ZMod n)ˣ`, is a ring endomorphism of `ℂ` that restricts to the
+automorphism of `ℚ(ζ_n)` sending each `n`-th root of unity `z` to `z ^ u.val`. -/
 noncomputable abbrev cHom := Complex.cyclotomicRingHom
 
-/-- Support (nonzero indices) of a tuple `f : Fin p → ℂ`. -/
+/-- `nzFin f` is the support of `f : Fin p → ℂ`: the finset of indices `i` with `f i ≠ 0`. Its
+cardinality is the paper's `X`. -/
 noncomputable abbrev nzFin {p : ℕ} (f : Fin p → ℂ) := univ.filter (fun i => f i ≠ 0)
 
-/-- Frequency of a value `v : ℂ` in a tuple `f : Fin p → ℂ`. -/
+/-- `freqFin f v` is the number of indices `i : Fin p` with `f i = v`. -/
 noncomputable abbrev freqFin {p : ℕ} (f : Fin p → ℂ) (v : ℂ) := (univ.filter (f · = v)).card
 
+/-- An algebraic integer lying in `ℚ(ζ_M)`, `M > 0`, is a cyclotomic integer. -/
 lemma isCyclotomicInt_of_mem_cyclotomicField {M : ℕ} (hM : 0 < M) {x : ℂ}
     (hx : IsIntegral ℤ x ∧ x ∈ cyclotomicIntermediateField M) :
     IsCyclotomicInt x := isCyclotomicInt_iff.mpr ⟨hx.left, M, hM, hx.right⟩
 
-/-! ### 1. Lemma 5.1.1: Relationship between $\mathrm{house}(\beta)$ and $\mathscr{M}(\beta)$ -/
+/-! ### Lemma 5.1.1: `house β < 76 / 33` forces `normTrace β < 23 / 6` -/
 
+/-- `‖z‖ ^ 2 = z * star z` in `ℂ`. -/
 lemma norm_sq_coe_eq_mul_star (z : ℂ) : ((‖z‖ ^ 2 : ℝ) : ℂ) = z * star z := by
   rw [← normSq_eq_norm_sq, Complex.star_def, mul_conj]
 
+/-- Ring homomorphisms commute with evaluation of integer polynomials. -/
 lemma map_aeval_intPoly {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (x : R)
     (P : ℤ[X]) : f (aeval x P) = aeval (f x) P := by
   simp only [aeval_def]; rw [hom_eval₂, RingHom.ext_int (f.comp (algebraMap ℤ R)) _]
@@ -72,6 +133,9 @@ private lemma isIntegral_subtype {K : IntermediateField ℚ ℂ} {x : ℂ} (hx :
   rcases hint with ⟨q, hqm, hq0⟩; refine ⟨q, hqm, K.val.injective ?_⟩
   simpa [aeval_def, map_zero] using (map_aeval_intPoly K.val.toRingHom ⟨x, hx⟩ q).trans hq0
 
+/-- If `β` is an algebraic integer and `P ∈ ℤ[X]` with `P(β) ≠ 0`, then the product of `|P(z)|`
+over the conjugates `z` of `β` is at least `1` (it is the absolute value of a nonzero integer
+norm). -/
 private lemma prod_conjFinset_aeval_norm_ge_one {β : ℂ} (hint : IsIntegral ℤ β)
     (P : ℤ[X]) (hne : aeval β P ≠ 0) : 1 ≤ ∏ z ∈ conjFinset β, ‖aeval z P‖ := by
   have hβ : IsAlgebraic ℚ β := hint.tower_top.isAlgebraic; have hβQ := hβ.isIntegral
@@ -108,6 +172,7 @@ private lemma prod_conjFinset_aeval_norm_ge_one {β : ℂ} (hint : IsIntegral �
     (by simp : (algebraMap ℚ ℂ) ((algebraMap ℤ ℚ) m) = (m : ℂ)), Complex.norm_intCast]
   exact_mod_cast Int.one_le_abs hm_ne
 
+/-- Rational lower and upper bounds for `exp (k / 4)`, `k : ℕ`. -/
 private lemma exp_quarter_bounds (k : ℕ) :
     (5459 / 100 : ℝ) ^ (k / 16) * (878 / 323 : ℝ) ^ ((k % 16) / 4) * (321 / 250 : ℝ) ^ (k % 4) ≤
       Real.exp ((k : ℝ) / 4) ∧ Real.exp ((k : ℝ) / 4) ≤
@@ -131,14 +196,21 @@ private lemma exp_quarter_bounds (k : ℕ) :
       ((k % 4 : ℕ) : ℝ) * (1 / 4) by linarith, Real.exp_add, Real.exp_add, Real.exp_nat_mul,
     Real.exp_nat_mul, Real.exp_nat_mul]; exact ⟨by gcongr, by gcongr⟩
 
+/-- The function `Θ(x) = 120 (23/6 - x) - (36 log |x - 4| + 160 log |x - 5| + 9 log |x - 3| +
+2 log |x² - 7x + 9|)` from the proof of Lemma 5.1.1. -/
 private noncomputable def thetaAux (x : ℝ) : ℝ :=
   120 * (23 / 6 - x) - (36 * Real.log |x - 4| + 160 * Real.log |x - 5| +
     9 * Real.log |x - 3| + 2 * Real.log |x ^ 2 - 7 * x + 9|)
 
+/-- The linear function of `y` that appears when the logarithms `log |y - 4|`, `log |y - 5|`,
+`log |y - 3|` in `thetaAux` are bounded using `log t ≤ t / u - 1 + log u` and linear upper bounds
+`m * y + c` for the absolute values (the constants `log u` are accounted for separately). -/
 private noncomputable def thetaLin (u4 u5 u3 m4 c4 m5 c5 m3 c3 y : ℝ) : ℝ :=
   120 * (23 / 6 - y) - (36 * ((m4 * y + c4) / u4 - 1) + 160 * ((m5 * y + c5) / u5 - 1) +
     9 * ((m3 * y + c3) / u3 - 1))
 
+/-- Certificate for `0 < thetaAux x` on an interval `[a, b]`: the numerical side conditions are
+discharged by `norm_num`. -/
 private lemma theta_cert {x a b : ℝ} (hax : a ≤ x) (hxb : x ≤ b)
     (hh : x ≠ 4 ∧ x ≠ 5 ∧ x ≠ 3 ∧ x ^ 2 - 7 * x + 9 ≠ 0) (u4 u5 u3 Bq m4 c4 m5 c5 m3 c3 : ℝ)
     (neg : Bool) (k : ℕ)
@@ -195,6 +267,7 @@ private lemma theta_cert {x a b : ℝ} (hax : a ≤ x) (hxb : x ≤ b)
     by_cases hsl : 0 ≤ sl <;> nlinarith only [hax, hxb, hLa, hLb, hsl]
   unfold thetaAux; unfold thetaLin at hLx; linarith only [hl4, hl5, hl3, hlq, hlp, hLx]
 
+/-- `Θ(x) > 0` on `[0, 663 / 125] ⊇ [0, (76 / 33) ^ 2]` away from the singularities. -/
 private lemma theta_pos {x : ℝ} (hx0 : 0 ≤ x) (hhi : x ≤ 663 / 125)
     (h4 : x ≠ 4) (h5 : x ≠ 5) (h3 : x ≠ 3) (hq : x ^ 2 - 7 * x + 9 ≠ 0) : 0 < thetaAux x := by
   have hh := And.intro h4 (And.intro h5 (And.intro h3 hq))
@@ -215,6 +288,8 @@ private lemma theta_pos {x : ℝ} (hx0 : 0 ≤ x) (hhi : x ≤ 663 / 125)
   push Not at h7
   exact theta_cert h7.le hhi hh (13/10) (3/10) (23/10) (1/20) 1 (-4) 1 (-5) 1 (-3) true 715
 
+/-- A totally real algebraic integer root of `x² ∓ x - 3` (a conjugate of `±(1 + √13) / 2`) has
+normalized trace `7 / 2`. -/
 private lemma normTrace_of_quad_pm_three {β : ℂ} (hint : IsIntegral ℤ β) (htr : IsTotallyReal β)
     (s : ℤ) (hs : s = 1 ∨ s = -1) (hquad : β ^ 2 - (s : ℂ) * β - 3 = 0) : normTrace β = 7 / 2 := by
   have hβ := htr.isAlgebraic; let P : ℚ[X] := X ^ 2 - C (s : ℚ) * X - C 3
@@ -258,9 +333,8 @@ private lemma normTrace_of_quad_pm_three {β : ℂ} (hint : IsIntegral ℤ β) (
       : ‖(s : ℂ) - β‖ ^ 2 = ((s : ℝ) - β.re) ^ 2)]
   rcases hs with rfl | rfl <;> push_cast at hre ⊢ <;> nlinarith
 
-/-- **Lemma 5.1.1 (`lemma:bound`)**: if $\beta$ is a totally real algebraic integer with
-$\mathrm{house}(\beta) < 76 / 33$, then $\beta^2 = 4$, $\beta^2 = 5$, or
-$\mathscr{M}(\beta) < 23 / 6$. -/
+/-- **Lemma 5.1.1.** If `β` is a totally real algebraic integer with `house β < 76 / 33`, then
+`β ^ 2 = 4`, or `β ^ 2 = 5`, or `normTrace β < 23 / 6`. -/
 theorem normTrace_lt_of_house_lt {β : ℂ} (hint : IsIntegral ℤ β) (htr : IsTotallyReal β)
     (hhouse : house β < 76 / 33) : β ^ 2 = 4 ∨ β ^ 2 = 5 ∨ normTrace β < 23 / 6 := by
   by_cases h4 : β ^ 2 = 4; · exact Or.inl h4
@@ -332,14 +406,16 @@ theorem normTrace_lt_of_house_lt {β : ℂ} (hint : IsIntegral ℤ β) (htr : Is
   simp only [thetaAux, sum_sub_distrib, sum_add_distrib, ← mul_sum] at hsum_theta_pos
   rw [sum_sub_distrib] at hsum_neg; simp only [Int.cast_ofNat] at hlg4 hlg5 hlg3; linarith
 
-/-! ### 2. Galois Restriction, Character Orthogonality, and Lemma 5.2.1 -/
+/-! ### Galois restriction, character orthogonality, and Lemma 5.2.1 -/
 
+/-- The automorphism `cHom N u` preserves `ℚ(ζ_N)`. -/
 lemma cyclotomicRingHom_mem {N : ℕ} [NeZero N] (u : (ZMod N)ˣ) {x : ℂ}
     (hx : x ∈ cyclotomicIntermediateField N) :
     cyclotomicRingHom N u x ∈ cyclotomicIntermediateField N := by
   rw [cyclotomicRingHom_apply, cyclotomicRingEquiv_coe N u ⟨x, hx⟩]
   exact (cyclotomicSubfieldAut N u ⟨x, hx⟩).property
 
+/-- `cHom N 1` is the identity on `ℚ(ζ_N)`. -/
 lemma cyclotomicRingHom_one_apply {N : ℕ} [NeZero N] {x : ℂ}
     (hx : x ∈ cyclotomicIntermediateField N) : cyclotomicRingHom N 1 x = x := by
   rw [cyclotomicRingHom_apply, cyclotomicRingEquiv_coe N 1 ⟨x, hx⟩]; simp [cyclotomicSubfieldAut]
@@ -350,6 +426,8 @@ private lemma pow_eq_pow_of_modEq_local {n a b : ℕ} {z : ℂ} (h : a ≡ b [MO
     conv_lhs => rw [← Nat.div_add_mod k n]; rw [pow_add, pow_mul, hz, one_pow, one_mul]
   rw [h1 a, h1 b, h]
 
+/-- If `M ∣ N` and `u : (ZMod N)ˣ`, `v : (ZMod M)ˣ` agree modulo `M`, then `cHom N u` and
+`cHom M v` agree on `ℚ(ζ_M)`. -/
 lemma cyclotomicRingHom_eq_of_dvd {M N : ℕ} [NeZero M] [NeZero N] (hdvd : M ∣ N)
     (u : (ZMod N)ˣ) (v : (ZMod M)ˣ) (hmod : (u : ZMod N).val ≡ (v : ZMod M).val [MOD M])
     {x : ℂ} (hx : x ∈ cyclotomicIntermediateField M) :
@@ -368,6 +446,7 @@ lemma cyclotomicRingHom_eq_of_dvd {M N : ℕ} [NeZero M] [NeZero N] (hdvd : M �
     rw [cyclotomicRingHom_apply_of_pow_eq_one u hzN, cyclotomicRingHom_apply_of_pow_eq_one v hzM]
     exact pow_eq_pow_of_modEq_local hmod hzM) hx
 
+/-- If `M ∣ N` and `u ≡ 1` modulo `M`, then `cHom N u` fixes `ℚ(ζ_M)` pointwise. -/
 lemma cyclotomicRingHom_eq_self_of_mod_one {M N : ℕ} [NeZero M] [NeZero N] (hdvd : M ∣ N)
     (u : (ZMod N)ˣ) (hmod : (u : ZMod N).val ≡ 1 [MOD M])
     {x : ℂ} (hx : x ∈ cyclotomicIntermediateField M) : cyclotomicRingHom N u x = x := by
@@ -376,6 +455,7 @@ lemma cyclotomicRingHom_eq_self_of_mod_one {M N : ℕ} [NeZero M] [NeZero N] (hd
   rw [cyclotomicRingHom_eq_of_dvd hdvd u 1 (hmod.trans hval.symm) hx]; exact
       cyclotomicRingHom_one_apply hx
 
+/-- On `ℚ(ζ_N)`, `cHom N (u₁ * u₂)` is the composition of `cHom N u₁` and `cHom N u₂`. -/
 lemma cyclotomicRingHom_mul_apply {N : ℕ} [NeZero N] (u₁ u₂ : (ZMod N)ˣ)
     {x : ℂ} (hx : x ∈ cyclotomicIntermediateField N) :
     cyclotomicRingHom N (u₁ * u₂) x = cyclotomicRingHom N u₁ (cyclotomicRingHom N u₂ x) := by
@@ -389,6 +469,7 @@ lemma cyclotomicRingHom_mul_apply {N : ℕ} [NeZero N] (u₁ u₂ : (ZMod N)ˣ)
       cyclotomicSubfieldAut N u₁ * cyclotomicSubfieldAut N u₂ from
     map_mul (cyclotomicGalEquivUnitsZMod N).symm u₁ u₂]; rfl
 
+/-- On `ℚ(ζ_N)`, the automorphisms `cHom N u` commute with complex conjugation. -/
 lemma cyclotomicRingHom_comm_star {N : ℕ} [NeZero N] (u : (ZMod N)ˣ)
     {x : ℂ} (hx : x ∈ cyclotomicIntermediateField N) :
     star (cyclotomicRingHom N u x) = cyclotomicRingHom N u (star x) := by
@@ -396,6 +477,8 @@ lemma cyclotomicRingHom_comm_star {N : ℕ} [NeZero N] (u : (ZMod N)ˣ)
       (cyclotomicRingHom_mem u hx),
     ← cyclotomicRingHom_mul_apply (-1) u hx, ← cyclotomicRingHom_mul_apply u (-1) hx, mul_comm]
 
+/-- Orthogonality: for `ξ` a primitive `q`-th root of unity, `∑ t < q, ξ ^ (t * d)` is `q` if
+`q ∣ d` and `0` otherwise. -/
 private lemma sum_zpow_primitive_root {q : ℕ} {ξ : ℂ} (hξ : IsPrimitiveRoot ξ q) (d : ℤ) :
     ∑ t : Fin q, ξ ^ ((t.val : ℤ) * d) = if (q : ℤ) ∣ d then (q : ℂ) else 0 := by
   simp_rw [show ∀ t : Fin q, ξ ^ ((t.val : ℤ) * d) = (ξ ^ d) ^ t.val from
@@ -515,7 +598,9 @@ private lemma case2_setup {p m M : ℕ} (hp : p.Prime) (hm : 2 ≤ m)
   rw [hm_eq, Nat.mul_div_cancel_left _ hp.pos] at h1; rw [pow_mul]; exact h1.pow_of_coprime M'
     ((hp.coprime_iff_not_dvd.mpr fun ⟨k, hk⟩ => hp2M ⟨k, by rw [hk]; ring⟩).symm.pow_right _)
 
-/-- General uniqueness of cyclotomic expansion for $N = q M$. -/
+/-- Uniqueness of the expansion `β = ∑ i ∈ S, α i * ζ ^ i` with `α i ∈ ℚ(ζ_M)`, when every prime
+factor of `q` divides `M`, `ζ ^ M` is a primitive `q`-th root of unity, and the elements of `S`
+are pairwise incongruent modulo `q` (Section 5.2). -/
 theorem cyclotomic_decomp_unique {q M : ℕ} (hq : 0 < q) (hM : 0 < M)
     (hprime : ∀ r : ℕ, r.Prime → r ∣ q → r ∣ M)
     {ζ : ℂ} (hζN : ζ ^ (q * M) = 1) (hζprim : IsPrimitiveRoot (ζ ^ M) q)
@@ -534,7 +619,9 @@ theorem cyclotomic_decomp_unique {q M : ℕ} (hq : 0 < q) (hM : 0 < M)
   exact sub_eq_zero.mp <| ((mul_eq_zero.mp hinv.symm).resolve_left (Nat.cast_ne_zero.mpr hq.ne') |>
     mul_eq_zero.mp).resolve_right (zpow_ne_zero i₀ hζ_ne)
 
-/-- General form of **Lemma 5.2.1 (`lemma:Mcase2`)**. -/
+/-- General form of **Lemma 5.2.1**: if every prime factor of `q` divides `M`, `ζ ^ (q * M) = 1`,
+`ζ ^ M` is a primitive `q`-th root of unity, the elements of `S` are pairwise incongruent modulo
+`q`, and `α i ∈ ℚ(ζ_M)`, then `normTrace (∑ i ∈ S, α i * ζ ^ i) = ∑ i ∈ S, normTrace (α i)`. -/
 theorem normTrace_sum_case2_general {q M : ℕ} (hq : 0 < q) (hM : 0 < M)
     (hprime : ∀ r : ℕ, r.Prime → r ∣ q → r ∣ M)
     {ζ : ℂ} (hζN : ζ ^ (q * M) = 1) (hζprim : IsPrimitiveRoot (ζ ^ M) q)
@@ -592,7 +679,10 @@ theorem normTrace_sum_case2_general {q M : ℕ} (hq : 0 < q) (hM : 0 < M)
     mul_div_mul_left _ _ (Nat.cast_ne_zero.mpr hq.ne'), sum_div]
   exact sum_congr rfl fun i hi => (normTrace_eq_avg_cyclotomic (hα i hi)).symm
 
-/-- **Lemma 5.2.1 (`lemma:Mcase2`)** in the exact setting of Section 5.2. -/
+/-- **Lemma 5.2.1.** Let `p` be prime, `m ≥ 2`, `p` exactly dividing `M`, `ζ` a primitive
+`p ^ m`-th root of unity, and `S` a set of integers pairwise incongruent modulo `p ^ (m - 1)`.
+If `α i ∈ ℚ(ζ_M)` for `i ∈ S`, then
+`normTrace (∑ i ∈ S, α i * ζ ^ i) = ∑ i ∈ S, normTrace (α i)`. -/
 theorem normTrace_sum_mul_pow_of_sq_dvd {p m M : ℕ} (hp : p.Prime) (hm : 2 ≤ m) (hM : 0 < M)
     (hpM : p ∣ M) (hp2M : ¬ p ^ 2 ∣ M) {ζ : ℂ} (hζ : IsPrimitiveRoot ζ (p ^ m))
     {S : Finset ℤ} (hS_inj : ∀ i ∈ S, ∀ j ∈ S, ((p ^ (m - 1) : ℕ) : ℤ) ∣ (i - j) → i = j)
@@ -601,7 +691,8 @@ theorem normTrace_sum_mul_pow_of_sq_dvd {p m M : ℕ} (hp : p.Prime) (hm : 2 ≤
   obtain ⟨hprime, hζN, hζprim⟩ := case2_setup hp hm hpM hp2M hζ
   exact normTrace_sum_case2_general (pow_pos hp.pos _) hM hprime hζN hζprim hS_inj hα
 
-/-- One-step specialization of **Lemma 5.2.1**: $N = p M$ with $p \mid M$. -/
+/-- A one-step variant of **Lemma 5.2.1**: if the prime `p` divides `M` and `α i ∈ ℚ(ζ_M)`,
+then `normTrace (∑ i : Fin p, α i * ζ_{pM} ^ i) = ∑ i, normTrace (α i)`. -/
 theorem normTrace_sum_mul_zeta_pow_of_dvd {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hpM : p ∣ M)
     {α : Fin p → ℂ} (hα : ∀ i : Fin p, α i ∈ cyclotomicIntermediateField M) :
     normTrace (∑ i : Fin p, α i * zeta (p * M) ^ (i : ℕ)) = ∑ i : Fin p, normTrace (α i) := by
@@ -617,6 +708,7 @@ theorem normTrace_sum_mul_zeta_pow_of_dvd {p M : ℕ} (hp : p.Prime) (hM : 0 < M
     (zeta_pow_self (p * M)) hζprim (finCastSet_inj p)
     fun i hi => by rcases mem_image.mp hi with ⟨a, _, rfl⟩; rw [finExt_val]; exact hα a
 
+/-- Every algebraic integer in `ℚ(ζ_n)` is an integer polynomial in `ζ_n`. -/
 lemma exists_intPoly_aeval_zeta_eq {n : ℕ} (hn : 0 < n) {β : ℂ} (hint : IsIntegral ℤ β)
     (hmem : β ∈ cyclotomicIntermediateField n) : ∃ P : ℤ[X], β = aeval (zeta n) P := by
   have : NeZero n := ⟨hn.ne'⟩; let K := CF n
@@ -691,14 +783,18 @@ private lemma exists_fin_decomp_of_zeta_factor {p M : ℕ} (hp : p.Prime) (hM : 
   exact ⟨fun i => α' (i.val : ℤ), fun i => hα' _ (mem_image.mpr ⟨i, mem_univ i, rfl⟩),
     by rw [hβ, sum_finCastSet]; exact sum_congr rfl fun i _ => by simp⟩
 
-/-- Existence of integral cyclotomic decomposition in the one-step case $N = p M$. -/
+/-- For `p` prime, every algebraic integer `β ∈ ℚ(ζ_{pM})` can be written as
+`∑ i : Fin p, α i * ζ_{pM} ^ i` with each `α i` an algebraic integer in `ℚ(ζ_M)`. -/
 theorem exists_cyclotomic_decomp_step {p M : ℕ} (hp : p.Prime) (hM : 0 < M)
     {β : ℂ} (hint : IsIntegral ℤ β) (hmem : β ∈ cyclotomicIntermediateField (p * M)) :
     ∃ α : Fin p → ℂ, (∀ i : Fin p, IsIntegral ℤ (α i) ∧ α i ∈ cyclotomicIntermediateField M) ∧
       β = ∑ i : Fin p, α i * zeta (p * M) ^ (i : ℕ) :=
   exists_fin_decomp_of_zeta_factor hp hM (zeta_pow_self _) (one_pow M) (r := 1) (by simp) hint hmem
 
-/-- Existence of integral cyclotomic decomposition in Section 5.2 ($p^m \parallel N$). -/
+/-- Existence of the expansion of Section 5.2: with `p` exactly dividing `M`, `m ≥ 2`,
+`N = p ^ (m - 1) * M`, `ζ` a primitive `p ^ m`-th root of unity and `S` a set of integers meeting
+every residue class modulo `p ^ (m - 1)`, every algebraic integer `β ∈ ℚ(ζ_N)` is
+`∑ i ∈ S, α i * ζ ^ i` with each `α i` an algebraic integer in `ℚ(ζ_M)`. -/
 theorem exists_cyclotomic_decomp_case2 {p m M : ℕ} (hp : p.Prime) (hm : 2 ≤ m) (hM : 0 < M)
     (hpM : p ∣ M) (hp2M : ¬ p ^ 2 ∣ M) {ζ : ℂ} (hζ : IsPrimitiveRoot ζ (p ^ m))
     {S : Finset ℤ} (hS_rep : ∀ k : ℤ, ∃ i ∈ S, ((p ^ (m - 1) : ℕ) : ℤ) ∣ (k - i))
@@ -712,7 +808,9 @@ theorem exists_cyclotomic_decomp_case2 {p m M : ℕ} (hp : p.Prime) (hm : 2 ≤ 
       rw [← mul_assoc, ← pow_succ, Nat.sub_add_cancel (by omega)]) (dvd_mul_left M' p) hζ
   exact exists_integral_decomp_of_zeta_factor (pow_pos hp.pos _) hM hζN hwM hfac hS_rep hint hmem
 
-/-- Reality condition in Section 5.2 for odd prime $p$. -/
+/-- Reality condition of Section 5.2: if `S = -S` and `∑ i ∈ S, α i * ζ ^ i` is real, then
+`star (α i) = α (-i)` for all `i ∈ S`. The paper states this for odd `p`, where a symmetric set
+of representatives exists; the statement here holds for any prime `p`. -/
 theorem cyclotomic_decomp_real_odd {p m M : ℕ} (hp : p.Prime) (hm : 2 ≤ m) (hM : 0 < M)
     (hpM : p ∣ M) (hp2M : ¬ p ^ 2 ∣ M) {ζ : ℂ} (hζ : IsPrimitiveRoot ζ (p ^ m))
     {S : Finset ℤ} (hS_symm : ∀ i ∈ S, -i ∈ S)
@@ -730,7 +828,10 @@ theorem cyclotomic_decomp_real_odd {p m M : ℕ} (hp : p.Prime) (hm : 2 ≤ m) (
           rw [star_mul', star_zpow₀, hζ_root.star_eq_inv, inv_zpow, zpow_neg, inv_inv, mul_comm])
   intro i hi; simpa [neg_neg] using huniq (-i) (hS_symm i hi)
 
-/-- Reality condition in Section 5.2 for $p = 2$, $m \ge 2$. -/
+/-- Reality condition of Section 5.2 for `p = 2`: with index set
+`S = {-(2 ^ (m - 2) - 1), ..., 2 ^ (m - 2)}`, if `∑ i ∈ S, α i * ζ ^ i` is real then
+`star (α i) = α (-i)` for `i < 2 ^ (m - 2)`, and `ζ ^ (2 ^ (m - 2)) * α (2 ^ (m - 2))` is
+real. -/
 theorem cyclotomic_decomp_real_two {m M : ℕ} (hm : 2 ≤ m) (hM : 0 < M)
     (h2M : 2 ∣ M) (h4M : ¬ 4 ∣ M) {ζ : ℂ} (hζ : IsPrimitiveRoot ζ (2 ^ m)) {α : ℤ → ℂ}
     (hα : ∀ i ∈ Icc (-((2 ^ (m - 2) : ℤ) - 1)) (2 ^ (m - 2) : ℤ),
@@ -786,9 +887,11 @@ theorem cyclotomic_decomp_real_two {m M : ℕ} (hm : 2 ≤ m) (hM : 0 < M)
   · have h := huniq H hH_mem; simp only [γ, ↓reduceIte] at h
     rw [star_mul', hζH_star, show star (α H) = -(α H) by linear_combination -h]; ring
 
-/-! ### 3. Squarefree Prime Step, Cassels Equations (1)–(2), and Lemmas 6.0.1 & 6.4.1 -/
+/-! ### The case `p ∤ M`: expansions, Equations (1) and (2), Lemmas 6.0.1 and 6.4.1 -/
 
-/-- Existence of integral cyclotomic decomposition in the coprime case $N = p M$ ($p \nmid M$). -/
+/-- Existence of the expansion of Section 6: if the prime `p` does not divide `M` and `ζ` is a
+primitive `p`-th root of unity, every algebraic integer `β ∈ ℚ(ζ_{pM})` is
+`∑ i : Fin p, α i * ζ ^ i` with each `α i` an algebraic integer in `ℚ(ζ_M)`. -/
 theorem exists_cyclotomic_decomp_coprime {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hndvd : ¬ p ∣ M)
     {ζ : ℂ} (hζ : IsPrimitiveRoot ζ p) {β : ℂ} (hint : IsIntegral ℤ β)
     (hmem : β ∈ cyclotomicIntermediateField (p * M)) :
@@ -798,11 +901,16 @@ theorem exists_cyclotomic_decomp_coprime {p M : ℕ} (hp : p.Prime) (hM : 0 < M)
     bezout_zeta_factor hp.pos (hp.coprime_iff_not_dvd.mpr hndvd) rfl (dvd_refl M) hζ
   exact exists_fin_decomp_of_zeta_factor hp hM (by simp [pow_mul, hζ.pow_eq_one]) hwM hfac hint hmem
 
+/-- The Chinese remainder isomorphism `(ZMod (p * M))ˣ ≃* (ZMod p)ˣ × (ZMod M)ˣ` for a prime
+`p ∤ M`. (The public `unitsCrtEquiv` of `NormalizedTrace/PrimePower.lean` has the same
+definition.) -/
 private noncomputable def units_crt_equiv {p M : ℕ} (hp : p.Prime) (hndvd : ¬ p ∣ M) :
     (ZMod (p * M))ˣ ≃* (ZMod p)ˣ × (ZMod M)ˣ :=
   (Units.mapEquiv (ZMod.chineseRemainder (hp.coprime_iff_not_dvd.mpr hndvd)).toMulEquiv).trans
     MulEquiv.prodUnits
 
+/-- The automorphism of `ℚ(ζ_{pM})` with components `(k, v)` sends `∑ i, α i * ζ ^ i` to
+`∑ i, cHom M v (α i) * ζ ^ (k * i)`. -/
 private lemma crt_hom_apply_sum {p M : ℕ} [NeZero p] [NeZero M] [NeZero (p * M)] (hp : p.Prime)
     (hndvd : ¬ p ∣ M) {ζ : ℂ} (hζ : IsPrimitiveRoot ζ p) {α : Fin p → ℂ} (hα : ∀ i, α i ∈ CF M)
     (k : (ZMod p)ˣ) (v : (ZMod M)ˣ) :
@@ -824,7 +932,9 @@ private lemma crt_hom_apply_sum {p M : ℕ} [NeZero p] [NeZero M] [NeZero (p * M
         (mem_cyclotomicIntermediateField_of_pow_eq_one hζ.pow_eq_one),
       cyclotomicRingHom_apply_of_pow_eq_one k hζ.pow_eq_one, ← pow_mul]
 
-/-- Uniqueness up to a constant in the coprime prime step $N = p M$ ($p \nmid M$). -/
+/-- The expansion of Section 6 is unique up to a constant: if `p ∤ M` and
+`∑ i, α i * ζ ^ i = ∑ i, γ i * ζ ^ i` with all `α i, γ i ∈ ℚ(ζ_M)`, then there is `c ∈ ℚ(ζ_M)`
+with `α i = γ i + c` for all `i`. -/
 theorem cyclotomic_decomp_coprime_unique {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hndvd : ¬ p ∣ M)
     {ζ : ℂ} (hζ : IsPrimitiveRoot ζ p) {α γ : Fin p → ℂ}
     (hα : ∀ i : Fin p, α i ∈ cyclotomicIntermediateField M)
@@ -859,7 +969,9 @@ theorem cyclotomic_decomp_coprime_unique {p M : ℕ} (hp : p.Prime) (hM : 0 < M)
   let i₀ : Fin p := ⟨0, hp.pos⟩; exact ⟨d i₀, hd_mem i₀, fun i => eq_add_of_sub_eq' <|
     mul_left_cancel₀ (Nat.cast_ne_zero.mpr hp.ne_zero) ((hd_const i).trans (hd_const i₀).symm)⟩
 
-/-- Symmetric form of **Cassels' Equation (1)**. -/
+/-- Symmetric form of **Equation (1)** of Section 6.4: for `p ∤ M`, `α i ∈ ℚ(ζ_M)` and
+`β = ∑ i : Fin p, α i * ζ ^ i`,
+`(p - 1) * normTrace β = (∑ i, ∑ j, normTrace (α i - α j)) / 2`. -/
 theorem cassels_eq_one_symm {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hndvd : ¬ p ∣ M)
     {ζ : ℂ} (hζ : IsPrimitiveRoot ζ p)
     {α : Fin p → ℂ} (hα : ∀ i : Fin p, α i ∈ cyclotomicIntermediateField M) :
@@ -947,6 +1059,8 @@ private lemma sum_double_eq_two_mul_sum_lt {ι : Type*} [LinearOrder ι] (s : Fi
       split_ifs <;> [exact hsym i hi j hj; rfl]
   linarith
 
+/-- The number of ordered pairs `(i, j)` in `s` with `g i ≠ g j` is `|s|²` minus the sum of the
+squares of the fibre sizes of `g`. -/
 lemma sum_ne_eq_sq_sub_sum_fiber_sq {ι α : Type*} [DecidableEq α]
     (s : Finset ι) (g : ι → α) :
     ∑ i ∈ s, ∑ j ∈ s, (if g i ≠ g j then (1 : ℝ) else 0) =
@@ -967,7 +1081,8 @@ lemma sum_ne_eq_sq_sub_sum_fiber_sq {ι α : Type*} [DecidableEq α]
     (sum_congr rfl fun i hi => by rw [(mem_filter.mp hi).right]).trans
       (by rw [sum_const, nsmul_eq_mul, ← sq])
 
-/-- Ordered-pair form of **Cassels' Equation (1)**. -/
+/-- **Equation (1)** of Section 6.4 as a sum over pairs `i < j`:
+`(p - 1) * normTrace β = ∑ i, ∑ j > i, normTrace (α i - α j)`. -/
 theorem cassels_eq_one_lt {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hndvd : ¬ p ∣ M)
     {ζ : ℂ} (hζ : IsPrimitiveRoot ζ p) {α : Fin p → ℂ}
     (hα : ∀ i : Fin p, IsIntegral ℤ (α i) ∧ α i ∈ cyclotomicIntermediateField M) :
@@ -978,7 +1093,11 @@ theorem cassels_eq_one_lt {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hndvd : ¬ p 
       (fun i _ j _ => normTrace_sub_comm hM (hα i) (hα j))
       (fun i _ => by rw [sub_self, normTrace_zero])]; ring
 
-/-- **Cassels' Equation (1)** (`equation:one` of Section 6.4). -/
+/-- **Equation (1)** of Section 6.4 (Cassels' Equation 3.9). Let `p ∤ M`, let the `α i` be
+algebraic integers in `ℚ(ζ_M)`, `β = ∑ i : Fin p, α i * ζ ^ i`, and let `X` be the number of
+nonzero `α i`. Then
+`(p - 1) * normTrace β = (p - X) * ∑ i, normTrace (α i) + ∑ i < j, normTrace (α i - α j)`,
+both sums running over the indices with `α i ≠ 0` (and `α j ≠ 0`). -/
 theorem cassels_eq_one {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hndvd : ¬ p ∣ M)
     {ζ : ℂ} (hζ : IsPrimitiveRoot ζ p) {α : Fin p → ℂ}
     (hα : ∀ i : Fin p, IsIntegral ℤ (α i) ∧ α i ∈ cyclotomicIntermediateField M) :
@@ -1015,7 +1134,9 @@ theorem cassels_eq_one {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hndvd : ¬ p ∣
     (fun i _ j _ => normTrace_sub_comm hM (hα i) (hα j))
     (fun i _ => by rw [sub_self, normTrace_zero]), hSz_card]; ring
 
-/-- **Cassels' Equation (2)** (`equation:two` of Section 6.4). -/
+/-- **Equation (2)** of Section 6.4. In the setting of `cassels_eq_one`, if the value `v` is taken
+by `X_v` of the nonzero `α i`, then
+`(p - X) * ∑ i, normTrace (α i) + (X ^ 2 - ∑ v, X_v ^ 2) / 2 ≤ (p - 1) * normTrace β`. -/
 theorem cassels_eq_two {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hndvd : ¬ p ∣ M)
     {ζ : ℂ} (hζ : IsPrimitiveRoot ζ p) {α : Fin p → ℂ}
     (hα : ∀ i : Fin p, IsIntegral ℤ (α i) ∧ α i ∈ cyclotomicIntermediateField M) :
@@ -1033,7 +1154,8 @@ theorem cassels_eq_two {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hndvd : ¬ p ∣
     (fun i j => normTrace (α i - α j)) (fun i _ j _ => normTrace_sub_comm hM (hα i) (hα j))
     (fun i _ => by rw [sub_self, normTrace_zero])] at this; linarith
 
-/-- Reality condition in the coprime prime step. -/
+/-- Reality condition of Section 6: if `p ∤ M`, `α i ∈ ℚ(ζ_M)` and `∑ i : Fin p, α i * ζ ^ i` is
+real, then there is `λ ∈ ℚ(ζ_M)` with `star (α i) = α (-i) + λ` for all `i`. -/
 theorem cyclotomic_decomp_coprime_real {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hndvd : ¬ p ∣ M)
     {ζ : ℂ} (hζ : IsPrimitiveRoot ζ p) {α : Fin p → ℂ}
     (hα : ∀ i : Fin p, α i ∈ cyclotomicIntermediateField M)
@@ -1055,7 +1177,9 @@ theorem cyclotomic_decomp_coprime_real {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (
           rw [star_mul', hstar_pow (-j), neg_neg, mul_comm])
   exact ⟨lam, hlam_mem, fun i => by simpa [neg_neg] using hlam (-i)⟩
 
-/-- **Lemma 6.0.1 (`lemma:balanced`)** of Calegari–Morrison–Snyder. -/
+/-- **Lemma 6.0.1.** Suppose `star (α i) = α (-i) + λ` for all `i : Fin p`. Then
+`star λ = -λ`; if `λ ≠ 0` then at least `(p + 1) / 2` of the `α i` are nonzero; and if `λ` is a
+root of unity then `λ = ±I`. -/
 theorem shift_properties_of_star_eq_neg_add {p : ℕ} (hp : p.Prime) (_hp2 : p ≠ 2)
     {α : Fin p → ℂ} {lam : ℂ} (hbal : ∀ i : Fin p, star (α i) = α (-i) + lam) :
     let Snz := univ.filter (fun i : Fin p => α i ≠ 0)
@@ -1085,7 +1209,9 @@ theorem shift_properties_of_star_eq_neg_add {p : ℕ} (hp : p.Prime) (_hp2 : p �
     rcases sq_eq_one_iff.mp hsq with h | h <;> [left; right] <;>
       exact Complex.ext (by simp [hre]) (by simp [h])
 
-/-- **Lemma 6.4.1 (`lemma:zero`)**. -/
+/-- **Lemma 6.4.1.** Subtracting a constant `c` from every coefficient does not change
+`∑ i : Fin p, α i * ζ ^ i`, and the new tuple has exactly `p - Y` nonzero entries, where `Y` is
+the number of `i` with `α i = c`. -/
 theorem sum_sub_const_mul_pow_primitiveRoot {p : ℕ} (hp : p.Prime) {ζ : ℂ}
     (hζ : IsPrimitiveRoot ζ p)
     (α : Fin p → ℂ) (c : ℂ) :

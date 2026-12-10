@@ -22,11 +22,44 @@ import Papers.arxiv_1004_0665.VanishingSums.Classification
 import Mathlib.Tactic.NormNum
 
 /-!
-# Section 8 (Finite Checks A): Sections 8.2, 8.3.2, 8.3.4, 8.4, and 8.5 ($\lambda \ne 0$)
+# Finite enumerations for the final reduction: `X ≤ 3`, and `X = 4` with `λ ≠ 0`
 
-This module verifies via pure-kernel `decide` (standard Lean axioms only) the strict house lower
-bound $> 76/33$ for all finite cases of Sections 8.2, 8.3.2, 8.3.4, 8.4, and 8.5 ($\lambda \ne 0$:
-Lemma `bigcomp1`, Case 5a, Case 5b/7, and Case 8) of Calegari–Morrison–Snyder (arXiv:1004.0665v2).
+Section 8 of the paper (the prime `p = 5`) repeatedly says "enumerating all possibilities, the
+smallest largest conjugate is ...". This file carries out those enumerations over `ℚ(ζ₈₄)` for
+Sections 8.2, 8.3.2, 8.3.4, 8.4 and 8.5. Each public theorem states that every `β` in an explicit
+finite family has `house β > 76 / 33`.
+
+Throughout, `ζ_N` is `zeta N`, and `β` is built from `α, γ ∈ ℤ[ζ₈₄]` and powers of `ζ₅`.
+
+## Main results
+
+* `case82_house_gt`: Section 8.2. For `α = ζ₈₄^r (1 + ζ₇^i + ζ₇^j)`,
+  `house (α ζ₅ + ᾱ ζ₅⁻¹) > 76 / 33`.
+* `case832_house_gt`: Section 8.3.2. For `α = ζ₈₄^r (1 + ζ₇^i + ζ₇^j)` and `γ = ζ₈₄^l + ζ₈₄^(-l)`,
+  `β = γ + α ζ₅ + ᾱ ζ₅⁻¹` has `house β > 76 / 33`.
+* `case834_house_gt`: Section 8.3.4. The same with `α = ζ₈₄^i + ζ₈₄^j`.
+* `case84_one_house_gt`, `case84_two_house_gt`: Section 8.4. For `α = ζ₈₄^r` and for
+  `α = ζ₈₄^r (1 + ζ₇)`, `β = α + (α - ᾱ)(ζ₅ + ζ₅²)` has `house β > 76 / 33`.
+* `bigcomp1_house_gt`: the enumeration proving Lemma 8.5.1, with `α` and `γ` both sums of two
+  84th roots of unity and `β = α + λ ζ₅ + θ ζ₅² + γ ζ₅³`, where `λ = α - ᾱ` and `θ = γ̄ + λ`.
+* `case85_5b_house_gt`: the enumeration at the end of case 5 of Section 8.5 (reused in case 7),
+  with `γ = ζ₈₄^i` and `α = γ + ζ₈₄^j + ζ₈₄^k`.
+
+## Implementation notes
+
+Each enumeration is a `Bool`-valued function evaluated by `decide`. A candidate is discarded
+without computing a conjugate when a hypothesis of the theorem fails for it: a coefficient that
+must be nonzero vanishes, or the exact value of `4 * normTrace β` given by Cassels' identity
+(`cassels_83_normTrace`, `cassels_85_lam_ne_zero`) is at least `4 * 23 / 6`. The normalized traces
+are computed exactly as integers `24 * normTrace` by `m24` and its variants. For the remaining
+candidates `hasLargeConj420` exhibits a Galois conjugate of absolute value greater than `76 / 33`.
+The hypotheses `normTrace β < 23 / 6` and the nonvanishing conditions in the theorems below are
+exactly what is needed to rule out the discarded candidates; they hold in the paper's setting
+because Lemma 5.1.1 reduces to `normTrace β < 23 / 6` and the coefficients of `β` are distinct.
+The paper's degenerate value `√5` occurs only for candidates excluded by these hypotheses.
+
+The large ranges are split into several `decide` calls to keep each one within the kernel's
+resource limits.
 -/
 
 public section
@@ -36,8 +69,10 @@ open Complex
 
 namespace Papers.arxiv_1004_0665
 
-/-! ### 1. Section 8.2 Finite Check (`α = ζ_84^r (1 + ζ_7^i + ζ_7^j)`) -/
+/-! ### Section 8.2: `X = 2`, with `α = ζ₈₄^r (1 + ζ₇^i + ζ₇^j)` -/
 
+/-- The check for `case82_house_gt` at `α = ζ₈₄^r (1 + ζ₇^i + ζ₇^j)`: the sum
+`α ζ₅ + ᾱ ζ₅⁴`, written in 420th roots of unity, has a large conjugate. -/
 private def check82Pair (r i j : ℕ) : Bool :=
   let a0 := r % 84
   let a1 := (r + 12 * i) % 84
@@ -54,8 +89,9 @@ private lemma check82_all :
           if 0 < i && i < j then check82Pair r i j else true) 0 3) 0 3) 0 7 = true := by
   decide
 
-/-- **Section 8.2 finite check**: for `α = ζ_84^r (1 + ζ_7^i + ζ_7^j)` (`i, j ∈ Fin 7` distinct
-nonzero), `house (α * ζ_5 + star α * ζ_5^4) > 76 / 33`. -/
+/-- **Section 8.2, enumeration.** For `α = ζ₈₄^r (1 + ζ₇^i + ζ₇^j)` with `i, j` distinct and
+nonzero modulo `7`, `house (α ζ₅ + ᾱ ζ₅⁴) > 76 / 33`. The paper enumerates the root of unity
+multiples of `(1 + √-7) / 2 = -(ζ₇³ + ζ₇⁵ + ζ₇⁶)`, which are among these `α`. -/
 theorem case82_house_gt (r : Fin 84) (i j : Fin 7) (hi : i ≠ 0) (hj : j ≠ 0) (hij : i ≠ j) :
     let α := zeta 84 ^ r.val * (1 + zeta 7 ^ i.val + zeta 7 ^ j.val)
     (76 / 33 : ℝ) < house (α * zeta 5 + star α * zeta 5 ^ 4) := by
@@ -81,8 +117,12 @@ theorem case82_house_gt (r : Fin 84) (i j : Fin 7) (hi : i ≠ 0) (hj : j ≠ 0)
   simp only [add_mul, zeta84_mul_zeta5_eq, zeta84_mul_zeta5_one]
   ring
 
-/-! ### 2. Section 8.3.2 & 8.3.4 Finite Checks -/
+/-! ### Sections 8.3.2 and 8.3.4: `X = 3`, `λ = 0`, with `γ = ζ₈₄^l + ζ₈₄^(-l)` -/
 
+/-- The check for `case832_house_gt` at `γ = ζ₈₄^l + ζ₈₄^(-l)`, `α = ζ₈₄^r (1 + ζ₇^i + ζ₇^j)`.
+It passes if `γ = 0`, if `α = γ`, if
+`4 * normTrace α + 2 * normTrace γ + 2 * normTrace (α - γ) + normTrace (α - ᾱ) ≥ 4 * 23 / 6`,
+or if `γ + α ζ₅ + ᾱ ζ₅⁴` has a large conjugate. -/
 private def check832One (l r i j : ℕ) : Bool :=
   let lm := l % 84
   if lm == 21 then true
@@ -138,9 +178,10 @@ private lemma check832_div_ok {l : ℕ} (hl : l ∣ 84) (hl0 : 0 < l) : check832
   · exact List.all_eq_true.mp check832_g4 42 (by simp)
   · exact List.all_eq_true.mp check832_g4 84 (by simp)
 
-/-- **Section 8.3.2 finite check**: for `γ = ζ_84^l + star (ζ_84^l)` (`l ∣ 84`),
-`α = ζ_84^r (1 + ζ_7^i + ζ_7^j)` (`i, j ∈ Fin 7` distinct nonzero), if `γ ≠ 0`, `α ≠ γ`, and
-`normTrace β < 23 / 6`, then `house β > 76 / 33`. -/
+/-- **Section 8.3.2, enumeration.** Let `γ = ζ₈₄^l + ζ₈₄^(-l)` with `l ∣ 84`, let
+`α = ζ₈₄^r (1 + ζ₇^i + ζ₇^j)` with `i, j` distinct and nonzero modulo `7`, and let
+`β = γ + α ζ₅ + ᾱ ζ₅⁴`. If `γ ≠ 0`, `α ≠ γ` and `normTrace β < 23 / 6`, then
+`house β > 76 / 33`. -/
 theorem case832_house_gt (l : ℕ) (r : Fin 84) (i j : Fin 7) (hl : l ∣ 84) (hl0 : 0 < l)
     (hi : i ≠ 0) (hj : j ≠ 0) (hij : i ≠ j)
     (hγ0 : zeta 84 ^ (l % 84) + star (zeta 84 ^ (l % 84)) ≠ 0)
@@ -239,7 +280,7 @@ theorem case832_house_gt (l : ℕ) (r : Fin 84) (i j : Fin 7) (hl : l ∣ 84) (h
       2 * m24 [(1, a0), (1, a1), (1, a2), (-1, lm), (-1, nlm)] +
       m24 [(1, a0), (1, a1), (1, a2), (-1, na0), (-1, na1), (-1, na2)]) 368 = false :=
     (intGe_eq_false _ _).mpr hm96_lt
-  -- Zeta-reduce let-bindings in `check833` to expose the `if` guards
+  -- Zeta-reduce let-bindings in `check832One` to expose the `if` guards
   change (if (lm == 21) = true then true else
     if intEqZero (m24 [(1, a0), (1, a1), (1, a2), (-1, lm), (-1, nlm)]) = true then true else
     if intGe (4 * m24 [(1, a0), (1, a1), (1, a2)] + 2 * m24Two lm nlm +
@@ -257,6 +298,9 @@ theorem case832_house_gt (l : ℕ) (r : Fin 84) (i j : Fin 7) (hl : l ∣ 84) (h
   dsimp only [na0, na1, na2]
   ring
 
+/-- The check for `case834_house_gt` at `γ = ζ₈₄^lm + ζ₈₄^nlm` (with `mg = 24 * normTrace γ`) and
+`α = ζ₈₄^i + ζ₈₄^j`. It passes if `α = 0`, if `α = γ`, if the value of `4 * normTrace β` is at
+least `4 * 23 / 6`, or if `γ + α ζ₅ + ᾱ ζ₅⁴` has a large conjugate. -/
 private def check834One (lm nlm mg i j : ℕ) : Bool :=
   match Nat.beq (j - i) 42 with
   | true => true
@@ -328,9 +372,9 @@ private lemma check834_div_ok {l : ℕ} (hl : l ∣ 84) (hl0 : 0 < l) : check834
   · exact check834_d42
   · exact check834_d84
 
-/-- **Section 8.3.4 finite check**: for `γ = ζ_84^l + star (ζ_84^l)` (`l ∣ 84`),
-`α = ζ_84^i + ζ_84^j` (`i ≤ j`), if `γ ≠ 0`, `α ≠ 0`, `α ≠ γ`, and `normTrace β < 23 / 6`, then
-`house β > 76 / 33`. -/
+/-- **Section 8.3.4, enumeration.** Let `γ = ζ₈₄^l + ζ₈₄^(-l)` with `l ∣ 84`, let
+`α = ζ₈₄^i + ζ₈₄^j` with `i ≤ j`, and let `β = γ + α ζ₅ + ᾱ ζ₅⁴`. If `γ ≠ 0`, `α ≠ 0`, `α ≠ γ`
+and `normTrace β < 23 / 6`, then `house β > 76 / 33`. -/
 theorem case834_house_gt (l : ℕ) (i j : Fin 84) (hl : l ∣ 84) (hl0 : 0 < l) (hij : i.val ≤ j.val)
     (hγ0 : zeta 84 ^ (l % 84) + star (zeta 84 ^ (l % 84)) ≠ 0)
     (hα0 : zeta 84 ^ i.val + zeta 84 ^ j.val ≠ 0)
@@ -441,8 +485,10 @@ theorem case834_house_gt (l : ℕ) (i j : Fin 84) (hl : l ∣ 84) (hl0 : 0 < l) 
   simp only [zeta84_eq_zeta420]
   ring
 
-/-! ### 3. Section 8.4 Finite Checks (1-root and `M = 5/3` cases) -/
+/-! ### Section 8.4: `X = 3`, `λ ≠ 0`, with `α = ζ₈₄^r` or `α = ζ₈₄^r (1 + ζ₇)` -/
 
+/-- The check for `case84_one_house_gt` at `α = ζ₈₄^r`: it passes if `α - ᾱ ∈ {0, I, -I}` or if
+`α + (α - ᾱ)(ζ₅ + ζ₅²)` has a large conjugate. -/
 private def check84One (r : ℕ) : Bool :=
   let nr := neg84 r
   if intEqZero (m24 [(1, r), (-1, nr)]) ||
@@ -454,6 +500,8 @@ private def check84One (r : ℕ) : Bool :=
        (1, (5 * r + 84) % 420), (-1, (5 * nr + 84) % 420),
        (1, (5 * r + 168) % 420), (-1, (5 * nr + 168) % 420)]
 
+/-- The check for `case84_two_house_gt` at `α = ζ₈₄^r + ζ₈₄^(r + 12)`: it passes if `α = ᾱ` or if
+`α + (α - ᾱ)(ζ₅ + ζ₅²)` has a large conjugate. -/
 private def check84Two (r : ℕ) : Bool :=
   let r2 := (r + 12) % 84
   let nr := neg84 r
@@ -471,8 +519,8 @@ private lemma check84_all :
     allRangeTree 84 check84One 0 7 = true ∧ allRangeTree 84 check84Two 0 7 = true := by
   decide
 
-/-- **Section 8.4 finite check (1-root case)**: for `α = ζ_84^r` with `α ≠ star α` and
-`α - star α ≠ ±I`, `house (α + (α - star α) * (ζ_5 + ζ_5^2)) > 76 / 33`. -/
+/-- **Section 8.4, enumeration for `α` a root of unity.** If `α = ζ₈₄^r` is not real and
+`α - ᾱ ≠ ±I`, then `house (α + (α - ᾱ)(ζ₅ + ζ₅²)) > 76 / 33`. -/
 theorem case84_one_house_gt (r : Fin 84)
     (hne : zeta 84 ^ r.val ≠ star (zeta 84 ^ r.val))
     (hi1 : zeta 84 ^ r.val - star (zeta 84 ^ r.val) ≠ Complex.I)
@@ -520,8 +568,8 @@ theorem case84_one_house_gt (r : Fin 84)
   simp only [zeta84_eq_zeta420]
   ring
 
-/-- **Section 8.4 finite check (`M = 5/3` case)**: for `α = ζ_84^r (1 + ζ_7)` with `α ≠ star α`,
-`house (α + (α - star α) * (ζ_5 + ζ_5^2)) > 76 / 33`. -/
+/-- **Section 8.4, enumeration for `normTrace α = 5 / 3`.** If `α = ζ₈₄^r (1 + ζ₇)` is not real,
+then `house (α + (α - ᾱ)(ζ₅ + ζ₅²)) > 76 / 33`. -/
 theorem case84_two_house_gt (r : Fin 84)
     (hne : zeta 84 ^ r.val * (1 + zeta 7) ≠ star (zeta 84 ^ r.val * (1 + zeta 7))) :
     let α := zeta 84 ^ r.val * (1 + zeta 7)
@@ -556,8 +604,18 @@ theorem case84_two_house_gt (r : Fin 84)
   dsimp only [nr, nr2]
   ring
 
-/-! ### 4. Section 8.5 ($X = 4, \lambda \ne 0$) Finite Checks -/
+/-! ### Section 8.5: `X = 4`, `λ ≠ 0`, the enumeration for Lemma 8.5.1
 
+Here `β = α + λ ζ₅ + θ ζ₅² + γ ζ₅³` with `λ = α - ᾱ` and `θ = γ̄ + λ`, and Cassels' identity
+(`cassels_85_lam_ne_zero`) reads
+`4 * normTrace β = 2 * normTrace α + 2 * normTrace γ + 2 * normTrace (α - γ) + normTrace λ +
+2 * normTrace θ + normTrace (θ - γ)`. -/
+
+/-- The innermost check for `bigcomp1_house_gt` at `α = ζ₈₄^i + ζ₈₄^j`, `γ = ζ₈₄^k + ζ₈₄^l`, with
+`base = 24 * (2 * normTrace α + normTrace λ)` and `mg = 24 * normTrace γ` precomputed. It passes
+if one of `α - γ`, `θ`, `θ - γ`, `λ - γ` vanishes, if a partial sum of the terms of
+`4 * 24 * normTrace β` (each remaining term being at least `24`) already reaches `4 * 24 * 23 / 6`,
+or if `β` has a large conjugate. -/
 private def checkBigcomp1KL (i j ni nj base mg k l : ℕ) : Bool :=
   let mag := m24Diff22Nat i j k l
   match Nat.beq mag 0 || Nat.ble 296 (base + 2 * mg + 2 * mag) with
@@ -586,6 +644,9 @@ private def checkBigcomp1KL (i j ni nj base mg k l : ℕ) : Bool :=
              (-1, (5 * ni + 168) % 420), (-1, (5 * nj + 168) % 420),
              (1, (5 * k + 252) % 420), (1, (5 * l + 252) % 420)]
 
+/-- The check for `bigcomp1_house_gt` at `α = ζ₈₄^d + ζ₈₄^j`, over all `γ = ζ₈₄^k + ζ₈₄^(k + diff)`.
+It passes outright if `gcd(j, 84) < d`, if `α = 0`, if `λ = 0`, or if the terms of
+`4 * 24 * normTrace β` involving only `α` already force `normTrace β ≥ 23 / 6`. -/
 private def checkBigcomp1DJ (d j : ℕ) : Bool :=
   let i := d % 84
   match Nat.blt (Nat.gcd j 84) d || Nat.beq ((j + 84 - i) % 84) 42 with
@@ -695,6 +756,9 @@ private lemma m24TwoNat_shift (k diff : ℕ) (hkl : k + diff < 84) :
   have h1 : (0 + 84 - diff) = (k + 84 - (k + diff)) := by omega
   rw [h1]
 
+/-- Under the hypotheses of `bigcomp1_house_gt`, the integers `24 * normTrace` of the nonzero
+terms in Cassels' identity are at least `24`, and their weighted sum is less than
+`4 * 24 * 23 / 6 = 368`. -/
 private lemma bigcomp1_m24_bounds (i : ℕ) (j k l : Fin 84)
     (hγ0 : zeta 84 ^ k.val + zeta 84 ^ l.val ≠ 0)
     (hlam0 : (zeta 84 ^ i + zeta 84 ^ j.val) - star (zeta 84 ^ i + zeta 84 ^ j.val) ≠ 0)
@@ -799,9 +863,14 @@ private lemma bigcomp1_m24_bounds (i : ℕ) (j k l : Fin 84)
       push_cast; simp only [Int.cast_natCast] at hma hmg hmaa hmag; linarith
     exact_mod_cast hreal
 
-/-- **Lemma `bigcomp1` finite check**: for canonical `α = ζ_84^{d%84} + ζ_84^j` (`d ∣ 84`,
-`d ≤ gcd(j, 84)`) and `γ = ζ_84^k + ζ_84^l` (`k ≤ l`) with distinct coefficients and
-`normTrace β < 23 / 6`, `house β > 76 / 33`. -/
+/-- **Lemma 8.5.1, enumeration.** Let `α = ζ₈₄^d + ζ₈₄^j` with `d ∣ 84` and `d ≤ gcd(j, 84)`,
+let `γ = ζ₈₄^k + ζ₈₄^l` with `k ≤ l`, and put `λ = α - ᾱ`, `θ = γ̄ + λ` and
+`β = α + λ ζ₅ + θ ζ₅² + γ ζ₅³`. If `α, γ, λ, θ` are nonzero, `γ ∉ {α, θ, λ}` and
+`normTrace β < 23 / 6`, then `house β > 76 / 33`.
+
+The paper normalizes the first exponent of `α` by a list of eight cases; here it is normalized
+to a divisor `d` of `84` not exceeding `gcd(j, 84)`, which every pair of exponents can be brought
+to by a Galois automorphism of `ℚ(ζ₈₄)` and swapping the two terms. -/
 theorem bigcomp1_house_gt (d : ℕ) (j k l : Fin 84) (hd : d ∣ 84) (hd0 : 0 < d)
     (hdj : d ≤ Nat.gcd j.val 84) (hkl : k.val ≤ l.val)
     (hα0 : zeta 84 ^ (d % 84) + zeta 84 ^ j.val ≠ 0)
@@ -910,144 +979,11 @@ theorem bigcomp1_house_gt (d : ℕ) (j k l : Fin 84) (hd : d ∣ 84) (hd0 : 0 < 
   dsimp only [ni, nj, nk, nl]
   ring
 
-private def check85Case5a (r i j : ℕ) : Bool :=
-  let a0 := r % 84
-  let a1 := (r + 12 * i) % 84
-  let a2 := (r + 12 * j) % 84
-  let na0 := neg84 a0
-  let na1 := neg84 a1
-  let na2 := neg84 a2
-  let ok1 :=
-    match intEqZero
-        (m24 [(1, a0), (1, a1), (1, a2), (-1, na0), (-1, na1), (-1, na2), (-1, 21)]) with
-    | false => true
-    | true =>
-      hasLargeConj420
-        [(1, 5 * a0 % 420), (1, 5 * a1 % 420), (1, 5 * a2 % 420),
-         (1, (5 * 21 + 84) % 420), (1, (5 * 35 + 168) % 420), (1, (5 * 49 + 252) % 420)]
-  let ok2 :=
-    !intEqZero (m24 [(1, 49), (1, a0), (1, a1), (1, a2), (-1, 35), (-1, na0), (-1, na1), (-1, na2),
-      (-1, 21)])
-  ok1 && ok2
+/-! ### Section 8.5: `X = 4`, `λ ≠ 0`, the enumeration in cases 5 and 7 -/
 
-private lemma check85Case5a_all :
-    allRangeTree 84 (fun r =>
-      allRangeTree 7 (fun i =>
-        allRangeTree 7 (fun j =>
-          if 0 < i && i < j then check85Case5a r i j else true) 0 3) 0 3) 0 7 = true := by
-  decide
-
-/-- **Section 8.5 (`λ ≠ 0`) Case 5a finite check (Branch 1)**: for `α = ζ_84^r (1 + ζ_7^i + ζ_7^j)`
-with `α - star α = ζ_84^21`,
-`house (α + ζ_84^21 ζ_5 + ζ_84^35 ζ_5^2 + ζ_84^49 ζ_5^3) > 76 / 33`. -/
-theorem case85_5a_branch1_house_gt (r : Fin 84) (i j : Fin 7) (hi : i ≠ 0) (hj : j ≠ 0)
-    (hij : i ≠ j)
-    (hreal : zeta 84 ^ r.val * (1 + zeta 7 ^ i.val + zeta 7 ^ j.val) -
-      star (zeta 84 ^ r.val * (1 + zeta 7 ^ i.val + zeta 7 ^ j.val)) = zeta 84 ^ 21) :
-    let α := zeta 84 ^ r.val * (1 + zeta 7 ^ i.val + zeta 7 ^ j.val)
-    (76 / 33 : ℝ) < house (α + zeta 84 ^ 21 * zeta 5 + zeta 84 ^ 35 * zeta 5 ^ 2 +
-      zeta 84 ^ 49 * zeta 5 ^ 3) := by
-  wlog hlt : i.val < j.val generalizing i j
-  · have hji : j.val < i.val := by omega
-    have heq : zeta 84 ^ r.val * (1 + zeta 7 ^ j.val + zeta 7 ^ i.val) =
-        zeta 84 ^ r.val * (1 + zeta 7 ^ i.val + zeta 7 ^ j.val) := by ring
-    have h := this j i hj hi hij.symm (heq.symm ▸ hreal) hji
-    simpa only [heq] using h
-  have h1 := allRangeTree_sound check85Case5a_all (Nat.zero_le r.val) (by omega) r.isLt
-  have h2 := allRangeTree_sound h1 (Nat.zero_le i.val) (by omega) i.isLt
-  have h3 := allRangeTree_sound h2 (Nat.zero_le j.val) (by omega) j.isLt
-  have hi0 : 0 < i.val := Nat.pos_of_ne_zero (fun h => hi (Fin.ext h))
-  simp only [hi0, hlt, decide_true, Bool.and_self, ↓reduceIte, check85Case5a,
-    Bool.and_eq_true] at h3
-  set a0 := r.val % 84
-  set a1 := (r.val + 12 * i.val) % 84
-  set a2 := (r.val + 12 * j.val) % 84
-  set na0 := neg84 a0
-  set na1 := neg84 a1
-  set na2 := neg84 a2
-  have hα_eq : zeta 84 ^ r.val * (1 + zeta 7 ^ i.val + zeta 7 ^ j.val) =
-      evalTerms84 [(1, a0), (1, a1), (1, a2)] := by
-    simp only [evalTerms84_cons, evalTerms84_nil, Int.cast_one, one_mul, add_zero, mul_add,
-      mul_one, zeta7_eq_zeta84, zeta_mul_zeta_pow]
-    have h0 : zeta 84 ^ r.val = zeta 84 ^ a0 := zeta_pow_mod 84 r.val
-    have h1' : (r.val + 12 * i.val % 84) % 84 = a1 := by simp only [a1]; omega
-    have h2' : (r.val + 12 * j.val % 84) % 84 = a2 := by simp only [a2]; omega
-    rw [h0, h1', h2']; ring
-  have hm0 : m24 [(1, a0), (1, a1), (1, a2), (-1, na0), (-1, na1), (-1, na2), (-1, 21)] = 0 := by
-    rw [← evalTerms84_eq_zero_iff _ (by simp)]
-    have hrew : evalTerms84 [(1, a0), (1, a1), (1, a2), (-1, na0), (-1, na1), (-1, na2), (-1, 21)] =
-        evalTerms84 [(1, a0), (1, a1), (1, a2)] - star (evalTerms84 [(1, a0), (1, a1), (1, a2)]) -
-        zeta 84 ^ 21 := by
-      simp only [evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg, one_mul, neg_mul,
-        add_zero, star_add, star_zeta84_pow]
-      dsimp only [na0, na1, na2]
-      ring
-    rw [hrew, ← hα_eq, hreal, sub_self]
-  have hchk := h3.left
-  have hz : intEqZero (m24 [(1, a0), (1, a1), (1, a2), (-1, na0), (-1, na1), (-1, na2),
-      (-1, 21)]) = true := (intEqZero_eq_true _).mpr hm0
-  -- Zeta-reduce let-bindings in `check85Case5a` to expose the match guard
-  change (match intEqZero (m24 [(1, a0), (1, a1), (1, a2), (-1, na0), (-1, na1), (-1, na2),
-      (-1, 21)]) with | false => true | true => _) = true at hchk
-  rw [hz] at hchk
-  have hho := house_gt_of_hasLargeConj420 _ (by simp) hchk
-  convert hho using 2
-  rw [hα_eq]
-  simp only [evalTerms84_cons, evalTerms84_nil, evalTerms420_cons, evalTerms420_nil,
-    Int.cast_one, one_mul, add_zero, zeta84_mul_zeta5_eq, zeta84_mul_zeta5_one]
-  simp only [zeta84_eq_zeta420]
-  ring
-
-/-- **Section 8.5 (`λ ≠ 0`) Case 5a finite check (Branch 2)**: no element of the form
-`α = ζ_84^49 + ζ_84^r (1 + ζ_7^i + ζ_7^j)` satisfies `α - star α = ζ_84^21`. -/
-theorem case85_5a_branch2_impossible (r : Fin 84) (i j : Fin 7) (hi : i ≠ 0) (hj : j ≠ 0)
-    (hij : i ≠ j) :
-    let α := zeta 84 ^ 49 + zeta 84 ^ r.val * (1 + zeta 7 ^ i.val + zeta 7 ^ j.val)
-    α - star α ≠ zeta 84 ^ 21 := by
-  wlog hlt : i.val < j.val generalizing i j
-  · have hji : j.val < i.val := by omega
-    have heq : zeta 84 ^ r.val * (1 + zeta 7 ^ j.val + zeta 7 ^ i.val) =
-        zeta 84 ^ r.val * (1 + zeta 7 ^ i.val + zeta 7 ^ j.val) := by ring
-    have h := this j i hj hi hij.symm hji
-    simpa only [heq] using h
-  have h1 := allRangeTree_sound check85Case5a_all (Nat.zero_le r.val) (by omega) r.isLt
-  have h2 := allRangeTree_sound h1 (Nat.zero_le i.val) (by omega) i.isLt
-  have h3 := allRangeTree_sound h2 (Nat.zero_le j.val) (by omega) j.isLt
-  have hi0 : 0 < i.val := Nat.pos_of_ne_zero (fun h => hi (Fin.ext h))
-  simp only [hi0, hlt, decide_true, Bool.and_self, ↓reduceIte, check85Case5a,
-    Bool.and_eq_true, Bool.not_eq_true'] at h3
-  set a0 := r.val % 84
-  set a1 := (r.val + 12 * i.val) % 84
-  set a2 := (r.val + 12 * j.val) % 84
-  set na0 := neg84 a0
-  set na1 := neg84 a1
-  set na2 := neg84 a2
-  dsimp only
-  intro hreal
-  have hα_eq : zeta 84 ^ r.val * (1 + zeta 7 ^ i.val + zeta 7 ^ j.val) =
-      evalTerms84 [(1, a0), (1, a1), (1, a2)] := by
-    simp only [evalTerms84_cons, evalTerms84_nil, Int.cast_one, one_mul, add_zero, mul_add,
-      mul_one, zeta7_eq_zeta84, zeta_mul_zeta_pow]
-    have h0 : zeta 84 ^ r.val = zeta 84 ^ a0 := zeta_pow_mod 84 r.val
-    have h1' : (r.val + 12 * i.val % 84) % 84 = a1 := by simp only [a1]; omega
-    have h2' : (r.val + 12 * j.val % 84) % 84 = a2 := by simp only [a2]; omega
-    rw [h0, h1', h2']; ring
-  have hne : m24 [(1, 49), (1, a0), (1, a1), (1, a2), (-1, 35), (-1, na0), (-1, na1), (-1, na2),
-      (-1, 21)] ≠ 0 := (intEqZero_eq_false _).mp h3.right
-  exact hne (by
-    rw [← evalTerms84_eq_zero_iff _ (by simp)]
-    have hst49 : star (zeta 84 ^ 49) = zeta 84 ^ 35 := by
-      rw [star_zeta84_pow]; rfl
-    have hrew : evalTerms84 [(1, 49), (1, a0), (1, a1), (1, a2), (-1, 35),
-        (-1, na0), (-1, na1), (-1, na2), (-1, 21)] =
-        (zeta 84 ^ 49 + evalTerms84 [(1, a0), (1, a1), (1, a2)]) -
-        star (zeta 84 ^ 49 + evalTerms84 [(1, a0), (1, a1), (1, a2)]) - zeta 84 ^ 21 := by
-      simp only [evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg, one_mul, neg_mul,
-        add_zero, star_add, hst49, star_zeta84_pow]
-      dsimp only [na0, na1, na2]
-      ring
-    rw [hrew, ← hα_eq, hreal, sub_self])
-
+/-- The check for `case85_5b_house_gt` at `γ = ζ₈₄^i`, `α = γ + ζ₈₄^j + ζ₈₄^k`. It passes if one
+of `α - γ`, `α`, `λ`, `θ`, `θ - γ`, `λ - γ` vanishes, if a partial sum of the terms of
+`4 * 24 * normTrace β` already reaches `4 * 24 * 23 / 6`, or if `β` has a large conjugate. -/
 private def check85Case5bOne (i ni j k : ℕ) : Bool :=
   match Nat.beq (k - j) 42 with
   | true => true
@@ -1131,6 +1067,8 @@ private lemma check85Case5b_div_ok {d : ℕ} (hd : d ∣ 84) (hd0 : 0 < d) :
   · exact check85Case5b_d42
   · exact check85Case5b_d84
 
+/-- Under the hypotheses of `case85_5b_house_gt`, the integers `24 * normTrace` of the nonzero
+terms in Cassels' identity are at least `24`, and their weighted sum is less than `368`. -/
 private lemma case85_5b_m24_bounds (i : ℕ) (j k : Fin 84)
     (hα0 : zeta 84 ^ i + zeta 84 ^ j.val + zeta 84 ^ k.val ≠ 0)
     (hlam0 : (zeta 84 ^ i + zeta 84 ^ j.val + zeta 84 ^ k.val) -
@@ -1225,9 +1163,10 @@ private lemma case85_5b_m24_bounds (i : ℕ) (j k : Fin 84)
       push_cast; simp only [Int.cast_natCast] at hma hmag; linarith
     exact_mod_cast hreal
 
-/-- **Section 8.5 (`λ ≠ 0`) Case 5b/7 finite check**: for `γ = ζ_84^{d%84}` (`d ∣ 84`) and
-`α = γ + ζ_84^j + ζ_84^k` (`j ≤ k`) with distinct coefficients and `normTrace β < 23 / 6`,
-`house β > 76 / 33`. -/
+/-- **Section 8.5, enumeration at the end of case 5 (reused in case 7).** Let `γ = ζ₈₄^d` with
+`d ∣ 84`, let `α = γ + ζ₈₄^j + ζ₈₄^k` with `j ≤ k`, and put `λ = α - ᾱ`, `θ = γ̄ + λ` and
+`β = α + λ ζ₅ + θ ζ₅² + γ ζ₅³`. If `α, λ, θ` are nonzero, `γ ∉ {α, θ, λ}` and
+`normTrace β < 23 / 6`, then `house β > 76 / 33`. -/
 theorem case85_5b_house_gt (d : ℕ) (j k : Fin 84) (hd : d ∣ 84) (hd0 : 0 < d) (hjk : j.val ≤ k.val)
     (hα0 : zeta 84 ^ (d % 84) + zeta 84 ^ j.val + zeta 84 ^ k.val ≠ 0)
     (hlam0 : (zeta 84 ^ (d % 84) + zeta 84 ^ j.val + zeta 84 ^ k.val) -
@@ -1296,152 +1235,6 @@ theorem case85_5b_house_gt (d : ℕ) (j k : Fin 84) (hd : d ∣ 84) (hd0 : 0 < d
   convert hho using 2
   simp only [evalTerms420_cons, evalTerms420_nil, Int.cast_one, Int.cast_neg, one_mul, neg_mul,
     add_zero, star_add, star_zeta84_pow, add_mul, sub_mul,
-    zeta84_mul_zeta5_eq, zeta84_mul_zeta5_one]
-  simp only [zeta84_eq_zeta420]
-  ring
-
-private def check85Case8 (r i j : ℕ) : Bool :=
-  let a0 := r % 84
-  let a1 := (r + 12 * i) % 84
-  let a2 := (r + 12 * j) % 84
-  let na0 := neg84 a0
-  let na1 := neg84 a1
-  let na2 := neg84 a2
-  match intEqZero (m24 [(1, a0), (1, a1), (1, a2), (-1, na0), (-1, na1), (-1, na2), (-1, 21)]) with
-  | false => true
-  | true =>
-    allRangeTree 84 (fun k =>
-      let nk := neg84 k
-      match intEqZero (m24 [(1, a0), (1, a1), (1, a2), (-1, k)]) ||
-         intEqZero (m24 [(1, a0), (1, a1), (1, a2), (-1, nk)]) ||
-         intEqZero (m24 [(1, k), (-1, nk)]) with
-      | true => true
-      | false =>
-        hasLargeConj420
-          [(1, 5 * a0 % 420), (1, 5 * a1 % 420), (1, 5 * a2 % 420),
-           (1, (5 * 21 + 84) % 420),
-           (1, (5 * a0 + 168) % 420), (1, (5 * a1 + 168) % 420), (1, (5 * a2 + 168) % 420),
-           (-1, (5 * nk + 168) % 420),
-           (1, (5 * a0 + 252) % 420), (1, (5 * a1 + 252) % 420), (1, (5 * a2 + 252) % 420),
-           (-1, (5 * k + 252) % 420)]) 0 7
-
-private def check85Case8R (r : ℕ) : Bool :=
-  allRangeTree 7 (fun i =>
-    allRangeTree 7 (fun j =>
-      if 0 < i && i < j then check85Case8 r i j else true) 0 3) 0 3
-
-private lemma check85Case8_p1 : allRangeTree 28 check85Case8R 0 5 = true := by decide
-
-private lemma check85Case8_p2 : allRangeTree 56 check85Case8R 28 5 = true := by decide
-
-private lemma check85Case8_p3 : allRangeTree 84 check85Case8R 56 5 = true := by decide
-
-private lemma check85Case8_all (r : Fin 84) : check85Case8R r.val = true := by
-  by_cases h1 : r.val < 28
-  · exact allRangeTree_sound check85Case8_p1 (Nat.zero_le _) (by omega) h1
-  · by_cases h2 : r.val < 56
-    · exact allRangeTree_sound check85Case8_p2 (by omega) (by omega) h2
-    · exact allRangeTree_sound check85Case8_p3 (by omega) (by omega) r.isLt
-
-/-- **Section 8.5 (`λ ≠ 0`) Case 8 finite check**: for `α = ζ_84^r (1 + ζ_7^i + ζ_7^j)` with
-`α - star α = ζ_84^21` and `γ = α - ζ_84^k`, if `γ ≠ 0`, `θ ≠ 0`, `θ ≠ γ`, then
-`house β > 76 / 33`. -/
-theorem case85_8_house_gt (r : Fin 84) (i j : Fin 7) (k : Fin 84)
-    (hi : i ≠ 0) (hj : j ≠ 0) (hij : i ≠ j)
-    (hreal : zeta 84 ^ r.val * (1 + zeta 7 ^ i.val + zeta 7 ^ j.val) -
-      star (zeta 84 ^ r.val * (1 + zeta 7 ^ i.val + zeta 7 ^ j.val)) = zeta 84 ^ 21)
-    (hγ0 : zeta 84 ^ r.val * (1 + zeta 7 ^ i.val + zeta 7 ^ j.val) - zeta 84 ^ k.val ≠ 0)
-    (hθ0 : star (zeta 84 ^ r.val * (1 + zeta 7 ^ i.val + zeta 7 ^ j.val) - zeta 84 ^ k.val) +
-      zeta 84 ^ 21 ≠ 0)
-    (hθγ : star (zeta 84 ^ r.val * (1 + zeta 7 ^ i.val + zeta 7 ^ j.val) - zeta 84 ^ k.val) +
-      zeta 84 ^ 21 ≠
-      zeta 84 ^ r.val * (1 + zeta 7 ^ i.val + zeta 7 ^ j.val) - zeta 84 ^ k.val) :
-    let α := zeta 84 ^ r.val * (1 + zeta 7 ^ i.val + zeta 7 ^ j.val)
-    let γ := α - zeta 84 ^ k.val
-    let θ := star γ + zeta 84 ^ 21
-    (76 / 33 : ℝ) < house (α + zeta 84 ^ 21 * zeta 5 + θ * zeta 5 ^ 2 + γ * zeta 5 ^ 3) := by
-  wlog hlt : i.val < j.val generalizing i j
-  · have hji : j.val < i.val := by omega
-    have heq : zeta 84 ^ r.val * (1 + zeta 7 ^ j.val + zeta 7 ^ i.val) =
-        zeta 84 ^ r.val * (1 + zeta 7 ^ i.val + zeta 7 ^ j.val) := by ring
-    have h := this j i hj hi hij.symm (heq.symm ▸ hreal) (heq.symm ▸ hγ0)
-      (heq.symm ▸ hθ0) (heq.symm ▸ hθγ) hji
-    simpa only [heq] using h
-  have h1 := check85Case8_all r
-  have h2 := allRangeTree_sound h1 (Nat.zero_le i.val) (by omega) i.isLt
-  have h3 := allRangeTree_sound h2 (Nat.zero_le j.val) (by omega) j.isLt
-  have hi0 : 0 < i.val := Nat.pos_of_ne_zero (fun h => hi (Fin.ext h))
-  simp only [hi0, hlt, decide_true, Bool.and_self, ↓reduceIte, check85Case8] at h3
-  set a0 := r.val % 84
-  set a1 := (r.val + 12 * i.val) % 84
-  set a2 := (r.val + 12 * j.val) % 84
-  set na0 := neg84 a0
-  set na1 := neg84 a1
-  set na2 := neg84 a2
-  set nk := neg84 k.val
-  set α := zeta 84 ^ r.val * (1 + zeta 7 ^ i.val + zeta 7 ^ j.val)
-  have hα_eq : α = evalTerms84 [(1, a0), (1, a1), (1, a2)] := by
-    simp only [α, evalTerms84_cons, evalTerms84_nil, Int.cast_one, one_mul, add_zero, mul_add,
-      mul_one, zeta7_eq_zeta84, zeta_mul_zeta_pow]
-    have h0 : zeta 84 ^ r.val = zeta 84 ^ a0 := zeta_pow_mod 84 r.val
-    have h1' : (r.val + 12 * i.val % 84) % 84 = a1 := by simp only [a1]; omega
-    have h2' : (r.val + 12 * j.val % 84) % 84 = a2 := by simp only [a2]; omega
-    rw [h0, h1', h2']; ring
-  have hθ_simp : star (α - zeta 84 ^ k.val) + zeta 84 ^ 21 = α - zeta 84 ^ nk := by
-    rw [star_sub, star_zeta84_pow]; linear_combination -hreal
-  have hm0 : m24 [(1, a0), (1, a1), (1, a2), (-1, na0), (-1, na1), (-1, na2), (-1, 21)] = 0 := by
-    rw [← evalTerms84_eq_zero_iff _ (by simp)]
-    have hrew : evalTerms84 [(1, a0), (1, a1), (1, a2), (-1, na0), (-1, na1), (-1, na2), (-1, 21)] =
-        evalTerms84 [(1, a0), (1, a1), (1, a2)] - star (evalTerms84 [(1, a0), (1, a1), (1, a2)]) -
-        zeta 84 ^ 21 := by
-      simp only [evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg, one_mul, neg_mul,
-        add_zero, star_add, star_zeta84_pow]
-      dsimp only [na0, na1, na2]
-      ring
-    rw [hrew, ← hα_eq, hreal, sub_self]
-  have hz : intEqZero (m24 [(1, a0), (1, a1), (1, a2), (-1, na0), (-1, na1), (-1, na2),
-      (-1, 21)]) = true := (intEqZero_eq_true _).mpr hm0
-  -- Zeta-reduce let-bindings in `check85Case8` to expose the match guard
-  change (match intEqZero (m24 [(1, a0), (1, a1), (1, a2), (-1, na0), (-1, na1), (-1, na2),
-      (-1, 21)]) with | false => true | true => _) = true at h3
-  rw [hz] at h3
-  have hk_ok := allRangeTree_sound h3 (Nat.zero_le k.val) (by omega) k.isLt
-  have hg_ne : m24 [(1, a0), (1, a1), (1, a2), (-1, k.val)] ≠ 0 := by
-    intro h0
-    have h := (evalTerms84_eq_zero_iff _ (by simp)).mpr h0
-    apply hγ0
-    rw [hα_eq]; simpa [evalTerms84_cons, evalTerms84_nil, sub_eq_add_neg, add_assoc] using h
-  have hth_ne : m24 [(1, a0), (1, a1), (1, a2), (-1, nk)] ≠ 0 := by
-    intro h0
-    have h := (evalTerms84_eq_zero_iff _ (by simp)).mpr h0
-    apply hθ0
-    rw [hθ_simp, hα_eq]
-    simpa [evalTerms84_cons, evalTerms84_nil, sub_eq_add_neg, add_assoc] using h
-  have hknk_ne : m24 [(1, k.val), (-1, nk)] ≠ 0 := by
-    intro h0
-    have h := (evalTerms84_eq_zero_iff _ (by simp)).mpr h0
-    apply hθγ
-    rw [hθ_simp]
-    have hk_eq : zeta 84 ^ k.val = zeta 84 ^ nk := by
-      simp only [evalTerms84_cons, evalTerms84_nil,
-        Int.cast_one, Int.cast_neg, one_mul, neg_mul, add_zero] at h
-      linear_combination h
-    rw [hk_eq]
-  have hc : (((intEqZero (m24 [(1, a0), (1, a1), (1, a2), (-1, k.val)]) ||
-      intEqZero (m24 [(1, a0), (1, a1), (1, a2), (-1, nk)])) ||
-      intEqZero (m24 [(1, k.val), (-1, nk)]))) = false := by
-    simp [(intEqZero_eq_false _).mpr hg_ne, (intEqZero_eq_false _).mpr hth_ne,
-      (intEqZero_eq_false _).mpr hknk_ne]
-  -- Zeta-reduce let-bindings in `check85Case8` inner branch to expose match guard
-  change (match (((intEqZero (m24 [(1, a0), (1, a1), (1, a2), (-1, k.val)]) ||
-      intEqZero (m24 [(1, a0), (1, a1), (1, a2), (-1, nk)])) ||
-      intEqZero (m24 [(1, k.val), (-1, nk)]))) with | true => true | false => _) = true at hk_ok
-  rw [hc] at hk_ok
-  have hho := house_gt_of_hasLargeConj420 _ (by simp) hk_ok
-  convert hho using 2
-  rw [hθ_simp, hα_eq]
-  simp only [evalTerms84_cons, evalTerms84_nil, evalTerms420_cons, evalTerms420_nil,
-    Int.cast_one, Int.cast_neg, one_mul, neg_mul, add_zero, sub_mul, add_mul,
     zeta84_mul_zeta5_eq, zeta84_mul_zeta5_one]
   simp only [zeta84_eq_zeta420]
   ring

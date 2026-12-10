@@ -29,16 +29,33 @@ import Mathlib.Data.Finset.Card
 import Mathlib.Data.Nat.Factorization.Basic
 
 /-!
-# Section 9.0: Discreteness of $\mathscr{M}(\beta)$ Beyond $2$
+# Cyclotomic integers with normalized trace below `9 / 4`
 
-This module formalizes Section 9.0 of Calegari–Morrison–Snyder (arXiv:1004.0665v2) under standard
-Lean axioms:
-- **Theorem 9.0.1 (`classification_of_normTrace_lt_nine_fourths`)**: Complete classification of all
-  cyclotomic integers $\beta$
-  with $\mathscr{M}(\beta) < 9/4$ up to multiplication by a root of unity.
-- **Corollary 9.0.3 (`real_classification_of_normTrace_lt_nine_fourths`)**: Complete classification
-  of all totally real cyclotomic integers
-  $\beta$ with $\mathscr{M}(\beta) < 9/4$ up to sign and Galois conjugacy.
+This file covers the first part of Section 9 of Calegari, Morrison, Snyder, *Cyclotomic integers,
+fusion categories, and subfactors* (arXiv:1004.0665v2): the classification of the cyclotomic
+integers `β` with `normTrace β < 9 / 4` (the paper's `ℳ(β) < 9 / 4`), up to a root of unity, and
+its consequence for real cyclotomic integers. These are the statements behind the paper's remark
+that the values of `ℳ` are discrete in `[0, 9 / 4)` away from the limit point `2`.
+
+## Main results
+
+* `classification_of_normTrace_lt_nine_fourths`: Theorem 9.0.1, a cyclotomic integer with
+  `normTrace β < 9 / 4` is, up to a root of unity, `0`, `1`, a sum of two roots of unity,
+  `1 + ζ₇ ^ i + ζ₇ ^ j`, or `ζ₃ ^ (±1) - (ζ₅ ^ i + ζ₅ ^ j)`.
+* `real_classification_of_normTrace_lt_nine_fourths`: Corollary 9.0.3, a totally real cyclotomic
+  integer with `normTrace β < 9 / 4` is, up to sign, conjugate to `2 cos (2π / n)`,
+  `1 + 2 cos (2π / 7)` or `2 cos (π / 30) + 2 cos (13π / 30)`.
+
+## Implementation notes
+
+The proof of Theorem 9.0.1 follows the paper: reduce to a minimal `β`, exclude `p ^ 2 ∣ N` and
+primes `p > 7`, and then treat `ℚ(ζ₁₀₅)` over `ℚ(ζ₂₁)` by the number `X` of nonzero coefficients
+in `β = ∑ r, α r * ζ₅ ^ r`, using Corollary 7.0.4 for `X = 1`.
+
+For Corollary 9.0.3, the case `numRoots β = 3` needs to decide which `1 + ζ + ζ⁻¹` have
+normalized trace below `9 / 4`; this is done with the closed formula
+`normTrace (1 + ζ_n + ζ_n⁻¹) = (3 φ(n) + 4 μ(n) + 2 c_n(2)) / φ(n)`, where `c_n(2)` is a Ramanujan
+sum.
 -/
 
 public section
@@ -50,7 +67,7 @@ namespace Papers.arxiv_1004_0665
 
 attribute [local instance] Complex.isCyclotomicExtension_cyclotomicIntermediateField
 
-/-! ### 1. Helpers for Theorem 9.0.1 (`classification_of_normTrace_lt_nine_fourths`) -/
+/-! ### Theorem 9.0.1: the case analysis over `ℚ(ζ₂₁)` -/
 
 /-- If both `u` and `u - 1` are roots of unity in `ℂ`, then `u = -ζ_3` or `u = -ζ_3^2`. -/
 private lemma eq_neg_zeta3_of_isRootOfUnity_sub_one {u : ℂ}
@@ -412,14 +429,12 @@ private lemma discreteTrace_lazy_case4 {β' : ℂ} {α : Fin 5 → ℂ} {S Z : F
   simp only [Nat.cast_one, mul_one] at hsplit
   linarith
 
-/-- **Theorem 9.0.1 (`theorem:lazy`)**: Let $\beta$ be a cyclotomic integer with
-$\mathscr{M}(\beta) < 9/4$. Then there exists a root of unity $\omega$ such that $\omega \beta$
-satisfies one of:
-1. $\omega \beta = 0$ or $\omega \beta = 1$,
-2. $\omega \beta$ is a sum of two roots of unity,
-3. $\omega \beta = 1 + \zeta_7^i + \zeta_7^j$ with $i, j \in \mathrm{Fin}\,7$ distinct and nonzero,
-4. $\omega \beta = \zeta_3^s - (\zeta_5^i + \zeta_5^j)$ with $s \in \{1, 2\}$ and
-   $i, j \in \mathrm{Fin}\,5$ distinct and nonzero. -/
+/-- **Theorem 9.0.1.** Let `β` be a cyclotomic integer with `normTrace β < 9 / 4`. Then there is
+a root of unity `ω` such that one of the following holds:
+1. `ω * β = 0` or `ω * β = 1`;
+2. `ω * β` is a sum of two roots of unity;
+3. `ω * β = 1 + ζ₇ ^ i + ζ₇ ^ j` with `i`, `j` distinct and nonzero;
+4. `ω * β = ζ₃ ^ s - (ζ₅ ^ i + ζ₅ ^ j)` with `s ∈ {1, 2}` and `i`, `j` distinct and nonzero. -/
 theorem classification_of_normTrace_lt_nine_fourths {β : ℂ} (hβ : IsCyclotomicInt β)
     (hM : normTrace β < 9 / 4) :
     ∃ ω : ℂ, IsRootOfUnity ω ∧
@@ -534,7 +549,7 @@ theorem classification_of_normTrace_lt_nine_fourths {β : ℂ} (hβ : IsCyclotom
       exact ⟨1, isRootOfUnity_one,
         Or.inr (Or.inl ⟨f 0, f 1, hf 0, hf 1, by rw [one_mul, hsum, Fin.sum_univ_two]⟩)⟩
 
-/-! ### 2. Helpers for Corollary 9.0.3 (`real_classification_of_normTrace_lt_nine_fourths`) -/
+/-! ### Real sums of at most three roots of unity -/
 
 /-- Any root of unity `ζ` of order `n = orderOf ζ` is the image of `zeta n` under some cyclotomic
 automorphism `Complex.cyclotomicRingHom n u`. -/
@@ -1258,14 +1273,13 @@ private lemma real_numRoots_three_cases {β : ℂ} (hβ : IsCyclotomicInt β) (h
       rw [hAeq, hBeq, Finset.sum_pair ha12, Finset.sum_singleton, sub_eq_zero] at hAB_sum
       exact absurd (hAB_sum ▸ (hξ b).inv) (hno_pair_ru a₁ a₂ ha12)
 
-/-! ### 3. Corollary 9.0.3 (`real_classification_of_normTrace_lt_nine_fourths`) -/
+/-! ### Corollary 9.0.3: real cyclotomic integers with `normTrace β < 9 / 4` -/
 
-/-- **Corollary 9.0.3 (`corr:94`)**: Let $\beta$ be a totally real cyclotomic integer with
-$\mathscr{M}(\beta) < 9/4$. Then there exists $\varepsilon \in \{1, -1\}$ such that
-$\varepsilon \beta$ is Galois conjugate over $\mathbb{Q}$ to one of:
-1. $2 \cos(2\pi / n)$ for some positive integer $n$,
-2. $1 + 2 \cos(2\pi / 7)$,
-3. $\eta = 2 \cos(\pi / 30) + 2 \cos(13\pi / 30)$. -/
+/-- **Corollary 9.0.3.** Let `β` be a totally real cyclotomic integer with
+`normTrace β < 9 / 4`. Then, for a suitable sign `ε = ±1`, `ε * β` is Galois conjugate to one of:
+1. `2 cos (2π / n)` for some positive integer `n`;
+2. `1 + 2 cos (2π / 7)`;
+3. `2 cos (π / 30) + 2 cos (13π / 30)` (the paper's `η = ζ₁₂ + ζ₂₀ + ζ₂₀ ^ 17`). -/
 theorem real_classification_of_normTrace_lt_nine_fourths {β : ℂ} (hβ : IsCyclotomicInt β)
     (htr : IsTotallyReal β)
     (hM : normTrace β < 9 / 4) :

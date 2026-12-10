@@ -28,17 +28,40 @@ import Mathlib.Data.ZMod.Units
 import Mathlib.Tactic.NormNum
 
 /-!
-# Corollary 7.0.10 and $\mathbb{Q}(\zeta_{84})$ Structure Lemmas
+# Real integers of `ℚ(ζ₈₄)` with small house
 
-This module proves, under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
-- CRT Galois automorphisms on $\mathbb{Q}(\zeta_{420})$ and conjugacy transfer helpers.
-- **Corollary 7.0.10 (`field84_real_classification_of_house_lt`)**: Classification of totally real
-  cyclotomic integers in
-  $\mathbb{Q}(\zeta_{84})$ with $\mathrm{house}(\beta) < 76/33$.
-- **Structure lemmas in $\mathbb{Q}(\zeta_{84})$**: `exists_zeta84_of_isRootOfUnity_mem_84`,
-  `exists_two_zeta84_of_numRoots_le_two_mem_84`,
-  `exists_symm_zeta84_of_real_numRoots_le_two_mem_84`, and
-  `normTrace_lt_nine_fourths_of_lt_seven_thirds_84`.
+This file proves Corollary 7.0.10 of Calegari, Morrison, Snyder, *Cyclotomic integers, fusion
+categories, and subfactors* (arXiv:1004.0665v2), which closes Section 7: a real integer `β` of
+`ℚ(ζ₈₄)` with `house β < 76 / 33` either is a sum of at most two roots of unity or is, up to
+sign, conjugate to `(√3 + √7) / 2` or `1 + 2 cos (2π / 7)`. It also collects facts about
+`ℚ(ζ₈₄)` and about the Galois action on `ℚ(ζ₄₂₀) = ℚ(ζ₅, ζ₈₄)` that are used in the final
+reductions of Section 8.
+
+## Main definitions
+
+* `unitsCrt420`: the Chinese remainder isomorphism `(ZMod 420)ˣ ≃* (ZMod 5)ˣ × (ZMod 84)ˣ`.
+* `crtUnit420 k v`: the unit of `ZMod 420` that is `k` modulo `5` and `v` modulo `84`; the
+  corresponding automorphism of `ℚ(ζ₄₂₀)` acts as `k` on `ζ₅` and as `v` on `ℚ(ζ₈₄)`
+  (`cHom420_crt_zeta5`, `cHom420_crt_apply_84`).
+
+## Main results
+
+* `field84_real_classification_of_house_lt`: Corollary 7.0.10.
+* `house_gt_of_three_le_numRoots_84`: a totally real integer of `ℚ(ζ₈₄)` with `numRoots α ≥ 3`
+  has `house α > 2.188`.
+* `sq_ne_five_of_mem_84`: `√5 ∉ ℚ(ζ₈₄)`.
+* `exists_zeta84_of_isRootOfUnity_mem_84`: every root of unity in `ℚ(ζ₈₄)` is a power of `ζ₈₄`.
+* `exists_two_zeta84_of_numRoots_le_two_mem_84`: a nonzero integer of `ℚ(ζ₈₄)` with
+  `numRoots α ≤ 2` is `ζ₈₄ ^ a + ζ₈₄ ^ b`.
+* `exists_symm_zeta84_of_real_numRoots_le_two_mem_84`: if moreover it is real, it is
+  `ζ₈₄ ^ k + conj (ζ₈₄ ^ k)`.
+* `normTrace_lt_nine_fourths_of_lt_seven_thirds_84`: no integer of `ℚ(ζ₈₄)` has normalized trace
+  in `[9 / 4, 7 / 3)`.
+
+## Implementation notes
+
+"Real" is expressed as `IsTotallyReal β`; for elements of an abelian extension of `ℚ` the two
+notions agree. The corollary is stated for `β` up to sign, which the paper leaves implicit.
 -/
 
 public section
@@ -50,14 +73,15 @@ namespace Papers.arxiv_1004_0665
 
 attribute [local instance] Complex.isCyclotomicExtension_cyclotomicIntermediateField
 
-/-! ### 1. CRT Galois Automorphisms on $\mathbb{Q}(\zeta_{420})$ and Conjugacy Helpers -/
+/-! ### Galois automorphisms of `ℚ(ζ₄₂₀)` and conjugacy lemmas -/
 
-/-- Chinese Remainder Theorem isomorphism `(ZMod 420)ˣ ≃* (ZMod 5)ˣ × (ZMod 84)ˣ`. -/
+/-- The Chinese remainder isomorphism `(ZMod 420)ˣ ≃* (ZMod 5)ˣ × (ZMod 84)ˣ`. -/
 noncomputable def unitsCrt420 : (ZMod 420)ˣ ≃* (ZMod 5)ˣ × (ZMod 84)ˣ :=
   (Units.mapEquiv (ZMod.chineseRemainder (by norm_num : Nat.Coprime 5 84)).toMulEquiv).trans
     MulEquiv.prodUnits
 
-/-- Unit of `(ZMod 420)ˣ` acting as `k` on `ζ_5` and `v` on `ℚ(ζ_84)`. -/
+/-- The unit of `ZMod 420` congruent to `k` modulo `5` and to `v` modulo `84`. The corresponding
+automorphism of `ℚ(ζ₄₂₀)` acts as `k` on `ζ₅` and as `v` on `ℚ(ζ₈₄)`. -/
 noncomputable def crtUnit420 (k : (ZMod 5)ˣ) (v : (ZMod 84)ˣ) : (ZMod 420)ˣ :=
   unitsCrt420.symm (k, v)
 
@@ -93,12 +117,16 @@ lemma crtUnit420_mod_84 (k : (ZMod 5)ˣ) (v : (ZMod 84)ˣ) :
   rw [← ZMod.natCast_eq_natCast_iff]
   simpa [ZMod.natCast_zmod_val] using h2
 
+/-- The automorphism of `ℚ(ζ₄₂₀)` attached to `crtUnit420 k v` restricts to the automorphism of
+`ℚ(ζ₈₄)` attached to `v`. -/
 lemma cHom420_crt_apply_84 (k : (ZMod 5)ˣ) (v : (ZMod 84)ˣ) {x : ℂ}
     (hx : x ∈ Complex.cyclotomicIntermediateField 84) :
     Complex.cyclotomicRingHom 420 (crtUnit420 k v) x = Complex.cyclotomicRingHom 84 v x :=
   cyclotomicRingHom_eq_of_dvd (by norm_num : 84 ∣ 420) (crtUnit420 k v) v
     (crtUnit420_mod_84 k v) hx
 
+/-- The automorphism of `ℚ(ζ₄₂₀)` attached to `crtUnit420 k v` sends `ζ₅ ^ m` to
+`ζ₅ ^ (k * m)`. -/
 lemma cHom420_crt_zeta5_pow (k : (ZMod 5)ˣ) (v : (ZMod 84)ˣ) (m : ℕ) :
     Complex.cyclotomicRingHom 420 (crtUnit420 k v) (zeta 5 ^ m) =
       zeta 5 ^ ((k : ZMod 5).val * m) := by
@@ -132,6 +160,7 @@ lemma cHom_one_apply {N : ℕ} [NeZero N] {x : ℂ}
   rw [Complex.cyclotomicRingHom_apply, Complex.cyclotomicRingEquiv_coe N 1 ⟨x, hx⟩]
   simp [Complex.cyclotomicSubfieldAut]
 
+/-- A ring endomorphism of `ℂ` does not increase `numRoots` of a cyclotomic integer. -/
 lemma numRoots_map_le (f : ℂ →+* ℂ) {β : ℂ} (hβ : IsCyclotomicInt β) :
     numRoots (f β) ≤ numRoots β := by
   obtain ⟨g, hg, hsum⟩ := numRoots_mem_of_isCyclotomicInt hβ
@@ -141,14 +170,17 @@ lemma numRoots_map_le (f : ℂ →+* ℂ) {β : ℂ} (hβ : IsCyclotomicInt β) 
   · conv_lhs => rw [hsum]
     rw [map_sum]
 
+/-- Cyclotomic automorphisms preserve the house. -/
 lemma cHom_preserves_house {N : ℕ} [NeZero N] (u : (ZMod N)ˣ) {β : ℂ}
     (hβ : IsAlgebraic ℚ β) : house (Complex.cyclotomicRingHom N u β) = house β :=
   (house_eq_of_isGaloisConjugate (isGaloisConjugate_cyclotomicRingHom u hβ)).symm
 
+/-- Cyclotomic automorphisms preserve the normalized trace. -/
 lemma cHom_preserves_normTrace {N : ℕ} [NeZero N] (u : (ZMod N)ˣ) {β : ℂ}
     (hβ : IsAlgebraic ℚ β) : normTrace (Complex.cyclotomicRingHom N u β) = normTrace β :=
   (normTrace_eq_of_isGaloisConjugate (isGaloisConjugate_cyclotomicRingHom u hβ)).symm
 
+/-- Cyclotomic automorphisms of `ℚ(ζ_N)` preserve `numRoots` of integers of `ℚ(ζ_N)`. -/
 lemma cHom_preserves_numRoots {N : ℕ} [NeZero N] (hN : 0 < N) (u : (ZMod N)ˣ) {β : ℂ}
     (hint : IsIntegral ℤ β) (hmem : β ∈ Complex.cyclotomicIntermediateField N) :
     numRoots (Complex.cyclotomicRingHom N u β) = numRoots β := by
@@ -156,6 +188,7 @@ lemma cHom_preserves_numRoots {N : ℕ} [NeZero N] (hN : 0 < N) (u : (ZMod N)ˣ)
   exact numRoots_map_ringEquiv (isCyclotomicInt_iff.mpr ⟨hint, N, hN, hmem⟩)
     (Complex.cyclotomicRingEquiv N u)
 
+/-- If `α` is Galois conjugate to `β`, then `-α` is Galois conjugate to `-β`. -/
 lemma isGaloisConjugate_neg_local {α β : ℂ} (h : IsGaloisConjugate α β) :
     IsGaloisConjugate (-α) (-β) := by
   obtain ⟨hα0, hmp⟩ := isGaloisConjugate_iff.mp h
@@ -172,6 +205,7 @@ lemma isGaloisConjugate_neg_local {α β : ℂ} (h : IsGaloisConjugate α β) :
     simpa [Polynomial.aeval_comp] using h0
   exact (isGaloisConjugate_iff.mp ((isGaloisConjugate_iff_mem_rootSet hα).mpr hmem)).right
 
+/-- `ConjFourExceptions` is invariant under Galois conjugation. -/
 lemma conjFourExceptions_of_isGaloisConjugate {α β : ℂ} (h : IsGaloisConjugate α β)
     (he : ConjFourExceptions β) : ConjFourExceptions α := by
   rw [conjFourExceptions_iff] at he ⊢
@@ -189,8 +223,7 @@ lemma conjFourExceptions_of_isGaloisConjugate {α β : ℂ} (h : IsGaloisConjuga
 lemma conjFourExceptions_neg_iff (β : ℂ) : ConjFourExceptions (-β) ↔ ConjFourExceptions β := by
   simp only [conjFourExceptions_iff, neg_neg, or_comm]
 
-/-- For every `a : Fin 84`, there exists a unit `u : (ZMod 84)ˣ` such that
-`u * a ≡ gcd(a, 84) [MOD 84]`. -/
+/-- For every `a : Fin 84` there is a unit `u` of `ZMod 84` with `u * a ≡ gcd a 84 [MOD 84]`. -/
 lemma exists_unit_mul_eq_gcd_84 (a : Fin 84) :
     ∃ u : (ZMod 84)ˣ, ((u : ZMod 84).val * a.val) % 84 = Nat.gcd a.val 84 % 84 := by
   let us : List ℕ := [1, 5, 11, 13, 17, 19, 23, 25, 29, 31, 37, 41,
@@ -212,7 +245,7 @@ lemma zeta5_sum_zero : 1 + zeta 5 + zeta 5 ^ 2 + zeta 5 ^ 3 + zeta 5 ^ 4 = 0 := 
   simp only [Fin.sum_univ_five, Fin.val_zero, Fin.val_one, pow_zero, pow_one] at h
   simpa [add_assoc] using h
 
-/-- `√5 ∉ ℚ(ζ_84)`: no element `z ∈ ℚ(ζ_84)` satisfies `z^2 = 5`. -/
+/-- `√5 ∉ ℚ(ζ₈₄)`: no `z ∈ ℚ(ζ₈₄)` satisfies `z ^ 2 = 5`. -/
 lemma sq_ne_five_of_mem_84 {z : ℂ} (hz : z ∈ Complex.cyclotomicIntermediateField 84) :
     z ^ 2 ≠ 5 := by
   intro hsq
@@ -293,13 +326,12 @@ private lemma not_conj_exc4_of_mem_84 {β : ℂ} (hmem : β ∈ Complex.cyclotom
   · exact hkill β hmem h
   · exact hkill (-β) (neg_mem hmem) h
 
-/-! ### 2. Corollary 7.0.10 (`field84_real_classification_of_house_lt`) and House Lower Bound for
-`Num ≥ 3` -/
+/-! ### Corollary 7.0.10 and a lower bound for the house when `numRoots α ≥ 3` -/
 
-/-- **Corollary 7.0.10 (`corr:cor84`)** of Calegari–Morrison–Snyder:
-Every totally real cyclotomic integer $\beta \in \mathbb{Q}(\zeta_{84})$ with
-$\mathrm{house}(\beta) < 76/33$ satisfies either $\mathscr{N}(\beta) \le 2$, or $\pm\beta$ is
-Galois conjugate to $(\sqrt{3} + \sqrt{7})/2$ or $1 + 2\cos(2\pi/7)$. -/
+/-- **Corollary 7.0.10.** Let `β` be a totally real cyclotomic integer in `ℚ(ζ₈₄)` with
+`house β < 76 / 33`. Then `numRoots β ≤ 2`, or one of `β`, `-β` is Galois conjugate to
+`exc1 = (√3 + √7) / 2` or to `exc3 = 1 + 2 cos (2π / 7)`. The paper does not mention the sign,
+which is needed (for instance for `β = -(1 + 2 cos (2π / 7))`). -/
 theorem field84_real_classification_of_house_lt {β : ℂ} (hβ : IsCyclotomicInt β)
     (hreal : IsTotallyReal β)
     (hmem : β ∈ Complex.cyclotomicIntermediateField 84) (hhouse : house β < 76 / 33) :
@@ -335,6 +367,7 @@ theorem field84_real_classification_of_house_lt {β : ℂ} (hβ : IsCyclotomicIn
     · exact Or.inr (Or.inr h3')
     · exact False.elim (not_conj_exc4_of_mem_84 hmem h4')
 
+/-- `(√3 + √7) / 2 > 2.188`. -/
 lemma exc1_gt_2188 : (2188 / 1000 : ℝ) < exc1 := by
   rw [exc1_def]
   have h3 : (1732 / 1000 : ℝ) < Real.sqrt 3 := by
@@ -345,6 +378,7 @@ lemma exc1_gt_2188 : (2188 / 1000 : ℝ) < exc1 := by
     exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
   linarith
 
+/-- `1 + 2 cos (2π / 7)` is a root of `x ^ 3 - 2 * x ^ 2 - x + 1`. -/
 lemma exc3_cubic : (exc3 : ℝ) ^ 3 - 2 * exc3 ^ 2 - exc3 + 1 = 0 := by
   have h7 : 1 + zeta 7 + zeta 7 ^ 2 + zeta 7 ^ 3 + zeta 7 ^ 4 + zeta 7 ^ 5 + zeta 7 ^ 6 = 0 := by
     have h := sum_zeta_prime_eq_zero (by decide : Nat.Prime 7)
@@ -367,6 +401,8 @@ lemma exc3_cubic : (exc3 : ℝ) ^ 3 - 2 * exc3 ^ 2 - exc3 + 1 = 0 := by
       3 * zeta 7 + 2) * hz7 + h7
   exact_mod_cast hpoly
 
+/-- Every real root of `x ^ 3 - 2 * x ^ 2 - x + 1` is either larger than `2.246` or of absolute
+value less than `0.81`. -/
 lemma cubic_exc3_roots_dichotomy {x : ℝ} (h : x ^ 3 - 2 * x ^ 2 - x + 1 = 0) :
     (2246 / 1000 : ℝ) < x ∨ |x| < 81 / 100 := by
   by_cases hgt : (2 : ℝ) < x
@@ -403,6 +439,7 @@ lemma cubic_exc3_roots_dichotomy {x : ℝ} (h : x ^ 3 - 2 * x ^ 2 - x + 1 = 0) :
           nlinarith
       linarith
 
+/-- `1 + 2 cos (2π / 7) > 2.246`. -/
 lemma exc3_gt_2246 : (2246 / 1000 : ℝ) < exc3 := by
   have hgt2 : (2 : ℝ) < exc3 := by
     rw [exc3_def]
@@ -416,6 +453,8 @@ lemma exc3_gt_2246 : (2246 / 1000 : ℝ) < exc3 := by
   · exact h
   · exfalso; rw [abs_lt] at h; linarith
 
+/-- A totally real cyclotomic integer `α` in `ℚ(ζ₈₄)` with `numRoots α ≥ 3` has
+`house α > 2.188`. This combines Corollary 7.0.10 with the values of the two exceptions. -/
 lemma house_gt_of_three_le_numRoots_84 {α : ℂ} (hα : IsCyclotomicInt α) (hreal : IsTotallyReal α)
     (hmem : α ∈ Complex.cyclotomicIntermediateField 84) (h3 : 3 ≤ numRoots α) :
     (2188 / 1000 : ℝ) < house α := by
@@ -441,7 +480,7 @@ lemma house_gt_of_three_le_numRoots_84 {α : ℂ} (hα : IsCyclotomicInt α) (hr
       linarith [exc3_gt_2246]
   · push Not at hh; linarith
 
-/-! ### 3. Structure Lemmas in $\mathbb{Q}(\zeta_{84})$ (1-Root, 2-Root, and `M < 7/3 → M < 9/4`) -/
+/-! ### Roots of unity and sums of two roots of unity in `ℚ(ζ₈₄)` -/
 
 private lemma exists_unit_mod_84_prime_pow {N p e a : ℕ} (hN : 0 < N) (h84N : 84 ∣ N)
     (hp : p.Prime) (_he : 0 < e) (hpe : p ^ e ∣ N) (hcop : Nat.Coprime a p)
@@ -536,7 +575,7 @@ private lemma cHom_root_pow {N m : ℕ} [NeZero N] (u : (ZMod N)ˣ) {ω : ℂ}
     (zeta_def_of_ne_zero (NeZero.ne N)).symm
   rw [hzeta, cyclotomicRingHom_zeta_pow, ← zeta_pow_mod, ← pow_mul, mul_comm]
 
-/-- Every root of unity lying in $\mathbb{Q}(\zeta_{84})$ is a power of $\zeta_{84}$. -/
+/-- Every root of unity in `ℚ(ζ₈₄)` is a power of `ζ₈₄`. -/
 theorem exists_zeta84_of_isRootOfUnity_mem_84 {ω : ℂ} (hω : IsRootOfUnity ω)
     (hmem : ω ∈ Complex.cyclotomicIntermediateField 84) :
     ∃ k : Fin 84, ω = zeta 84 ^ k.val := by
@@ -869,8 +908,8 @@ private lemma field84_not_eight_dvd_order {N m₁ : ℕ} {ω₁ ω₂ : ℂ}
   · rw [hpow_neg] at hswap
     exact hne (by rw [← hswap]; ring)
 
-/-- Every nonzero algebraic integer $\alpha \in \mathbb{Q}(\zeta_{84})$ with
-$\mathscr{N}(\alpha) \le 2$ can be written as $\zeta_{84}^a + \zeta_{84}^b$. -/
+/-- Every nonzero algebraic integer `α` of `ℚ(ζ₈₄)` with `numRoots α ≤ 2` can be written as
+`ζ₈₄ ^ a + ζ₈₄ ^ b`: the two roots of unity can be chosen in `ℚ(ζ₈₄)`. -/
 theorem exists_two_zeta84_of_numRoots_le_two_mem_84 {α : ℂ} (hint : IsIntegral ℤ α)
     (hmem : α ∈ Complex.cyclotomicIntermediateField 84) (hne : α ≠ 0) (hle : numRoots α ≤ 2) :
     ∃ a b : Fin 84, α = zeta 84 ^ a.val + zeta 84 ^ b.val := by
@@ -978,8 +1017,8 @@ theorem exists_two_zeta84_of_numRoots_le_two_mem_84 {α : ℂ} (hint : IsIntegra
     obtain ⟨b, hb⟩ := exists_zeta84_of_isRootOfUnity_mem_84 hω₂ hω₂_mem
     exact ⟨⟨a, ha⟩, b, by rw [hα_eq, hω₁_z, hb]⟩
 
-/-- Every nonzero real algebraic integer $\gamma \in \mathbb{Q}(\zeta_{84})$ with
-$\mathscr{N}(\gamma) \le 2$ has the form $\zeta_{84}^k + \overline{\zeta_{84}^k}$. -/
+/-- Every nonzero real algebraic integer `γ` of `ℚ(ζ₈₄)` with `numRoots γ ≤ 2` has the form
+`ζ₈₄ ^ k + conj (ζ₈₄ ^ k)`. -/
 theorem exists_symm_zeta84_of_real_numRoots_le_two_mem_84 {γ : ℂ} (hint : IsIntegral ℤ γ)
     (hmem : γ ∈ Complex.cyclotomicIntermediateField 84) (hreal : star γ = γ) (hne : γ ≠ 0)
     (hle : numRoots γ ≤ 2) :
@@ -1068,8 +1107,8 @@ private lemma exists_int_three_mul_normTrace_7 {w : ℂ} (hint : IsIntegral ℤ 
     rw [h12]; exact_mod_cast hn
   linarith
 
-/-- In $\mathbb{Q}(\zeta_{84})$, every algebraic integer with $\mathscr{M}(\alpha) < 7/3$ actually
-satisfies $\mathscr{M}(\alpha) < 9/4$ (hence Lemma 7.0.7 applies). -/
+/-- An algebraic integer `α` of `ℚ(ζ₈₄)` with `normTrace α < 7 / 3` satisfies
+`normTrace α < 9 / 4`, so that Lemma 7.0.7 applies to it. -/
 theorem normTrace_lt_nine_fourths_of_lt_seven_thirds_84 {α : ℂ} (hint : IsIntegral ℤ α)
     (hmem : α ∈ Complex.cyclotomicIntermediateField 84) (hM : normTrace α < 7 / 3) :
     normTrace α < 9 / 4 := by
@@ -1153,6 +1192,5 @@ theorem normTrace_lt_nine_fourths_of_lt_seven_thirds_84 {α : ℂ} (hint : IsInt
       have hMγ := normTrace_rootOfUnity ((numRoots_eq_one_iff hγci).mp hγ1')
       have hMδ := normTrace_rootOfUnity ((numRoots_eq_one_iff hδci).mp hδ1')
       linarith
-
 
 end Papers.arxiv_1004_0665

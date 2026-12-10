@@ -22,17 +22,40 @@ import Mathlib.Data.Finset.Card
 import Mathlib.Tactic.NormNum
 
 /-!
-# Section 4.1 (end): Complete Proof of Lemma 4.1.3 (`real_numRoots_le_five_cases`) and `10a` House
-Witnesses
+# Real cyclotomic integers that are sums of at most five roots of unity
 
-This module finishes Section 4.1 of Calegari–Morrison–Snyder (arXiv:1004.0665v2) under standard
-Lean axioms:
-- **Lemma 4.1.3 (`real_numRoots_le_five_cases`)**: Complete classification of all nonzero real
-  cyclotomic integers
-  $\beta$ with $\mathscr{N}(\beta) \le 5$.
-- `gamma10a1_real_and_house_gt`, `gamma10a2_real_and_house_gt`: Unconditional witnesses showing
-  the two omitted `10a` orbits are real cyclotomic integers with $\mathscr{N}(\beta) \le 5$ and
-  house $> 4\cos(2\pi/7)$.
+This file proves Lemma 4.1.3 of Calegari, Morrison, Snyder (arXiv:1004.0665v2): a nonzero real
+cyclotomic integer `β` with `numRoots β ≤ 5` (the paper's `𝒩(β) ≤ 5`) is either a sum of pairs
+`ω + ω⁻¹` and possibly `±1`, or is Galois conjugate to one of finitely many explicit exceptional
+numbers and families. The case analysis of the paper's proof is carried out in
+`VanishingSums/RealSums.lean` and `VanishingSums/RealTenTerm.lean`; here the cases are assembled
+by induction on `numRoots β`.
+
+## Main definitions
+
+* `RealFiveRootCases β`: the disjunction of the alternatives (1) to (8) of Lemma 4.1.3, with two
+  further alternatives in item (8).
+
+## Main results
+
+* `real_numRoots_le_five_cases`: Lemma 4.1.3, in the form `RealFiveRootCases β`.
+* `gamma10a1_real_and_house_gt`, `gamma10a2_real_and_house_gt`: `gamma10a1` and `gamma10a2` are
+  real cyclotomic integers with `numRoots ≤ 5` and `house > 4 * cos (2 * π / 7)`.
+
+## Implementation notes
+
+* Deviation from the paper. Item (8) of `RealFiveRootCases` has two alternatives that the
+  statement of Lemma 4.1.3 in the paper does not have: `β` Galois conjugate to `gamma10a1` or to
+  `gamma10a2`. The paper's proof finds these two Galois orbits in the case of the first 10-term
+  vanishing sum (and records their minimal polynomials and houses), but they were left out of
+  the list in the statement. So the Lean statement is weaker than the printed one. It is not
+  proved here that `numRoots gamma10a1 = 5` or `numRoots gamma10a2 = 5`, nor that these two
+  numbers fall outside the alternatives listed in the paper; the lower bounds on their houses
+  are what later files use to dispose of the two extra alternatives.
+* The paper's "up to sign" is spelled out: items (1), (3), (5), (7c), (8b) and (8c) list `β` and
+  `-β` separately, and the other items are closed under negation.
+* The paper writes the non-exceptional alternatives with powers `ζ ^ a`, `ζ ^ b` of a single
+  root of unity `ζ`; here they are written with two roots of unity `ω₁`, `ω₂`.
 -/
 
 public section
@@ -42,39 +65,39 @@ open Complex
 
 namespace Papers.arxiv_1004_0665
 
-/-! ### 1. Complete Proof of Lemma 4.1.3 (`real_numRoots_le_five_cases`) -/
+/-! ### Lemma 4.1.3 -/
 
-/-- Classification predicate of **Lemma 4.1.3** (`real_numRoots_le_five_cases`) for a nonzero real
-cyclotomic integer
-$\beta$ with $\mathscr{N}(\beta) \le 5$ (including the two real 5-root orbits `gamma10a1` and
-`gamma10a2` derived in the manuscript's proof at lines 566–570). -/
+/-- The conclusion of **Lemma 4.1.3** for a nonzero real cyclotomic integer `β` with
+`numRoots β ≤ 5`: one of the alternatives (1) to (8) of the lemma holds. Item (8) has two more
+alternatives than the paper's statement, namely that `β` is Galois conjugate to `gamma10a1` or to
+`gamma10a2`; these arise in the paper's proof but are missing from its statement. -/
 def RealFiveRootCases (β : ℂ) : Prop :=
-  -- (1) `N(β) = 1`, `β = ±1`
+  -- (1) `numRoots β = 1`, `β = ±1`
   (numRoots β = 1 ∧ (β = 1 ∨ β = -1)) ∨
-  -- (2) `N(β) = 2`, `β = ω + ω⁻¹`
+  -- (2) `numRoots β = 2`, `β = ω + ω⁻¹`
   (numRoots β = 2 ∧ ∃ ω : ℂ, IsRootOfUnity ω ∧ β = ω + ω⁻¹) ∨
-  -- (3) `N(β) = 3`, `β = ±(ω + ω⁻¹ + 1)`
+  -- (3) `numRoots β = 3`, `β = ±(ω + ω⁻¹ + 1)`
   (numRoots β = 3 ∧ ∃ ω : ℂ, IsRootOfUnity ω ∧ (β = ω + ω⁻¹ + 1 ∨ β = -(ω + ω⁻¹ + 1))) ∨
-  -- (4) `N(β) = 4`, `β = ω₁ + ω₁⁻¹ + ω₂ + ω₂⁻¹`
+  -- (4) `numRoots β = 4`, `β = ω₁ + ω₁⁻¹ + ω₂ + ω₂⁻¹`
   (numRoots β = 4 ∧ ∃ ω₁ ω₂ : ℂ, IsRootOfUnity ω₁ ∧ IsRootOfUnity ω₂ ∧
     β = ω₁ + ω₁⁻¹ + ω₂ + ω₂⁻¹) ∨
-  -- (5) `N(β) = 5`, `β = ±(ω₁ + ω₁⁻¹ + ω₂ + ω₂⁻¹ + 1)`
+  -- (5) `numRoots β = 5`, `β = ±(ω₁ + ω₁⁻¹ + ω₂ + ω₂⁻¹ + 1)`
   (numRoots β = 5 ∧ ∃ ω₁ ω₂ : ℂ, IsRootOfUnity ω₁ ∧ IsRootOfUnity ω₂ ∧
     (β = ω₁ + ω₁⁻¹ + ω₂ + ω₂⁻¹ + 1 ∨ β = -(ω₁ + ω₁⁻¹ + ω₂ + ω₂⁻¹ + 1))) ∨
-  -- (6) `N(β) = 3`, `β` Galois conjugate to `eta3`
+  -- (6) `numRoots β = 3`, `β` Galois conjugate to `eta3`
   (numRoots β = 3 ∧ IsGaloisConjugate β eta3) ∨
-  -- (7) `N(β) = 4`, `β` Galois conjugate to `gamma7a`, `gamma7b`, or `±(1 + eta3)`
+  -- (7) `numRoots β = 4`, `β` Galois conjugate to `gamma7a`, `gamma7b`, or `±(1 + eta3)`
   (numRoots β = 4 ∧ (IsGaloisConjugate β gamma7a ∨ IsGaloisConjugate β gamma7b ∨
     IsGaloisConjugate β (1 + eta3) ∨ IsGaloisConjugate β (-(1 + eta3)))) ∨
-  -- (8) `N(β) = 5`, `β` Galois conjugate to `eta3 + ω + ω⁻¹`, `±(1 + gamma7a)`, `±(1 + gamma7b)`,
-  --     `gamma8d`, `gamma8e`, `gamma10a1`, or `gamma10a2`
+  -- (8) `numRoots β = 5`, `β` Galois conjugate to `eta3 + ω + ω⁻¹`, `±(1 + gamma7a)`,
+  --     `±(1 + gamma7b)`, `gamma8d`, `gamma8e`, `gamma10a1`, or `gamma10a2`
   (numRoots β = 5 ∧ ((∃ ω : ℂ, IsRootOfUnity ω ∧ IsGaloisConjugate β (eta3 + ω + ω⁻¹)) ∨
     IsGaloisConjugate β (1 + gamma7a) ∨ IsGaloisConjugate β (-(1 + gamma7a)) ∨
     IsGaloisConjugate β (1 + gamma7b) ∨ IsGaloisConjugate β (-(1 + gamma7b)) ∨
     IsGaloisConjugate β gamma8d ∨ IsGaloisConjugate β gamma8e ∨
     IsGaloisConjugate β gamma10a1 ∨ IsGaloisConjugate β gamma10a2))
 
-/-- Unfolding lemma for `RealFiveRootCases` across module boundaries. -/
+/-- Unfolding lemma for `RealFiveRootCases`. -/
 lemma realFiveRootCases_iff (β : ℂ) : RealFiveRootCases β ↔
     (numRoots β = 1 ∧ (β = 1 ∨ β = -1)) ∨
     (numRoots β = 2 ∧ ∃ ω : ℂ, IsRootOfUnity ω ∧ β = ω + ω⁻¹) ∨
@@ -93,7 +116,7 @@ lemma realFiveRootCases_iff (β : ℂ) : RealFiveRootCases β ↔
       IsGaloisConjugate β gamma10a1 ∨ IsGaloisConjugate β gamma10a2)) := by
   rfl
 
-/-- Helper: any Galois conjugate of `eta3` is a cyclotomic integer with `numRoots ≤ 3`. -/
+/-- Any Galois conjugate of `eta3` is a cyclotomic integer with `numRoots ≤ 3`. -/
 private lemma isCyclotomicInt_and_numRoots_le_three_of_conj_eta3 {z : ℂ}
     (hz : IsGaloisConjugate z eta3) : IsCyclotomicInt z ∧ numRoots z ≤ 3 := by
   have heta_mem : eta3 ∈ Complex.cyclotomicIntermediateField 60 := by
@@ -133,7 +156,7 @@ private lemma isCyclotomicInt_and_numRoots_le_three_of_conj_eta3 {z : ℂ}
       (fun i => by fin_cases i <;> [exact hr1; exact hr2; exact hr3])
       (by rw [Fin.sum_univ_three, hz_eq]; rfl)
 
-/-- Helper: if `α` is Galois conjugate to `1 + β`, then `α - 1` is Galois conjugate to `β`. -/
+/-- If `α` is Galois conjugate to `1 + β`, then `α - 1` is Galois conjugate to `β`. -/
 private lemma lemma84_conj_sub_one_of_conj_one_add {α β : ℂ}
     (h : IsGaloisConjugate α (1 + β)) : IsGaloisConjugate (α - 1) β := by
   rcases isGaloisConjugate_iff.mp h with ⟨hα, hmp⟩
@@ -153,7 +176,7 @@ private lemma lemma84_conj_sub_one_of_conj_one_add {α β : ℂ}
   exact (isGaloisConjugate_iff_mem_rootSet h1a).mpr
     ((Polynomial.mem_rootSet_of_ne (minpoly.ne_zero h1a.isIntegral)).mpr hroot)
 
-/-- Helper: adding `ε ∈ {1, -1}` to a `RealFiveRootCases` element of smaller `numRoots` stays in
+/-- Adding `ε ∈ {1, -1}` to a `RealFiveRootCases` element of smaller `numRoots` stays in
 `RealFiveRootCases` (when the new `numRoots` increases by 1 and is `≤ 5`). -/
 private lemma lemma84_step_add_pm_one {γ ε : ℂ} (hε : ε = 1 ∨ ε = -1)
     (hγ_cls : RealFiveRootCases γ) (hinc : numRoots (γ + ε) = numRoots γ + 1)
@@ -255,7 +278,7 @@ private lemma lemma84_step_add_pm_one {γ ε : ℂ} (hε : ε = 1 ∨ ε = -1)
         exact h2.trans h3
   · omega
 
-/-- Helper: adding `ω + ω⁻¹` to a `RealFiveRootCases` element of `numRoots ≤ 3` stays in
+/-- Adding `ω + ω⁻¹` to a `RealFiveRootCases` element of `numRoots ≤ 3` stays in
 `RealFiveRootCases` (when `numRoots` increases by 2). -/
 private lemma lemma84_step_add_symm {γ ω : ℂ} (hω : IsRootOfUnity ω)
     (hγ_cls : RealFiveRootCases γ) (hinc : numRoots (γ + (ω + ω⁻¹)) = numRoots γ + 2)
@@ -281,7 +304,7 @@ private lemma lemma84_step_add_symm {γ ω : ℂ} (hω : IsRootOfUnity ω)
   · omega
   · omega
 
-/-- Helper: sum over a part `P` vanishes when the `orderEmbOfFin` restriction of `v` is minimal. -/
+/-- Sum over a part `P` vanishes when the `orderEmbOfFin` restriction of `v` is minimal. -/
 private lemma lemma84_finset_sum_zero_of_min {n : ℕ} {v : Fin n → ℂ} {P : Finset (Fin n)}
     (hminP : rootsOfUnity.IsMinimalVanishingRootSum (fun j => v (P.orderEmbOfFin rfl j))) :
     ∑ x ∈ P, v x = 0 := by
@@ -296,7 +319,7 @@ private lemma lemma84_finset_sum_zero_of_min {n : ℕ} {v : Fin n → ℂ} {P : 
       have h := congr_arg Subtype.val ((P.orderIsoOfFin rfl).apply_symm_apply ⟨x, hx⟩)
       exact congr_arg v h.symm)
 
-/-- Helper: `numRoots` of a finite sum of roots of unity over `S : Finset (Fin k)` is at most
+/-- `numRoots` of a finite sum of roots of unity over `S : Finset (Fin k)` is at most
 `S.card`. -/
 private lemma lemma84_numRoots_le_card_of_sum {k : ℕ} {S : Finset (Fin k)} {f : Fin k → ℂ}
     (hf : ∀ i, IsRootOfUnity (f i)) {z : ℂ} (hz : z = ∑ i ∈ S, f i) :
@@ -308,7 +331,7 @@ private lemma lemma84_numRoots_le_card_of_sum {k : ℕ} {S : Finset (Fin k)} {f 
     (fun _ _ _ _ h => e.injective (Subtype.ext h))
     (fun i hi => ⟨e.symm ⟨i, hi⟩, Finset.mem_univ _, by simp⟩) (fun _ _ => rfl)
 
-/-- Helper: `numRoots` of the sum of two finite sums of roots of unity is at most the sum of their
+/-- `numRoots` of the sum of two finite sums of roots of unity is at most the sum of their
 cardinalities. -/
 private lemma lemma84_numRoots_le_card_add_of_sum {k : ℕ} {S T : Finset (Fin k)}
     {f g : Fin k → ℂ} (hf : ∀ i, IsRootOfUnity (f i)) (hg : ∀ i, IsRootOfUnity (g i))
@@ -633,11 +656,22 @@ private lemma lemma84_step_minimal {k : ℕ} {β : ℂ} {ξ' : Fin k → ℂ}
     · exact ⟨hk, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (hβ_sum' ▸ h8d))))))⟩
     · exact ⟨hk, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (hβ_sum' ▸ h8e)))))))⟩
 
-/-- **Lemma 4.1.3** (`real_numRoots_le_five_cases`):
-Let $\beta \ne 0$ be a real cyclotomic integer with $\mathscr{N}(\beta) \le 5$.
-Then $\beta$ satisfies `RealFiveRootCases β`, i.e., one of items (1)–(8) of Lemma 4.1.3 holds
-(including the two real 5-root Galois orbits `gamma10a1` and `gamma10a2` derived in the proof
-from the $\zeta_7/\zeta_{10}$ 10-term vanishing sum). -/
+/-- **Lemma 4.1.3.** Let `β ≠ 0` be a real cyclotomic integer with `numRoots β ≤ 5`. Then
+`RealFiveRootCases β` holds, that is, one of:
+1. `numRoots β = 1` and `β = ±1`;
+2. `numRoots β = 2` and `β = ω + ω⁻¹`;
+3. `numRoots β = 3` and `β = ±(ω + ω⁻¹ + 1)`;
+4. `numRoots β = 4` and `β = ω₁ + ω₁⁻¹ + ω₂ + ω₂⁻¹`;
+5. `numRoots β = 5` and `β = ±(ω₁ + ω₁⁻¹ + ω₂ + ω₂⁻¹ + 1)`;
+6. `numRoots β = 3` and `β` is Galois conjugate to `eta3`;
+7. `numRoots β = 4` and `β` is Galois conjugate to `gamma7a`, `gamma7b` or `±(1 + eta3)`;
+8. `numRoots β = 5` and `β` is Galois conjugate to `eta3 + ω + ω⁻¹`, `±(1 + gamma7a)`,
+   `±(1 + gamma7b)`, `gamma8d`, `gamma8e`, `gamma10a1` or `gamma10a2`;
+
+where `ω`, `ω₁`, `ω₂` denote roots of unity.
+
+This differs from the statement in the paper: the alternatives `gamma10a1` and `gamma10a2` in
+item (8) are not in the paper's list, although the paper's proof produces them. -/
 theorem real_numRoots_le_five_cases {β : ℂ} (hβ : IsCyclotomicInt β) (hne : β ≠ 0)
     (hreal : β.im = 0)
     (hnum : numRoots β ≤ 5) : RealFiveRootCases β := by
@@ -721,7 +755,7 @@ theorem real_numRoots_le_five_cases {β : ℂ} (hβ : IsCyclotomicInt β) (hne :
         hparts_min hparts_even hex2
       exact lemma84_step_minimal hk_pos hk5 hk hξ' hβ_sum' hv_min
 
-/-! ### 2. Unconditional witnesses for the two omitted `10a` orbits (`gamma10a1`, `gamma10a2`) -/
+/-! ### Realness and a lower bound for the house of `gamma10a1` and `gamma10a2` -/
 
 private lemma cos_two_pi_div_seven_lt : 4 * Real.cos (2 * Real.pi / 7) < 2.53 := by
   have hpi : (3.1415 : ℝ) < Real.pi := Real.pi_gt_d4
@@ -746,9 +780,9 @@ private lemma re_zeta140_pow (k : ℕ) :
       ((2 * Real.pi * k / 140 : ℝ) : ℂ) * Complex.I := by push_cast; ring
   rw [hexp, Complex.exp_ofReal_mul_I_re]
 
-/-- Unconditional witness for the first omitted `10a` orbit (`gamma10a1`):
-it is a real cyclotomic integer with $\mathscr{N}(\gamma_{10a1}) \le 5$ and
-$\mathrm{house}(\gamma_{10a1}) > 4\cos(2\pi/7)$ (approx. $3.7295$). -/
+/-- `gamma10a1` is a real cyclotomic integer with `numRoots gamma10a1 ≤ 5` and
+`4 * cos (2 * π / 7) < house gamma10a1`. The paper reports `house gamma10a1 = 3.7294849…`; only
+the stated lower bound is proved, and `numRoots gamma10a1 = 5` is not proved. -/
 theorem gamma10a1_real_and_house_gt :
     IsCyclotomicInt gamma10a1 ∧ gamma10a1.im = 0 ∧ numRoots gamma10a1 ≤ 5 ∧
       4 * Real.cos (2 * Real.pi / 7) < house gamma10a1 := by
@@ -860,9 +894,9 @@ theorem gamma10a1_real_and_house_gt :
   have hc5 : (0.5 : ℝ) < Real.cos (3 * Real.pi / 10) := by nlinarith [hcos_lb (3 * Real.pi / 10)]
   linarith [cos_two_pi_div_seven_lt]
 
-/-- Unconditional witness for the second omitted `10a` orbit (`gamma10a2`):
-it is a real cyclotomic integer with $\mathscr{N}(\gamma_{10a2}) \le 5$ and
-$\mathrm{house}(\gamma_{10a2}) > 4\cos(2\pi/7)$ (approx. $2.8617$). -/
+/-- `gamma10a2` is a real cyclotomic integer with `numRoots gamma10a2 ≤ 5` and
+`4 * cos (2 * π / 7) < house gamma10a2`. The paper reports `house gamma10a2 = 2.861717…`; only
+the stated lower bound is proved, and `numRoots gamma10a2 = 5` is not proved. -/
 theorem gamma10a2_real_and_house_gt :
     IsCyclotomicInt gamma10a2 ∧ gamma10a2.im = 0 ∧ numRoots gamma10a2 ≤ 5 ∧
       4 * Real.cos (2 * Real.pi / 7) < house gamma10a2 := by

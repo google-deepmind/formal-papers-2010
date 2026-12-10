@@ -23,25 +23,54 @@ import Mathlib.NumberTheory.Primorial
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 
 /-!
-# Section 4.1: Vanishing Sums of Roots of Unity and Real Sums of at Most 5 Roots
+# Minimal vanishing sums of roots of unity: finiteness and sums of `30`th roots
 
-This module formalizes Section 4.1 ("Vanishing Sums") of Calegari–Morrison–Snyder
-(arXiv:1004.0665v2) completely under standard Lean axioms:
-- **Theorem 4.1.1 (`conway_jones_finite`)**: Finiteness of primitive normalized vanishing sums of
-  length $k$, proved directly from Mann's theorem
-  (`PaperLib.NumberTheory.Cyclotomic.MinimalVanishingSum`).
-- **Coset-fiber descent (`minimalVanishing_prime_coset_descent`)**: For a prime $p \nmid M$, any
-  minimal vanishing sum of $(pM)$-th roots of unity either lies in a single $p$-coset or occupies
-  every $p$-coset with all $p$ fiber sums equal.
-- **Theorem 4.1.2 (`minimalVanishing_even_le_ten_classification`, Conway–Jones /
-  Poonen–Rubinstein)**: Complete classification of
-  primitive vanishing sums of even length $|S| \le 10$ (up to rotation by a root of unity and
-  permutation), including the nonexistence of primitive vanishing sums of length $4$.
-- **Lemma 4.1.3 (`real_numRoots_le_five_cases`)**: Classification of nonzero real cyclotomic
-  integers with
-  $\mathscr{N}(\beta) \le 5$ (including the two real $5$-root Galois orbits from the
-  $\zeta_7/\zeta_{10}$ 10-term vanishing sum computed in the proof of Lemma 4.1.3 at lines 566–570,
-  together with an explicit witness that they are real with $\mathscr{N}(\beta) = 5$).
+A vanishing sum of roots of unity `∑ i, ξ i = 0` is *primitive* if no nonempty proper subsum
+vanishes; in Lean this is `rootsOfUnity.IsMinimalVanishingRootSum ξ`. This file begins the
+formalization of Section 4.1 ("Vanishing Sums") of Calegari, Morrison, Snyder, *Cyclotomic
+integers, fusion categories, and subfactors* (arXiv:1004.0665v2). It proves Theorem 4.1.1 and
+prepares the proof of Theorem 4.1.2, which is finished in `VanishingSums/Classification.lean`:
+it gives the descent along a prime `p` with `p ∤ M` for sums of `p * M`-th roots of unity, and
+classifies the minimal vanishing sums of `30`th roots of unity with at most `10` terms.
+
+## Main definitions
+
+* `EqUpToRotPerm ξ η`: the tuple `η` is obtained from `ξ` by multiplying all terms by one root of
+  unity and permuting them.
+* `IsFiveCosetSplit ξ`, `IsSevenCosetSplit ξ` (for `p = 5, 7`): up to rotation, `ξ` is obtained
+  from `1 + ζ_p + ⋯ + ζ_p^(p-1)` by replacing `ζ_p ^ a` by `ζ_p ^ a * ζ₆ + ζ_p ^ a * ζ₆⁵` for all
+  `a` in some set `D` of residues.
+
+## Main results
+
+* `conway_jones_finite`: for each `k` there are finitely many primitive normalized vanishing sums
+  with `k` terms (Theorem 4.1.1, Conway and Jones).
+* `eq_of_sum_mul_zeta_prime_eq_zero`: for a prime `p ∤ M`, a relation `∑ r, c r * ζ_p ^ r = 0`
+  with `c r ∈ ℚ(ζ_M)` forces all `c r` to be equal.
+* `minimalVanishing_prime_coset_descent`: a minimal vanishing sum of `p * M`-th roots of unity
+  (`p` prime, `p ∤ M`) either lies in one coset of the `M`-th roots of unity, or meets all `p`
+  cosets with equal fibre sums.
+* `minimalVanishing_pow_six_cases`: a minimal vanishing sum of `6`th roots of unity is `1 + (-1)`
+  or `1 + ζ₃ + ζ₃²` up to rotation and permutation.
+* `not_minimalVanishing_four`: there is no primitive vanishing sum with `4` terms (the final
+  assertion of Theorem 4.1.2).
+* `minimalVanishing_pow_thirty_cases`: a minimal vanishing sum of `30`th roots of unity with at
+  most `10` terms is `1 + (-1)`, `1 + ζ₃ + ζ₃²`, or a five-coset split with `5` to `9` terms.
+* `sum_pow_six_eq_one_cases`, `sum_pow_thirty_eq_one_cases`: the sums of `6`th roots of unity,
+  respectively of at most four `30`th roots of unity, that equal `1` and have no vanishing subsum.
+
+## Implementation notes
+
+Theorem 4.1.1 is deduced from Mann's theorem in the form provided by
+`PaperLib.NumberTheory.Cyclotomic.MinimalVanishingSum`: the terms of a normalized minimal
+vanishing sum with `k` terms are `primorial k`-th roots of unity.
+
+## References
+
+* J. H. Conway, A. J. Jones, *Trigonometric Diophantine equations (On vanishing sums of roots of
+  unity)*, Acta Arith. 30 (1976).
+* B. Poonen, M. Rubinstein, *The number of intersection points made by the diagonals of a regular
+  polygon*, SIAM J. Discrete Math. 11 (1998).
 -/
 
 public section
@@ -51,11 +80,11 @@ open Complex
 
 namespace Papers.arxiv_1004_0665
 
-/-! ### 1. Theorem 4.1.1: Conway–A. J. Jones finiteness -/
+/-! ### Theorem 4.1.1: finiteness of normalized minimal vanishing sums -/
 
-/-- **Theorem 4.1.1** (Conway–A. J. Jones): For every $k \in \mathbb{N}$, there are only finitely
-many primitive normalized vanishing sums $\xi : \mathrm{Fin}\,k \to \mathbb{C}$ (meaning
-`rootsOfUnity.IsMinimalVanishingRootSum ξ` and `∃ i₀, ξ i₀ = 1`). -/
+/-- **Theorem 4.1.1** (Conway, Jones). For every `k` there are only finitely many primitive
+normalized vanishing sums of `k` roots of unity: the set of `ξ : Fin k → ℂ` with
+`rootsOfUnity.IsMinimalVanishingRootSum ξ` and `ξ i₀ = 1` for some `i₀` is finite. -/
 theorem conway_jones_finite (k : ℕ) :
     { ξ : Fin k → ℂ |
         rootsOfUnity.IsMinimalVanishingRootSum ξ ∧ ∃ i₀ : Fin k, ξ i₀ = 1 }.Finite := by
@@ -79,10 +108,10 @@ theorem conway_jones_finite (k : ℕ) :
   rintro ξ ⟨hmin, hex⟩ i _
   exact hmin.pow_primorial_eq_one_of_exists_eq_one hex i
 
-/-! ### 2. Prime-coset decomposition of vanishing sums -/
+/-! ### Descent along a prime not dividing the remaining conductor -/
 
-/-- Unique factorization of a $(pM)$-th root of unity into a $p$-th root of unity times an
-$M$-th root of unity when $\gcd(p, M) = 1$. -/
+/-- If `p` and `M` are coprime and `z ^ (p * M) = 1`, then `z = ζ_p ^ r * w` for a unique
+`r : Fin p` and some `w` with `w ^ M = 1`. -/
 lemma existsUnique_root_mul_of_coprime {p M : ℕ} (hp : 0 < p) (hM : 0 < M)
     (hcop : Nat.Coprime p M) {z : ℂ} (hz : z ^ (p * M) = 1) :
     ∃! r : Fin p, ∃ w : ℂ, w ^ M = 1 ∧ z = zeta p ^ r.val * w := by
@@ -141,6 +170,9 @@ lemma existsUnique_root_mul_of_coprime {p M : ℕ} (hp : 0 < p) (hM : 0 < M)
   have hmod_rk : r ≡ k [MOD p] := Nat.ModEq.cancel_right_of_coprime hcop hmod
   rwa [Nat.ModEq, Nat.mod_eq_of_lt hrlt, Nat.mod_eq_of_lt hklt] at hmod_rk
 
+/-- For a prime `p ∤ M`, applying the automorphism of `ℚ(ζ_{pM})` that fixes `ℚ(ζ_M)` and sends
+`ζ_p` to `ζ_p ^ a` to a relation `∑ r, c r * ζ_p ^ r = 0` with `c r ∈ ℚ(ζ_M)` gives
+`∑ r, c r * ζ_p ^ (a * r) = 0`. -/
 private lemma vanishing_galois_shift_sum_eq_zero {p M : ℕ} (hp : p.Prime) (hM : 0 < M)
     (hcop : Nat.Coprime p M) {c : Fin p → ℂ}
     (hc : ∀ r, c r ∈ Complex.cyclotomicIntermediateField M)
@@ -229,10 +261,10 @@ private lemma vanishing_galois_shift_sum_eq_zero {p M : ℕ} (hp : p.Prime) (hM 
   intro r _
   rw [map_mul, map_pow, hfix_M (c r) (hc r), hmap_zp, ← pow_mul]
 
-/-- **Key linear-independence identity for prime cyclotomic steps**:
-If $p$ is prime, $p \nmid M$ ($M > 0$), and $c : \mathrm{Fin}\,p \to \mathbb{C}$ have all entries
-in $\mathbb{Q}(\zeta_M)$ with $\sum_{r : \mathrm{Fin}\,p} c_r \zeta_p^r = 0$, then all $c_r$ are
-equal! -/
+/-- If `p` is a prime not dividing `M > 0` and the coefficients `c r ∈ ℚ(ζ_M)`, `r : Fin p`,
+satisfy `∑ r, c r * ζ_p ^ r = 0`, then all `c r` are equal. In other words, the only linear
+relations among `1, ζ_p, …, ζ_p ^ (p - 1)` over `ℚ(ζ_M)` are multiples of
+`1 + ζ_p + ⋯ + ζ_p ^ (p - 1) = 0`. -/
 theorem eq_of_sum_mul_zeta_prime_eq_zero {p M : ℕ} (hp : p.Prime) (hM : 0 < M)
     (hcop : Nat.Coprime p M) {c : Fin p → ℂ}
     (hc : ∀ r, c r ∈ Complex.cyclotomicIntermediateField M)
@@ -315,14 +347,12 @@ theorem eq_of_sum_mul_zeta_prime_eq_zero {p M : ℕ} (hp : p.Prime) (hM : 0 < M)
   have hp_ne : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne_zero
   exact mul_left_cancel₀ hp_ne ((hsum_all r).trans (hsum_all s).symm)
 
-/-- **Prime-coset descent for minimal vanishing sums**:
-Let $p$ be prime, $M > 0$ with $\gcd(p, M) = 1$, and let $\xi : \mathrm{Fin}\,n \to \mathbb{C}$
-be a minimal vanishing sum with $\xi_i^{p M} = 1$ for all $i$.
-Factor each $\xi_i = \zeta_p^{r(i)} w_i$ with $r(i) \in \mathrm{Fin}\,p$ and $w_i^M = 1$.
-Then EITHER:
-1. All $r(i)$ are equal (so rotating by $\zeta_p^{-r_0}$ lowers the exponent to $M$), OR
-2. Every residue $r \in \mathrm{Fin}\,p$ occurs at least once, and all $p$ fiber sums
-   $S_r = \sum_{i : r(i) = r} w_i$ are equal (and nonzero!). -/
+/-- **Prime-coset descent for minimal vanishing sums.** Let `p` be a prime not dividing `M > 0`
+and let `ξ` be a minimal vanishing sum with `ξ i ^ (p * M) = 1` for all `i`. Then one can write
+`ξ i = ζ_p ^ r i * w i` with `r i : Fin p` and `w i ^ M = 1` such that either
+* all `r i` are equal, so that `ξ` is a rotation of a sum of `M`-th roots of unity, or
+* every residue `a : Fin p` occurs as some `r i`, and the `p` fibre sums `∑ i with r i = a, w i`
+  are all equal. -/
 theorem minimalVanishing_prime_coset_descent {p M n : ℕ} (hp : p.Prime) (hM : 0 < M)
     (hcop : Nat.Coprime p M) {ξ : Fin n → ℂ} (hmin : rootsOfUnity.IsMinimalVanishingRootSum ξ)
     (hpow : ∀ i : Fin n, ξ i ^ (p * M) = 1) :
@@ -363,7 +393,7 @@ theorem minimalVanishing_prime_coset_descent {p M n : ℕ} (hp : p.Prime) (hM : 
     rcases hfull with ⟨a₀, ha₀⟩
     have hca₀ : c a₀ = 0 := by simp [c, ha₀]
     have hczero : ∀ a : Fin p, c a = 0 := fun a => (hall_eq a a₀).trans hca₀
-    -- Every fiber `F_a` has vanishing `ξ`-sum, so by minimality any nonempty fiber is `univ`!
+    -- Every fiber `F_a` has vanishing `ξ`-sum, so by minimality any nonempty fiber is `univ`.
     intro i j
     let Fa : Finset (Fin n) := Finset.univ.filter fun k => r k = r i
     have hFa_ne : Fa.Nonempty := ⟨i, by simp [Fa]⟩
@@ -378,10 +408,10 @@ theorem minimalVanishing_prime_coset_descent {p M n : ℕ} (hp : p.Prime) (hM : 
     have hj_mem : j ∈ Fa := by rw [hFa_univ]; exact Finset.mem_univ j
     exact (Finset.mem_filter.mp hj_mem).right.symm
 
-/-! ### 3. Classification of primitive vanishing sums for small conductors ($N \mid 2, 6, 30$) -/
+/-! ### Equivalence up to rotation and permutation -/
 
-/-- Two tuples represent the same multiset of complex numbers up to rotation by a root of unity
-and permutation of indices. -/
+/-- `EqUpToRotPerm ξ η` means that `η` is obtained from `ξ` by multiplying every term by a fixed
+root of unity `ρ` and reindexing along a bijection `σ`: `ρ * ξ i = η (σ i)` for all `i`. -/
 def EqUpToRotPerm {n m : ℕ} (ξ : Fin n → ℂ) (η : Fin m → ℂ) : Prop :=
   ∃ (ρ : ℂ) (σ : Fin n ≃ Fin m), IsRootOfUnity ρ ∧ ∀ i, ρ * ξ i = η (σ i)
 
@@ -408,6 +438,8 @@ lemma eqUpToRotPerm_trans {n m k : ℕ} {ξ : Fin n → ℂ} {η : Fin m → ℂ
   rw [mul_assoc, heq₁ i, heq₂ (σ₁ i)]
   rfl
 
+/-- If `ρ` is a root of unity and the multisets `{ρ * ξ i}` and `{η j}` coincide, then
+`EqUpToRotPerm ξ η`. -/
 lemma eqUpToRotPerm_of_multiset {n m : ℕ} {ξ : Fin n → ℂ} {η : Fin m → ℂ} {ρ : ℂ}
     (hρ : IsRootOfUnity ρ)
     (hm : (Finset.univ.val.map fun i => ρ * ξ i) = Finset.univ.val.map η) :
@@ -457,8 +489,10 @@ lemma eqUpToRotPerm_of_multiset {n m : ℕ} {ξ : Fin n → ℂ} {η : Fin m →
         exact hstep }
   exact ⟨ρ, σ, hρ, fun i => ((e (ρ * ξ i) ⟨i, rfl⟩).property).symm⟩
 
-/-- In a minimal vanishing sum of 2nd roots of unity (`±1`), the length MUST be `2` (or `0`),
-and when `n = 2` it is `{1, -1}` up to permutation. -/
+/-! ### Sums of `2`nd and `6`th roots of unity; no sums of length `4` -/
+
+/-- A nonempty minimal vanishing sum of square roots of unity (`ξ i = ±1`) has length `2` and is
+`1 + (-1)` up to rotation and permutation. -/
 lemma minimalVanishing_pow_two_cases {n : ℕ} {ξ : Fin n → ℂ}
     (hmin : rootsOfUnity.IsMinimalVanishingRootSum ξ) (hpow : ∀ i, ξ i ^ 2 = 1) (hn : 0 < n) :
     n = 2 ∧ EqUpToRotPerm ξ (![1, -1] : Fin 2 → ℂ) := by
@@ -496,7 +530,7 @@ lemma minimalVanishing_pow_two_cases {n : ℕ} {ξ : Fin n → ℂ}
   rw [one_mul]
   fin_cases i <;> fin_cases j <;> fin_cases k <;> simp_all [σ]
 
-/-- No nonempty minimal vanishing sum of 1st roots of unity exists. -/
+/-- There is no nonempty minimal vanishing sum all of whose terms equal `1`. -/
 lemma not_minimalVanishing_pow_one {n : ℕ} {ξ : Fin n → ℂ}
     (hmin : rootsOfUnity.IsMinimalVanishingRootSum ξ) (hpow : ∀ i, ξ i ^ 1 = 1) (hn : 0 < n) :
     False := by
@@ -505,6 +539,7 @@ lemma not_minimalVanishing_pow_one {n : ℕ} {ξ : Fin n → ℂ}
   rw [hmin.isVanishingRootSum.sum_eq_zero] at hsum
   exact hn.ne' (Nat.cast_eq_zero.mp hsum.symm)
 
+/-- For `p > 1`, `1 + ζ_p + ⋯ + ζ_p ^ (p - 1) = 0`. -/
 private lemma vanishing_sum_zeta_prime_eq_zero {p : ℕ} (hp : 1 < p) :
     ∑ a : Fin p, zeta p ^ a.val = 0 := by
   have hgeom : (zeta p - 1) * ∑ a : Fin p, zeta p ^ a.val = zeta p ^ p - 1 := by
@@ -517,7 +552,8 @@ private lemma vanishing_sum_zeta_prime_eq_zero {p : ℕ} (hp : 1 < p) :
     exact absurd (Nat.le_of_dvd Nat.one_pos this) (by omega)
   exact (mul_eq_zero.mp hgeom).resolve_left (sub_ne_zero.mpr hne1)
 
-/-- In a minimal vanishing sum of 6th roots of unity (`ξ i ^ 6 = 1`), the length is `2` or `3`! -/
+/-- A nonempty minimal vanishing sum of `6`th roots of unity is, up to rotation and permutation,
+either `1 + (-1)` or `1 + ζ₃ + ζ₃²`. -/
 lemma minimalVanishing_pow_six_cases {n : ℕ} {ξ : Fin n → ℂ}
     (hmin : rootsOfUnity.IsMinimalVanishingRootSum ξ) (hpow : ∀ i, ξ i ^ 6 = 1) (hn : 0 < n) :
     (n = 2 ∧ EqUpToRotPerm ξ (![1, -1] : Fin 2 → ℂ)) ∨
@@ -606,7 +642,8 @@ lemma minimalVanishing_pow_six_cases {n : ℕ} {ξ : Fin n → ℂ}
     rw [hξi, ← mul_assoc, inv_mul_cancel₀ hε_root.ne_zero, one_mul]
     generalize hx : σ i = x; fin_cases x <;> simp
 
-/-- **Immediate consequence**: There is NO primitive vanishing sum of length 4! -/
+/-- There is no primitive vanishing sum of roots of unity with `4` terms. This is the final
+assertion of Theorem 4.1.2. -/
 theorem not_minimalVanishing_four (ξ : Fin 4 → ℂ) :
     ¬ rootsOfUnity.IsMinimalVanishingRootSum ξ := by
   intro hmin
@@ -617,8 +654,10 @@ theorem not_minimalVanishing_four (ξ : Fin 4 → ℂ) :
     hmin.mul_left hρ_fin
   rcases minimalVanishing_pow_six_cases hmin' hpow (by norm_num) with ⟨h, _⟩ | ⟨h, _⟩ <;> omega
 
-/-! ### 4. Helper lemmas for $6$-th and $30$-th root sums equal to $1$ -/
+/-! ### Sums of `6`th roots of unity equal to `1` -/
 
+/-- If `N`-th roots of unity `w i`, where `(-1) ^ N = 1`, sum to `1` and no nonempty subsum
+vanishes, then prepending `-1` gives a minimal vanishing sum of `N`-th roots of unity. -/
 private lemma vanishing_cons_neg_one_minimal {N m : ℕ} (hN : 0 < N) (hneg : (-1 : ℂ) ^ N = 1)
     {w : Fin m → ℂ} (hpow : ∀ i, w i ^ N = 1) (hsum : ∑ i, w i = 1)
     (hno_van : ∀ s : Finset (Fin m), s.Nonempty → ∑ i ∈ s, w i ≠ 0) :
@@ -677,8 +716,8 @@ private lemma vanishing_cons_neg_one_minimal {N m : ℕ} (hN : 0 < N) (hneg : (-
           (fun _ _ => rfl)
       exact hno_van s' hs'_ne hs'_sum
 
-/-- A nonempty sum of $m$ 6th roots of unity that equals $1$ with no proper vanishing subsum
-must be either $1$ ($m = 1$) or $\zeta_6 + \zeta_6^5 = -\zeta_3 - \zeta_3^2$ ($m = 2$). -/
+/-- If `m` sixth roots of unity sum to `1` and no nonempty subsum vanishes, then either `m = 1`
+and the only term is `1`, or `m = 2` and the terms are `ζ₆` and `ζ₆⁵`. -/
 lemma sum_pow_six_eq_one_cases {m : ℕ} {w : Fin m → ℂ} (hpow : ∀ i, w i ^ 6 = 1)
     (hsum : ∑ i, w i = 1)
     (hno_van : ∀ s : Finset (Fin m), s.Nonempty → ∑ i ∈ s, w i ≠ 0) :
@@ -773,17 +812,16 @@ lemma sum_pow_six_eq_one_cases {m : ℕ} {w : Fin m → ℂ} (hpow : ∀ i, w i 
     · exact ⟨Equiv.refl _, fun i => by fin_cases i <;> simp [h0', h1']⟩
     · exact ⟨Equiv.swap 0 1, fun i => by fin_cases i <;> simp [h0', h1']⟩
 
-/-- Helper: there are NO two distinct ways to write a sum of 2 6th roots (not cancelling and not
-equal to a single 6th root) as a sum of 2 6th roots, i.e., if `u₁ + u₂ = v₁ + v₂` with 6th roots
-and `u₁ + u₂ ≠ 0` and `¬ IsRootOfUnity (u₁ + u₂)`, then `{u₁, u₂} = {v₁, v₂}` as multisets! -/
+/-- A nonzero sum of two `6`th roots of unity determines its two terms: if `u₁ + u₂ = v₁ + v₂ ≠ 0`
+with all four numbers `6`th roots of unity, then `{u₁, u₂} = {v₁, v₂}`. -/
 lemma sum_two_pow_six_unique {u₁ u₂ v₁ v₂ : ℂ}
     (hu₁ : u₁ ^ 6 = 1) (hu₂ : u₂ ^ 6 = 1) (hv₁ : v₁ ^ 6 = 1) (hv₂ : v₂ ^ 6 = 1)
     (hne0 : u₁ + u₂ ≠ 0) (heq : u₁ + u₂ = v₁ + v₂) :
     (u₁ = v₁ ∧ u₂ = v₂) ∨ (u₁ = v₂ ∧ u₂ = v₁) := by
-  -- `u₁ + u₂ + (-v₁) + (-v₂) = 0` is a vanishing sum of length 4!
+  -- `u₁ + u₂ + (-v₁) + (-v₂) = 0` is a vanishing sum of length 4.
   -- By `not_minimalVanishing_four` (and `isVanishingRootSum_iff_exists_partition`), it has a proper
-  -- nonempty vanishing subsum! Since 1-term and 3-term sums can't leave a 1-term sum, it MUST
-  -- split into TWO 2-term vanishing sums!
+  -- nonempty vanishing subsum. A single root of unity is nonzero, so the sum must split into two
+  -- 2-term vanishing sums.
   let ξ : Fin 4 → ℂ := ![u₁, u₂, -v₁, -v₂]
   have hvan : rootsOfUnity.IsVanishingRootSum ξ := by
     rw [rootsOfUnity.isVanishingRootSum_iff]
@@ -849,11 +887,12 @@ lemma sum_two_pow_six_unique {u₁ u₂ v₁ v₂ : ℂ}
   · left; exact ⟨by linear_combination heq - hs_sum, by linear_combination hs_sum⟩
   · exact absurd (by linear_combination heq - hs_sum) hne0
 
-/-! ### 5. Parametric coset-split predicates and $N \mid 30$ classification -/
+/-! ### Coset splits and sums of `30`th roots of unity -/
 
-/-- Clean parametric representation of the $p = 5$ doubled-coset vanishing sums (`|S| = 5 + |D|`):
-for `D : Finset (Fin 5)` with `D.card = k`, replace `ζ_5^a` by `ζ_5^a * (ζ_6 + ζ_6^5)` for `a ∈ D`
-and keep `ζ_5^a` for `a ∉ D`. -/
+/-- `IsFiveCosetSplit ξ` says that, after multiplying by a root of unity `ρ`, the terms of `ξ`
+are, as a multiset, obtained from `1, ζ₅, …, ζ₅⁴` by replacing `ζ₅ ^ a` by the two terms
+`ζ₅ ^ a * ζ₆` and `ζ₅ ^ a * ζ₆⁵` for every `a` in some `D : Finset (Fin 5)`. Since `ζ₆ + ζ₆⁵ = 1`
+such a `ξ` sums to zero, and it has `5 + D.card` terms. -/
 def IsFiveCosetSplit {n : ℕ} (ξ : Fin n → ℂ) : Prop :=
   ∃ (D : Finset (Fin 5)) (ρ : ℂ), IsRootOfUnity ρ ∧
     (Finset.univ.val.map fun i => ρ * ξ i) =
@@ -869,8 +908,10 @@ lemma isFiveCosetSplit_iff {n : ℕ} {ξ : Fin n → ℂ} :
           (D.val.map fun a => zeta 5 ^ a.val * zeta 6 ^ 5) +
           ((Finset.univ \ D).val.map fun a => zeta 5 ^ a.val) := Iff.rfl
 
-/-- Clean parametric representation of the $p = 7$ doubled-coset vanishing sums (`|S| = 7 + |D|`):
-for `D : Finset (Fin 7)`, replace `ζ_7^a` by `ζ_7^a * (ζ_6 + ζ_6^5)` for `a ∈ D`. -/
+/-- `IsSevenCosetSplit ξ` says that, after multiplying by a root of unity `ρ`, the terms of `ξ`
+are, as a multiset, obtained from `1, ζ₇, …, ζ₇⁶` by replacing `ζ₇ ^ a` by the two terms
+`ζ₇ ^ a * ζ₆` and `ζ₇ ^ a * ζ₆⁵` for every `a` in some `D : Finset (Fin 7)`. Such a `ξ` sums to
+zero and has `7 + D.card` terms. -/
 def IsSevenCosetSplit {n : ℕ} (ξ : Fin n → ℂ) : Prop :=
   ∃ (D : Finset (Fin 7)) (ρ : ℂ), IsRootOfUnity ρ ∧
     (Finset.univ.val.map fun i => ρ * ξ i) =
@@ -886,6 +927,8 @@ lemma isSevenCosetSplit_iff {n : ℕ} {ξ : Fin n → ℂ} :
           (D.val.map fun a => zeta 7 ^ a.val * zeta 6 ^ 5) +
           ((Finset.univ \ D).val.map fun a => zeta 7 ^ a.val) := Iff.rfl
 
+/-- A fibre `S` of `6`th roots of unity `w i` whose sum is `α` (a `6`th root of unity) and which
+has no vanishing subsum is, after dividing by `α`, either `{1}` or `{ζ₆, ζ₆⁵}`. -/
 private lemma vanishing_thirty_fiber_cls {n : ℕ} {w : Fin n → ℂ} {S : Finset (Fin n)} {α : ℂ}
     (hα_pow : α ^ 6 = 1) (hw_pow : ∀ i, w i ^ 6 = 1)
     (hα_sum : ∑ i ∈ S, α⁻¹ * w i = 1)
@@ -931,6 +974,8 @@ private lemma vanishing_thirty_fiber_cls {n : ℕ} {w : Fin n → ℂ} {S : Fins
     have hfin2 : (Finset.univ : Finset (Fin 2)).val = {0, 1} := by decide
     rw [hσ_univ, hfin2]; simp
 
+/-- In the full-coset case of the descent along `p = 5`, if some fibre is a singleton then `ξ` is
+a five-coset split with `5 ≤ n ≤ 9`. -/
 private lemma vanishing_thirty_case_has_card_one {n : ℕ} {ξ : Fin n → ℂ}
     {r : Fin n → Fin 5} {w : Fin n → ℂ}
     (hspec : ∀ i, w i ^ 6 = 1 ∧ ξ i = zeta 5 ^ (r i).val * w i)
@@ -1038,6 +1083,8 @@ private lemma vanishing_thirty_case_has_card_one {n : ℕ} {ξ : Fin n → ℂ}
     rw [hcon, Multiset.bind_singleton]
   rw [hb1, hb2]
 
+/-- In the full-coset case of the descent along `p = 5` with `n ≤ 10`, it is impossible for all
+five fibres to have at least two elements. -/
 private lemma vanishing_thirty_case_all_card_two {n : ℕ} {ξ : Fin n → ℂ}
     {r : Fin n → Fin 5} {w : Fin n → ℂ}
     (hmin : rootsOfUnity.IsMinimalVanishingRootSum ξ) (hn10 : n ≤ 10)
@@ -1141,10 +1188,9 @@ private lemma vanishing_thirty_case_all_card_two {n : ℕ} {ξ : Fin n → ℂ}
     omega
   omega
 
-/-- Any minimal vanishing sum of 30th roots of unity of length $n \le 10$ ($n > 0$) is either:
-- $n = 2$ (`{1, -1}`),
-- $n = 3$ (`{1, ζ_3, ζ_3^2}`),
-- or a `p = 5` split `IsFiveCosetSplit ξ` with `|D| = n - 5` and `0 ≤ |D| ≤ 4`! -/
+/-- A nonempty minimal vanishing sum `ξ` of `30`th roots of unity with `n ≤ 10` terms is, up to
+rotation and permutation, `1 + (-1)` or `1 + ζ₃ + ζ₃²`, or else `5 ≤ n ≤ 9` and
+`IsFiveCosetSplit ξ`. -/
 lemma minimalVanishing_pow_thirty_cases {n : ℕ} {ξ : Fin n → ℂ}
     (hmin : rootsOfUnity.IsMinimalVanishingRootSum ξ) (hpow : ∀ i, ξ i ^ 30 = 1)
     (hn0 : 0 < n) (hn10 : n ≤ 10) :
@@ -1205,6 +1251,8 @@ lemma minimalVanishing_pow_thirty_cases {n : ℕ} {ξ : Fin n → ℂ}
       exact absurd (vanishing_thirty_case_all_card_two hmin hn10 hspec hfull heq hno_van hcard_sum
         hge2) id
 
+/-- If prepending `-1` to four numbers `w i` gives a five-coset split, then the `w i` are
+`-ζ₅, -ζ₅², -ζ₅³, -ζ₅⁴`. -/
 private lemma vanishing_thirty_sum_one_card_four {w : Fin 4 → ℂ} {D : Finset (Fin 5)} {ρ : ℂ}
     (hρ : IsRootOfUnity ρ)
     (hD : (Finset.univ.val.map fun j : Fin 5 => ρ * (Fin.cons (-1) w : Fin 5 → ℂ) j) =
@@ -1278,9 +1326,9 @@ private lemma vanishing_thirty_sum_one_card_four {w : Fin 4 → ℂ} {D : Finset
   have herase : (Finset.univ.erase (0 : Fin 5)).val = {1, 2, 3, 4} := by decide
   rw [hshift, herase]; simp
 
-/-- A nonempty sum of $m \le 4$ 30th roots of unity equal to $1$ with no proper vanishing subsum
-is either $1$ ($m = 1$), $\{\zeta_6, \zeta_6^5\}$ ($m = 2$), or
-$\{-\zeta_5, -\zeta_5^2, -\zeta_5^3, -\zeta_5^4\}$ ($m = 4$). -/
+/-- If `m ≤ 4` thirtieth roots of unity sum to `1` and no nonempty subsum vanishes, then the
+multiset of terms is `{1}` (`m = 1`), `{ζ₆, ζ₆⁵}` (`m = 2`), or `{-ζ₅, -ζ₅², -ζ₅³, -ζ₅⁴}`
+(`m = 4`). -/
 lemma sum_pow_thirty_eq_one_cases {m : ℕ} {w : Fin m → ℂ} (hm : m ≤ 4) (hpow : ∀ i, w i ^ 30 = 1)
     (hsum : ∑ i, w i = 1)
     (hno_van : ∀ s : Finset (Fin m), s.Nonempty → ∑ i ∈ s, w i ≠ 0) :

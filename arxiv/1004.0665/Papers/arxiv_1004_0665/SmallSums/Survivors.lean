@@ -23,15 +23,28 @@ import Mathlib.Data.Nat.PrimeFin
 import Mathlib.Tactic.NormNum
 
 /-!
-# Section 4.2 (part 3): Symmetry Reduction and Survivor Classification
+# Reduction of pairs of roots of unity and the survivors of the finite computation
 
-This module completes the finite-case infrastructure for **Theorem 4.2.10**
-(`real_numRoots_le_five_classification`):
-1. `exists_reduced_pair_of_two_roots`: reduces any pair of roots of unity $(\omega_1, \omega_2)$
-   to a Galois-conjugate pair $(\zeta_N^{d \bmod N}, \zeta_N^b)$ with $d \mid N$, $d^2 \le N$,
-   $b \le N/2$, $d \le \gcd(b, N)$, $\gcd(d, \gcd(b, N)) = 1$ (and hence $\gcd(d, b) = 1$).
-2. `survivors4_classified`: classifies all 25 survivor triples in `survivors4`.
-3. `survivors5_classified`: classifies all 13 survivor triples in `survivors5`.
+This file supplies two ingredients of the proof of Theorem 4.2.10 of Calegari, Morrison, Snyder,
+*Cyclotomic integers, fusion categories, and subfactors* (arXiv:1004.0665v2), for the sums
+`ω₁ + ω₁⁻¹ + ω₂ + ω₂⁻¹` and `1 + ω₁ + ω₁⁻¹ + ω₂ + ω₂⁻¹` of items (4) and (5) of Lemma 4.1.3.
+First, every such sum is Galois conjugate to one in a normal form indexed by a triple
+`(N, d, b)`, which is the form enumerated by the finite computation in
+`Papers.arxiv_1004_0665.SmallSums.FiniteCheck`. Second, each of the triples in `survivors4` and
+`survivors5` that the computation leaves open is treated individually: its sum either has house
+at least `4 cos(2π/7)` or is, up to sign, conjugate to one of the ten numbers of Theorem 4.2.10.
+
+## Main results
+
+* `exists_reduced_pair_of_two_roots`: for roots of unity `ω₁`, `ω₂` there are `N`, `d`, `b` with
+  `d ∣ N`, `d² ≤ N`, `b ≤ N/2`, `d ≤ gcd(b, N)` and `gcd(d, gcd(b, N)) = 1` such that the four
+  term and five term sums built from `(ω₁, ω₂)` are Galois conjugate to those built from
+  `(ζ_N^d, ζ_N^b)`.
+* `survivors4_classified`: for `(N, a, b) ∈ survivors4` with
+  `β = ζ_N^a + ζ_N^{-a} + ζ_N^b + ζ_N^{-b}` and `numRoots β = 4`, either `4 cos(2π/7) ≤ house β`
+  or `ConjTenExceptions β`.
+* `survivors5_classified`: the same for `(N, a, b) ∈ survivors5` and
+  `β = 1 + ζ_N^a + ζ_N^{-a} + ζ_N^b + ζ_N^{-b}` with `numRoots β = 5`.
 -/
 
 public section
@@ -41,7 +54,7 @@ open Complex
 
 namespace Papers.arxiv_1004_0665
 
-/-! ### 1. Symmetry Reduction for Any Pair of Roots of Unity -/
+/-! ### Reduction of a pair of roots of unity to normal form -/
 
 /-- Lift a unit residue modulo `M` to a unit modulo `d * M`. -/
 private lemma exists_coprime_lift {d M r : ℕ} (hd : 0 < d) (hM : 0 < M)
@@ -89,7 +102,8 @@ private lemma exists_coprime_lift {d M r : ℕ} (hd : 0 < d) (hM : 0 < M)
     have h1p : 1 % p = 1 := Nat.mod_eq_of_lt hp.one_lt
     omega
 
-/-- Helper: conjugation of a 4-term sum `zeta N ^ a + ...` by `k` coprime to `N`. -/
+/-- For `k` coprime to `N`, the four term sum at exponents `(a, b)` is Galois conjugate to the
+one at `(k * a % N, k * b % N)`. -/
 private lemma isGaloisConjugate_four_mul {N a b k : ℕ} (hN : 0 < N) (hcop : Nat.Coprime k N) :
     IsGaloisConjugate
       (zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹)
@@ -108,7 +122,8 @@ private lemma isGaloisConjugate_four_mul {N a b k : ℕ} (hN : 0 < N) (hcop : Na
     cyclotomicRingHom_zeta_pow, cyclotomicRingHom_zeta_pow, hu,
     Nat.mod_mul_mod, Nat.mod_mul_mod]
 
-/-- Helper: conjugation of a 5-term sum `1 + zeta N ^ a + ...` by `k` coprime to `N`. -/
+/-- For `k` coprime to `N`, the five term sum at exponents `(a, b)` is Galois conjugate to the
+one at `(k * a % N, k * b % N)`. -/
 private lemma isGaloisConjugate_five_mul {N a b k : ℕ} (hN : 0 < N) (hcop : Nat.Coprime k N) :
     IsGaloisConjugate
       (1 + zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹)
@@ -127,7 +142,7 @@ private lemma isGaloisConjugate_five_mul {N a b k : ℕ} (hN : 0 < N) (hcop : Na
     cyclotomicRingHom_zeta_pow, cyclotomicRingHom_zeta_pow, hu,
     Nat.mod_mul_mod, Nat.mod_mul_mod]
 
-/-- Given `0 < N` and `a`, finds `k` coprime to `N` with `k * a % N = Nat.gcd a N % N`. -/
+/-- For `0 < N` and any `a` there is `k` coprime to `N` with `k * a % N = Nat.gcd a N % N`. -/
 private lemma exists_coprime_mul_mod_eq_gcd {N a : ℕ} (hN_pos : 0 < N) :
     ∃ k : ℕ, Nat.Coprime k N ∧ k * a % N = Nat.gcd a N % N := by
   let d : ℕ := Nat.gcd a N
@@ -182,10 +197,11 @@ private lemma fold_residue_half {N b'' : ℕ} (hlt : b'' < N) :
           rw [← pow_add, Nat.add_sub_cancel' hleN, zeta_pow_self])).symm
       rw [← hinv, inv_inv, add_comm]
 
-/-- Symmetry reduction for any pair of roots of unity `(ω₁, ω₂)`: produces `(N, d, b)` with
-`0 < d`, `d * d ≤ N`, `d ∣ N`, `b ≤ N / 2`, `d ≤ Nat.gcd b N`, `Nat.Coprime d (Nat.gcd b N)`
-(and hence `Nat.Coprime d b`) such that BOTH the 4-term sum and the 5-term sum are Galois conjugate
-to the canonical form at `(N, d % N, b)`. -/
+/-- Normal form for a pair of roots of unity `(ω₁, ω₂)`: there are `N`, `d`, `b` with `0 < N`,
+`0 < d`, `d * d ≤ N`, `d ∣ N`, `b ≤ N / 2`, `d ≤ Nat.gcd b N` and `Nat.Coprime d (Nat.gcd b N)`
+such that `ω₁ + ω₁⁻¹ + ω₂ + ω₂⁻¹` is Galois conjugate to `ζ_N^d + ζ_N^{-d} + ζ_N^b + ζ_N^{-b}`
+and `1 + ω₁ + ω₁⁻¹ + ω₂ + ω₂⁻¹` is Galois conjugate to `1 + ζ_N^d + ζ_N^{-d} + ζ_N^b + ζ_N^{-b}`
+(the exponent `d` is written `d % N`, which only differs when `N = 1`). -/
 theorem exists_reduced_pair_of_two_roots {ω₁ ω₂ : ℂ}
     (hω₁ : IsRootOfUnity ω₁) (hω₂ : IsRootOfUnity ω₂) :
     ∃ N d b : ℕ, 0 < N ∧ 0 < d ∧ d * d ≤ N ∧ d ∣ N ∧ b ≤ N / 2 ∧
@@ -283,8 +299,10 @@ theorem exists_reduced_pair_of_two_roots {ω₁ ω₂ : ℂ}
       linear_combination hzb
     rwa [← heq]
 
-/-! ### 2. Algebraic & Cosine Helpers for the 25 + 13 Survivor Triples -/
+/-! ### Conjugates, closed forms and numerical bounds for the survivors -/
 
+/-- For `k` coprime to `N`, `|2 cos(2πka/N) + 2 cos(2πkb/N)|` is at most the house of the four
+term sum at `(N, a, b)`. -/
 private lemma cos_sum_four_le_house {N a b k : ℕ} (hN : 0 < N) (hcop : Nat.Coprime k N) :
     |2 * Real.cos (2 * Real.pi * ((k * a % N : ℕ) : ℝ) / N) +
       2 * Real.cos (2 * Real.pi * ((k * b % N : ℕ) : ℝ) / N)| ≤
@@ -302,6 +320,8 @@ private lemma cos_sum_four_le_house {N a b k : ℕ} (hN : 0 < N) (hcop : Nat.Cop
   rw [heq, Complex.norm_real, Real.norm_eq_abs] at hle
   rwa [← heq] at hle
 
+/-- For `k` coprime to `N`, `|1 + 2 cos(2πka/N) + 2 cos(2πkb/N)|` is at most the house of the five
+term sum at `(N, a, b)`. -/
 private lemma cos_sum_five_le_house {N a b k : ℕ} (hN : 0 < N) (hcop : Nat.Coprime k N) :
     |1 + 2 * Real.cos (2 * Real.pi * ((k * a % N : ℕ) : ℝ) / N) +
       2 * Real.cos (2 * Real.pi * ((k * b % N : ℕ) : ℝ) / N)| ≤
@@ -556,7 +576,7 @@ private lemma cos_two_pi_div_11_add_four_gt :
     nlinarith
   linarith [four_cos_two_pi_div_seven_lt]
 
-/-! ### 3. Classification of All 25 `survivors4` Triples -/
+/-! ### The 25 triples of `survivors4` -/
 
 private lemma sin_gt_of_bounds {x lo hi c : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1)
     (hlo : lo < x) (hhi : x < hi) (hc : c ≤ lo - hi ^ 3 / 6 - hi ^ 5 / 100) :
@@ -1030,6 +1050,9 @@ private lemma survivors4_classified_part2c {N a b : ℕ}
       rw [h11, h71]
     rwa [heq] at hconj
 
+/-- The four term survivors in the proof of Theorem 4.2.10: if `(N, a, b) ∈ survivors4` and
+`β = ζ_N^a + ζ_N^{-a} + ζ_N^b + ζ_N^{-b}` has `numRoots β = 4`, then `4 cos(2π/7) ≤ house β` or
+`β` or `-β` is Galois conjugate to one of the ten numbers of Theorem 4.2.10. -/
 theorem survivors4_classified {N a b : ℕ} (hmem : (N, a, b) ∈ survivors4)
     (hnum : numRoots (zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) = 4) :
     4 * Real.cos (2 * Real.pi / 7) ≤
@@ -1050,7 +1073,7 @@ theorem survivors4_classified {N a b : ℕ} (hmem : (N, a, b) ∈ survivors4)
   · exact survivors4_classified_part2b h2b
   · exact survivors4_classified_part2c h2c
 
-/-! ### 4. Classification of All 13 `survivors5` Triples -/
+/-! ### The 13 triples of `survivors5` -/
 
 private lemma survivors5_classified_part1 {N a b : ℕ}
     (hmem : (N, a, b) ∈ [(5, 1, 1), (5, 1, 2), (7, 1, 2), (7, 1, 3), (10, 1, 3)])
@@ -1304,6 +1327,9 @@ private lemma survivors5_classified_part3 {N a b : ℕ}
       le_abs_self (1 + 2 * Real.cos (17 * Real.pi / 35) + 2 * Real.cos (3 * Real.pi / 35))
     linarith [four_cos_two_pi_div_seven_lt]
 
+/-- The five term survivors in the proof of Theorem 4.2.10: if `(N, a, b) ∈ survivors5` and
+`β = 1 + ζ_N^a + ζ_N^{-a} + ζ_N^b + ζ_N^{-b}` has `numRoots β = 5`, then `4 cos(2π/7) ≤ house β`
+or `β` or `-β` is Galois conjugate to one of the ten numbers of Theorem 4.2.10. -/
 theorem survivors5_classified {N a b : ℕ} (hmem : (N, a, b) ∈ survivors5)
     (hnum : numRoots (1 + zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) = 5) :
     4 * Real.cos (2 * Real.pi / 7) ≤

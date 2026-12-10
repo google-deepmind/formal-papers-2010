@@ -22,24 +22,47 @@ import Mathlib.NumberTheory.Primorial
 import Mathlib.Tactic.NormNum
 
 /-!
-# Section 4.1 (cont.): Theorem 4.1.2 (Poonen–Rubinstein) and Lemma 4.1.3
+# Classification of minimal vanishing sums of even length at most `10`
 
-This module completes Section 4.1 of Calegari–Morrison–Snyder (arXiv:1004.0665v2) under standard
-Lean axioms:
-- **Theorem 4.1.2 (`minimalVanishing_even_le_ten_classification`)**: Complete classification of
-  primitive vanishing sums of roots
-  of unity of even length $|S| \le 10$ up to rotation and permutation.
-- **Non-primitivity witnesses (`printed_vanishingSum8b_not_minimal`,
-  `printed_vanishingSum8c_not_minimal`)**:
-  Witnessing that the two 8-term 30th-root sums printed in Theorem 4.1.2 of the manuscript contain
-  2-term cancelling pairs ($\zeta_6^5 + \zeta_{30}^{10} = 0$ and $\zeta_6 + \zeta_{30}^{20} = 0$),
-  whereas the genuine primitive 8-term 30th-root sums are the two 3-doubled 5-coset splits
-  `vanishingSum8b` and `vanishingSum8c` (the exact form used in the manuscript's proof of Lemma
-  4.1.3).
-- **Lemma 4.1.3 (`real_numRoots_le_five_cases`)**: Classification of nonzero real cyclotomic
-  integers with
-  $\mathscr{N}(\beta) \le 5$, including the two real 5-root Galois orbits from the
-  $\zeta_7/\zeta_{10}$ 10-term vanishing sum derived in the manuscript's proof.
+Theorem 4.1.2 of Calegari, Morrison, Snyder (arXiv:1004.0665v2), due to Conway and Jones and to
+Poonen and Rubinstein, lists the primitive vanishing sums of roots of unity with an even number
+of terms, at most `10`. This file defines the eleven sums of that list and proves that every
+minimal vanishing sum of even length at most `10` is one of them, up to multiplication by a root
+of unity and permutation of the terms.
+
+## Main definitions
+
+* `vanishingSum2`, `vanishingSum6`, `vanishingSum8a`, `vanishingSum8b`, `vanishingSum8c`,
+  `vanishingSum10a`, `vanishingSum10b`, `vanishingSum10c`, `vanishingSum10d`, `vanishingSum10e`,
+  `vanishingSum10f`: the eleven sums, as tuples `Fin n → ℂ`.
+
+## Main results
+
+* `minimalVanishing_even_le_ten_classification`: a minimal vanishing sum of even length
+  `0 < n ≤ 10` is `EqUpToRotPerm` to one of the eleven sums (Theorem 4.1.2).
+* `minimalVanishing_even_le_ten_cosetSplit`: the same classification with the 8-term and 10-term
+  families expressed through `IsFiveCosetSplit` and `IsSevenCosetSplit`; this is the form used in
+  the proof of Lemma 4.1.3.
+* `printed_vanishingSum8b_not_minimal`, `printed_vanishingSum8c_not_minimal`: the second and
+  third 8-term sums as printed in the paper are not minimal.
+* `fiveCosetSplit_translate`, `sevenCosetSplit_translate`: rotating a coset split by a power of
+  `ζ₅`, respectively `ζ₇`, translates the set of doubled residues.
+
+## Implementation notes
+
+* The second and third 8-term sums printed in Theorem 4.1.2 of the paper,
+  `ζ₆ + ζ₆⁵ + ζ₃₀⁴ + ζ₃₀¹⁰ + ζ₃₀¹¹ + ζ₃₀¹⁷ + ζ₃₀²³ + ζ₃₀²⁴` and
+  `ζ₆ + ζ₆⁵ + ζ₃₀ + ζ₃₀² + ζ₃₀¹² + ζ₃₀¹³ + ζ₃₀¹⁹ + ζ₃₀²⁰`, each contain a pair of terms summing to
+  zero (`ζ₆⁵ + ζ₃₀¹⁰ = 0` and `ζ₆ + ζ₃₀²⁰ = 0`), so they are not primitive. `vanishingSum8b` and
+  `vanishingSum8c` are corrected sums: they are the two sums, up to rotation, of the shape
+  `ζ₅^a₁ + ζ₅^a₂ - ζ₅^a₃ (ζ₃ + ζ₃²) - ζ₅^a₄ (ζ₃ + ζ₃²) - ζ₅^a₅ (ζ₃ + ζ₃²)` that the paper itself
+  uses for these two sums in its proof of Lemma 4.1.3.
+* This file proves that the list is exhaustive. That each of the eleven sums is a minimal
+  vanishing sum is proved separately, in `VanishingSums/Primitive.lean`.
+* The proof rotates the sum so that all terms are `210`th roots of unity (Mann's theorem, with
+  `primorial 10 = 210`), descends along the prime `7` using
+  `minimalVanishing_prime_coset_descent`, and then uses the results on `30`th roots of unity
+  from `VanishingSums/Minimal.lean`.
 -/
 
 public section
@@ -49,14 +72,16 @@ open Complex
 
 namespace Papers.arxiv_1004_0665
 
-/-! ### 1. Basic `zeta` exponent arithmetic and Galois-action helpers -/
+/-! ### Arithmetic of powers of `zeta N` -/
 
+/-- Exponents of `zeta N` may be reduced modulo `N`. -/
 lemma zeta_pow_mod (N : ℕ) (k : ℕ) : zeta N ^ k = zeta N ^ (k % N) := by
   by_cases hN : N = 0
   · subst hN; simp
   · conv_lhs => rw [← Nat.mod_add_div k N]
     rw [pow_add, pow_mul, zeta_pow_self, one_pow, mul_one]
 
+/-- `ζ_d = ζ_{dk} ^ k`. -/
 lemma zeta_eq_zeta_mul_pow {d k : ℕ} (hd : 0 < d) (hk : 0 < k) :
     zeta d = zeta (d * k) ^ k := by
   rw [zeta_def_of_ne_zero hd.ne', zeta_def_of_ne_zero (Nat.mul_pos hd hk).ne',
@@ -66,14 +91,17 @@ lemma zeta_eq_zeta_mul_pow {d k : ℕ} (hd : 0 < d) (hk : 0 < k) :
   push_cast
   field_simp [hk0]
 
+/-- `ζ_d ^ a = ζ_{dk} ^ (k * a)`. -/
 lemma zeta_pow_eq_zeta_mul {d k a : ℕ} (hd : 0 < d) (hk : 0 < k) :
     zeta d ^ a = zeta (d * k) ^ (k * a) := by
   rw [zeta_eq_zeta_mul_pow hd hk, ← pow_mul]
 
+/-- Product of two powers of `zeta N`, with the exponent reduced modulo `N`. -/
 lemma zeta_mul_zeta_pow {N a b : ℕ} :
     zeta N ^ a * zeta N ^ b = zeta N ^ ((a + b) % N) := by
   rw [← pow_add, zeta_pow_mod]
 
+/-- `-1 = ζ_{2m} ^ m`. -/
 lemma neg_one_eq_zeta_even (m : ℕ) (hm : 0 < m) : (-1 : ℂ) = zeta (2 * m) ^ m := by
   rw [zeta_def_of_ne_zero (by omega), ← Complex.exp_nat_mul]
   have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
@@ -81,6 +109,7 @@ lemma neg_one_eq_zeta_even (m : ℕ) (hm : 0 < m) : (-1 : ℂ) = zeta (2 * m) ^ 
     push_cast; field_simp [hm0]
   rw [hexp, Complex.exp_pi_mul_I]
 
+/-- An integer power of `zeta N` as a natural power with exponent in `[0, N)`. -/
 lemma zeta_zpow_eq_pow {N : ℕ} (hN : 0 < N) (z : ℤ) :
     zeta N ^ z = zeta N ^ (z % (N : ℤ)).toNat := by
   have hdiv : z % (N : ℤ) + (N : ℤ) * (z / (N : ℤ)) = z := Int.emod_add_mul_ediv z (N : ℤ)
@@ -90,6 +119,8 @@ lemma zeta_zpow_eq_pow {N : ℕ} (hN : 0 < N) (z : ℤ) :
   rw [zpow_natCast, zeta_pow_self, one_zpow, mul_one] at h1
   rw [h1, ← zpow_natCast, Int.toNat_of_nonneg hnn]
 
+/-- The Galois automorphism of `ℚ(ζ_N)` attached to `u : (ZMod N)ˣ` sends `ζ_N ^ a` to
+`ζ_N ^ (u * a)`. -/
 lemma cyclotomicRingHom_zeta_pow {N : ℕ} [NeZero N] (u : (ZMod N)ˣ) (a : ℕ) :
     Complex.cyclotomicRingHom N u (zeta N ^ a) = zeta N ^ ((u : ZMod N).val * a % N) := by
   have hmem : zeta N ∈ Complex.cyclotomicIntermediateField N :=
@@ -107,46 +138,48 @@ lemma isRootOfUnity_zeta_pow (N : ℕ) (hN : 0 < N) (a : ℕ) : IsRootOfUnity (z
 lemma isRootOfUnity_zeta_zpow (N : ℕ) (hN : 0 < N) (z : ℤ) : IsRootOfUnity (zeta N ^ z) := by
   rw [zeta_zpow_eq_pow hN]; exact isRootOfUnity_zeta_pow N hN _
 
-/-! ### 2. The 11 canonical primitive even vanishing sums of Theorem 4.1.2 -/
+/-! ### The eleven sums of Theorem 4.1.2 -/
 
-/-- Canonical $|S| = 2$ primitive vanishing sum: $1 + (-1) = 0$. -/
-noncomputable def vanishingSum2 : Fin 2 → ℂ := ![1, -1]
+/-- The 2-term sum `1 + (-1) = 0` of Theorem 4.1.2. -/
+@[expose] noncomputable def vanishingSum2 : Fin 2 → ℂ := ![1, -1]
 
-/-- Canonical $|S| = 6$ primitive vanishing sum:
-$\zeta_6 + \zeta_6^5 + \zeta_5 + \zeta_5^2 + \zeta_5^3 + \zeta_5^4 = 0$. -/
-noncomputable def vanishingSum6 : Fin 6 → ℂ :=
+/-- The 6-term sum `ζ₆ + ζ₆⁵ + ζ₅ + ζ₅² + ζ₅³ + ζ₅⁴ = 0` of Theorem 4.1.2. -/
+@[expose] noncomputable def vanishingSum6 : Fin 6 → ℂ :=
   ![zeta 6, zeta 6 ^ 5, zeta 5, zeta 5 ^ 2, zeta 5 ^ 3, zeta 5 ^ 4]
 
 lemma vanishingSum6_eq : vanishingSum6 =
     ![zeta 6, zeta 6 ^ 5, zeta 5, zeta 5 ^ 2, zeta 5 ^ 3, zeta 5 ^ 4] := by
   rfl
 
-/-- First $|S| = 8$ primitive vanishing sum:
-$\zeta_6 + \zeta_6^5 + \zeta_7 + \zeta_7^2 + \zeta_7^3 + \zeta_7^4 + \zeta_7^5 + \zeta_7^6 = 0$. -/
-noncomputable def vanishingSum8a : Fin 8 → ℂ :=
+/-- The first 8-term sum `ζ₆ + ζ₆⁵ + ζ₇ + ζ₇² + ζ₇³ + ζ₇⁴ + ζ₇⁵ + ζ₇⁶ = 0` of
+Theorem 4.1.2. -/
+@[expose] noncomputable def vanishingSum8a : Fin 8 → ℂ :=
   ![zeta 6, zeta 6 ^ 5, zeta 7, zeta 7 ^ 2, zeta 7 ^ 3, zeta 7 ^ 4, zeta 7 ^ 5, zeta 7 ^ 6]
 
 lemma vanishingSum8a_eq : vanishingSum8a =
     ![zeta 6, zeta 6 ^ 5, zeta 7, zeta 7 ^ 2, zeta 7 ^ 3, zeta 7 ^ 4, zeta 7 ^ 5, zeta 7 ^ 6] := by
   rfl
 
-/-- Second $|S| = 8$ primitive vanishing sum (`IsFiveCosetSplit` with $D = \{0, 1, 2\}$):
-$\zeta_6 + \zeta_6^5 + \zeta_5(\zeta_6 + \zeta_6^5) + \zeta_5^2(\zeta_6 + \zeta_6^5)
-+ \zeta_5^3 + \zeta_5^4 = 0$. -/
-noncomputable def vanishingSum8b : Fin 8 → ℂ :=
+/-- The second 8-term sum of Theorem 4.1.2, in corrected form:
+`(ζ₆ + ζ₆⁵) + ζ₅ (ζ₆ + ζ₆⁵) + ζ₅² (ζ₆ + ζ₆⁵) + ζ₅³ + ζ₅⁴ = 0`, the five-coset split with doubled
+residues `D = {0, 1, 2}`. The 8-term sums of `30`th roots of unity printed in the paper are not
+minimal (`printed_vanishingSum8b_not_minimal`, `printed_vanishingSum8c_not_minimal`); this sum
+and `vanishingSum8c` replace them. -/
+@[expose] noncomputable def vanishingSum8b : Fin 8 → ℂ :=
   ![zeta 6, zeta 6 ^ 5, zeta 5 * zeta 6, zeta 5 * zeta 6 ^ 5,
     zeta 5 ^ 2 * zeta 6, zeta 5 ^ 2 * zeta 6 ^ 5, zeta 5 ^ 3, zeta 5 ^ 4]
 
-/-- Third $|S| = 8$ primitive vanishing sum (`IsFiveCosetSplit` with $D = \{0, 1, 3\}$):
-$\zeta_6 + \zeta_6^5 + \zeta_5(\zeta_6 + \zeta_6^5) + \zeta_5^2
-+ \zeta_5^3(\zeta_6 + \zeta_6^5) + \zeta_5^4 = 0$. -/
-noncomputable def vanishingSum8c : Fin 8 → ℂ :=
+/-- The third 8-term sum of Theorem 4.1.2, in corrected form:
+`(ζ₆ + ζ₆⁵) + ζ₅ (ζ₆ + ζ₆⁵) + ζ₅² + ζ₅³ (ζ₆ + ζ₆⁵) + ζ₅⁴ = 0`, the five-coset split with doubled
+residues `D = {0, 1, 3}`. See `vanishingSum8b` for how this differs from the sum printed in the
+paper. -/
+@[expose] noncomputable def vanishingSum8c : Fin 8 → ℂ :=
   ![zeta 6, zeta 6 ^ 5, zeta 5 * zeta 6, zeta 5 * zeta 6 ^ 5,
     zeta 5 ^ 2, zeta 5 ^ 3 * zeta 6, zeta 5 ^ 3 * zeta 6 ^ 5, zeta 5 ^ 4]
 
-/-- First $|S| = 10$ primitive vanishing sum ($\zeta_7$ and $\zeta_{10}$):
-$\zeta_7 + \dots + \zeta_7^6 + \zeta_{10} + \zeta_{10}^3 + \zeta_{10}^7 + \zeta_{10}^9 = 0$. -/
-noncomputable def vanishingSum10a : Fin 10 → ℂ :=
+/-- The first 10-term sum
+`ζ₇ + ζ₇² + ζ₇³ + ζ₇⁴ + ζ₇⁵ + ζ₇⁶ + ζ₁₀ + ζ₁₀³ + ζ₁₀⁷ + ζ₁₀⁹ = 0` of Theorem 4.1.2. -/
+@[expose] noncomputable def vanishingSum10a : Fin 10 → ℂ :=
   ![zeta 7, zeta 7 ^ 2, zeta 7 ^ 3, zeta 7 ^ 4, zeta 7 ^ 5, zeta 7 ^ 6,
     zeta 10, zeta 10 ^ 3, zeta 10 ^ 7, zeta 10 ^ 9]
 
@@ -154,36 +187,51 @@ lemma vanishingSum10a_eq : vanishingSum10a =
     ![zeta 7, zeta 7 ^ 2, zeta 7 ^ 3, zeta 7 ^ 4, zeta 7 ^ 5, zeta 7 ^ 6,
       zeta 10, zeta 10 ^ 3, zeta 10 ^ 7, zeta 10 ^ 9] := by rfl
 
-/-- Second $|S| = 10$ primitive vanishing sum ($42$nd roots, $D = \{0, 1, 2\}$ mod 7). -/
-noncomputable def vanishingSum10b : Fin 10 → ℂ :=
+/-- The second 10-term sum
+`1 + ζ₃ + ζ₇ + ζ₇² + ζ₂₁¹⁰ + ζ₂₁¹³ + ζ₄₂ + ζ₄₂²⁵ + ζ₄₂³¹ + ζ₄₂³⁷ = 0`
+of Theorem 4.1.2. Up to rotation it is the seven-coset split with doubled residues
+`D = {0, 1, 2}`. -/
+@[expose] noncomputable def vanishingSum10b : Fin 10 → ℂ :=
   ![1, zeta 3, zeta 7, zeta 7 ^ 2, zeta 21 ^ 10, zeta 21 ^ 13,
     zeta 42, zeta 42 ^ 25, zeta 42 ^ 31, zeta 42 ^ 37]
 
-/-- Third $|S| = 10$ primitive vanishing sum ($42$nd roots, $D = \{0, 1, 3\}$ mod 7). -/
-noncomputable def vanishingSum10c : Fin 10 → ℂ :=
+/-- The third 10-term sum
+`1 + ζ₃ + ζ₇ + ζ₇³ + ζ₂₁¹⁰ + ζ₂₁¹⁶ + ζ₄₂ + ζ₄₂¹⁹ + ζ₄₂³¹ + ζ₄₂³⁷ = 0`
+of Theorem 4.1.2. Up to rotation it is the seven-coset split with doubled residues
+`D = {0, 1, 3}`. -/
+@[expose] noncomputable def vanishingSum10c : Fin 10 → ℂ :=
   ![1, zeta 3, zeta 7, zeta 7 ^ 3, zeta 21 ^ 10, zeta 21 ^ 16,
     zeta 42, zeta 42 ^ 19, zeta 42 ^ 31, zeta 42 ^ 37]
 
-/-- Fourth $|S| = 10$ primitive vanishing sum ($42$nd roots, $D = \{0, 1, 4\}$ mod 7). -/
-noncomputable def vanishingSum10d : Fin 10 → ℂ :=
+/-- The fourth 10-term sum
+`1 + ζ₃ + ζ₇ + ζ₇⁴ + ζ₂₁¹⁰ + ζ₂₁¹⁹ + ζ₄₂ + ζ₄₂¹⁹ + ζ₄₂²⁵ + ζ₄₂³⁷ = 0`
+of Theorem 4.1.2. Up to rotation it is the seven-coset split with doubled residues
+`D = {0, 1, 4}`. -/
+@[expose] noncomputable def vanishingSum10d : Fin 10 → ℂ :=
   ![1, zeta 3, zeta 7, zeta 7 ^ 4, zeta 21 ^ 10, zeta 21 ^ 19,
     zeta 42, zeta 42 ^ 19, zeta 42 ^ 25, zeta 42 ^ 37]
 
-/-- Fifth $|S| = 10$ primitive vanishing sum ($42$nd roots, $D = \{0, 1, 5\}$ mod 7). -/
-noncomputable def vanishingSum10e : Fin 10 → ℂ :=
+/-- The fifth 10-term sum
+`1 + ζ₃ + ζ₇ + ζ₇⁵ + ζ₂₁ + ζ₂₁¹⁰ + ζ₄₂ + ζ₄₂¹⁹ + ζ₄₂²⁵ + ζ₄₂³¹ = 0`
+of Theorem 4.1.2. Up to rotation it is the seven-coset split with doubled residues
+`D = {0, 1, 5}`. -/
+@[expose] noncomputable def vanishingSum10e : Fin 10 → ℂ :=
   ![1, zeta 3, zeta 7, zeta 7 ^ 5, zeta 21, zeta 21 ^ 10,
     zeta 42, zeta 42 ^ 19, zeta 42 ^ 25, zeta 42 ^ 31]
 
-/-- Sixth $|S| = 10$ primitive vanishing sum ($42$nd roots, $D = \{0, 2, 4\}$ mod 7). -/
-noncomputable def vanishingSum10f : Fin 10 → ℂ :=
+/-- The sixth 10-term sum
+`1 + ζ₃ + ζ₇² + ζ₇⁴ + ζ₂₁¹³ + ζ₂₁¹⁹ + ζ₄₂ + ζ₄₂¹³ + ζ₄₂²⁵ + ζ₄₂³⁷ = 0`
+of Theorem 4.1.2. Up to rotation it is the seven-coset split with doubled residues
+`D = {0, 2, 4}`. -/
+@[expose] noncomputable def vanishingSum10f : Fin 10 → ℂ :=
   ![1, zeta 3, zeta 7 ^ 2, zeta 7 ^ 4, zeta 21 ^ 13, zeta 21 ^ 19,
     zeta 42, zeta 42 ^ 13, zeta 42 ^ 25, zeta 42 ^ 37]
 
-/-- Witness of the manuscript discrepancy in Theorem 4.1.2 (lines 463–464 of `Small.tex`):
-the printed 8-term 30th-root sum
-$\zeta_6 + \zeta_6^5 + \zeta_{30}^4 + \zeta_{30}^{10} + \zeta_{30}^{11} + \zeta_{30}^{17}
-+ \zeta_{30}^{23} + \zeta_{30}^{24} = 0$ is NOT primitive, because
-$\zeta_6^5 + \zeta_{30}^{10} = \zeta_{30}^{25} + \zeta_{30}^{10} = 0$. -/
+/-! ### The 8-term sums of `30`th roots of unity printed in the paper -/
+
+/-- The second 8-term sum as printed in Theorem 4.1.2 of the paper,
+`ζ₆ + ζ₆⁵ + ζ₃₀⁴ + ζ₃₀¹⁰ + ζ₃₀¹¹ + ζ₃₀¹⁷ + ζ₃₀²³ + ζ₃₀²⁴`, is not a minimal vanishing sum: its
+terms `ζ₆⁵ = ζ₃₀²⁵` and `ζ₃₀¹⁰` already sum to zero. The corrected sum is `vanishingSum8b`. -/
 theorem printed_vanishingSum8b_not_minimal :
     ¬ rootsOfUnity.IsMinimalVanishingRootSum
       ![zeta 6, zeta 6 ^ 5, zeta 30 ^ 4, zeta 30 ^ 10, zeta 30 ^ 11, zeta 30 ^ 17,
@@ -207,11 +255,9 @@ theorem printed_vanishingSum8b_not_minimal :
     rw [huniv]; exact Finset.mem_univ 0
   revert h0; decide
 
-/-- Witness of the manuscript discrepancy in Theorem 4.1.2 (lines 465–466 of `Small.tex`):
-the printed 8-term 30th-root sum
-$\zeta_6 + \zeta_6^5 + \zeta_{30} + \zeta_{30}^2 + \zeta_{30}^{12} + \zeta_{30}^{13}
-+ \zeta_{30}^{19} + \zeta_{30}^{20} = 0$ is NOT primitive, because
-$\zeta_6 + \zeta_{30}^{20} = \zeta_{30}^5 + \zeta_{30}^{20} = 0$. -/
+/-- The third 8-term sum as printed in Theorem 4.1.2 of the paper,
+`ζ₆ + ζ₆⁵ + ζ₃₀ + ζ₃₀² + ζ₃₀¹² + ζ₃₀¹³ + ζ₃₀¹⁹ + ζ₃₀²⁰`, is not a minimal vanishing sum: its
+terms `ζ₆ = ζ₃₀⁵` and `ζ₃₀²⁰` already sum to zero. The corrected sum is `vanishingSum8c`. -/
 theorem printed_vanishingSum8c_not_minimal :
     ¬ rootsOfUnity.IsMinimalVanishingRootSum
       ![zeta 6, zeta 6 ^ 5, zeta 30, zeta 30 ^ 2, zeta 30 ^ 12, zeta 30 ^ 13,
@@ -235,12 +281,14 @@ theorem printed_vanishingSum8c_not_minimal :
     rw [huniv]; exact Finset.mem_univ 1
   revert h1; decide
 
-/-! ### 3. Translation-orbit classification for `IsFiveCosetSplit` and `IsSevenCosetSplit` -/
+/-! ### Coset splits up to translation of the doubled residues -/
 
 private lemma fin_pow_shift {p : ℕ} (a c : Fin p) :
     zeta p ^ c.val * zeta p ^ a.val = zeta p ^ (c + a).val := by
   rw [← pow_add, zeta_pow_mod, Fin.val_add]
 
+/-- Multiplying a five-coset split with doubled residues `D` by `ζ₅ ^ c` gives the five-coset
+split with doubled residues `c + D`. -/
 lemma fiveCosetSplit_translate {n : ℕ} {ξ : Fin n → ℂ} {D : Finset (Fin 5)} {ρ : ℂ}
     (hm : (Finset.univ.val.map fun i => ρ * ξ i) =
       (D.val.map fun a => zeta 5 ^ a.val * zeta 6) +
@@ -285,6 +333,8 @@ lemma fiveCosetSplit_translate {n : ℕ} {ξ : Fin n → ℂ} {D : Finset (Fin 5
     apply Multiset.map_congr rfl; intro a _; exact fin_pow_shift a c
   rw [h1, h2, h3]
 
+/-- Multiplying a seven-coset split with doubled residues `D` by `ζ₇ ^ c` gives the seven-coset
+split with doubled residues `c + D`. -/
 lemma sevenCosetSplit_translate {n : ℕ} {ξ : Fin n → ℂ} {D : Finset (Fin 7)} {ρ : ℂ}
     (hm : (Finset.univ.val.map fun i => ρ * ξ i) =
       (D.val.map fun a => zeta 7 ^ a.val * zeta 6) +
@@ -327,6 +377,7 @@ lemma sevenCosetSplit_translate {n : ℕ} {ξ : Fin n → ℂ} {D : Finset (Fin 
     dsimp only [Function.comp_def]; exact fin_pow_shift a c
   rw [h1, h2, h3]
 
+/-- Every 3-element subset of `Fin 5` is a translate of `{0, 1, 2}` or `{0, 1, 3}`. -/
 private lemma fin5_card3_orbit (D : Finset (Fin 5)) (hD : D.card = 3) :
     ∃ c : Fin 5, D.image (c + ·) = {0, 1, 2} ∨ D.image (c + ·) = {0, 1, 3} := by
   obtain ⟨a, b, d, hab, had, hbd, rfl⟩ := Finset.card_eq_three.mp hD
@@ -345,6 +396,8 @@ private lemma fin5_card3_orbit (D : Finset (Fin 5)) (hD : D.card = 3) :
     · congr 1; abel
   rwa [him]
 
+/-- Every 3-element subset of `Fin 7` is a translate of `{0, 1, 2}`, `{0, 1, 3}`, `{0, 1, 4}`,
+`{0, 1, 5}` or `{0, 2, 4}`. -/
 private lemma fin7_card3_orbit (D : Finset (Fin 7)) (hD : D.card = 3) :
     ∃ c : Fin 7,
       D.image (c + ·) = {0, 1, 2} ∨ D.image (c + ·) = {0, 1, 3} ∨
@@ -369,6 +422,7 @@ private lemma fin7_card3_orbit (D : Finset (Fin 7)) (hD : D.card = 3) :
     · congr 1; abel
   rwa [him]
 
+/-- A five-coset split with `6` terms is `vanishingSum6` up to rotation and permutation. -/
 private lemma fiveCosetSplit_eq_vanishingSum6 {n : ℕ} {ξ : Fin n → ℂ} (hn : n = 6)
     (h : IsFiveCosetSplit ξ) : EqUpToRotPerm ξ vanishingSum6 := by
   rcases isFiveCosetSplit_iff.mp h with ⟨D, ρ, hρ, hm⟩
@@ -400,6 +454,8 @@ private lemma fiveCosetSplit_eq_vanishingSum6 {n : ℕ} {ξ : Fin n → ℂ} (hn
   simp only [Multiset.count_add, Multiset.coe_count, List.count_cons, List.count_nil]
   norm_num; ring
 
+/-- A five-coset split with `8` terms is `vanishingSum8b` or `vanishingSum8c` up to rotation and
+permutation. -/
 private lemma fiveCosetSplit_eq_vanishingSum8 {n : ℕ} {ξ : Fin n → ℂ} (hn : n = 8)
     (h : IsFiveCosetSplit ξ) : EqUpToRotPerm ξ vanishingSum8b ∨ EqUpToRotPerm ξ vanishingSum8c := by
   rcases isFiveCosetSplit_iff.mp h with ⟨D, ρ, hρ, hm⟩
@@ -447,9 +503,8 @@ private lemma fiveCosetSplit_eq_vanishingSum8 {n : ℕ} {ξ : Fin n → ℂ} (hn
     simp only [Multiset.count_add, Multiset.coe_count, List.count_cons, List.count_nil]
     norm_num; ring
 
-/-- Helper: express all 10 entries of `vanishingSum10b..10f` after rotating by `ζ_42^35` as `ζ_42`
-powers
-matching `IsSevenCosetSplit` for `{0,1,2}, {0,1,3}, {0,1,4}, {0,1,5}, {0,2,4}`! -/
+/-- The terms of a seven-coset split with doubled residues `D`, written as powers of `ζ₄₂`:
+`ζ₇ ^ a * ζ₆ = ζ₄₂ ^ (6 a + 7)`, `ζ₇ ^ a * ζ₆⁵ = ζ₄₂ ^ (6 a + 35)` and `ζ₇ ^ a = ζ₄₂ ^ (6 a)`. -/
 private lemma sevenCosetSplit_multiset_42 (D : Finset (Fin 7)) :
     (D.val.map fun a => zeta 7 ^ a.val * zeta 6) +
     (D.val.map fun a => zeta 7 ^ a.val * zeta 6 ^ 5) +
@@ -470,6 +525,8 @@ private lemma sevenCosetSplit_multiset_42 (D : Finset (Fin 7)) :
   · apply Multiset.map_congr rfl; intro a _
     rw [h7 a.val, zeta_pow_mod]
 
+/-- A seven-coset split with `10` terms is one of `vanishingSum10b`, …, `vanishingSum10f` up to
+rotation and permutation. -/
 private lemma sevenCosetSplit_eq_vanishingSum10 {n : ℕ} {ξ : Fin n → ℂ} (hn : n = 10)
     (h : IsSevenCosetSplit ξ) :
     EqUpToRotPerm ξ vanishingSum10b ∨ EqUpToRotPerm ξ vanishingSum10c ∨
@@ -582,8 +639,7 @@ private lemma sevenCosetSplit_eq_vanishingSum10 {n : ℕ} {ξ : Fin n → ℂ} (
     simp only [Multiset.count_add, Multiset.coe_count, List.count_cons, List.count_nil]
     norm_num; ring
 
-/-! ### 4. Theorem 4.1.2 (`minimalVanishing_even_le_ten_classification`): even primitive sums of
-length $\le 10$ -/
+/-! ### Theorem 4.1.2: minimal vanishing sums of even length at most `10` -/
 
 private abbrev vscFiber {n : ℕ} (r : Fin n → Fin 7) (a : Fin 7) : Finset (Fin n) :=
   Finset.univ.filter fun i => r i = a
@@ -967,9 +1023,14 @@ private lemma vsc_single_seven_coset {n : ℕ} {ξ : Fin n → ℂ} {ρ₀ : ℂ
     · exact Or.inr (Or.inl ⟨hn6, fiveCosetSplit_eq_vanishingSum6 hn6 hsplit5_ξ⟩)
     · exact Or.inr (Or.inr (Or.inl ⟨hn8, Or.inr hsplit5_ξ⟩))
 
-/-- Structural form of Theorem 4.1.2 (`minimalVanishing_even_le_ten_classification`) returning
-`IsFiveCosetSplit` (for $n = 8$)
-and `IsSevenCosetSplit` (for $n = 10$) directly for downstream pairing arguments in Lemma 4.1.3. -/
+/-- Structural form of Theorem 4.1.2. A minimal vanishing sum `ξ` of roots of unity of even length
+`0 < n ≤ 10` satisfies one of:
+* `n = 2` and `ξ` is `vanishingSum2` up to rotation and permutation;
+* `n = 6` and `ξ` is `vanishingSum6` up to rotation and permutation;
+* `n = 8` and `ξ` is `vanishingSum8a` up to rotation and permutation, or `IsFiveCosetSplit ξ`;
+* `n = 10` and `ξ` is `vanishingSum10a` up to rotation and permutation, or `IsSevenCosetSplit ξ`.
+
+The coset-split form of the last two cases is the one used in the proof of Lemma 4.1.3. -/
 theorem minimalVanishing_even_le_ten_cosetSplit {n : ℕ} {ξ : Fin n → ℂ}
     (hmin : rootsOfUnity.IsMinimalVanishingRootSum ξ)
     (hn0 : 0 < n) (hn10 : n ≤ 10) (heven : Even n) :
@@ -1074,15 +1135,19 @@ theorem minimalVanishing_even_le_ten_cosetSplit {n : ℕ} {ξ : Fin n → ℂ}
       · exact Or.inr (Or.inr (Or.inr ⟨hn10', Or.inr (vsc_seven_case_split hρ₀ hα_root hpart_η
           hfiber_cls hD4_0)⟩))
 
-/-- **Theorem 4.1.2** (Conway–Jones, Poonen–Rubinstein):
-Every primitive vanishing sum of roots of unity of even length $0 < n \le 10$ is equivalent
-(up to rotation by a root of unity and permutation) to one of the 11 canonical sums:
-- $n = 2$: `vanishingSum2`
-- $n = 4$: none (impossible!)
-- $n = 6$: `vanishingSum6`
-- $n = 8$: `vanishingSum8a`, `vanishingSum8b`, or `vanishingSum8c`
-- $n = 10$: `vanishingSum10a`, `vanishingSum10b`, `vanishingSum10c`, `vanishingSum10d`,
-  `vanishingSum10e`, or `vanishingSum10f`. -/
+/-- **Theorem 4.1.2** (Conway, Jones; Poonen, Rubinstein). Every primitive vanishing sum of roots
+of unity of even length `0 < n ≤ 10` is, up to multiplication by a root of unity and permutation
+of the terms, one of the following eleven sums:
+* `n = 2`: `vanishingSum2`;
+* `n = 6`: `vanishingSum6`;
+* `n = 8`: `vanishingSum8a`, `vanishingSum8b` or `vanishingSum8c`;
+* `n = 10`: `vanishingSum10a`, `vanishingSum10b`, `vanishingSum10c`, `vanishingSum10d`,
+  `vanishingSum10e` or `vanishingSum10f`.
+
+In particular `n = 4` does not occur (see also `not_minimalVanishing_four`). The sums
+`vanishingSum8b` and `vanishingSum8c` are corrected versions of the two 8-term sums of `30`th
+roots of unity printed in the paper, which are not primitive. This theorem only asserts that the
+list is exhaustive. -/
 theorem minimalVanishing_even_le_ten_classification {n : ℕ} {ξ : Fin n → ℂ}
     (hmin : rootsOfUnity.IsMinimalVanishingRootSum ξ)
     (hn0 : 0 < n) (hn10 : n ≤ 10) (heven : Even n) :

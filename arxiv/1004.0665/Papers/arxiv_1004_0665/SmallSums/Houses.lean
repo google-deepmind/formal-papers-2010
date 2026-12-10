@@ -22,14 +22,43 @@ import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Tactic.NormNum
 
 /-!
-# Section 4.2 (part 1): Exceptional House Bounds & Classification Helpers
+# The exceptional numbers of Theorem 4.2.10 and their houses
 
-This module establishes the 10 exceptional real cyclotomic integers of **Theorem 4.2.10**
-(`real_numRoots_le_five_classification`), their algebraic identifications, strict house lower
-bounds $> 4\cos(2\pi/7)$
-for all excluded exceptional orbits of Lemma 4.1.3, the complete proof for Item (3)
-($\beta = \pm(1 + \omega + \omega^{-1})$), and the $76/33$ bounds needed for **Corollary 4.2.12**
-(`conjFourExceptions_or_le_house`), all under standard Lean axioms.
+This file prepares the proofs of Theorem 4.2.10 and Corollary 4.2.12 of Calegari, Morrison,
+Snyder, *Cyclotomic integers, fusion categories, and subfactors* (arXiv:1004.0665v2). It defines
+the ten real numbers listed in Theorem 4.2.10, identifies some of them with the sums of roots of
+unity that occur in Lemma 4.1.3, shows that the other exceptional Galois orbits of Lemma 4.1.3
+have house larger than `4 cos(2π/7)`, treats sums of the form `±(1 + ω + ω⁻¹)`, and deduces the
+conclusion of Corollary 4.2.12 from that of Theorem 4.2.10.
+
+## Main definitions
+
+* `exc1`, ..., `exc10`: the ten real numbers of Theorem 4.2.10, in increasing order, from
+  `(√3 + √7)/2 ≈ 2.1889` to `2 cos(11π/42) + 2 cos(13π/42) ≈ 2.4870`.
+* `ConjTenExceptions β`: `β` or `-β` is Galois conjugate to one of `exc1`, ..., `exc10`.
+* `ConjFourExceptions β`: `β` or `-β` is Galois conjugate to one of `exc1`, ..., `exc4`, the
+  numbers of Corollary 4.2.12.
+
+## Main results
+
+* `gamma7b_eq_exc1`: `ζ₈₄⁻⁹ + ζ₈₄⁻⁷ + ζ₈₄³ + ζ₈₄²⁷ = (√3 + √7)/2`.
+* `eta3_eq_exc7`: `ζ₁₂ + ζ₂₀ + ζ₂₀¹⁷ = 2 cos(π/30) + 2 cos(13π/30)`.
+* `house_gamma7a_gt`, `house_one_add_eta3_gt`, `house_one_add_gamma7a_gt`,
+  `house_one_add_gamma7b_gt`, `house_gamma8d_gt`, `house_gamma8e_gt`, and the variants for the
+  negatives: the remaining exceptional numbers of items (7) and (8) of Lemma 4.1.3 have house
+  larger than `4 cos(2π/7)`.
+* `one_add_rootOfUnity_add_inv_classification`: if `β = ±(1 + ω + ω⁻¹)` has `numRoots β = 3`,
+  then `4 cos(2π/7) ≤ house β` or `ConjTenExceptions β` (item (3) of Lemma 4.1.3, as needed for
+  Theorem 4.2.10).
+* `conjFourExceptions_or_le_house_of_cases`: the conclusion of Theorem 4.2.10 implies that of
+  Corollary 4.2.12 when `numRoots β ≥ 3`.
+
+## Implementation notes
+
+The paper states the third alternative of Theorem 4.2.10 as "a conjugate of `β` is one of the
+following numbers". The hypotheses are invariant under `β ↦ -β`, but the list is not (`1 + √2`
+and `1 + 2 cos(2π/7)` are not conjugate to their negatives), so `ConjTenExceptions` and
+`ConjFourExceptions` allow `β` or `-β`.
 -/
 
 public section
@@ -39,7 +68,7 @@ open Complex
 
 namespace Papers.arxiv_1004_0665
 
-/-! ### 1. The 10 Exceptional Real Numbers of Theorem 4.2.10 -/
+/-! ### The ten exceptional real numbers of Theorem 4.2.10 -/
 
 /-- First exceptional real number of Theorem 4.2.10: `(√3 + √7) / 2`. -/
 noncomputable def exc1 : ℝ := (Real.sqrt 3 + Real.sqrt 7) / 2
@@ -94,15 +123,16 @@ lemma exc9_def : exc9 = Real.sqrt 6 := by rfl
 lemma exc10_def : exc10 = 2 * Real.cos (11 * Real.pi / 42) + 2 * Real.cos (13 * Real.pi / 42) := by
   rfl
 
-/-- Predicate that `±β` is Galois conjugate to one of the 10 exceptional real numbers in
-Theorem 4.2.10 (`real_numRoots_le_five_classification`). (Note: up to sign is required for
-non-symmetric orbits such as
-`-(1 + √2)` and `-(1 + 2 cos(2π/7))`.) -/
+/-- `β` or `-β` is Galois conjugate to one of the ten exceptional real numbers `exc1`, ...,
+`exc10` of Theorem 4.2.10. The paper's wording ("a conjugate of `β` is one of ...") has no sign;
+the sign is needed for the orbits that are not stable under negation, such as those of
+`-(1 + √2)` and `-(1 + 2 cos(2π/7))`. -/
 def ConjTenExceptions (β : ℂ) : Prop :=
   let eqOrNeg (x : ℝ) : Prop := IsGaloisConjugate β (x : ℂ) ∨ IsGaloisConjugate (-β) (x : ℂ)
   eqOrNeg exc1 ∨ eqOrNeg exc2 ∨ eqOrNeg exc3 ∨ eqOrNeg exc4 ∨ eqOrNeg exc5 ∨
   eqOrNeg exc6 ∨ eqOrNeg exc7 ∨ eqOrNeg exc8 ∨ eqOrNeg exc9 ∨ eqOrNeg exc10
 
+/-- Unfolding of `ConjTenExceptions` as a disjunction of twenty conjugacy statements. -/
 lemma conjTenExceptions_iff (β : ℂ) : ConjTenExceptions β ↔
     (IsGaloisConjugate β (exc1 : ℂ) ∨ IsGaloisConjugate (-β) (exc1 : ℂ)) ∨
     (IsGaloisConjugate β (exc2 : ℂ) ∨ IsGaloisConjugate (-β) (exc2 : ℂ)) ∨
@@ -116,8 +146,9 @@ lemma conjTenExceptions_iff (β : ℂ) : ConjTenExceptions β ↔
     (IsGaloisConjugate β (exc10 : ℂ) ∨ IsGaloisConjugate (-β) (exc10 : ℂ)) := by
   rfl
 
-/-! ### 2. General House & Cosine Helpers -/
+/-! ### Real and imaginary parts of `zeta N ^ k`, and numerical bounds -/
 
+/-- The real part of `zeta N ^ k` is `cos (2πk/N)`. -/
 lemma re_zeta_pow {N : ℕ} (hN : 0 < N) (k : ℕ) :
     (zeta N ^ k).re = Real.cos (2 * Real.pi * k / N) := by
   rw [zeta_def_of_ne_zero hN.ne', ← Complex.exp_nat_mul]
@@ -125,6 +156,7 @@ lemma re_zeta_pow {N : ℕ} (hN : 0 < N) (k : ℕ) :
       ((2 * Real.pi * k / N : ℝ) : ℂ) * Complex.I := by push_cast; ring
   rw [hexp, Complex.exp_ofReal_mul_I_re]
 
+/-- The imaginary part of `zeta N ^ k` is `sin (2πk/N)`. -/
 lemma im_zeta_pow {N : ℕ} (hN : 0 < N) (k : ℕ) :
     (zeta N ^ k).im = Real.sin (2 * Real.pi * k / N) := by
   rw [zeta_def_of_ne_zero hN.ne', ← Complex.exp_nat_mul]
@@ -132,6 +164,7 @@ lemma im_zeta_pow {N : ℕ} (hN : 0 < N) (k : ℕ) :
       ((2 * Real.pi * k / N : ℝ) : ℂ) * Complex.I := by push_cast; ring
   rw [hexp, Complex.exp_ofReal_mul_I_im]
 
+/-- `ζ_N^k + ζ_N^{-k} = 2 cos (2πk/N)`. -/
 lemma zeta_pow_add_inv {N : ℕ} (hN : 0 < N) (k : ℕ) :
     zeta N ^ k + (zeta N ^ k)⁻¹ = ((2 * Real.cos (2 * Real.pi * k / N) : ℝ) : ℂ) := by
   have hinv : (zeta N ^ k)⁻¹ = starRingEnd ℂ (zeta N ^ k) :=
@@ -141,6 +174,7 @@ lemma zeta_pow_add_inv {N : ℕ} (hN : 0 < N) (k : ℕ) :
   · rw [Complex.add_re, Complex.conj_re, Complex.ofReal_re, re_zeta_pow hN k]; ring
   · rw [Complex.add_im, Complex.conj_im, Complex.ofReal_im, add_neg_cancel]
 
+/-- The numerical bound `4 cos(2π/7) < 2.502`. -/
 lemma four_cos_two_pi_div_seven_lt : 4 * Real.cos (2 * Real.pi / 7) < 2.502 := by
   have hpi : (3.1415 : ℝ) < Real.pi := Real.pi_gt_d4
   have hpi_lt : Real.pi < 3.1416 := Real.pi_lt_d4
@@ -162,17 +196,20 @@ lemma four_cos_two_pi_div_seven_lt : 4 * Real.cos (2 * Real.pi / 7) < 2.502 := b
   rw [hdup]
   nlinarith
 
+/-- The threshold `76/33` of Corollary 4.2.12 is smaller than the threshold `4 cos(2π/7)` of
+Theorem 4.2.10. -/
 lemma seventy_six_div_thirty_three_lt_four_cos :
     (76 / 33 : ℝ) < 4 * Real.cos (2 * Real.pi / 7) := by
   have hpi : Real.pi < 3.1416 := Real.pi_lt_d4
   have hpi0 : (0 : ℝ) < Real.pi := Real.pi_pos
   have hlb : 1 - (2 * Real.pi / 7) ^ 2 / 2 ≤ Real.cos (2 * Real.pi / 7) :=
     Real.one_sub_sq_div_two_le_cos
-  -- Note: `1 - (2π/7)^2/2 ≈ 0.597`, `4 * 0.597 = 2.388 > 2.30303 = 76/33`!
+  -- Note: `1 - (2π/7)^2/2 ≈ 0.597`, `4 * 0.597 = 2.388 > 2.30303 = 76/33`
   nlinarith [sq_nonneg (2 * Real.pi / 7)]
 
-/-! ### 3. Algebraic Identifications for `gamma7b`, `eta3`, `exc2`, `exc4`, `exc8`, `exc9` -/
+/-! ### Closed forms for `gamma7b`, `eta3` and `exc8` -/
 
+/-- The number `ζ₈₄⁻⁹ + ζ₈₄⁻⁷ + ζ₈₄³ + ζ₈₄²⁷` of Lemma 4.1.3, item (7b), equals `(√3 + √7)/2`. -/
 lemma gamma7b_eq_exc1 : gamma7b = (exc1 : ℂ) := by
   rw [gamma7b_def, exc1_def]
   have hz77 : zeta 84 ^ (-7 : ℤ) = ((Real.sqrt 3 / 2 : ℝ) : ℂ) - ((1 / 2 : ℝ) : ℂ) * Complex.I := by
@@ -291,6 +328,8 @@ lemma gamma7b_eq_exc1 : gamma7b = (exc1 : ℂ) := by
   rw [hrearr, hg_eq, hg_val, hz77]
   push_cast; ring
 
+/-- The number `ζ₁₂ + ζ₂₀ + ζ₂₀¹⁷` of Lemma 4.1.3, item (6), equals
+`2 cos(π/30) + 2 cos(13π/30)`. -/
 lemma eta3_eq_exc7 : eta3 = (exc7 : ℂ) := by
   rw [eta3_def, exc7_def]
   have h12 : zeta 12 = zeta 60 ^ 5 :=
@@ -368,6 +407,7 @@ lemma eta3_eq_exc7 : eta3 = (exc7 : ℂ) := by
         rw [hsum]; ring
     _ = _ := by rw [hcos1, hcos13]; push_cast; ring
 
+/-- `1 + √2 = 1 + ζ₈ + ζ₈⁻¹`. -/
 lemma exc8_eq_one_add_zeta8 : (exc8 : ℂ) = 1 + zeta 8 + (zeta 8)⁻¹ := by
   rw [exc8_def]
   have h1 : zeta 8 + (zeta 8)⁻¹ = ((Real.sqrt 2 : ℝ) : ℂ) := by
@@ -379,7 +419,7 @@ lemma exc8_eq_one_add_zeta8 : (exc8 : ℂ) = 1 + zeta 8 + (zeta 8)⁻¹ := by
     congr 1; ring
   rw [add_assoc, h1]; push_cast; ring
 
-/-! ### 4. Strict House Lower Bounds `> 4 cos(2π/7)` for Excluded Lemma 4.1.3 Orbits -/
+/-! ### Exceptional orbits of Lemma 4.1.3 with house larger than `4 cos(2π/7)` -/
 
 private lemma re_zeta84_pow (k : ℕ) :
     (zeta 84 ^ k).re = Real.cos (2 * Real.pi * k / 84) :=
@@ -389,6 +429,8 @@ private lemma re_zeta60_pow (k : ℕ) :
     (zeta 60 ^ k).re = Real.cos (2 * Real.pi * k / 60) :=
   re_zeta_pow (by norm_num : 0 < 60) k
 
+/-- The house of `1 + η₃`, with `η₃ = ζ₁₂ + ζ₂₀ + ζ₂₀¹⁷` (Lemma 4.1.3, item (7c)),
+is larger than `4 cos(2π/7)`. -/
 lemma house_one_add_eta3_gt : 4 * Real.cos (2 * Real.pi / 7) < house (1 + eta3) := by
   have h60 : 1 + eta3 = 1 + zeta 60 ^ 5 + zeta 60 ^ 3 + zeta 60 ^ 51 := by
     rw [eta3_def]
@@ -424,6 +466,7 @@ lemma house_one_add_eta3_gt : 4 * Real.cos (2 * Real.pi / 7) < house (1 + eta3) 
   have hc3 : (0.5 : ℝ) < Real.cos (3 * Real.pi / 10) := by nlinarith [hcos_lb (3 * Real.pi / 10)]
   linarith [four_cos_two_pi_div_seven_lt]
 
+/-- The house of `-(1 + η₃)`, with `η₃ = ζ₁₂ + ζ₂₀ + ζ₂₀¹⁷`, is larger than `4 cos(2π/7)`. -/
 lemma house_neg_one_add_eta3_gt : 4 * Real.cos (2 * Real.pi / 7) < house (-(1 + eta3)) := by
   have hci : IsCyclotomicInt (1 + eta3) := by
     rw [eta3_def]
@@ -434,6 +477,8 @@ lemma house_neg_one_add_eta3_gt : 4 * Real.cos (2 * Real.pi / 7) < house (-(1 + 
   rw [house_neg hci]
   exact house_one_add_eta3_gt
 
+/-- The house of `ζ₈₄⁻⁹ + ζ₈₄⁻⁷ + ζ₈₄³ + ζ₈₄¹⁵` (Lemma 4.1.3, item (7a))
+is larger than `4 cos(2π/7)`. -/
 lemma house_gamma7a_gt : 4 * Real.cos (2 * Real.pi / 7) < house gamma7a := by
   have h84 : gamma7a = zeta 84 ^ 75 + zeta 84 ^ 77 + zeta 84 ^ 3 + zeta 84 ^ 15 := by
     rw [gamma7a_def, zeta_zpow_eq_pow (by norm_num), zeta_zpow_eq_pow (by norm_num),
@@ -471,6 +516,7 @@ lemma house_gamma7a_gt : 4 * Real.cos (2 * Real.pi / 7) < house gamma7a := by
     Real.cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩
   linarith [four_cos_two_pi_div_seven_lt]
 
+/-- The house of `1 + gamma7a` (Lemma 4.1.3, item (8b)) is larger than `4 cos(2π/7)`. -/
 lemma house_one_add_gamma7a_gt : 4 * Real.cos (2 * Real.pi / 7) < house (1 + gamma7a) := by
   have h84 : gamma7a = zeta 84 ^ 75 + zeta 84 ^ 77 + zeta 84 ^ 3 + zeta 84 ^ 15 := by
     rw [gamma7a_def, zeta_zpow_eq_pow (by norm_num), zeta_zpow_eq_pow (by norm_num),
@@ -509,6 +555,7 @@ lemma house_one_add_gamma7a_gt : 4 * Real.cos (2 * Real.pi / 7) < house (1 + gam
     Real.cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩
   linarith [four_cos_two_pi_div_seven_lt]
 
+/-- The house of `-(1 + gamma7a)` is larger than `4 cos(2π/7)`. -/
 lemma house_neg_one_add_gamma7a_gt : 4 * Real.cos (2 * Real.pi / 7) < house (-(1 + gamma7a)) := by
   have h84 : gamma7a = zeta 84 ^ 75 + zeta 84 ^ 77 + zeta 84 ^ 3 + zeta 84 ^ 15 := by
     rw [gamma7a_def, zeta_zpow_eq_pow (by norm_num), zeta_zpow_eq_pow (by norm_num),
@@ -523,6 +570,8 @@ lemma house_neg_one_add_gamma7a_gt : 4 * Real.cos (2 * Real.pi / 7) < house (-(1
   rw [house_neg hci]
   exact house_one_add_gamma7a_gt
 
+/-- The house of `1 + gamma7b = 1 + (√3 + √7)/2` (Lemma 4.1.3, item (8c))
+is larger than `4 cos(2π/7)`. -/
 lemma house_one_add_gamma7b_gt : 4 * Real.cos (2 * Real.pi / 7) < house (1 + gamma7b) := by
   have h84 : gamma7b = zeta 84 ^ 75 + zeta 84 ^ 77 + zeta 84 ^ 3 + zeta 84 ^ 27 := by
     rw [gamma7b_def, zeta_zpow_eq_pow (by norm_num), zeta_zpow_eq_pow (by norm_num),
@@ -545,6 +594,7 @@ lemma house_one_add_gamma7b_gt : 4 * Real.cos (2 * Real.pi / 7) < house (1 + gam
     rw [Real.lt_sqrt (by norm_num)]; norm_num
   linarith [four_cos_two_pi_div_seven_lt]
 
+/-- The house of `-(1 + gamma7b)` is larger than `4 cos(2π/7)`. -/
 lemma house_neg_one_add_gamma7b_gt : 4 * Real.cos (2 * Real.pi / 7) < house (-(1 + gamma7b)) := by
   have h84 : gamma7b = zeta 84 ^ 75 + zeta 84 ^ 77 + zeta 84 ^ 3 + zeta 84 ^ 27 := by
     rw [gamma7b_def, zeta_zpow_eq_pow (by norm_num), zeta_zpow_eq_pow (by norm_num),
@@ -559,6 +609,8 @@ lemma house_neg_one_add_gamma7b_gt : 4 * Real.cos (2 * Real.pi / 7) < house (-(1
   rw [house_neg hci]
   exact house_one_add_gamma7b_gt
 
+/-- The house of `ζ₈₄⁻⁹ + ζ₈₄⁻⁷ + ζ₈₄ + ζ₈₄³ + ζ₈₄¹³` (Lemma 4.1.3, item (8d))
+is larger than `4 cos(2π/7)`. -/
 lemma house_gamma8d_gt : 4 * Real.cos (2 * Real.pi / 7) < house gamma8d := by
   have h84 : gamma8d =
       zeta 84 ^ 75 + zeta 84 ^ 77 + zeta 84 ^ 1 + zeta 84 ^ 3 + zeta 84 ^ 13 := by
@@ -601,6 +653,8 @@ lemma house_gamma8d_gt : 4 * Real.cos (2 * Real.pi / 7) < house gamma8d := by
     Real.cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩
   linarith [four_cos_two_pi_div_seven_lt]
 
+/-- The house of `ζ₈₄⁻⁹ + ζ₈₄⁻⁷ + ζ₈₄¹⁵ + ζ₈₄²⁵ + ζ₈₄⁷³` (Lemma 4.1.3, item (8e))
+is larger than `4 cos(2π/7)`. -/
 lemma house_gamma8e_gt : 4 * Real.cos (2 * Real.pi / 7) < house gamma8e := by
   have h84 : gamma8e =
       zeta 84 ^ 75 + zeta 84 ^ 77 + zeta 84 ^ 15 + zeta 84 ^ 25 + zeta 84 ^ 73 := by
@@ -615,8 +669,8 @@ lemma house_gamma8e_gt : 4 * Real.cos (2 * Real.pi / 7) < house gamma8e := by
       (isCyclotomicInt_zeta_pow 84 (by norm_num) 15)).add
       (isCyclotomicInt_zeta_pow 84 (by norm_num) 25)).add
       (isCyclotomicInt_zeta_pow 84 (by norm_num) 73)).isAlgebraic
-  -- Witness conjugate at `u = 47 ∈ (ZMod 84)ˣ`: exponents `[81, 7, 33, 83, 71]`!
-  -- `re = cos(π/14) + cos(π/6) - cos(3π/14) + cos(π/42) + cos(13π/42) ≈ +2.6196 > 2.53`!
+  -- Witness conjugate at `u = 47 ∈ (ZMod 84)ˣ`: exponents `[81, 7, 33, 83, 71]`
+  -- `re = cos(π/14) + cos(π/6) - cos(3π/14) + cos(π/42) + cos(13π/42) ≈ +2.6196 > 2.53`
   let u : (ZMod 84)ˣ := ZMod.unitOfCoprime 47 (by decide)
   have hle_house : ‖Complex.cyclotomicRingHom 84 u gamma8e‖ ≤ house gamma8e :=
     norm_le_house halg (cyclotomicRingHom_mem_rootSet u halg)
@@ -670,9 +724,11 @@ lemma house_gamma8e_gt : 4 * Real.cos (2 * Real.pi / 7) < house gamma8e := by
   have hc5 : (0.52 : ℝ) < Real.cos (13 * Real.pi / 42) := by nlinarith [hcos_lb (13 * Real.pi / 42)]
   linarith [four_cos_two_pi_div_seven_lt]
 
-/-! ### 5. Item (3) of Lemma 4.1.3: `β = ±(ω + ω⁻¹ + 1)` with `numRoots β = 3` -/
+/-! ### Item (3) of Lemma 4.1.3: `β = ±(ω + ω⁻¹ + 1)` with `numRoots β = 3` -/
 
-private lemma smallRootHouses_isGaloisConjugate_std {ω : ℂ} (hω : IsRootOfUnity ω) :
+/-- For a root of unity `ω` of order `N`, `ω + ω⁻¹ + 1` is Galois conjugate to
+`ζ_N + ζ_N⁻¹ + 1`. -/
+private lemma isGaloisConjugate_one_add_rootOfUnity_std {ω : ℂ} (hω : IsRootOfUnity ω) :
     IsGaloisConjugate (ω + ω⁻¹ + 1) (zeta (orderOf ω) + (zeta (orderOf ω))⁻¹ + 1) := by
   have hci_pos : IsCyclotomicInt (ω + ω⁻¹ + 1) :=
     ((IsCyclotomicInt.of_isRootOfUnity hω).add
@@ -720,7 +776,8 @@ private lemma smallRootHouses_isGaloisConjugate_std {ω : ℂ} (hω : IsRootOfUn
     simpa only [ZMod.val_natCast] using h2
   rw [hmul1, ← zeta_pow_mod, pow_one, ← hω_eq]
 
-private lemma smallRootHouses_house_std_ge_of_ge_nine {N : ℕ} (hN9 : 9 ≤ N)
+/-- For `N ≥ 9`, the house of `ζ_N + ζ_N⁻¹ + 1` is at least `4 cos(2π/7)`. -/
+private lemma house_one_add_zeta_ge_of_ge_nine {N : ℕ} (hN9 : 9 ≤ N)
     (halg : IsAlgebraic ℚ (zeta N + (zeta N)⁻¹ + 1)) :
     4 * Real.cos (2 * Real.pi / 7) ≤ house (zeta N + (zeta N)⁻¹ + 1) := by
   have hN_pos : 0 < N := by omega
@@ -751,7 +808,9 @@ private lemma smallRootHouses_house_std_ge_of_ge_nine {N : ℕ} (hN9 : 9 ≤ N)
     rw [hdup9]; nlinarith
   linarith [four_cos_two_pi_div_seven_lt]
 
-private lemma smallRootHouses_numRoots_le_two_of_small_order {ω : ℂ} (hω : IsRootOfUnity ω)
+/-- If `ω` has order `2`, `3`, `4`, `5` or `6`, then `ω + ω⁻¹ + 1` is a sum of at most two roots
+of unity. -/
+private lemma numRoots_one_add_le_two_of_small_order {ω : ℂ} (hω : IsRootOfUnity ω)
     (hcases : orderOf ω = 2 ∨ orderOf ω = 3 ∨ orderOf ω = 4 ∨ orderOf ω = 5 ∨ orderOf ω = 6) :
     numRoots (ω + ω⁻¹ + 1) ≤ 2 := by
   rcases hcases with hN | hN | hN | hN | hN
@@ -831,9 +890,9 @@ private lemma smallRootHouses_numRoots_le_two_of_small_order {ω : ℂ} (hω : I
     exact numRoots_le_of_sum ![1, 1] (fun i => by fin_cases i <;> exact isRootOfUnity_one)
       (by rw [Fin.sum_univ_two]; exact heq.symm)
 
-/-- Item (3) of Theorem 4.2.10: if `numRoots β = 3` and `β = ±(ω + ω⁻¹ + 1)` for a root of unity
-`ω`, then either `house β ≥ 4 cos(2π/7)`, or `±β` is Galois conjugate to `1 + 2 cos(2π/7)` or
-`1 + √2`. -/
+/-- Theorem 4.2.10 for item (3) of Lemma 4.1.3: if `numRoots β = 3` and `β = ±(ω + ω⁻¹ + 1)`
+for a root of unity `ω`, then `4 cos(2π/7) ≤ house β` or `ConjTenExceptions β`. In the second
+case `ω` has order `7` or `8` and `β` or `-β` is conjugate to `1 + 2 cos(2π/7)` or `1 + √2`. -/
 theorem one_add_rootOfUnity_add_inv_classification {β ω : ℂ} (hω : IsRootOfUnity ω)
     (hnum : numRoots β = 3)
     (hβ : β = ω + ω⁻¹ + 1 ∨ β = -(ω + ω⁻¹ + 1)) :
@@ -852,7 +911,7 @@ theorem one_add_rootOfUnity_add_inv_classification {β ω : ℂ} (hω : IsRootOf
   let N : ℕ := orderOf ω
   have hN_pos : 0 < N := orderOf_pos_iff.mpr (isRootOfUnity_iff_isOfFinOrder.mp hω)
   have hconj_std : IsGaloisConjugate (ω + ω⁻¹ + 1) (zeta N + (zeta N)⁻¹ + 1) :=
-    smallRootHouses_isGaloisConjugate_std hω
+    isGaloisConjugate_one_add_rootOfUnity_std hω
   by_cases hN1 : N = 1
   · left
     rw [hhouse_eq, house_eq_of_isGaloisConjugate hconj_std, hN1]
@@ -889,14 +948,15 @@ theorem one_add_rootOfUnity_add_inv_classification {β ω : ℂ} (hω : IsRootOf
   by_cases hN9 : 9 ≤ N
   · left
     rw [hhouse_eq, house_eq_of_isGaloisConjugate hconj_std]
-    exact smallRootHouses_house_std_ge_of_ge_nine hN9 hconj_std.isAlgebraic_right
+    exact house_one_add_zeta_ge_of_ge_nine hN9 hconj_std.isAlgebraic_right
   · exfalso
     have hcases : N = 2 ∨ N = 3 ∨ N = 4 ∨ N = 5 ∨ N = 6 := by omega
-    have hle2 := smallRootHouses_numRoots_le_two_of_small_order hω hcases
+    have hle2 := numRoots_one_add_le_two_of_small_order hω hcases
     omega
 
-/-! ### 6. Lower Bounds `≥ 76/33` for `exc5..exc10` and Deduction of Corollary 4.2.12 -/
+/-! ### The bound `76/33` for `exc5`, ..., `exc10` and the deduction of Corollary 4.2.12 -/
 
+/-- `76/33 ≤ 1 + 2 cos(4π/13) + 2 cos(6π/13)`. -/
 lemma exc5_ge_76_div_33 : (76 / 33 : ℝ) ≤ exc5 := by
   rw [exc5_def]
   have hpi_lt : Real.pi < 3.1416 := Real.pi_lt_d4
@@ -909,7 +969,7 @@ lemma exc5_ge_76_div_33 : (76 / 33 : ℝ) ≤ exc5 := by
   have hc4 : (0.559 : ℝ) < Real.cos (4 * Real.pi / 13) := by
     rw [show 4 * Real.pi / 13 = 2 * (2 * Real.pi / 13) by ring, Real.cos_two_mul]
     nlinarith
-  -- `cos(6π/13) = sin(π/26) > 0.11`, so `1 + 2*0.559 + 2*0.11 = 2.338 > 76/33`!
+  -- `cos(6π/13) = sin(π/26) > 0.11`, so `1 + 2*0.559 + 2*0.11 = 2.338 > 76/33`
   have hs6 : (0.11 : ℝ) < Real.cos (6 * Real.pi / 13) := by
     rw [show 6 * Real.pi / 13 = Real.pi / 2 - Real.pi / 26 by ring, Real.cos_pi_div_two_sub]
     have hx0 : (0 : ℝ) ≤ Real.pi / 26 := by positivity
@@ -927,14 +987,15 @@ lemma exc5_ge_76_div_33 : (76 / 33 : ℝ) ≤ exc5 := by
     linarith [hb.left]
   linarith
 
+/-- `76/33 ≤ 1 + 2 cos(2π/11) + 2 cos(6π/11)`. -/
 lemma exc6_ge_76_div_33 : (76 / 33 : ℝ) ≤ exc6 := by
   rw [exc6_def]
   have hpi_lt : Real.pi < 3.1416 := Real.pi_lt_d4
   have hpi_gt : (3.1415 : ℝ) < Real.pi := Real.pi_gt_d4
   have hcos_lb : ∀ x : ℝ, 1 - x ^ 2 / 2 ≤ Real.cos x := fun x => Real.one_sub_sq_div_two_le_cos
-  -- `cos(2π/11) ≥ 1 - (2π/11)²/2 > 0.836`!
-  -- `cos(6π/11) = -sin(π/22)`, and `sin(π/22) ≤ π/22 < 0.143`!
-  -- `1 + 2 * 0.836 - 2 * 0.143 = 2.386 > 2.304 > 76/33`!
+  -- `cos(2π/11) ≥ 1 - (2π/11)²/2 > 0.836`
+  -- `cos(6π/11) = -sin(π/22)`, and `sin(π/22) ≤ π/22 < 0.143`
+  -- `1 + 2 * 0.836 - 2 * 0.143 = 2.386 > 2.304 > 76/33`
   have hc2 : (0.836 : ℝ) < Real.cos (2 * Real.pi / 11) := by
     nlinarith [hcos_lb (2 * Real.pi / 11)]
   have hc6 : -(0.143 : ℝ) < Real.cos (6 * Real.pi / 11) := by
@@ -943,12 +1004,13 @@ lemma exc6_ge_76_div_33 : (76 / 33 : ℝ) ≤ exc6 := by
     linarith
   linarith
 
+/-- `76/33 ≤ 2 cos(π/30) + 2 cos(13π/30)`. -/
 lemma exc7_ge_76_div_33 : (76 / 33 : ℝ) ≤ exc7 := by
   rw [exc7_def]
   have hpi_lt : Real.pi < 3.15 := Real.pi_lt_d2
   have hpi_gt : (3.14 : ℝ) < Real.pi := Real.pi_gt_d2
   have hcos_lb : ∀ x : ℝ, 1 - x ^ 2 / 2 ≤ Real.cos x := fun x => Real.one_sub_sq_div_two_le_cos
-  -- `cos(π/30) > 0.99`, `cos(13π/30) = sin(π/15) > 0.20` ⇒ `2*(0.99 + 0.20) = 2.38 > 76/33`!
+  -- `cos(π/30) > 0.99`, `cos(13π/30) = sin(π/15) > 0.20` ⇒ `2*(0.99 + 0.20) = 2.38 > 76/33`
   have hc1 : (0.99 : ℝ) < Real.cos (Real.pi / 30) := by nlinarith [hcos_lb (Real.pi / 30)]
   have hc13 : (0.20 : ℝ) < Real.cos (13 * Real.pi / 30) := by
     rw [show 13 * Real.pi / 30 = Real.pi / 2 - Real.pi / 15 by ring, Real.cos_pi_div_two_sub]
@@ -967,35 +1029,40 @@ lemma exc7_ge_76_div_33 : (76 / 33 : ℝ) ≤ exc7 := by
     linarith [hb.left]
   linarith
 
+/-- `76/33 ≤ 1 + √2`. -/
 lemma exc8_ge_76_div_33 : (76 / 33 : ℝ) ≤ exc8 := by
   rw [exc8_def]
   have hs2 : (1.4 : ℝ) < Real.sqrt 2 := by rw [Real.lt_sqrt (by norm_num)]; norm_num
   linarith
 
+/-- `76/33 ≤ √6`. -/
 lemma exc9_ge_76_div_33 : (76 / 33 : ℝ) ≤ exc9 := by
   rw [exc9_def]
   have hs6 : (2.4 : ℝ) < Real.sqrt 6 := by rw [Real.lt_sqrt (by norm_num)]; norm_num
   linarith
 
+/-- `76/33 ≤ 2 cos(11π/42) + 2 cos(13π/42)`. -/
 lemma exc10_ge_76_div_33 : (76 / 33 : ℝ) ≤ exc10 := by
   rw [exc10_def]
   have hpi_lt : Real.pi < 3.1416 := Real.pi_lt_d4
   have hpi_gt : (3.1415 : ℝ) < Real.pi := Real.pi_gt_d4
   have hcos_lb : ∀ x : ℝ, 1 - x ^ 2 / 2 ≤ Real.cos x := fun x => Real.one_sub_sq_div_two_le_cos
   -- `cos(11π/42) > 1 - (11π/42)²/2 > 0.66`, `cos(13π/42) > 1 - (13π/42)²/2 > 0.52`
-  -- `2 * (0.66 + 0.52) = 2.36 > 76/33`!
+  -- `2 * (0.66 + 0.52) = 2.36 > 76/33`
   have hc11 : (0.66 : ℝ) < Real.cos (11 * Real.pi / 42) := by
     nlinarith [hcos_lb (11 * Real.pi / 42)]
   have hc13 : (0.52 : ℝ) < Real.cos (13 * Real.pi / 42) := by
     nlinarith [hcos_lb (13 * Real.pi / 42)]
   linarith
 
-/-- Predicate that `±β` is Galois conjugate to one of the 4 smallest exceptional numbers
-(`exc1`, `exc2`, `exc3`, `exc4`) of Corollary 4.2.12 (`conjFourExceptions_or_le_house`). -/
+/-- `β` or `-β` is Galois conjugate to one of the four numbers `(√3 + √7)/2`, `√5`,
+`1 + 2 cos(2π/7)`, `(1 + √5)/√2` of Corollary 4.2.12 (`exc1`, ..., `exc4`). The paper's wording
+has no sign; it is needed for `-(1 + 2 cos(2π/7))`. -/
 def ConjFourExceptions (β : ℂ) : Prop :=
   let eqOrNeg (x : ℝ) : Prop := IsGaloisConjugate β (x : ℂ) ∨ IsGaloisConjugate (-β) (x : ℂ)
   eqOrNeg exc1 ∨ eqOrNeg exc2 ∨ eqOrNeg exc3 ∨ eqOrNeg exc4
 
+/-- Unfolding of `ConjFourExceptions` as a disjunction of eight conjugacy statements. -/
 lemma conjFourExceptions_iff (β : ℂ) : ConjFourExceptions β ↔
     (IsGaloisConjugate β (exc1 : ℂ) ∨ IsGaloisConjugate (-β) (exc1 : ℂ)) ∨
     (IsGaloisConjugate β (exc2 : ℂ) ∨ IsGaloisConjugate (-β) (exc2 : ℂ)) ∨
@@ -1003,8 +1070,9 @@ lemma conjFourExceptions_iff (β : ℂ) : ConjFourExceptions β ↔
     (IsGaloisConjugate β (exc4 : ℂ) ∨ IsGaloisConjugate (-β) (exc4 : ℂ)) := by
   rfl
 
-/-- Deduction of **Corollary 4.2.12** (`conjFourExceptions_or_le_house`) from **Theorem 4.2.10**
-(`real_numRoots_le_five_classification`). -/
+/-- Corollary 4.2.12 from the conclusion of Theorem 4.2.10: if a cyclotomic integer `β` with
+`numRoots β ≥ 3` satisfies `numRoots β ≤ 2`, `4 cos(2π/7) ≤ house β` or `ConjTenExceptions β`,
+then `ConjFourExceptions β` or `76/33 ≤ house β`. -/
 lemma conjFourExceptions_or_le_house_of_cases {β : ℂ} (hβ : IsCyclotomicInt β) (h3 : 3 ≤ numRoots β)
     (huse : numRoots β ≤ 2 ∨ 4 * Real.cos (2 * Real.pi / 7) ≤ house β ∨ ConjTenExceptions β) :
     ConjFourExceptions β ∨ (76 / 33 : ℝ) ≤ house β := by

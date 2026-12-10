@@ -33,39 +33,67 @@ import TauCeti.RingTheory.Semisimple.Star
 import TauCeti.RingTheory.Semisimple.Wedderburn.Presentation
 
 /-!
-# Principal graphs of finite-depth subfactors
+# Principal graphs of finite-depth subfactors, combinatorially
 
-Section 3 of the paper, for subfactors. The paper uses three facts about a finite-depth subfactor
-`A < B` (all recalled in Section 3):
+This file covers the subfactor half of Section 3 of the paper: Lemma 3.0.7, Lemma 3.0.9 and the
+identification of the index with the square of the largest eigenvalue of the principal graph.
 
-1. its principal even part `C` is a fusion category containing `X = {}_A B_A`;
-2. if `B` is the biadjacency matrix of the principal graph, between the even vertices (simple
-   objects of `C`) and the odd vertices, then `B Bᵀ` is the matrix of left multiplication by `[X]`
-   on `K(C)`;
-3. the index `[B : A]` is `FP(X)`.
+**Subfactors are not formalized.** There are no von Neumann algebras or bimodules here. For a
+finite-depth subfactor `A < B`, Section 3 of the paper recalls that
 
-No von Neumann algebras are formalized here. Instead `FiniteDepthSubfactorData C` packages
-exactly the data in (1)–(3), and every theorem about subfactors is a theorem about this
-structure. This is what the paper's arguments use, but the passage from an actual subfactor to
-this data is not formalized.
+1. the principal even part `C` is a fusion category containing the object `X = {}_A B_A`;
+2. if `B` is the biadjacency matrix of the principal graph `Γ`, between the even vertices (the
+   simple objects of `C`) and the odd vertices, then `B Bᵀ` is the matrix of left multiplication
+   by `[X]` on `K₀(C)`;
+3. the index `[B : A]` equals `FP(X)`.
+
+The arguments of the paper use nothing else about the subfactor. The structure
+`PrincipalGraphData C` records exactly the combinatorial data in (1) and (2): an object `X`
+of a fusion category `C`, a finite set of odd vertices, and an `ℕ`-valued matrix `B` with `B Bᵀ`
+equal to the matrix of left multiplication by `[X]`. The index is then *defined* as `FP(X)`.
+
+The structure does not ask that `X` be an algebra, that `𝟙` occur in `X` exactly once
+(irreducibility), that the graph be connected, or that `C` be unitary. So it describes a larger
+class of objects than finite-depth subfactors, and some of its instances do not come from any
+subfactor (see `principalGraphDataIndexTwo`). A theorem quantified over all `PrincipalGraphData`
+therefore implies the corresponding statement about finite-depth subfactors, but only together
+with the fact, not formalized here, that every finite-depth subfactor gives rise to such data.
 
 ## Main definitions
 
-* `FiniteDepthSubfactorData C`: an object `genObj : C` and a matrix `biadj` with
-  `biadj * biadjᵀ = ` left multiplication by `[genObj]`.
-* `FiniteDepthSubfactorData.index`: `FP(genObj)`.
-* `FiniteDepthSubfactorData.IsPrincipalGraph`: a simple graph is the principal graph.
+* `PrincipalGraphData C`: an object `genObj : C`, a finite type `Odd` and a matrix
+  `biadj : Matrix (SimpleClasses C) Odd ℕ` such that `biadj * biadjᵀ` is the matrix of left
+  multiplication by `[genObj]` on `SplitK0 C` in the basis of simple classes.
+* `bipartiteAdjacencyMatrix B`: the block matrix `[[0, B], [Bᵀ, 0]]`.
+* `PrincipalGraphData.index`: `FP(genObj)`.
+* `PrincipalGraphData.IsGraph`: a simple graph `G` is isomorphic to the bipartite
+  graph with biadjacency matrix `biadj`.
 
 ## Main results
 
-* `FiniteDepthSubfactorData.isAbelianOverRat_sq_of_finrank_ker_eq_one`: Lemma 3.0.7. If `λ` is a
-  multiplicity-one eigenvalue of the principal graph
-  then `ℚ(λ²)` is abelian (assuming `ENOCyclotomic C`).
-* `FiniteDepthSubfactorData.IsPrincipalGraph.index_eq`: the index is the square of the largest
-  eigenvalue of the principal graph.
-* `FiniteDepthSubfactorData.index_eq_four_cos_sq_of_le_four`: Lemma 3.0.9. An index `≤ 4` is
-  `4 cos²(π/n)`. (This does not need
-  `ENOCyclotomic`.)
+* `PrincipalGraphData.isAbelianOverRat_sq_of_finrank_ker_eq_one`: Lemma 3.0.7. Assuming
+  `ENOCyclotomic C`, if `λ` is an eigenvalue of `[[0, B], [Bᵀ, 0]]` with one-dimensional
+  eigenspace, then `ℚ(λ²)` is abelian (and `λ²` is a totally real cyclotomic integer).
+  `PrincipalGraphData.isAbelianOverRat_sq_of_rootMultiplicity_eq_one` is the same statement
+  for a simple root of the characteristic polynomial.
+* `PrincipalGraphData.index_conjugates_bounds`: the index is an algebraic integer all of
+  whose Galois conjugates are real and lie in `[0, index]`.
+* `PrincipalGraphData.index_eq_four_cos_sq_of_le_four`: Lemma 3.0.9. An index `≤ 4` equals
+  `4 cos²(π/n)` for some `n ≥ 1`. This is proved without `ENOCyclotomic`.
+* `PrincipalGraphData.index_isCyclotomicInt`: assuming `ENOCyclotomic C`, the index is a
+  cyclotomic integer.
+* `PrincipalGraphData.IsGraph.index_eq`: if `G` is the principal graph then the
+  index is the square of the largest adjacency eigenvalue of `G`.
+* `principalGraphDataIndexTwo`, `principalGraphDataIndexFour`: two instances of
+  `PrincipalGraphData` on
+  the category of vector spaces, showing that the structure is inhabited.
+
+## Implementation notes
+
+The paper deduces Lemma 3.0.9 from Lemma 3.0.7 and hence from Theorem 3.0.6. Here it is deduced
+from `index_conjugates_bounds`, which holds because the index is the Perron-Frobenius eigenvalue
+of the integer matrix `B Bᵀ`, whose eigenvalues are real and nonnegative. Kronecker's theorem
+(Example 2.0.4) then applies to `√index`, so no appeal to Theorem 3.0.6 is needed.
 -/
 
 public section
@@ -78,43 +106,58 @@ universe u v w
 
 namespace Papers.arxiv_1004_0665
 
-/-! ### Subfactor data and bipartite adjacency matrices -/
+/-! ### Subfactor data -/
 
-/-- Combinatorial and categorical data of a finite-depth subfactor `A < B` with principal even
-part `C`, generating bimodule `X = {}_A B_A ∈ C`, finite odd vertex set `Odd`, and biadjacency
-matrix `B` satisfying `B Bᵀ = leftMulMatrix [X]` in the simple basis of `K₀(C)`. -/
-structure FiniteDepthSubfactorData (C : Type u) [Category.{v} C] [Abelian C] [Linear ℂ C]
+/-- A combinatorial stand-in for a finite-depth subfactor with principal even part `C`: an object
+`X = genObj` of the fusion category `C`, a finite type `Odd` of odd vertices, and a matrix
+`B = biadj` of natural numbers, with rows indexed by the simple classes of `C` (the even
+vertices) and columns by `Odd`, such that `B Bᵀ` is the matrix of left multiplication by `[X]`
+on `K₀(C)` in the basis of simple classes.
+
+For a finite-depth subfactor `A < B` one takes `X = {}_A B_A`, the simple `A`-`B` bimodules as
+odd vertices and the biadjacency matrix of the principal graph as `B`; that construction is not
+formalized. The structure imposes no further condition (no algebra structure on `X`, no
+irreducibility, no connectedness, no unitarity), so it has instances that do not come from
+subfactors. -/
+structure PrincipalGraphData (C : Type u) [Category.{v} C] [Abelian C] [Linear ℂ C]
     [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear ℂ C] [RigidCategory C]
     [IsFiniteSemisimpleCategory C] [EssentiallySmall.{w} C] [IsFusionCategory ℂ C]
     [Fintype (SimpleClasses C)] [DecidableEq (SimpleClasses C)] where
-  /-- The generating bimodule `X = {}_A B_A` in the principal even part `C`. -/
+  /-- The object `X` of `C`, playing the role of the bimodule `{}_A B_A`. -/
   genObj : C
-  /-- Finite type of odd vertices (simple `A`-`B` bimodules). -/
+  /-- The finite type of odd vertices, playing the role of the simple `A`-`B` bimodules. -/
   Odd : Type
   [fintypeOdd : Fintype Odd]
   [decEqOdd : DecidableEq Odd]
-  /-- The biadjacency matrix `B` of the principal graph `Γ`. -/
+  /-- The biadjacency matrix `B` between even vertices (simple classes of `C`) and odd
+  vertices. -/
   biadj : Matrix (SimpleClasses C) Odd ℕ
-  /-- The two-step even walk matrix `B Bᵀ` equals left multiplication by `[X]` on `K₀(C)`. -/
+  /-- `B Bᵀ`, which counts walks of length two between even vertices, is the matrix of left
+  multiplication by `[X]` on `K₀(C)` in the basis of simple classes. -/
   biadj_mul_transpose_eq :
     (biadj * biadjᵀ).map (Nat.cast : ℕ → ℤ) =
       Algebra.leftMulMatrix (SplitK0.simpleBasis.{w} C) (SplitK0.of genObj)
 
-attribute [instance] FiniteDepthSubfactorData.fintypeOdd FiniteDepthSubfactorData.decEqOdd
+attribute [instance] PrincipalGraphData.fintypeOdd PrincipalGraphData.decEqOdd
 
-/-- The bipartite adjacency matrix `M(Γ) = [[0, B], [Bᵀ, 0]]`. -/
+/-! ### Bipartite adjacency matrices and their eigenspaces -/
+
+/-- The adjacency matrix `[[0, B], [Bᵀ, 0]]` of the bipartite multigraph with biadjacency matrix
+`B`. -/
 def bipartiteAdjacencyMatrix {ι κ : Type*} (B : Matrix ι κ ℕ) : Matrix (ι ⊕ κ) (ι ⊕ κ) ℕ :=
   Matrix.fromBlocks 0 B Bᵀ 0
 
-/-- The complexified bipartite adjacency matrix `M(Γ)`. -/
+/-- The bipartite adjacency matrix `[[0, B], [Bᵀ, 0]]` with entries cast to `ℂ`. -/
 def bipartiteAdjacencyMatrixC {ι κ : Type*} (B : Matrix ι κ ℕ) : Matrix (ι ⊕ κ) (ι ⊕ κ) ℂ :=
   (bipartiteAdjacencyMatrix B).map (Nat.cast : ℕ → ℂ)
 
+/-- The complex bipartite adjacency matrix is Hermitian. -/
 lemma isHermitian_bipartiteAdjacencyMatrixC {ι κ : Type*} (B : Matrix ι κ ℕ) :
     (bipartiteAdjacencyMatrixC B).IsHermitian := by
   ext x y; cases x <;> cases y <;>
     simp [bipartiteAdjacencyMatrixC, bipartiteAdjacencyMatrix, Matrix.conjTranspose_apply]
 
+/-- Eigenvalues of a Hermitian matrix are real. -/
 private lemma eigenvalue_im_eq_zero_of_isHermitian {ι : Type*} [Fintype ι]
     {M : Matrix ι ι ℂ} (hM : M.IsHermitian) {lam : ℂ} {v : ι → ℂ} (hv : v ≠ 0)
     (heig : M *ᵥ v = lam • v) : lam.im = 0 := by
@@ -148,7 +191,7 @@ private lemma map_mul_transpose_nat {ι κ : Type*} [Fintype κ] (B : Matrix ι 
   ext i j; simp [Matrix.mul_apply]
 
 /-- For `lam ≠ 0`, the `lam`-eigenspace of `[[0, B], [Bᵀ, 0]]` is linearly isomorphic to the
-`lam^2`-eigenspace of `B Bᵀ`. -/
+`lam ^ 2`-eigenspace of `B Bᵀ`, by restricting an eigenvector to the first block. -/
 noncomputable def kerBipartiteEquivKerMulTranspose {ι κ : Type*} [Fintype ι] [Fintype κ]
     [DecidableEq ι] [DecidableEq κ] (B : Matrix ι κ ℕ) {lam : ℂ} (hlam : lam ≠ 0) :
     LinearMap.ker ((bipartiteAdjacencyMatrixC B - lam • 1).mulVecLin) ≃ₗ[ℂ]
@@ -198,6 +241,7 @@ noncomputable def kerBipartiteEquivKerMulTranspose {ι κ : Type*} [Fintype ι] 
   map_add' _ _ := by ext i; rfl
   map_smul' _ _ := by ext i; rfl
 
+/-- Eigenvalues of `B Bᵀ` are real and nonnegative. -/
 private lemma mul_transpose_eigenvalue_nonneg {ι κ : Type*} [Fintype ι] [Fintype κ]
     (B : Matrix ι κ ℕ) {μ : ℂ} {v : ι → ℂ} (hv : v ≠ 0)
     (heig : (B * Bᵀ).map (Nat.cast : ℕ → ℂ) *ᵥ v = μ • v) : μ.im = 0 ∧ 0 ≤ μ.re := by
@@ -225,9 +269,13 @@ private lemma mul_transpose_eigenvalue_nonneg {ι κ : Type*} [Fintype ι] [Fint
   rw [hμ]
   exact ⟨Complex.ofReal_im _, div_nonneg (Finset.sum_nonneg fun k _ => sq_nonneg _) hv_pos.le⟩
 
-/-- **Lemma 3.0.9 (arithmetic form)**: If `α : ℝ` is an algebraic integer whose Galois conjugates
-are all real and lie in `[0, α]`, and `α ≤ 4`, then `α = 4 cos(π/n)^2 = 2 + 2 cos(2π/n)` for
-some `n ≥ 1`. (`n = 1` covers `α = 4`.) -/
+/-! ### Lemma 3.0.9, arithmetic form -/
+
+/-- The arithmetic content of **Lemma 3.0.9**: if `α : ℝ` is an algebraic integer whose Galois
+conjugates are all real and lie in `[0, α]`, and `α ≤ 4`, then
+`α = 4 cos²(π/n) = 2 + 2 cos(2π/n)` for some integer `n ≥ 1`. The case `n = 1` is `α = 4`.
+
+The proof applies Example 2.0.4 (`house_le_two_cases`) to `√α`. -/
 theorem eq_four_cos_sq_of_conjugates_mem_Icc {α : ℝ} (hint : IsIntegral ℤ (α : ℂ))
     (hconj : ∀ z ∈ (minpoly ℚ (α : ℂ)).rootSet ℂ, z.im = 0 ∧ 0 ≤ z.re ∧ z.re ≤ α)
     (hle : α ≤ 4) :
@@ -288,30 +336,38 @@ theorem eq_four_cos_sq_of_conjugates_mem_Icc {α : ℝ} (hint : IsIntegral ℤ (
     refine ⟨n, by omega, hα_eq, hα_eq.trans ?_⟩
     rw [show 2 * Real.pi / (n : ℝ) = 2 * (Real.pi / (n : ℝ)) by ring, Real.cos_two_mul]; ring
 
-section SubfactorTheorems
+/-! ### Lemma 3.0.7: multiplicity-one eigenvalues of the principal graph -/
+
+section PrincipalGraphTheorems
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [Linear ℂ C]
   [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear ℂ C] [RigidCategory C]
   [IsFiniteSemisimpleCategory C] [EssentiallySmall.{w} C] [IsFusionCategory ℂ C]
   [Fintype (SimpleClasses C)] [DecidableEq (SimpleClasses C)]
 
-/-- The adjacency matrix `M(Γ)` of the principal graph of a finite-depth subfactor. -/
-def FiniteDepthSubfactorData.adjacencyMatrix (D : FiniteDepthSubfactorData.{u, v, w} C) :
+/-- The adjacency matrix `[[0, B], [Bᵀ, 0]]` of the bipartite graph of `D`, with the simple
+classes of `C` as even vertices and `D.Odd` as odd vertices. -/
+def PrincipalGraphData.adjacencyMatrix (D : PrincipalGraphData.{u, v, w} C) :
     Matrix (SimpleClasses C ⊕ D.Odd) (SimpleClasses C ⊕ D.Odd) ℕ :=
   bipartiteAdjacencyMatrix D.biadj
 
-/-- The index `[B : A] = FP({}_A B_A)` of a finite-depth subfactor. -/
-noncomputable def FiniteDepthSubfactorData.index (D : FiniteDepthSubfactorData.{u, v, w} C) : ℝ :=
+/-- The index of `D`, defined as the Frobenius-Perron dimension of `D.genObj`. For the data of a
+finite-depth subfactor `A < B` this is the index `[B : A] = FP({}_A B_A)`. -/
+noncomputable def PrincipalGraphData.index (D : PrincipalGraphData.{u, v, w} C) : ℝ :=
   letI : Simple (𝟙_ C) := IsFusionCategory.simpleUnit (k := ℂ) (C := C)
   TauCeti.frobeniusPerronDim.{w} ℂ D.genObj
 
-/-- **Lemma 3.0.7 (`lemma:graphcyclo`, geometric multiplicity-1 form)**:
-If `Γ` is the principal graph of a finite-depth subfactor whose principal even part `C` satisfies
-`ENOCyclotomic C`, and `lam ∈ ℂ` is a multiplicity-1 eigenvalue of `M(Γ)`, then `ℚ(lam^2)` is
-abelian and `lam^2` is a totally real cyclotomic integer. -/
-theorem FiniteDepthSubfactorData.isAbelianOverRat_sq_of_finrank_ker_eq_one
+/-- **Lemma 3.0.7.** Let `D` be finite-depth subfactor data on a fusion category `C` satisfying
+`ENOCyclotomic C` (the conclusion of Theorem 3.0.6, taken as a hypothesis). If `lam : ℂ` is an
+eigenvalue of the bipartite adjacency matrix `[[0, B], [Bᵀ, 0]]` of `D` whose eigenspace is
+one-dimensional, then `ℚ(lam ^ 2)` is an abelian extension of `ℚ`.
+
+The statement also records that `lam ^ 2` is a totally real cyclotomic integer. The paper states
+the lemma for the principal graph of a finite-depth subfactor; see
+`PrincipalGraphData` for the relation between the two. -/
+theorem PrincipalGraphData.isAbelianOverRat_sq_of_finrank_ker_eq_one
     (hENO : ENOCyclotomic.{u, v, w} C)
-    (D : FiniteDepthSubfactorData.{u, v, w} C) (lam : ℂ)
+    (D : PrincipalGraphData.{u, v, w} C) (lam : ℂ)
     (hmult : Module.finrank ℂ
       (LinearMap.ker ((bipartiteAdjacencyMatrixC D.biadj - lam • 1).mulVecLin)) = 1) :
     IsAbelianOverRat (lam ^ 2) ∧ IsCyclotomicInt (lam ^ 2) ∧ IsTotallyReal (lam ^ 2) := by
@@ -342,13 +398,15 @@ theorem FiniteDepthSubfactorData.isAbelianOverRat_sq_of_finrank_ker_eq_one
     exact ⟨hf ▸ hENO.isAbelianOverRat f D.genObj, hcyc,
       isTotallyReal_of_mem_cyclotomic_of_im_zero hmem (by simp [sq, Complex.mul_im, hlam_im])⟩
 
-/-- **Lemma 3.0.7 (`lemma:graphcyclo`, algebraic multiplicity-1 form)**. -/
-theorem FiniteDepthSubfactorData.isAbelianOverRat_sq_of_rootMultiplicity_eq_one
+/-- **Lemma 3.0.7**, with multiplicity one read as algebraic multiplicity: the conclusion of
+`PrincipalGraphData.isAbelianOverRat_sq_of_finrank_ker_eq_one` holds when `lam` is a simple
+root of the characteristic polynomial of the bipartite adjacency matrix of `D`. -/
+theorem PrincipalGraphData.isAbelianOverRat_sq_of_rootMultiplicity_eq_one
     (hENO : ENOCyclotomic.{u, v, w} C)
-    (D : FiniteDepthSubfactorData.{u, v, w} C) (lam : ℂ)
+    (D : PrincipalGraphData.{u, v, w} C) (lam : ℂ)
     (hmult : Polynomial.rootMultiplicity lam (bipartiteAdjacencyMatrixC D.biadj).charpoly = 1) :
     IsAbelianOverRat (lam ^ 2) ∧ IsCyclotomicInt (lam ^ 2) ∧ IsTotallyReal (lam ^ 2) := by
-  apply FiniteDepthSubfactorData.isAbelianOverRat_sq_of_finrank_ker_eq_one hENO D lam
+  apply PrincipalGraphData.isAbelianOverRat_sq_of_finrank_ker_eq_one hENO D lam
   rw [← Matrix.charpoly_mulVecLin] at hmult
   have h1 := finrank_ker_eq_one_of_rootMultiplicity_charpoly_eq_one
     (bipartiteAdjacencyMatrixC D.biadj).mulVecLin lam hmult
@@ -356,24 +414,30 @@ theorem FiniteDepthSubfactorData.isAbelianOverRat_sq_of_rootMultiplicity_eq_one
       (bipartiteAdjacencyMatrixC D.biadj).mulVecLin - lam • 1 := by ext v i; simp
   rwa [heq]
 
-/-- **Obstruction form of Lemma 3.0.7**: a principal graph of a finite-depth subfactor satisfying
-`ENOCyclotomic` cannot have a multiplicity-one eigenvalue `lam` with `ℚ(lam^2)` non-abelian. -/
+/-- Contrapositive of Lemma 3.0.7: assuming `ENOCyclotomic C`, the bipartite adjacency matrix of
+finite-depth subfactor data `D` on `C` has no eigenvalue `lam` with one-dimensional eigenspace
+for which `ℚ(lam ^ 2)` is not abelian. -/
 theorem not_principalGraph_of_not_isAbelianOverRat_sq (hENO : ENOCyclotomic.{u, v, w} C)
-    (D : FiniteDepthSubfactorData.{u, v, w} C) (lam : ℂ)
+    (D : PrincipalGraphData.{u, v, w} C) (lam : ℂ)
     (hmult : Module.finrank ℂ
       (LinearMap.ker ((bipartiteAdjacencyMatrixC D.biadj - lam • 1).mulVecLin)) = 1)
     (hnot : ¬ IsAbelianOverRat (lam ^ 2)) : False :=
-  hnot (FiniteDepthSubfactorData.isAbelianOverRat_sq_of_finrank_ker_eq_one hENO D lam hmult).1
+  hnot (PrincipalGraphData.isAbelianOverRat_sq_of_finrank_ker_eq_one hENO D lam hmult).1
 
-/-- Every Galois conjugate of `D.index` is a nonnegative real number bounded above by `D.index`. -/
-theorem FiniteDepthSubfactorData.index_conjugates_bounds
-    (D : FiniteDepthSubfactorData.{u, v, w} C) :
+/-! ### The index and Lemma 3.0.9 -/
+
+/-- The index of `D` is an algebraic integer, and every Galois conjugate of it is a nonnegative
+real number bounded above by `D.index`. Indeed the index is an eigenvalue of the integer matrix
+`B Bᵀ`, so its conjugates are eigenvalues of `B Bᵀ`; these are real and nonnegative, and bounded
+by the spectral radius, which is `FP(X) = D.index`. This does not use `ENOCyclotomic`. -/
+theorem PrincipalGraphData.index_conjugates_bounds
+    (D : PrincipalGraphData.{u, v, w} C) :
     IsIntegral ℤ (D.index : ℂ) ∧
     ∀ z ∈ (minpoly ℚ (D.index : ℂ)).rootSet ℂ, z.im = 0 ∧ 0 ≤ z.re ∧ z.re ≤ D.index := by
   have : Simple (𝟙_ C) := IsFusionCategory.simpleUnit (k := ℂ) (C := C)
   let χ : SplitK0.{w} C →+* ℂ := Complex.ofRealHom.comp (SplitK0.frobeniusPerronChar.{w} ℂ C)
   have hint : IsIntegral ℤ (D.index : ℂ) := by
-    simpa [FiniteDepthSubfactorData.index, χ, SplitK0.frobeniusPerronChar_of] using
+    simpa [PrincipalGraphData.index, χ, SplitK0.frobeniusPerronChar_of] using
       SplitK0.isIntegral_ringHom_apply χ (SplitK0.of D.genObj)
   refine ⟨hint, fun z hz => ?_⟩
   let M : Matrix (SimpleClasses C) (SimpleClasses C) ℕ := D.biadj * D.biadjᵀ
@@ -391,7 +455,7 @@ theorem FiniteDepthSubfactorData.index_conjugates_bounds
   have hvFP_eig : MC *ᵥ vFP = (D.index : ℂ) • vFP := by
     rw [show MC = MCᵀ by ext i j; simp [MC, M, Matrix.mul_apply, mul_comm], hMC_eq]; funext S
     simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Pi.smul_apply, smul_eq_mul,
-      vFP, FiniteDepthSubfactorData.index]
+      vFP, PrincipalGraphData.index]
     have hχ := congrArg χ
       (((SplitK0.simpleBasis.{w} C).sum_repr (SplitK0.of D.genObj * SplitK0.simpleBasis C S)).symm)
     simp only [map_mul, map_sum, zsmul_eq_mul, map_intCast] at hχ
@@ -455,35 +519,38 @@ theorem FiniteDepthSubfactorData.index_conjugates_bounds
     rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hnn.2]
   linarith
 
-/-- Under `ENOCyclotomic C`, the index of a finite-depth subfactor is a cyclotomic integer. -/
-theorem FiniteDepthSubfactorData.index_isCyclotomicInt (hENO : ENOCyclotomic.{u, v, w} C)
-    (D : FiniteDepthSubfactorData.{u, v, w} C) : IsCyclotomicInt (D.index : ℂ) :=
+/-- Under `ENOCyclotomic C`, the index of finite-depth subfactor data on `C` is a cyclotomic
+integer. -/
+theorem PrincipalGraphData.index_isCyclotomicInt (hENO : ENOCyclotomic.{u, v, w} C)
+    (D : PrincipalGraphData.{u, v, w} C) : IsCyclotomicInt (D.index : ℂ) :=
   hENO.frobeniusPerronDim_isCyclotomicInt D.genObj
 
-/-- **Spectral-radius obstruction**: if `lam^2 = D.index` for a finite-depth subfactor `D`
-satisfying `ENOCyclotomic C`, then `ℚ(lam^2)` is abelian. -/
-theorem FiniteDepthSubfactorData.isAbelianOverRat_sq_of_sq_eq_index
-    (hENO : ENOCyclotomic.{u, v, w} C) (D : FiniteDepthSubfactorData.{u, v, w} C) {lam : ℝ}
+/-- Under `ENOCyclotomic C`, if a real number `lam` satisfies `lam ^ 2 = D.index` then
+`ℚ(lam ^ 2)` is an abelian extension of `ℚ`. -/
+theorem PrincipalGraphData.isAbelianOverRat_sq_of_sq_eq_index
+    (hENO : ENOCyclotomic.{u, v, w} C) (D : PrincipalGraphData.{u, v, w} C) {lam : ℝ}
     (hlam : lam ^ 2 = D.index) : IsAbelianOverRat ((lam : ℂ) ^ 2) := by
   rw [show ((lam : ℂ) ^ 2) = (D.index : ℂ) by exact_mod_cast hlam]
   exact ((isCyclotomicInt_iff_isIntegral_and_isAbelianOverRat _).mp
     (D.index_isCyclotomicInt hENO)).2
 
-/-- **Lemma 3.0.9 (`lemma:joe2`, finite-depth subfactor form)**:
-If `A < B` is a finite-depth subfactor with `[B : A] ≤ 4`, then `[B : A] = 4 cos(π/n)^2 =
-2 + 2 cos(2π/n)` for some positive integer `n ≥ 1`. -/
-theorem FiniteDepthSubfactorData.index_eq_four_cos_sq_of_le_four
-    (D : FiniteDepthSubfactorData.{u, v, w} C) (hle : D.index ≤ 4) :
+/-- **Lemma 3.0.9.** If finite-depth subfactor data `D` has index at most `4`, then
+`D.index = 4 cos²(π/n) = 2 + 2 cos(2π/n)` for some integer `n ≥ 1`.
+
+Unlike the proof in the paper, which goes through Lemma 3.0.7, this needs no `ENOCyclotomic`
+hypothesis: it follows from `PrincipalGraphData.index_conjugates_bounds`. -/
+theorem PrincipalGraphData.index_eq_four_cos_sq_of_le_four
+    (D : PrincipalGraphData.{u, v, w} C) (hle : D.index ≤ 4) :
     ∃ n : ℕ, 1 ≤ n ∧ D.index = 4 * Real.cos (Real.pi / n) ^ 2 ∧
       D.index = 2 + 2 * Real.cos (2 * Real.pi / n) :=
   eq_four_cos_sq_of_conjugates_mem_Icc D.index_conjugates_bounds.1 D.index_conjugates_bounds.2 hle
 
 /-! ### The principal graph and the index -/
 
-/-- The Frobenius–Perron dimensions of the simple objects form an eigenvector of `B Bᵀ` with
-eigenvalue `[B : A]`. -/
-private lemma FiniteDepthSubfactorData.mulVec_frobeniusPerronDim
-    (D : FiniteDepthSubfactorData.{u, v, w} C) :
+/-- The Frobenius-Perron dimensions of the simple objects form an eigenvector of `B Bᵀ` with
+eigenvalue `D.index`. -/
+private lemma PrincipalGraphData.mulVec_frobeniusPerronDim
+    (D : PrincipalGraphData.{u, v, w} C) :
     letI : Simple (𝟙_ C) := IsFusionCategory.simpleUnit (k := ℂ) (C := C)
     (D.biadj * D.biadjᵀ).map (Nat.cast : ℕ → ℝ) *ᵥ
         (fun S : SimpleClasses C => TauCeti.frobeniusPerronDim.{w} ℂ S.repr) =
@@ -504,22 +571,24 @@ private lemma FiniteDepthSubfactorData.mulVec_frobeniusPerronDim
     SplitK0.frobeniusPerronChar_of] at hχ
   simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Matrix.map_apply,
     Algebra.leftMulMatrix_eq_repr_mul, Pi.smul_apply, smul_eq_mul,
-    FiniteDepthSubfactorData.index, SplitK0.simpleBasis_apply]
+    PrincipalGraphData.index, SplitK0.simpleBasis_apply]
   exact hχ.symm
 
-/-- A finite simple graph `G` *is the principal graph* of the finite-depth subfactor data `D` if,
-after identifying the vertices of `G` with the even and odd vertices of `D`, the adjacency matrix
-of `G` is `M(Γ) = [[0, B], [Bᵀ, 0]]`. (In particular `B` then has entries in `{0, 1}`.) -/
-def FiniteDepthSubfactorData.IsPrincipalGraph (D : FiniteDepthSubfactorData.{u, v, w} C)
+/-- A simple graph `G` *is the principal graph* of the finite-depth subfactor data `D` if there
+is a bijection between the vertices of `G` and the even and odd vertices of `D` under which the
+adjacency matrix of `G` becomes `[[0, B], [Bᵀ, 0]]`. In other words, `G` is isomorphic to the
+bipartite graph with biadjacency matrix `B = D.biadj`; in particular `B` then has entries in
+`{0, 1}`. No vertex of `G` is singled out as the one corresponding to the unit object. -/
+def PrincipalGraphData.IsGraph (D : PrincipalGraphData.{u, v, w} C)
     {W : Type*} (G : SimpleGraph W) [DecidableRel G.Adj] : Prop :=
   ∃ e : W ≃ SimpleClasses C ⊕ D.Odd, ∀ a b, G.adjMatrix ℕ a b = D.adjacencyMatrix (e a) (e b)
 
-/-- **The index is the square of the norm of the principal graph** (Section 3): if `G` is the
-principal graph of `D`, then `[B : A] = ρ(G)^2`, where `ρ(G)` is the largest eigenvalue of the
-adjacency matrix of `G`. -/
-theorem FiniteDepthSubfactorData.IsPrincipalGraph.index_eq
-    {D : FiniteDepthSubfactorData.{u, v, w} C} {W : Type*} [Fintype W] {G : SimpleGraph W}
-    [DecidableRel G.Adj] (h : D.IsPrincipalGraph G) : D.index = G.adjSpectralRadius ^ 2 := by
+/-- The index is the square of the largest eigenvalue of the principal graph (Section 3): if `G`
+is the principal graph of `D`, then `D.index = ρ(G) ^ 2`, where `ρ(G) = G.adjSpectralRadius` is
+the largest eigenvalue of the adjacency matrix of `G`. -/
+theorem PrincipalGraphData.IsGraph.index_eq
+    {D : PrincipalGraphData.{u, v, w} C} {W : Type*} [Fintype W] {G : SimpleGraph W}
+    [DecidableRel G.Adj] (h : D.IsGraph G) : D.index = G.adjSpectralRadius ^ 2 := by
   classical
   have : Simple (𝟙_ C) := IsFusionCategory.simpleUnit (k := ℂ) (C := C)
   obtain ⟨e, he⟩ := h
@@ -540,7 +609,7 @@ theorem FiniteDepthSubfactorData.IsPrincipalGraph.index_eq
       have h1 := congrArg (Nat.cast : ℕ → ℝ) (he a b)
       rw [show ((G.adjMatrix ℕ a b : ℕ) : ℝ) = G.adjMatrix ℝ a b by
         simp only [SimpleGraph.adjMatrix_apply]; split_ifs <;> simp] at h1
-      rw [h1, FiniteDepthSubfactorData.adjacencyMatrix, bipartiteAdjacencyMatrix, hB]
+      rw [h1, PrincipalGraphData.adjacencyMatrix, bipartiteAdjacencyMatrix, hB]
       rcases e a with i | k <;> rcases e b with j | l <;> simp
     simp only [Matrix.mulVec, dotProduct, Function.comp_apply, hrow]
     rw [e.sum_comp (fun c => (Matrix.fromBlocks 0 B Bᵀ 0 : Matrix _ _ ℝ) (e a) c * Sum.elim x y c)]
@@ -606,27 +675,33 @@ theorem FiniteDepthSubfactorData.IsPrincipalGraph.index_eq
     · have := hlower hpos; rw [hρ] at this; nlinarith
   · exact mul_right_cancel₀ hdx hpair
 
-/-- If `G` is the principal graph of a finite-depth subfactor whose principal even part satisfies
-`ENOCyclotomic`, then `ρ(G)^2` is a cyclotomic integer. -/
-theorem FiniteDepthSubfactorData.IsPrincipalGraph.isCyclotomicInt_sq_adjSpectralRadius
-    {D : FiniteDepthSubfactorData.{u, v, w} C} {W : Type*} [Fintype W] {G : SimpleGraph W}
-    [DecidableRel G.Adj] (h : D.IsPrincipalGraph G) (hENO : ENOCyclotomic.{u, v, w} C) :
+/-- If `G` is the principal graph of finite-depth subfactor data on a fusion category `C`
+satisfying `ENOCyclotomic C`, then `ρ(G) ^ 2` is a cyclotomic integer. -/
+theorem PrincipalGraphData.IsGraph.isCyclotomicInt_sq_adjSpectralRadius
+    {D : PrincipalGraphData.{u, v, w} C} {W : Type*} [Fintype W] {G : SimpleGraph W}
+    [DecidableRel G.Adj] (h : D.IsGraph G) (hENO : ENOCyclotomic.{u, v, w} C) :
     IsCyclotomicInt ((G.adjSpectralRadius : ℂ) ^ 2) := by
   rw [show ((G.adjSpectralRadius : ℂ) ^ 2) = (D.index : ℂ) by rw [h.index_eq]; push_cast; rfl]
   exact D.index_isCyclotomicInt hENO
 
-end SubfactorTheorems
+end PrincipalGraphTheorems
 
-/-! ### Non-vacuity: subfactor data on the category of vector spaces -/
+/-! ### Examples of subfactor data on the category of vector spaces
+
+These show that `PrincipalGraphData` is inhabited and that the boundary cases of
+Lemma 3.0.9 occur. They are not subfactors: in both, the unit object occurs in `X` more than
+once. -/
 
 section NonVacuity
 
-private noncomputable def mkFDRepUnitSubfactor (X : FDRep ℂ Unit) (Odd : Type)
+/-- Subfactor data on `FDRep ℂ Unit` with `[X] = m • 1`, odd vertex type `Odd` and biadjacency
+matrix with all entries equal to `c`, where `|Odd| * c² = m`. -/
+private noncomputable def PrincipalGraphData.ofFDRepUnit (X : FDRep ℂ Unit) (Odd : Type)
     [Fintype Odd] [DecidableEq Odd] (c m : ℕ) (hm : Fintype.card Odd * (c * c) = m)
     (hX : SplitK0.of X = (m : ℤ) • (1 : SplitK0.{0} (FDRep ℂ Unit))) :
     letI : Fintype (SimpleClasses (FDRep ℂ Unit)) := Fintype.ofFinite _
     letI : DecidableEq (SimpleClasses (FDRep ℂ Unit)) := Classical.decEq _
-    FiniteDepthSubfactorData.{1, 0, 0} (FDRep ℂ Unit) :=
+    PrincipalGraphData.{1, 0, 0} (FDRep ℂ Unit) :=
   letI : Fintype (SimpleClasses (FDRep ℂ Unit)) := Fintype.ofFinite _
   letI : DecidableEq (SimpleClasses (FDRep ℂ Unit)) := Classical.decEq _
   { genObj := X, Odd := Odd, biadj := Matrix.of fun _ _ => c
@@ -642,50 +717,57 @@ private noncomputable def mkFDRepUnitSubfactor (X : FDRep ℂ Unit) (Odd : Type)
       rw [hlhs, Algebra.leftMulMatrix_eq_repr_mul, ← SplitK0.one_eq_simpleBasis, mul_one, hX,
         SplitK0.one_eq_simpleBasis, map_zsmul, Module.Basis.repr_self]; simp }
 
-/-- **Unconditional non-vacuity of `FiniteDepthSubfactorData`**: the `A₃` principal graph
-(`B = [[1, 1]]`, `X = 𝟙 ⊞ 𝟙`) on `FDRep ℂ Unit` has index `2 = 4 cos(π/4)^2`. -/
-noncomputable def subfactorWitnessA3 :
+/-- An instance of `PrincipalGraphData` on the category of vector spaces `FDRep ℂ Unit`:
+`X = 𝟙 ⊞ 𝟙`, two odd vertices and `B = [[1, 1]]`, so that `B Bᵀ = [[2]]`. Its bipartite graph is
+a path on three vertices with the unique even vertex in the middle, and its index is `2`.
+
+This shows that the structure is inhabited. It is not the data of a subfactor: `X = 𝟙 ⊞ 𝟙`
+contains the unit object twice. -/
+noncomputable def principalGraphDataIndexTwo :
     letI : Fintype (SimpleClasses (FDRep ℂ Unit)) := Fintype.ofFinite _
     letI : DecidableEq (SimpleClasses (FDRep ℂ Unit)) := Classical.decEq _
-    FiniteDepthSubfactorData.{1, 0, 0} (FDRep ℂ Unit) :=
-  mkFDRepUnitSubfactor (𝟙_ (FDRep ℂ Unit) ⊞ 𝟙_ (FDRep ℂ Unit)) (Fin 2) 1 2 (by simp)
+    PrincipalGraphData.{1, 0, 0} (FDRep ℂ Unit) :=
+  PrincipalGraphData.ofFDRepUnit (𝟙_ (FDRep ℂ Unit) ⊞ 𝟙_ (FDRep ℂ Unit)) (Fin 2) 1 2 (by simp)
     (by simp [SplitK0.of_biprod, ← SplitK0.one_def, zsmul_eq_mul]; ring)
 
-/-- The `A₃` subfactor witness has index `2 = 4 cos(π/4)^2`. -/
-theorem subfactorWitnessA3_index :
+/-- `principalGraphDataIndexTwo` has index `2 = 4 cos²(π/4)`. -/
+theorem principalGraphDataIndexTwo_index :
     letI : Fintype (SimpleClasses (FDRep ℂ Unit)) := Fintype.ofFinite _
     letI : DecidableEq (SimpleClasses (FDRep ℂ Unit)) := Classical.decEq _
-    subfactorWitnessA3.index = 2 ∧
-      subfactorWitnessA3.index = 4 * Real.cos (Real.pi / (4 : ℕ)) ^ 2 := by
+    principalGraphDataIndexTwo.index = 2 ∧
+      principalGraphDataIndexTwo.index = 4 * Real.cos (Real.pi / (4 : ℕ)) ^ 2 := by
   let _ : Fintype (SimpleClasses (FDRep ℂ Unit)) := Fintype.ofFinite _
   let _ : DecidableEq (SimpleClasses (FDRep ℂ Unit)) := Classical.decEq _
-  have h2 : subfactorWitnessA3.index = 2 := by
-    simp [FiniteDepthSubfactorData.index, subfactorWitnessA3, mkFDRepUnitSubfactor]; norm_num
+  have h2 : principalGraphDataIndexTwo.index = 2 := by
+    simp [PrincipalGraphData.index, principalGraphDataIndexTwo,
+        PrincipalGraphData.ofFDRepUnit]; norm_num
   refine ⟨h2, ?_⟩
   rw [h2, Nat.cast_ofNat, Real.cos_pi_div_four]
   have hsq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num); nlinarith
 
-/-- **Index-4 boundary witness for Lemma 3.0.9**: `X = (𝟙 ⊞ 𝟙) ⊞ (𝟙 ⊞ 𝟙)` with `B = [[2]]` has
-index `4 = 4 cos(π/1)^2` (attaining `n = 1`). -/
-noncomputable def subfactorWitnessIndex4 :
+/-- An instance of `PrincipalGraphData` on `FDRep ℂ Unit` with index `4`:
+`X = (𝟙 ⊞ 𝟙) ⊞ (𝟙 ⊞ 𝟙)`, one odd vertex and `B = [[2]]`. It shows that the case `n = 1` of
+Lemma 3.0.9 occurs for this structure. It is not the data of a subfactor. -/
+noncomputable def principalGraphDataIndexFour :
     letI : Fintype (SimpleClasses (FDRep ℂ Unit)) := Fintype.ofFinite _
     letI : DecidableEq (SimpleClasses (FDRep ℂ Unit)) := Classical.decEq _
-    FiniteDepthSubfactorData.{1, 0, 0} (FDRep ℂ Unit) :=
-  mkFDRepUnitSubfactor
+    PrincipalGraphData.{1, 0, 0} (FDRep ℂ Unit) :=
+  PrincipalGraphData.ofFDRepUnit
     ((𝟙_ (FDRep ℂ Unit) ⊞ 𝟙_ (FDRep ℂ Unit)) ⊞ (𝟙_ (FDRep ℂ Unit) ⊞ 𝟙_ (FDRep ℂ Unit)))
     Unit 2 4 (by simp)
     (by simp [SplitK0.of_biprod, ← SplitK0.one_def, zsmul_eq_mul]; ring)
 
-/-- The index-4 witness attains `[B : A] = 4 = 4 cos(π/1)^2`. -/
-theorem subfactorWitnessIndex4_index :
+/-- `principalGraphDataIndexFour` has index `4 = 4 cos²(π/1)`. -/
+theorem principalGraphDataIndexFour_index :
     letI : Fintype (SimpleClasses (FDRep ℂ Unit)) := Fintype.ofFinite _
     letI : DecidableEq (SimpleClasses (FDRep ℂ Unit)) := Classical.decEq _
-    subfactorWitnessIndex4.index = 4 ∧
-      subfactorWitnessIndex4.index = 4 * Real.cos (Real.pi / (1 : ℕ)) ^ 2 := by
+    principalGraphDataIndexFour.index = 4 ∧
+      principalGraphDataIndexFour.index = 4 * Real.cos (Real.pi / (1 : ℕ)) ^ 2 := by
   let _ : Fintype (SimpleClasses (FDRep ℂ Unit)) := Fintype.ofFinite _
   let _ : DecidableEq (SimpleClasses (FDRep ℂ Unit)) := Classical.decEq _
-  have h4 : subfactorWitnessIndex4.index = 4 := by
-    simp [FiniteDepthSubfactorData.index, subfactorWitnessIndex4, mkFDRepUnitSubfactor]; norm_num
+  have h4 : principalGraphDataIndexFour.index = 4 := by
+    simp [PrincipalGraphData.index, principalGraphDataIndexFour,
+        PrincipalGraphData.ofFDRepUnit]; norm_num
   exact ⟨h4, by simp [h4]⟩
 
 end NonVacuity

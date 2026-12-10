@@ -18,15 +18,30 @@ module
 public import Papers.arxiv_1004_0665.NormalizedTrace.SquarefreeSmall
 
 /-!
-# Section 6 (Part 2): Subsections 6.6–6.7 (`X = 5` and `X = 6, λ = 0`)
+# A prime `p ≥ 11` exactly dividing the conductor: five or six nonzero coefficients
 
-This module formalizes Subsections 6.6 and 6.7 (`λ = 0`) of Calegari–Morrison–Snyder
-(arXiv:1004.0665v2) under standard Lean axioms:
-- `squarefree_conductor_X5`: rules out $X = 5$ for $p \ge 11$ when $\mathscr{N}(\beta) \ge 6$ and
-  $\mathrm{house}(\beta) < 76/33$.
-- `squarefree_conductor_X6_lam0`: classifies $X = 6, \lambda = 0$ for $p \ge 11$, yielding $p = 13$
-  and
-  $\pm \beta$ Galois conjugate to $(1 + \sqrt{13})/2$.
+This file continues the case analysis of Section 6 of Calegari, Morrison, Snyder, *Cyclotomic
+integers, fusion categories, and subfactors* (arXiv:1004.0665v2), in the setting of
+`NormalizedTrace/SquarefreeSmall.lean`: `p ≥ 11` is a prime not dividing `M`,
+`β = ∑ i : Fin p, α i * ζ_p ^ i` with `α i ∈ ℚ(ζ_M)` integral and `star (α i) = α (-i)`
+(that is, `λ = 0`), and `X` is the number of nonzero `α i`. It treats `X = 5` (Section 6.6) and
+`X = 6` (Section 6.7).
+
+## Main results
+
+* `squarefree_conductor_X5`: **Section 6.6**. The case `X = 5` is impossible when
+  `6 ≤ numRoots β`, `house β < 76 / 33` and `normTrace β < 23 / 6`.
+* `squarefree_conductor_X6_lam0`: **Section 6.7**. If `X = 6`, `house β < 76 / 33` and
+  `normTrace β < 23 / 6`, then `p = 13` and `β` or `-β` is Galois conjugate to `(1 + √13) / 2`.
+* `sum_normTrace_sub_eq_two_mul_lt`: the double sum of `normTrace (α i - α j)` over the support
+  is twice the sum over pairs `i < j`.
+
+## Implementation notes
+
+The private lemmas follow the paper's subdivision: Section 6.6.1 (the outer coefficients are
+roots of unity and `normTrace (α 0) ≥ 3 / 2`), Section 6.6.2 (an outer coefficient is not a root
+of unity), Section 6.7.1 (all coefficients are roots of unity) and Section 6.7.2 (some
+coefficient is not a root of unity).
 -/
 
 public section
@@ -38,7 +53,7 @@ namespace Papers.arxiv_1004_0665
 
 attribute [local instance] Complex.isCyclotomicExtension_cyclotomicIntermediateField
 
-/-! ### 1. Shared Local Helpers & Subsection 6.6 (`X = 5`, `p ≥ 11`, `λ = 0`) -/
+/-! ### Section 6.6: the case `X = 5` -/
 
 /-- If `0 ≤ x * y`, then `|x + y| = |x| + |y|`. -/
 lemma abs_add_eq_of_mul_nonneg {x y : ℝ} (h : 0 ≤ x * y) : |x + y| = |x| + |y| := by
@@ -50,6 +65,7 @@ lemma abs_add_eq_of_mul_nonneg {x y : ℝ} (h : 0 ≤ x * y) : |x + y| = |x| + |
   · have h2 : y ≤ 0 := by nlinarith
     rw [abs_of_neg h1, abs_of_nonpos h2, abs_of_nonpos (by linarith)]; ring
 
+/-- `numRoots (∑ i ∈ s, α i * ζ_p ^ i) ≤ ∑ i ∈ s, numRoots (α i)`. -/
 private lemma numRoots_sum_zeta_le {p M : ℕ} (hp : 0 < p) (hM : 0 < M) {α : Fin p → ℂ}
     (hα : ∀ i, IsIntegral ℤ (α i) ∧ α i ∈ CF M) (s : Finset (Fin p)) :
     numRoots (∑ i ∈ s, α i * zeta p ^ (i : ℕ)) ≤ ∑ i ∈ s, numRoots (α i) := by
@@ -73,6 +89,9 @@ private lemma numRoots_sum_zeta_le {p M : ℕ} (hp : 0 < p) (hM : 0 < M) {α : F
       rw [mul_comm]; exact numRoots_mul_rootOfUnity (hci x) (hζroot.pow _)
     have := numRoots_add_le h1 h2; omega
 
+/-- If `A` and `B` are sets of indices in the support of `α` such that `α x ≠ α y` for `x ∈ A`,
+`y ∈ B`, then there are at least `2 * |A| * |B|` ordered pairs `(i, j)` in the support with
+`α i ≠ α j`. -/
 private lemma ordered_pairs_ge_of_sep {p : ℕ} {α : Fin p → ℂ} {A B : Finset (Fin p)}
     (hA : A ⊆ nzFin α) (hB : B ⊆ nzFin α) (hsep : ∀ x ∈ A, ∀ y ∈ B, α x ≠ α y) :
     (2 * (A.card * B.card : ℕ) : ℝ) ≤
@@ -104,8 +123,8 @@ private lemma ordered_pairs_ge_of_sep {p : ℕ} {α : Fin p → ℂ} {A B : Fins
         Finset.sum_le_sum_of_subset_of_nonneg hAB fun _ _ _ =>
           Finset.sum_nonneg fun _ _ => by split_ifs <;> norm_num
 
-/-- The double sum of `normTrace (α i - α j)` over the nonzero support equals twice the ordered
-upper-triangular sum. -/
+/-- For algebraic integers `α i ∈ ℚ(ζ_M)`, the sum of `normTrace (α i - α j)` over all ordered
+pairs of indices in the support of `α` is twice the sum over the pairs with `i < j`. -/
 lemma sum_normTrace_sub_eq_two_mul_lt {p M : ℕ} (hM : 0 < M) {α : Fin p → ℂ}
     (hα : ∀ i, IsIntegral ℤ (α i) ∧ α i ∈ Complex.cyclotomicIntermediateField M) :
     ∑ i ∈ Finset.univ.filter (fun i => α i ≠ 0),
@@ -149,9 +168,8 @@ lemma sum_normTrace_sub_eq_two_mul_lt {p M : ℕ} (hM : 0 < M) {α : Fin p → �
     · rfl
   linarith
 
-/-- Helper for Case 5.A of `squarefree_conductor_X5`: rules out `2 ≤ numRoots (α j₁)` for one of
-the two
-nonzero conjugate pairs `{j₁, -j₁}`. -/
+/-- Section 6.6.2: in the case `X = 5` with support `{0, ±j₁, ±j₂}`, it is impossible that
+`2 ≤ numRoots (α j₁)` (that is, that `α j₁` is not a root of unity). -/
 private lemma squarefree_conductor_X5_caseA {p M : ℕ} [NeZero p] (hp : p.Prime) (hp11 : 11 ≤ p)
     (hM : 0 < M)
     (hndvd : ¬ p ∣ M) {β : ℂ} (hMlt : normTrace β < 23 / 6) {α : Fin p → ℂ}
@@ -260,8 +278,8 @@ private lemma squarefree_conductor_X5_caseA {p M : ℕ} [NeZero p] (hp : p.Prime
         (by linarith) (by norm_num at hD ⊢; linarith)
       rw [hX, hp5_cast, hp1_cast] at hbd; nlinarith
 
-/-- Helper for `p = 11` in Case 5.B of `squarefree_conductor_X5` when all four outer coefficients
-coincide. -/
+/-- Section 6.6.1 at `p = 11`: the case `X = 5` is impossible when the four coefficients
+`α (±i₁)`, `α (±i₂)` are one and the same real root of unity and `normTrace (α 0) ≥ 3 / 2`. -/
 private lemma squarefree_conductor_X5_p11_all_eq {M : ℕ} (hM : 0 < M) (hndvd : ¬ 11 ∣ M) {β : ℂ}
     (hβ : IsCyclotomicInt β) (hhouse : house β < 76 / 33) {α : Fin 11 → ℂ}
     (hα : ∀ i, IsIntegral ℤ (α i) ∧ α i ∈ Complex.cyclotomicIntermediateField M)
@@ -353,9 +371,9 @@ private lemma squarefree_conductor_X5_p11_all_eq {M : ℕ} (hM : 0 < M) (hndvd :
           (cyclotomicRingHom_mem_rootSet u hβ.isAlgebraic)
   linarith
 
-/-- Helper for `p = 11` in Case 5.B of `squarefree_conductor_X5` when the four outer coefficients
-are not all
-equal, giving `D ≥ 8`. -/
+/-- Section 6.6.1 at `p = 11`: the case `X = 5` is impossible when the four coefficients
+`α (±i₁)`, `α (±i₂)` are not all equal and all differ from `α 0` (there are then at least `16`
+ordered pairs of distinct coefficients). -/
 private lemma squarefree_conductor_X5_p11_not_all_eq {M : ℕ} (hM : 0 < M) (hndvd : ¬ 11 ∣ M) {β : ℂ}
     (hMlt : normTrace β < 23 / 6) {α : Fin 11 → ℂ}
     (hα : ∀ i, IsIntegral ℤ (α i) ∧ α i ∈ Complex.cyclotomicIntermediateField M)
@@ -439,7 +457,11 @@ private lemma squarefree_conductor_X5_p11_not_all_eq {M : ℕ} (hM : 0 < M) (hnd
     (by linarith)
   rw [hX] at hbd; norm_num at hbd; linarith
 
-/-- **Subsection 6.6** (`X = 5`, `p ≥ 11`, `lam = 0`). -/
+/-- **Section 6.6** (`X = 5`). Let `p ≥ 11` be a prime not dividing `M` and let
+`β = ∑ i : Fin p, α i * ζ_p ^ i` be a cyclotomic integer with `6 ≤ numRoots β`,
+`house β < 76 / 33` and `normTrace β < 23 / 6`, where the `α i` are algebraic integers in
+`ℚ(ζ_M)` with `star (α i) = α (-i)`. Then it is impossible that exactly five `α i` are
+nonzero. -/
 lemma squarefree_conductor_X5 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M)
     (hndvd : ¬ p ∣ M)
     {β : ℂ} (hβ : IsCyclotomicInt β) (hnum : 6 ≤ numRoots β) (hhouse : house β < 76 / 33)
@@ -534,10 +556,10 @@ lemma squarefree_conductor_X5 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM :
           h2pm
         h12 h12n hSnz' (by linarith) h0_sep hall
 
-/-! ### 2. Subsection 6.7 (`X = 6`, `p ≥ 11`, `λ = 0`) -/
+/-! ### Section 6.7: the case `X = 6`, `λ = 0` -/
 
-/-- Subcase 6.7.2 of `squarefree_conductor_X6_lam0`: rules out having any coefficient with
-`numRoots ≥ 2`. -/
+/-- Section 6.7.2: in the case `X = 6` with support `{±i₁, ±i₂, ±i₃}`, it is impossible that some
+coefficient has `numRoots ≥ 2` (that is, is not a root of unity). -/
 private lemma squarefree_conductor_X6_lam0_subcase_big {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p)
     (hM : 0 < M)
     (hndvd : ¬ p ∣ M) {β : ℂ} (hMlt : normTrace β < 23 / 6) {α : Fin p → ℂ}
@@ -638,9 +660,9 @@ private lemma squarefree_conductor_X6_lam0_subcase_big {p M : ℕ} (hp : p.Prime
       (by norm_num at hD ⊢; linarith)
     rw [hX, hp6_cast, hp1_cast] at hbd; nlinarith
 
-/-- Subcase 6.7.1 (nonreal coefficients) of `squarefree_conductor_X6_lam0`: rules out having any
-nonreal
-root-of-unity coefficient via `cassels_eq_two`. -/
+/-- Section 6.7.1, non-real coefficients: in the case `X = 6` with
+`∑ i, normTrace (α i) ≥ 6`, it is impossible that some coefficient is not real (by Equation (2),
+`cassels_eq_two`). -/
 private lemma squarefree_conductor_X6_lam0_nonreal {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p)
     (hM : 0 < M)
     (hndvd : ¬ p ∣ M) {β : ℂ} (hMlt : normTrace β < 23 / 6) {α : Fin p → ℂ}
@@ -725,8 +747,9 @@ private lemma squarefree_conductor_X6_lam0_nonreal {p M : ℕ} (hp : p.Prime) (h
   rw [hp6_cast, hp1_cast] at hceq2
   nlinarith
 
-/-- Helper for `p = 11` in Subcase 6.7.1 when all 6 coefficients equal `±1`: passing to the
-4-element complement forces `house β ≥ 235/100 > 76/33`. -/
+/-- Section 6.7.1 at `p = 11`, all six coefficients equal to the same sign: then `β = ±S₆` for a
+sum `S₆` of three pairs `ζ ^ i + ζ ^ (-i)`, and passing to the complementary two pairs gives
+`house β ≥ 235 / 100 > 76 / 33`. -/
 private lemma squarefree_conductor_X6_lam0_p11_alleq {β : ℂ} (hβ : IsCyclotomicInt β)
     (hhouse : house β < 76 / 33) {α : Fin 11 → ℂ} (hstar : ∀ i, star (α i) = α (-i))
     (hX : (Finset.univ.filter (fun i => α i ≠ 0)).card = 6)
@@ -817,9 +840,8 @@ private lemma squarefree_conductor_X6_lam0_p11_alleq {β : ℂ} (hβ : IsCycloto
       rw [show S₆ = -β by linear_combination h]; exact hβ.neg
     rw [h, house_neg hS6_ci] at hhouse; linarith
 
-/-- Subcase 6.7.1 (all 6 coefficients equal `±1`) of `squarefree_conductor_X6_lam0`: forces
-`p = 13` and
-`±β` Galois conjugate to `(1 + √13) / 2`. -/
+/-- Section 6.7.1, all six coefficients equal to the same sign `±1`: then `p = 13` and `β` or
+`-β` is Galois conjugate to `(1 + √13) / 2`. -/
 private lemma squarefree_conductor_X6_lam0_alleq {p M : ℕ} [NeZero p] (hp : p.Prime) (hp11 : 11 ≤ p)
     (hM : 0 < M)
     (hndvd : ¬ p ∣ M) {β : ℂ} (hβ : IsCyclotomicInt β) (hhouse : house β < 76 / 33)
@@ -894,9 +916,9 @@ private lemma squarefree_conductor_X6_lam0_alleq {p M : ℕ} [NeZero p] (hp : p.
       · exact Or.inr (by rw [h]; exact hqr)
       · exact Or.inl (by rw [h]; exact hqr)
 
-/-- Subcase 6.7.1 (mixed `±1` coefficients) of `squarefree_conductor_X6_lam0`: 8 opposite-sign
-pairs give
-`∑ normTrace (α i - α j) ≥ 64`, contradicting `normTrace β < 23 / 6`. -/
+/-- Section 6.7.1, coefficients `±1` of both signs: the eight pairs of coefficients of opposite
+sign each contribute `normTrace (±2) = 4` to Equation (1), contradicting
+`normTrace β < 23 / 6`. -/
 private lemma squarefree_conductor_X6_lam0_mixed_pm {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p)
     (hM : 0 < M)
     (hndvd : ¬ p ∣ M) {β : ℂ} (hMlt : normTrace β < 23 / 6) {α : Fin p → ℂ}
@@ -1018,8 +1040,11 @@ private lemma squarefree_conductor_X6_lam0_mixed_pm {p M : ℕ} (hp : p.Prime) (
     push_cast at h1 h2 h8R; linarith
   rw [hp6_cast, hp1_cast] at hceq1; nlinarith
 
-/-- **Subsection 6.7** (`X = 6`, `p ≥ 11`, `lam = 0`): returns `p = 13` and `±β` Galois conjugate
-to `(1 + √13) / 2`. -/
+/-- **Section 6.7** (`X = 6`, `λ = 0`). Let `p ≥ 11` be a prime not dividing `M` and let
+`β = ∑ i : Fin p, α i * ζ_p ^ i` be a cyclotomic integer with `house β < 76 / 33` and
+`normTrace β < 23 / 6`, where the `α i` are algebraic integers in `ℚ(ζ_M)` with
+`star (α i) = α (-i)`. If exactly six `α i` are nonzero, then `p = 13` and `β` or `-β` is Galois
+conjugate to `(1 + √13) / 2`. -/
 lemma squarefree_conductor_X6_lam0 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M)
     (hndvd : ¬ p ∣ M) {β : ℂ} (hβ : IsCyclotomicInt β) (hhouse : house β < 76 / 33)
     (hMlt : normTrace β < 23 / 6) {α : Fin p → ℂ}

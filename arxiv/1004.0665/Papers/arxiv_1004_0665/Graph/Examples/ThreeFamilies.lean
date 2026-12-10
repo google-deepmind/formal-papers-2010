@@ -22,31 +22,44 @@ import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import PaperLib.Combinatorics.SpectralGraph.SpectralOperations
 
 /-!
-# Section 10: Example 10.1.9 & Corollary 10.1.10 ($\Gamma_{1,n}$, $\Gamma_{2,n}$, $\Gamma_{3,n}$)
+# The squared spectral radii of the three families `Γ_{i,n}` are not cyclotomic integers
 
-This module formalizes **Example 10.1.9 (`ex:threecases`)** and **Corollary 10.1.10** of
-Calegari–Morrison–Snyder (arXiv:1004.0665v2) completely under standard Lean axioms
-(`propext`, `Classical.choice`, `Quot.sound`):
+This file proves the number-theoretic content of Corollary 10.1.10 of Calegari, Morrison, Snyder
+(arXiv:1004.0665v2) for the three families `Γ_{1,n}`, `Γ_{2,n}`, `Γ_{3,n}` of Example 10.1.9.
+Here `Γ_{i,n}` is `extendGraph gamma_i 0 m`, a graph with `n = |Γ_i| + m` vertices, where
+`|Γ_1| = 7`, `|Γ_2| = 6`, `|Γ_3| = 8` and `m : ℕ` is arbitrary. Write `λ` for the largest
+eigenvalue of `Γ_{i,n}`.
 
-- Defines the three base graphs `gamma1 : SimpleGraph (Fin 7)`, `gamma2 : SimpleGraph (Fin 6)`,
-  and `gamma3 : SimpleGraph (Fin 8)` with base vertex `v = 0`.
-- Computes their exact polynomials $A_1(t), A_2(t), A_3(t)$ (`graphPolyA`) and exact quartic
-  trace constants $K(\Gamma_1) = 2$, $K(\Gamma_2) = 4$, $K(\Gamma_3) = 8$ (`graphK`).
-- Proves via Mann's theorem (`mann_cyclotomic_root_order_bound`) and kernel-verified modular
-  order certificates (`GraphExampleData`) that every cyclotomic root $t$ of $F_{i,m}(t)$ has
-  $\mathrm{ord}(t^2) \in \{1, 2, 3, 4, 8\}$ ($i=1$), $\{1, 2, 3, 4, 6\}$ ($i=2$), or
-  $\{1, 2, 3, 4, 6, 8\}$ ($i=3$), with uniform cyclotomic $x$-degree bounds $\le 12, 9, 13$
-  for large $m$.
-- Combines the large-$m$ Salem + $9/4$ trace bound (`bipartite_extend_large_m_not_isCyclotomicInt`)
-  with the small-$m$ kernel-verified Hensel mod-$p$ certificates (`checkHenselQBatch_sound`) to
-  prove `sq_adjSpectralRadius_not_cyclotomic_gamma1`, `sq_adjSpectralRadius_not_cyclotomic_gamma2`,
-  `sq_adjSpectralRadius_not_cyclotomic_gamma3`, and
-  `sq_adjSpectralRadius_not_cyclotomic_threeFamilies`: for every $(i, n)$ outside the 10 listed
-  pairs
-  $(1,7), (1,8), (1,10), (1,14), (2,6), (2,7), (2,8), (2,9), (2,11), (3,8)$,
-  the largest eigenvalue $\lambda$ of $\Gamma_{i,n}$ is simple, with
-  $\neg \mathrm{IsCyclotomicInt}(\lambda^2)$ and
-  $\neg \mathrm{IsAbelianGalois}(\mathbb{Q}(\lambda^2)/\mathbb{Q})$.
+## Main results
+
+* `sq_adjSpectralRadius_not_cyclotomic_gamma1`: for every `n ≥ 7` with `n ∉ {7, 8, 10, 14}`,
+  `λ` is a simple eigenvalue of `Γ_{1,n}`, `λ ^ 2` is not a cyclotomic integer, and `ℚ(λ ^ 2)/ℚ`
+  is not abelian.
+* `sq_adjSpectralRadius_not_cyclotomic_gamma2`: the same for `Γ_{2,n}`, for every `n ≥ 6` with
+  `n ∉ {6, 7, 8, 9, 11}`.
+* `sq_adjSpectralRadius_not_cyclotomic_gamma3`: the same for `Γ_{3,n}`, for every `n ≥ 9`.
+* `sq_adjSpectralRadius_not_cyclotomic_threeFamilies`: the conjunction of the three.
+
+Together these cover every pair `(i, n)` for which `Γ_{i,n}` is defined, other than the ten
+pairs `(1,7)`, `(1,8)`, `(1,10)`, `(1,14)`, `(2,6)`, `(2,7)`, `(2,8)`, `(2,9)`, `(2,11)`, `(3,8)`
+excepted in Corollary 10.1.10.
+
+## Comparison with the paper
+
+* Corollary 10.1.10 concludes that `Γ_{i,n}` is not the principal graph of a subfactor. This
+  file proves only the statement about `λ ^ 2` from which the paper deduces that; subfactors do
+  not appear here. The deduction is made in `not_isGraph_gamma1`,
+  `not_isGraph_gamma2` and `not_isGraph_gamma3`.
+* The enumerated items (1) to (10) of Corollary 10.1.10 (the identification of the ten
+  exceptional graphs and the values of `λ ^ 2` for them) and its closing remark on global
+  dimensions are not treated in this file.
+* Example 10.1.9 bounds the degree of the cyclotomic part of the characteristic polynomial by
+  `9`, `6`, `8` and obtains the thresholds `N(Γ_i) = 89, 70, 104`. Here the general argument
+  (`bipartite_extend_large_m_not_isCyclotomicInt`) is applied with the weaker degree bounds
+  `12`, `9`, `13`, proved below for `m ≥ 30`, and is used only for `n ≥ 117`, `n ≥ 107`,
+  `n ≥ 150` respectively. All smaller `n` are handled by the Hensel certificates
+  `henselEven1A`, ..., `henselOdd3D`, in place of the paper's explicit enumeration. The numbers
+  `89`, `70`, `104` therefore do not occur, and the final statements do not depend on them.
 -/
 
 public section
@@ -56,8 +69,7 @@ open Complex Matrix Polynomial SimpleGraph
 
 namespace Papers.arxiv_1004_0665
 
-
-/-! ### 4. Large-`m` Multiplicity Bounds for the 6 Cyclotomic Factors -/
+/-! ### Bounding the cyclotomic part of the characteristic polynomial for large `m` -/
 
 /-- If `(X - C (t + t⁻¹))^k ∣ (extendCharpoly Γ v m).map ℂ` (`t ≠ 0`), then
 `k ≤ ((extendRecipPoly Γ v m).map ℂ).rootMultiplicity t`. -/
@@ -218,10 +230,11 @@ private lemma rootMultiplicity_comp_sq_le_one' {H : ℤ[X]} {t : ℂ} (ht0 : t �
     exact ⟨r, by rw [hq, hr, sq]; ring⟩
   omega
 
-/-- Helper: if `1 ≤ ‖C_i(u)‖^2` at `u` of order in `{2, 3, 4, 6, 8}`, then `1 ≤ ‖C_i(u)‖`. -/
+/-- If `1 ≤ ‖z‖ ^ 2` then `1 ≤ ‖z‖`. -/
 private lemma one_le_norm_of_one_le_norm_sq {z : ℂ} (h : 1 ≤ ‖z‖ ^ 2) : 1 ≤ ‖z‖ := by
   nlinarith [norm_nonneg z]
 
+/-- For `‖u‖ = 1` and `P : ℤ[X]`, `‖P(u)‖ ^ 2 = Re (P(u) * P(u⁻¹))`. -/
 private lemma norm_sq_eq_mul_inv_on_circle {u : ℂ} (hu : ‖u‖ = 1) (P : ℤ[X]) :
     ‖Polynomial.aeval u P‖ ^ 2 = (Polynomial.aeval u P * Polynomial.aeval u⁻¹ P).re := by
   have hu0 : u ≠ 0 := by intro h; rw [h, norm_zero] at hu; norm_num at hu
@@ -269,7 +282,7 @@ private lemma re_four_add_two_mul_ge_one {u : ℂ} (hu : ‖u‖ = 1) (h8 : u ^ 
     linarith
   nlinarith
 
-/-- Explicit lower bounds `1 ≤ ‖C_i(u)‖` at primitive roots of order in `{2, 3, 4, 6, 8}`! -/
+/-- `1 ≤ ‖C_1(u)‖` at the primitive roots of unity `u` of order `2`, `3`, `4`, `8`. -/
 private lemma c1_norm_ge_one {u : ℂ} (hu : ‖u‖ = 1)
     (hord : u = -1 ∨ u ^ 2 + u + 1 = 0 ∨ u ^ 2 + 1 = 0 ∨ u ^ 4 + 1 = 0) :
     1 ≤ ‖Polynomial.aeval u (listToPoly c1Coeffs)‖ := by
@@ -296,6 +309,7 @@ private lemma c1_norm_ge_one {u : ℂ} (hu : ‖u‖ = 1)
     rw [hprod]
     exact re_four_add_two_mul_ge_one hu h8
 
+/-- `1 ≤ ‖C_2(u)‖` at the primitive roots of unity `u` of order `2`, `3`, `4`, `6`. -/
 private lemma c2_norm_ge_one {u : ℂ} (hu : ‖u‖ = 1)
     (hord : u = -1 ∨ u ^ 2 + u + 1 = 0 ∨ u ^ 2 + 1 = 0 ∨ u ^ 2 - u + 1 = 0) :
     1 ≤ ‖Polynomial.aeval u (listToPoly c2Coeffs)‖ := by
@@ -321,6 +335,7 @@ private lemma c2_norm_ge_one {u : ℂ} (hu : ‖u‖ = 1)
       linear_combination (-1 + u + u ^ 3 - u ^ 4) * h6
     rw [hprod]; norm_num
 
+/-- `1 ≤ ‖C_3(u)‖` at the primitive roots of unity `u` of order `2`, `3`, `4`, `6`, `8`. -/
 private lemma c3_norm_ge_one {u : ℂ} (hu : ‖u‖ = 1)
     (hord : u = -1 ∨ u ^ 2 + u + 1 = 0 ∨ u ^ 2 + 1 = 0 ∨ u ^ 2 - u + 1 = 0 ∨ u ^ 4 + 1 = 0) :
     1 ≤ ‖Polynomial.aeval u (listToPoly c3Coeffs)‖ := by
@@ -358,7 +373,7 @@ private lemma c3_norm_ge_one {u : ℂ} (hu : ‖u‖ = 1)
     rw [hprod]
     exact re_four_add_two_mul_ge_one hu h8
 
-/-- Derivative triangle-inequality upper bounds on `‖u‖ = 1` for `C_1`, `C_2`, `C_3`. -/
+/-- On the unit circle, `‖C_1'(u)‖ + ‖(C_1^rev)'(u)‖ < m + 2` as soon as `m ≥ 30`. -/
 private lemma c1_deriv_sum_lt {u : ℂ} (hu : ‖u‖ = 1) {m : ℕ} (hm : 30 ≤ m) :
     ‖Polynomial.aeval u (listToPoly c1Coeffs).derivative‖ +
       ‖Polynomial.aeval u (listToPoly c1RevCoeffs).derivative‖ < (m + 2 : ℝ) := by
@@ -482,7 +497,8 @@ private lemma c3_deriv_sum_lt {u : ℂ} (hu : ‖u‖ = 1) {m : ℕ} (hm : 30 �
   have hmR : (30 : ℝ) ≤ m := by exact_mod_cast hm
   linarith
 
-/-- Helper: concrete unit-circle points `t` with `t + t⁻¹` giving `0, 1, √2, √3, 2, √(2+√2)`. -/
+/-- The point `t = i` has `t + t⁻¹ = 0` and `t ^ 2 = -1`. The next four lemmas give similar points
+with `(t + t⁻¹) ^ 2 = 1, 2, 3` and `2 ± √2`, where `t ^ 2` has order `3`, `4`, `6`, `8`. -/
 private lemma exists_t_for_x_sq_0 : ∃ t : ℂ, t ≠ 0 ∧ ‖t ^ 2‖ = 1 ∧ t ^ 2 = -1 ∧ t + t⁻¹ = 0 := by
   refine ⟨Complex.I, Complex.I_ne_zero, by simp, Complex.I_sq, ?_⟩
   simp
@@ -568,7 +584,7 @@ private lemma exists_t_for_quad8 :
     field_simp [zeta_ne_zero 16]
     linear_combination h8
 
-/-- Helper: extract `(X - C x)^k ∣ P.map ℂ` from `q^k ∣ P` when `q(x) = 0`. -/
+/-- If `Q ^ k ∣ P` in `ℤ[X]` and `Q(x) = 0` for `x : ℂ`, then `(X - C x) ^ k ∣ P` over `ℂ`. -/
 private lemma linear_pow_dvd_of_factor_pow_dvd {P Q : ℤ[X]} {k : ℕ} {x : ℂ}
     (hQ : Polynomial.aeval x Q = 0) (hdvd : Q ^ k ∣ P) :
     (Polynomial.X - Polynomial.C x) ^ k ∣ P.map (Int.castRingHom ℂ) := by
@@ -579,8 +595,9 @@ private lemma linear_pow_dvd_of_factor_pow_dvd {P Q : ℤ[X]} {k : ℕ} {x : ℂ
     obtain ⟨g, hg⟩ := hdvd
     exact ⟨g.map (Int.castRingHom ℂ), by rw [hg, Polynomial.map_mul, Polynomial.map_pow]⟩)
 
-/-- Helper: bound `((extendRecipPoly Γ v m).map ℂ).rootMultiplicity t` via the factored formula
-`(X^2 - 1) * F_m = (R * G_m).comp (X^2)` at `t ≠ ±1` (`t^2 ≠ 1`). -/
+/-- If `(X ^ 2 - 1) * F_m = (R * G).comp (X ^ 2)` and `t ^ 2 ≠ 1`, `t ≠ 0`, where `R` and `G` have
+at most simple roots at `t ^ 2`, then the multiplicity of `t` as a root of
+`F_m = extendRecipPoly Γ v m` is at most `2` if `R(t ^ 2) = 0` and at most `1` otherwise. -/
 private lemma recip_mult_le_of_factored {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m : ℕ) {R G : ℤ[X]}
     (hform : (Polynomial.X ^ 2 - 1) * extendRecipPoly Γ v m = (R * G).comp (Polynomial.X ^ 2))
@@ -630,8 +647,8 @@ private lemma recip_mult_le_of_factored {V : Type*} [Fintype V] [DecidableEq V]
     rw [hr.right hRev, hmul, hR_0, zero_add]
     exact hG_le
 
-/-- Helper: `F_m(1) ≠ 0` (hence `k4 = 0`) whenever `(X^2 - 1) F_m = (R * G_m).comp (X^2)` and
-`R(1) ≠ 0`, `G_m'(1) ≠ 0`. -/
+/-- If `(X ^ 2 - 1) * F_m = (R * G).comp (X ^ 2)` with `R(1) ≠ 0`, `G(1) = 0` and `G'(1) ≠ 0`,
+then `F_m(1) ≠ 0`, so `X ^ 2 - 4` does not divide the characteristic polynomial `P_m`. -/
 private lemma k4_eq_zero_of_deriv_one_ne_zero {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m k4 : ℕ) {R G : ℤ[X]}
     (hform : (Polynomial.X ^ 2 - 1) * extendRecipPoly Γ v m = (R * G).comp (Polynomial.X ^ 2))
@@ -662,7 +679,7 @@ private lemma k4_eq_zero_of_deriv_one_ne_zero {V : Type*} [Fintype V] [Decidable
       rw [← hmap]
       exact hroot
     exact_mod_cast hC0
-  -- Differentiate `hform` at `1`: LHS' = `2 * F_m(1) + 0 = 0`, RHS' = `2 * R(1) * G'(1) ≠ 0`!
+  -- Differentiate `hform` at `1`: LHS' = `2 * F_m(1) + 0 = 0`, RHS' = `2 * R(1) * G'(1) ≠ 0`.
   have hd := congrArg (fun p : ℤ[X] => p.derivative.eval 1) hform
   rw [Polynomial.derivative_mul, Polynomial.derivative_comp, Polynomial.derivative_mul] at hd
   simp only [Polynomial.derivative_sub, Polynomial.derivative_pow, Polynomial.derivative_X,
@@ -672,7 +689,7 @@ private lemma k4_eq_zero_of_deriv_one_ne_zero {V : Type*} [Fintype V] [Decidable
   norm_num at hd
   exact hd.elim hR1 hGd1
 
-/-- Clean 6-factor divisibility extractors (avoids deep `dvd_mul_of_dvd_left` nesting). -/
+/-- Each factor of a six-fold product dividing `p` divides `p` (this and the next five lemmas). -/
 private lemma dvd_of_mul6_1 {a b c d e f p : ℤ[X]} (h : a * b * c * d * e * f ∣ p) : a ∣ p :=
   dvd_trans (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left
     (dvd_mul_of_dvd_left (dvd_mul_right a b) c) d) e) f) h
@@ -718,6 +735,7 @@ private lemma gamma1_r1_mult_le_one (u : ℂ) :
     · have : u = 0 := by linear_combination (1 / 2 : ℂ) * hb
       rw [this] at hu2; norm_num at hu2
 
+/-- `X ^ 2 - 3` never divides the characteristic polynomial of `extendGraph gamma1 0 m`. -/
 private lemma gamma1_k3_eq_zero {m k3 : ℕ}
     (hdvd : (Polynomial.X ^ 2 - 3 : ℤ[X]) ^ k3 ∣ extendCharpoly gamma1 0 m) : k3 = 0 := by
   set R1 : ℤ[X] := (Polynomial.X + 1) * (Polynomial.X ^ 2 + 1)
@@ -787,7 +805,9 @@ private lemma gamma1_k3_eq_zero {m k3 : ℕ}
     rw [hord6] at hord
     simp at hord
 
-/-- Exact cyclotomic multiplicity bounds `Cmax = 12, 9, 13` for `Γ_1, Γ_2, Γ_3` (`m ≥ 30`). -/
+/-- For `m ≥ 30`, any product of powers of `X`, `X ^ 2 - 1`, `X ^ 2 - 2`, `X ^ 2 - 3`,
+`X ^ 2 - 4` and `X ^ 4 - 4 * X ^ 2 + 2` dividing the characteristic polynomial of
+`extendGraph gamma1 0 m` has degree at most `12`. -/
 private lemma gamma1_mult_bound {m : ℕ} (hm : 30 ≤ m) (k0 k1 k2 k3 k4 k8 : ℕ)
     (hdvd : (Polynomial.X ^ (2 * k0 + (Fintype.card (Fin 7) + m) % 2) *
       (Polynomial.X ^ 2 - 1) ^ k1 * (Polynomial.X ^ 2 - 2) ^ k2 *
@@ -819,9 +839,9 @@ private lemma gamma1_mult_bound {m : ℕ} (hm : 30 ≤ m) (k0 k1 k2 k3 k4 k8 : �
         simp [c1RevCoeffs, listToPoly_nil, listToPoly_cons]
       rw [hC1, hCd1, hCrd1]; push_cast; omega
     · exact dvd_of_mul6_5 hdvd
-  -- Bound `k3 = 0` (since `√3 = t + t⁻¹` has `orderOf (t^2) = 6 ∉ {1,2,3,4,8}`!):
+  -- Bound `k3 = 0` (since `√3 = t + t⁻¹` has `orderOf (t^2) = 6 ∉ {1,2,3,4,8}`):
   have hk3 : k3 = 0 := gamma1_k3_eq_zero (dvd_of_mul6_4 hdvd)
-  -- Bound `2*k0 + n%2 ≤ 2`, `k1 ≤ 1`, `k2 ≤ 2`, `k8 ≤ 1`!
+  -- Bound `2*k0 + n%2 ≤ 2`, `k1 ≤ 1`, `k2 ≤ 2`, `k8 ≤ 1`.
   have hk0 : 2 * k0 + (Fintype.card (Fin 7) + m) % 2 ≤ 2 := by
     obtain ⟨t, ht0, ht_n, ht2, htsum⟩ := exists_t_for_x_sq_0
     have hd := linear_pow_dvd_of_factor_pow_dvd (Q := Polynomial.X) (x := t + t⁻¹)
@@ -909,6 +929,8 @@ private lemma r23_mult_le_one (u : ℂ) :
   rw [hu] at h0
   norm_num at h0
 
+/-- `X ^ 4 - 4 * X ^ 2 + 2` never divides the characteristic polynomial of
+`extendGraph gamma2 0 m`. -/
 private lemma gamma2_k8_eq_zero {m k8 : ℕ}
     (hdvd : (Polynomial.X ^ 4 - 4 * Polynomial.X ^ 2 + 2 : ℤ[X]) ^ k8 ∣
       extendCharpoly gamma2 0 m) : k8 = 0 := by
@@ -969,6 +991,9 @@ private lemma gamma2_k8_eq_zero {m k8 : ℕ}
     rw [hord8] at hord
     simp at hord
 
+/-- For `m ≥ 30`, any product of powers of `X`, `X ^ 2 - 1`, `X ^ 2 - 2`, `X ^ 2 - 3`,
+`X ^ 2 - 4` and `X ^ 4 - 4 * X ^ 2 + 2` dividing the characteristic polynomial of
+`extendGraph gamma2 0 m` has degree at most `9`. -/
 private lemma gamma2_mult_bound {m : ℕ} (hm : 30 ≤ m) (k0 k1 k2 k3 k4 k8 : ℕ)
     (hdvd : (Polynomial.X ^ (2 * k0 + (Fintype.card (Fin 6) + m) % 2) *
       (Polynomial.X ^ 2 - 1) ^ k1 * (Polynomial.X ^ 2 - 2) ^ k2 *
@@ -997,7 +1022,7 @@ private lemma gamma2_mult_bound {m : ℕ} (hm : 30 ≤ m) (k0 k1 k2 k3 k4 k8 : �
         simp [c2RevCoeffs, listToPoly_nil, listToPoly_cons]
       rw [hC1, hCd1, hCrd1]; push_cast; omega
     · exact dvd_of_mul6_5 hdvd
-  -- Bound `k8 = 0` (since `ord(t^2) = 8 ∉ {1,2,3,4,6}`!):
+  -- Bound `k8 = 0` (since `ord(t^2) = 8 ∉ {1,2,3,4,6}`):
   have hk8 : k8 = 0 := gamma2_k8_eq_zero (dvd_of_mul6_6 hdvd)
   have hk0 : 2 * k0 + (Fintype.card (Fin 6) + m) % 2 ≤ 1 := by
     obtain ⟨t, ht0, ht_n, ht2, htsum⟩ := exists_t_for_x_sq_0
@@ -1053,6 +1078,9 @@ private lemma gamma2_mult_bound {m : ℕ} (hm : 30 ≤ m) (k0 k1 k2 k3 k4 k8 : �
       ⟨fun h => absurd h hRne, fun _ => rfl⟩
   omega
 
+/-- For `m ≥ 30`, any product of powers of `X`, `X ^ 2 - 1`, `X ^ 2 - 2`, `X ^ 2 - 3`,
+`X ^ 2 - 4` and `X ^ 4 - 4 * X ^ 2 + 2` dividing the characteristic polynomial of
+`extendGraph gamma3 0 m` has degree at most `13`. -/
 private lemma gamma3_mult_bound {m : ℕ} (hm : 30 ≤ m) (k0 k1 k2 k3 k4 k8 : ℕ)
     (hdvd : (Polynomial.X ^ (2 * k0 + (Fintype.card (Fin 8) + m) % 2) *
       (Polynomial.X ^ 2 - 1) ^ k1 * (Polynomial.X ^ 2 - 2) ^ k2 *
@@ -1154,12 +1182,14 @@ private lemma gamma3_mult_bound {m : ℕ} (hm : 30 ≤ m) (k0 k1 k2 k3 k4 k8 : �
       ⟨fun h => absurd h hRne, fun _ => rfl⟩
   omega
 
-/-! ### 5. Headline Theorems: Example 10.1.9 & Corollary 10.1.10 -/
+/-! ### Corollary 10.1.10: the three families -/
 
 private lemma fact_prime_of_batch {l : List (ℕ × ℕ)} {k p : ℕ}
     (hl : l.all (fun kp => isSmallPrime kp.snd) = true) (hmem : (k, p) ∈ l) : Fact p.Prime :=
   ⟨smallPrimes_prime p (List.contains_iff_mem.mp (List.all_eq_true.mp hl (k, p) hmem))⟩
 
+/-- Combines `checkHenselQBatch_sound` and `checkHenselQStep_sound`: every entry `(k, p)` of a
+batch that passes `checkHenselQBatch` gives the conclusion for `m = m0 + 2 * k`. -/
 private lemma apply_batch_sound {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (hconn : Γ.Connected) (hbip : Γ.IsBipartite)
     (hdel : (Γ.induce {u : V | u ≠ v}).adjSpectralRadius ≤ 2)
@@ -1185,10 +1215,12 @@ private lemma apply_batch_sound {V : Type*} [Fintype V] [DecidableEq V]
   have : Fact p.Prime := fact_prime_of_batch hpr hmem
   exact checkHenselQStep_sound Γ hconn hbip v hdel (m0 + 2 * k) qk hqk (hcyc _) hstep
 
-/-- **Example 10.1.9 & Corollary 10.1.10 for $\Gamma_{1,n}$** (`n = 7 + m`):
-For every `m : ℕ` with `7 + m ∉ {7, 8, 10, 14}` (i.e. `m ∉ {0, 1, 3, 7}`), the largest eigenvalue
-$\lambda$ of $\Gamma_{1, 7 + m}$ is simple, $\lambda^2$ is NOT a cyclotomic integer, and
-$\mathbb{Q}(\lambda^2)/\mathbb{Q}$ is NOT abelian. -/
+/-- **Corollary 10.1.10 for `Γ_{1,n}`** (number-theoretic part). Let `n = 7 + m` with `m : ℕ`
+arbitrary, and suppose `n ∉ {7, 8, 10, 14}`. Then the largest eigenvalue `λ` of
+`Γ_{1,n} = extendGraph gamma1 0 m` is a simple root of the characteristic polynomial, `λ ^ 2` is
+not a cyclotomic integer, and `ℚ(λ ^ 2)/ℚ` is not abelian. So the statement covers every
+`n ≥ 7` other than `7`, `8`, `10`, `14`. The paper's conclusion that `Γ_{1,n}` is not the
+principal graph of a subfactor is not part of this statement. -/
 theorem sq_adjSpectralRadius_not_cyclotomic_gamma1 (m : ℕ)
     (hnot : 7 + m ∉ ({7, 8, 10, 14} : Finset ℕ)) :
     (((extendCharpoly gamma1 0 m).map (Int.castRingHom ℂ)).rootMultiplicity
@@ -1257,10 +1289,12 @@ theorem sq_adjSpectralRadius_not_cyclotomic_gamma1 (m : ℕ)
             gamma1_del_spectralRadius_le_two gamma1_cyc_ord 1 q11Coeffs q13Coeffs hq1 hq3 43
             henselOdd1C henselOdd1C_valid (hpr_all _ (by decide)) hp
 
-/-- **Example 10.1.9 & Corollary 10.1.10 for $\Gamma_{2,n}$** (`n = 6 + m`):
-For every `m : ℕ` with `6 + m ∉ {6, 7, 8, 9, 11}` (i.e. `m ∉ {0, 1, 2, 3, 5}`), the largest
-eigenvalue $\lambda$ of $\Gamma_{2, 6 + m}$ is simple, $\lambda^2$ is NOT a cyclotomic integer,
-and $\mathbb{Q}(\lambda^2)/\mathbb{Q}$ is NOT abelian. -/
+/-- **Corollary 10.1.10 for `Γ_{2,n}`** (number-theoretic part). Let `n = 6 + m` with `m : ℕ`
+arbitrary, and suppose `n ∉ {6, 7, 8, 9, 11}`. Then the largest eigenvalue `λ` of
+`Γ_{2,n} = extendGraph gamma2 0 m` is a simple root of the characteristic polynomial, `λ ^ 2` is
+not a cyclotomic integer, and `ℚ(λ ^ 2)/ℚ` is not abelian. So the statement covers every
+`n ≥ 6` other than `6`, `7`, `8`, `9`, `11`. The paper's conclusion that `Γ_{2,n}` is not the
+principal graph of a subfactor is not part of this statement. -/
 theorem sq_adjSpectralRadius_not_cyclotomic_gamma2 (m : ℕ)
     (hnot : 6 + m ∉ ({6, 7, 8, 9, 11} : Finset ℕ)) :
     (((extendCharpoly gamma2 0 m).map (Int.castRingHom ℂ)).rootMultiplicity
@@ -1323,10 +1357,11 @@ theorem sq_adjSpectralRadius_not_cyclotomic_gamma2 (m : ℕ)
             gamma2_del_spectralRadius_le_two gamma2_cyc_ord 1 q21Coeffs q23Coeffs hq1 hq3 43
             henselOdd2C henselOdd2C_valid (hpr_all _ (by decide)) hp
 
-/-- **Example 10.1.9 & Corollary 10.1.10 for $\Gamma_{3,n}$** (`n = 8 + m`):
-For every `m ≥ 1` (i.e. `8 + m ≠ 8`), the largest eigenvalue $\lambda$ of $\Gamma_{3, 8 + m}$
-is simple, $\lambda^2$ is NOT a cyclotomic integer, and $\mathbb{Q}(\lambda^2)/\mathbb{Q}$ is
-NOT abelian. -/
+/-- **Corollary 10.1.10 for `Γ_{3,n}`** (number-theoretic part). Let `n = 8 + m` with `m : ℕ`,
+and suppose `n ≠ 8`. Then the largest eigenvalue `λ` of `Γ_{3,n} = extendGraph gamma3 0 m` is a
+simple root of the characteristic polynomial, `λ ^ 2` is not a cyclotomic integer, and
+`ℚ(λ ^ 2)/ℚ` is not abelian. So the statement covers every `n ≥ 9`. The paper's conclusion that
+`Γ_{3,n}` is not the principal graph of a subfactor is not part of this statement. -/
 theorem sq_adjSpectralRadius_not_cyclotomic_gamma3 (m : ℕ) (hnot : 8 + m ≠ 8) :
     (((extendCharpoly gamma3 0 m).map (Int.castRingHom ℂ)).rootMultiplicity
       ((extendGraph gamma3 0 m).adjSpectralRadius : ℂ) = 1) ∧
@@ -1395,9 +1430,13 @@ theorem sq_adjSpectralRadius_not_cyclotomic_gamma3 (m : ℕ) (hnot : 8 + m ≠ 8
               gamma3_del_spectralRadius_le_two gamma3_cyc_ord 1 q31Coeffs q33Coeffs hq1 hq3 60
               henselOdd3D henselOdd3D_valid (hpr_all _ (by decide)) hp
 
-/-- **Corollary 10.1.10 (`ex:threecases`)**: Unified statement combining all three graph families
-$\Gamma_{1,n}$, $\Gamma_{2,n}$, $\Gamma_{3,n}$ outside the 10 listed exceptional pairs
-$(1,7), (1,8), (1,10), (1,14), (2,6), (2,7), (2,8), (2,9), (2,11), (3,8)$. -/
+/-- **Corollary 10.1.10** (number-theoretic part), for all three families at once. For every
+pair `(i, n)` with `i ∈ {1, 2, 3}` and `n ≥ |Γ_i|` (`= 7, 6, 8`), other than the ten pairs
+`(1,7)`, `(1,8)`, `(1,10)`, `(1,14)`, `(2,6)`, `(2,7)`, `(2,8)`, `(2,9)`, `(2,11)`, `(3,8)`, the
+largest eigenvalue `λ` of `Γ_{i,n}` is a simple root of the characteristic polynomial, `λ ^ 2` is
+not a cyclotomic integer, and `ℚ(λ ^ 2)/ℚ` is not abelian. The statement is the conjunction of
+the three preceding theorems, with `n = |Γ_i| + m`. It does not include the paper's conclusion
+about subfactors, nor the enumerated items (1) to (10) describing the ten exceptional pairs. -/
 theorem sq_adjSpectralRadius_not_cyclotomic_threeFamilies :
     (∀ m : ℕ, 7 + m ∉ ({7, 8, 10, 14} : Finset ℕ) →
       (((extendCharpoly gamma1 0 m).map (Int.castRingHom ℂ)).rootMultiplicity

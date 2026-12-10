@@ -28,12 +28,70 @@ import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.FinCases
 
-/-! # Appendix A: A Pseudo-Unitary Fusion Category with an Object of Dimension `(√3 + √7)/2`
-Formalization of Appendix A (by Victor Ostrik) of Calegari–Morrison–Snyder (arXiv:1004.0665v2):
-`dim_G2_level3_eq`, Lemma A.4.2 (`totallyPositive_decomposition_classification`), Proposition A.4.1
-(`IzumiXuInput.simples_and_fusion_rules`),
-Theorem A.5.1 (`OstrikCategoryInput.odd_simples`), Proposition A.6.1
-(`OstrikCategoryInput.fusion_rules`), `OstrikVRing`. -/
+/-!
+# Appendix A: a fusion category with an object of dimension `(√3 + √7)/2`
+
+Appendix A of the paper, by Victor Ostrik, constructs a fusion category `𝒱` with a simple object
+of Frobenius-Perron dimension `(√3 + √7)/2`, the smallest of the five exceptional values of
+Theorem 1.0.1, and computes its fusion rules.
+
+**The category `𝒱` is not constructed here**, and neither is the Izumi-Xu category `ℐ𝒳`. Their
+existence rests on results that are not formalized: the modular categories attached to affine Lie
+algebras, the conformal embeddings `(G₂)₃ ⊂ (E₆)₁` and `(sl₂)₄ ⊂ (sl₃)₁`, Theorem A.2.1
+(dimensions of module categories over an algebra in a modular category) and Theorem A.2.2
+(a modular category with a suitable Tannakian subcategory is the centre of a graded category).
+What is formalized is the combinatorial part of the appendix: *given* a fusion category with the
+properties that the paper obtains from those results, its simple objects, their dimensions and
+its fusion rules are as stated. The assumed properties are packaged in two structures,
+`IzumiXuInput` and `OstrikCategoryInput`. Neither structure is shown to be inhabited, so
+Proposition A.4.1, Theorem A.5.1 and Proposition A.6.1 are proved here only conditionally.
+
+## Main definitions
+
+* `IzumiXuInput IX`: the assumptions on a fusion category `IX` used for Proposition A.4.1: the
+  global dimension of `IX` and the number `3` are expressed through a real number `dim A₁` as in
+  Theorem A.2.1 (i), and `IX` has invertible simple objects `g`, `g²` forming a group `ℤ/3`.
+* `OstrikCategoryInput V`: the assumptions on a fusion category `V` used for Theorem A.5.1 and
+  Proposition A.6.1: a `ℤ/2`-grading whose degree `0` part has the simple objects and fusion
+  rules of Proposition A.4.1, an object of dimension `√3`, and the implication "if `K₀(V)` is
+  commutative then every element of `K₀(V)` is self-dual" (given the other fields, this says
+  that `K₀(V)` is not commutative).
+* `OstrikVRing`: the ring `ℤ⁸` with the multiplication given by the fusion rules of
+  Proposition A.6.1.
+
+## Main results
+
+* `isTotallyPosMax_sq_frobeniusPerronDim`: in any fusion category over `ℂ`, the square of the
+  Frobenius-Perron dimension of a simple object is a totally positive algebraic integer equal to
+  its own house. This is proved outright.
+* `simple_of_frobeniusPerronDim_lt_two`: a nonzero object of Frobenius-Perron dimension `< 2` is
+  simple. This is proved outright.
+* `IzumiXuInput.simples_and_fusion_rules`: Proposition A.4.1, assuming `IzumiXuInput IX`. The
+  category `IX` has exactly four simple objects `𝟙, g, g², X`, with `FP(X) = (3 + √21)/2`,
+  `gX = g²X = Xg = Xg² = X` and `X² = 𝟙 + g + g² + 3X`.
+* `OstrikCategoryInput.odd_simples`: part (iii) of Theorem A.5.1, assuming
+  `OstrikCategoryInput V`. The odd part of `V` has exactly four simple objects, one of dimension
+  `√3` and three of dimension `(√3 + √7)/2`.
+* `OstrikCategoryInput.fusion_rules`: Proposition A.6.1, assuming `OstrikCategoryInput V`. The
+  category `V` has eight simple objects `𝟙, g, g², X, M, V, gV, g²V` with the fusion rules stated
+  in the paper; in particular `V g = g² V ≠ g V`.
+* `OstrikVRing.noncommutative`, `OstrikVRing.fpChar_V`: `OstrikVRing` is a non-commutative ring
+  with a ring homomorphism to `ℝ` taking the value `(√3 + √7)/2` on the basis element `V`.
+
+## Implementation notes
+
+* Parts (i) and (ii) of Theorem A.5.1 (`𝒵(𝒱) ≃ 𝒞(G₂, 3) ⊠ 𝒞(sl₂, 4)`, and the grading with
+  neutral component `ℐ𝒳`) are not proved. Part (ii) enters as fields of `OstrikCategoryInput`,
+  and part (i) only through the field `dual_smul_eq_self_of_comm`.
+* `OstrikVRing` shows that the fusion rules of Proposition A.6.1 are associative and compatible
+  with the stated dimensions. It is not shown to be the Grothendieck ring of a fusion category,
+  and it does not provide an instance of `OstrikCategoryInput`.
+* The elementary number theory (Lemma A.4.2 and the trigonometric identity for the dimension of
+  `𝒞(G₂, 3)`) is in `Appendix/TotallyPositive.lean`.
+* Categories are assumed essentially small in universe `0`, and `SplitK0 C` is the Grothendieck
+  ring `K₀(C)` with its basis `simpleBasis` of classes of simple objects.
+-/
+
 public section
 
 open scoped BigOperators ComplexConjugate Real Polynomial
@@ -50,13 +108,18 @@ open Finsupp (single_eq_same single_eq_of_ne single_apply)
 
 namespace Papers.arxiv_1004_0665
 
-/-! ### Section 3: Unconditional Fusion-Category Lemmas -/
+/-! ### Frobenius-Perron dimensions in a fusion category
 
+The results of this section hold in every fusion category over `ℂ`. -/
+
+/-- Abbreviation for the type of isomorphism classes of simple objects of `C`. -/
 private abbrev SC (C : Type*) [Category* C] [Abelian C] := SimpleClasses C
 
+/-- Abbreviation for the basis of `SplitK0 C` given by the classes of simple objects. -/
 private noncomputable abbrev k0b (C : Type*) [Category* C] [Abelian C]
     [IsFiniteSemisimpleCategory C] [EssentiallySmall.{0} C] := SplitK0.simpleBasis.{0} C
 
+/-- Abbreviation for the class of the unit object. -/
 private noncomputable abbrev k0e (C : Type*) [Category* C] [Abelian C] [MonoidalCategory C]
     [Simple (𝟙_ C)] : SC C := SimpleClasses.classOf (𝟙_ C)
 
@@ -65,6 +128,7 @@ variable {C : Type*} [Category* C] [Abelian C] [Linear ℂ C] [MonoidalCategory 
   [MonoidalPreadditive C] [MonoidalLinear ℂ C] [RigidCategory C]
   [IsFiniteSemisimpleCategory C] [IsFusionCategory ℂ C]
 
+/-- Abbreviation for the fusion coefficients: `fc A B U` is the multiplicity of `U` in `A ⊗ B`. -/
 private noncomputable abbrev fc := fusionCoeff (C := C) ℂ
 
 private lemma fc_dl (A B U : SC C) : fc A.dual B U = fc A U B := fusionCoeff_dual_left ℂ A B U
@@ -73,6 +137,7 @@ private lemma fc_dr (A B U : SC C) : fc A B.dual U = fc U B A := fusionCoeff_dua
 
 private lemma fc_unit [Simple (𝟙_ C)] [DecidableEq (SC C)] (A B : SC C) :
     fc A B (k0e C) = if A = B.dual then 1 else 0 := fusionCoeff_classOf_unit ℂ A B
+
 variable [EssentiallySmall.{0} C]
 
 private lemma repr_mul_basis (A B U : SC C) : (k0b C).repr (k0b C A * k0b C B) U = fc A B U :=
@@ -83,7 +148,8 @@ private lemma fusionCoeff_of_mul_basis {A B D : SC C} (h : k0b C A * k0b C B = k
   have h1 := congr_arg (fun x => (k0b C).repr x D) h
   rw [repr_mul_basis, (k0b C).repr_self, single_eq_same] at h1; exact_mod_cast h1
 
-/-- Product of Frobenius–Perron dimensions of two simple objects expanded in fusion coefficients. -/
+/-- For simple classes `S`, `T`: `FP(S) * FP(T) = ∑ U, N_{S,T}^U * FP(U)`, where `N_{S,T}^U` is
+the multiplicity of `U` in `S ⊗ T`. -/
 theorem frobeniusPerronDim_mul_eq_sum_fusionCoeff [Simple (𝟙_ C)] [Fintype (SimpleClasses C)]
     (S T : SimpleClasses C) : frobeniusPerronDim.{0} ℂ S.repr * frobeniusPerronDim.{0} ℂ T.repr =
       ∑ U : SimpleClasses C, (fusionCoeff ℂ S T U : ℝ) * frobeniusPerronDim.{0} ℂ U.repr := by
@@ -93,6 +159,7 @@ theorem frobeniusPerronDim_mul_eq_sum_fusionCoeff [Simple (𝟙_ C)] [Fintype (S
 section FiniteSimple
 variable [Simple (𝟙_ C)] [Finite (SimpleClasses C)]
 
+/-- Abbreviation for the Frobenius-Perron dimension of a simple class. -/
 private noncomputable abbrev fpDim (S : SC C) : ℝ := frobeniusPerronDim.{0} ℂ S.repr
 
 private lemma fpPos (S : SC C) : 0 < fpDim S := frobeniusPerronDim_pos_of_simple ℂ S.repr
@@ -101,7 +168,11 @@ private lemma fpDim_dual (S : SC C) : fpDim S.dual = fpDim S :=
   (frobeniusPerronDim_eq_of_iso ℂ (SimpleClasses.dualReprIso S)).trans
     (frobeniusPerronDim_rightDual ℂ S.repr)
 
-/-- In any complex fusion category, `(FPdim S)^2` of any simple `S` satisfies `IsTotallyPosMax`. -/
+/-- In a fusion category over `ℂ`, the square of the Frobenius-Perron dimension of a simple
+object `S` is a totally positive algebraic integer equal to its own house (`IsTotallyPosMax`).
+This is the remark preceding Lemma A.4.2: every Galois conjugate of `FP(S)` is the value at `[S]`
+of a dimension function, which is real because `[S*]` is sent to the complex conjugate and
+`FP(S*) = FP(S)`, and which is bounded in absolute value by `FP(S)`. -/
 theorem isTotallyPosMax_sq_frobeniusPerronDim (S : SimpleClasses C) :
     IsTotallyPosMax (((frobeniusPerronDim.{0} ℂ S.repr) ^ 2 : ℝ) : ℂ) := by
   let _ : Fintype (SC C) := Fintype.ofFinite _; let d : SC C → ℝ := fun T ↦ fpDim T
@@ -164,7 +235,8 @@ theorem isTotallyPosMax_sq_frobeniusPerronDim (S : SimpleClasses C) :
   exact ⟨by rw [hz_re, ofReal_im], by rw [hz_re, ofReal_re]; exact sq_pos_of_ne_zero hσ_ne,
     by rw [hz_sq, norm_pow, ofReal_re]; exact pow_le_pow_left₀ (norm_nonneg _) hnorm 2⟩
 
-/-- A nonzero object of Frobenius–Perron dimension `< 2` in a fusion category is simple. -/
+/-- A nonzero object of Frobenius-Perron dimension `< 2` in a fusion category over `ℂ` is simple
+(used in the appendix as "the object is automatically simple"). -/
 theorem simple_of_frobeniusPerronDim_lt_two {X : C} (hX : ¬ IsZero X)
     (hlt : frobeniusPerronDim.{0} ℂ X < 2) : Simple X := by
   classical
@@ -203,6 +275,7 @@ private lemma basis_mul_eq_sum_of_supp (A B : SC C) (s : Finset (SC C))
     SplitK0.simpleBasis_mul_simpleBasis_eq_sum_fusionCoeff ℂ A B, ← sum_subset (subset_univ s)]
   intro U _ hU; rw [h0 U hU, Nat.cast_zero, zero_smul]
 
+/-- If `g * g = g2` and `g * g2 = 1` in `K₀(C)` then `𝟙`, `g`, `g2` have dimension `1`. -/
 private lemma z3_invertible_dims {g g2 : SC C} (hgg : k0b C g * k0b C g = k0b C g2)
     (hgg2 : k0b C g * k0b C g2 = k0b C (k0e C)) :
     fpDim (k0e C) = 1 ∧ fpDim g = 1 ∧ fpDim g2 = 1 := by
@@ -225,6 +298,8 @@ private lemma dim_le_of_pos_fusionCoeff {A B z : SC C} (hpos : 0 < fc A B z) :
     (fun U _ => mul_nonneg (Nat.cast_nonneg _) (fpPos U).le) (mem_univ z)
   have : (1 : ℝ) ≤ (fc A B z : ℝ) := (by exact_mod_cast hpos); nlinarith [fpPos z]
 
+/-- If every simple constituent of `A ⊗ B` has dimension at least `FP(A) * FP(B)`, then `A ⊗ B`
+is simple. -/
 private lemma mul_invertible_core {A B : SC C}
     (hge : ∀ z, 0 < fc A B z → fpDim A * fpDim B ≤ fpDim z) :
     ∃ z : SC C, k0b C A * k0b C B = k0b C z ∧ 0 < fc A B z ∧ fpDim z = fpDim A * fpDim B := by
@@ -254,6 +329,8 @@ private lemma mul_invertible_core {A B : SC C}
     have : (1 : ℝ) ≤ (fc A B U : ℝ) := (by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hne)
     push_cast at hle2; nlinarith [fpPos U]), sum_singleton, hc1]; simp
 
+/-- Tensoring a simple object on the left with a simple object of dimension `1` gives a simple
+object of the same dimension. -/
 private lemma mul_invertible_left {u w : SC C} (hfu : fpDim u = 1) :
     ∃ z : SC C, k0b C u * k0b C w = k0b C z ∧ 0 < fc u w z ∧ fpDim z = fpDim w := by
   obtain ⟨z, hbz, hz, hfz⟩ := mul_invertible_core (A := u) (B := w) fun z hz => by
@@ -261,6 +338,8 @@ private lemma mul_invertible_left {u w : SC C} (hfu : fpDim u = 1) :
     rw [fpDim_dual] at this; rw [hfu, one_mul] at this ⊢; exact this
   exact ⟨z, hbz, hz, by rw [hfz, hfu, one_mul]⟩
 
+/-- Tensoring a simple object on the right with a simple object of dimension `1` gives a simple
+object of the same dimension. -/
 private lemma mul_invertible_right {w u : SC C} (hfu : fpDim u = 1) :
     ∃ z : SC C, k0b C w * k0b C u = k0b C z ∧ 0 < fc w u z ∧ fpDim z = fpDim w := by
   obtain ⟨z, hbz, hz, hfz⟩ := mul_invertible_core (A := w) (B := u) fun z hz => by
@@ -273,6 +352,7 @@ private lemma fpDim_eq_ostrik_of_sq_C (U : SC C)
   have hsq := congr_arg Complex.re hU; simp only [ofReal_re, div_ofNat_re, add_re, re_ofNat] at hsq
   rw [← sqrt_five_add_sqrt_21, ← hsq, Real.sqrt_sq (fpPos U).le]
 
+/-- Lemma A.4.2 applied to the squared dimensions of a finite set of simple classes. -/
 private lemma ostrik_decom_of_finset (R : Finset (SC C))
     (hR : ∑ S ∈ R, fpDim S ^ 2 = (15 + 3 * √21) / 2) :
     let M : Multiset ℂ := R.val.map (fun S => ((fpDim S ^ 2 : ℝ) : ℂ))
@@ -290,7 +370,7 @@ end FiniteSimple
 
 end FusionCategoryLemmas
 
-/-! ### Section 4: Theorems A.2.1–A.2.2, Propositions A.4.1 & A.6.1, Theorem A.5.1 -/
+/-! ### Proposition A.4.1: the Izumi-Xu fusion rules -/
 
 private lemma finset_sum_three {α M : Type*} [DecidableEq α] [AddCommMonoid M]
     {a b c : α} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) (f : α → M) :
@@ -311,7 +391,10 @@ private lemma finset_card_four {α : Type*} [DecidableEq α] {a b c d : α}
     ({a, b, c, d} : Finset α).card = 4 := by
   rw [Finset.card_insert_of_notMem (by simp [hab, hac, had]), finset_card_three hbc hbd hcd]
 
-/-- Exact value of `dim C(g_{G_2}, 3)` via the trigonometric formula in Appendix A (§A.4). -/
+/-- The real number
+`147 / (64 sin(π/21) sin(4π/21) sin(5π/21) sin(π/7) sin(2π/7) sin(3π/7))²`, which the proof of
+Proposition A.4.1 quotes as the global dimension of the modular category `𝒞(G₂, 3)`. It equals
+`3 ((7 + √21)/2)²` by `dim_G2_level3_eq`. The category `𝒞(G₂, 3)` itself is not formalized. -/
 noncomputable def dimG2Level3Formula : ℝ :=
   147 / (64 * Real.sin (π / 21) * Real.sin (4 * π / 21) * Real.sin (5 * π / 21) *
     Real.sin (π / 7) * Real.sin (2 * π / 7) * Real.sin (3 * π / 7)) ^ 2
@@ -322,22 +405,49 @@ variable (IX : Type*) [Category* IX] [Abelian IX] [Linear ℂ IX] [MonoidalCateg
   [IsFiniteSemisimpleCategory IX] [EssentiallySmall.{0} IX] [IsSphericalFusionCategory ℂ IX]
   [Simple (𝟙_ IX)] [Fintype (SimpleClasses IX)]
 
-/-- Cited input for Prop A.4.1 (`IzX`): Theorem A.2.1(i) on `(ĝ_{G_2})_3 ⊂ (ĝ_{E_6})_1`. -/
+/-- The properties of the Izumi-Xu category `ℐ𝒳 = 𝒞(G₂, 3)_{A₁}` that the proof of
+Proposition A.4.1 takes from the literature, as assumptions on a spherical fusion category `IX`
+over `ℂ`.
+
+In the paper, `A₁` is the algebra in the modular category `𝒞(G₂, 3)` coming from the conformal
+embedding `(G₂)₃ ⊂ (E₆)₁`, the category of its modules is `ℐ𝒳`, and the dyslectic modules form a
+copy of `𝒞(E₆, 1)`, which is pointed with group `ℤ/3` and has global dimension `3`. Theorem A.2.1
+(i) then gives `dim ℐ𝒳 = dim 𝒞(G₂, 3) / dim A₁` and `3 = dim 𝒞(G₂, 3) / (dim A₁)²`, and
+`dim 𝒞(G₂, 3)` is given by `dimG2Level3Formula`. None of this is formalized: the fields below
+record the resulting numerical and combinatorial facts. The structure is not shown to be
+inhabited, that is, no category `IX` with these properties is constructed. -/
 structure IzumiXuInput where
-  /-- Frobenius–Perron dimension of the algebra `A₁`. -/ dimA1 : ℝ
+  /-- The dimension of the algebra `A₁`. -/
+  dimA1 : ℝ
+  /-- The dimension of `A₁` is positive. -/
   dimA1_pos : 0 < dimA1
+  /-- Theorem A.2.1 (i) for the category of modules: `dim IX = dim 𝒞(G₂, 3) / dim A₁`. -/
   dim_IX_eq : frobeniusPerronGlobalDim.{0} ℂ IX = dimG2Level3Formula / dimA1
+  /-- Theorem A.2.1 (i) for the dyslectic modules, a category of global dimension `3`:
+  `3 = dim 𝒞(G₂, 3) / (dim A₁)²`. -/
   dim_IX0_eq : (3 : ℝ) = dimG2Level3Formula / dimA1 ^ 2
-  /-- Invertible simple `g` of order `3` in `IX`. -/ g : SimpleClasses IX
-  /-- Invertible simple `g²` of order `3` in `IX`. -/ g2 : SimpleClasses IX
+  /-- A simple object `g` generating the pointed subcategory with group `ℤ/3`. -/
+  g : SimpleClasses IX
+  /-- The simple object `g²`. -/
+  g2 : SimpleClasses IX
+  /-- `g` is not the unit object. -/
   g_ne_unit : g ≠ classOf (𝟙_ IX)
+  /-- `g²` is not the unit object. -/
   g2_ne_unit : g2 ≠ classOf (𝟙_ IX)
+  /-- `g` and `g²` are distinct. -/
   g_ne_g2 : g ≠ g2
+  /-- `g ⊗ g = g²` in `K₀(IX)`. -/
   g_mul_g : simpleBasis.{0} IX g * simpleBasis.{0} IX g = simpleBasis.{0} IX g2
+  /-- `g ⊗ g² = 𝟙` in `K₀(IX)`. -/
   g_mul_g2 : simpleBasis.{0} IX g * simpleBasis.{0} IX g2 = simpleBasis.{0} IX (classOf (𝟙_ IX))
 variable {IX}
 
-/-- **Proposition A.4.1** (`IzX`): `IX` has simples `1, g, g², X` with `FPdim(X) = (3+√21)/2`. -/
+/-- **Proposition A.4.1**, conditional on `IzumiXuInput IX`. Let `IX` be a spherical fusion
+category over `ℂ` with the properties in `IzumiXuInput` (these stand for the unformalized
+construction of the Izumi-Xu category). Then `dim A₁ = (7 + √21)/2`, the global dimension of `IX`
+is `(21 + 3√21)/2`, and `IX` has exactly four simple objects `𝟙, g, g², X`, where
+`FP(X) = (3 + √21)/2` and, in `K₀(IX)`,
+`g X = g² X = X g = X g² = X` and `X X = 𝟙 + g + g² + 3 X`. -/
 theorem IzumiXuInput.simples_and_fusion_rules (h : IzumiXuInput IX) :
     h.dimA1 = (7 + √21) / 2 ∧ frobeniusPerronGlobalDim.{0} ℂ IX = (21 + 3 * √21) / 2 ∧
     ∃ X : SimpleClasses IX, let e := classOf (𝟙_ IX); let b := simpleBasis.{0} IX
@@ -445,37 +555,101 @@ theorem IzumiXuInput.simples_and_fusion_rules (h : IzumiXuInput IX) :
 
 end IzumiXu
 
+/-! ### Theorem A.5.1 and Proposition A.6.1: the category `𝒱` -/
+
 section OstrikTheory
 variable (V : Type*) [Category* V] [Abelian V] [Linear ℂ V] [MonoidalCategory V]
   [MonoidalPreadditive V] [MonoidalLinear ℂ V] [RigidCategory V] [PivotalCategory V]
   [IsFiniteSemisimpleCategory V] [EssentiallySmall.{0} V] [IsSphericalFusionCategory ℂ V]
   [Simple (𝟙_ V)] [Fintype (SimpleClasses V)]
 
-/-- Cited input data for Theorem A.5.1 and Proposition A.6.1 (Thm A.2.2, Rmk A.4.3, ENO 8.49). -/
+/-- The properties of Ostrik's category `𝒱` that the proofs of Theorem A.5.1 and
+Proposition A.6.1 take from the literature, as assumptions on a spherical fusion category `V`
+over `ℂ`.
+
+In the paper `𝒱` is obtained from Theorem A.2.2 applied to `𝒞(G₂, 3) ⊠ 𝒞(sl₂, 4)`, together with
+Remark A.4.3: it satisfies `𝒵(𝒱) ≃ 𝒞(G₂, 3) ⊠ 𝒞(sl₂, 4)` and is `ℤ/2`-graded with neutral
+component the Izumi-Xu category. None of that is formalized. The fields record three
+consequences:
+
+* a `ℤ/2`-grading on the simple objects whose degree `0` part consists of `𝟙, g, g², X` with the
+  fusion rules of Proposition A.4.1 (Theorem A.5.1 (ii));
+* an object `mObj` of dimension `√3` (in the paper, the image of an object of `𝒵(𝒱)`);
+* the field `dual_smul_eq_self_of_comm`, an implication specific to `𝒱` that fails for general
+  fusion categories and that amounts to assuming that `K₀(V)` is not commutative; see its
+  docstring.
+
+The structure is not shown to be inhabited, that is, no category `V` with these properties is
+constructed. -/
 structure OstrikCategoryInput where
-  /-- `ℤ/2ℤ`-grading on simple classes of `V`. -/ deg : SimpleClasses V → ZMod 2
+  /-- The `ℤ/2`-grading, as a function on simple classes. -/
+  deg : SimpleClasses V → ZMod 2
+  /-- The unit object has degree `0`. -/
   deg_unit : deg (classOf (𝟙_ V)) = 0
+  /-- The grading is compatible with the tensor product: every simple constituent `U` of `S ⊗ T`
+  has degree `deg S + deg T`. -/
   deg_mul : ∀ S T U : SimpleClasses V, 0 < fusionCoeff ℂ S T U → deg U = deg S + deg T
+  /-- Duality preserves the degree. -/
   deg_dual : ∀ S : SimpleClasses V, deg S.dual = deg S
-  /-- Invertible simple `g` in `V₀`. -/ g : SimpleClasses V
-  /-- Invertible simple `g²` in `V₀`. -/ g2 : SimpleClasses V
-  /-- Non-invertible simple `X` in `V₀`. -/ X : SimpleClasses V
+  /-- The simple object `g` of the neutral component. -/
+  g : SimpleClasses V
+  /-- The simple object `g²` of the neutral component. -/
+  g2 : SimpleClasses V
+  /-- The simple object `X` of the neutral component. -/
+  X : SimpleClasses V
+  /-- `g` has degree `0`. -/
   g_deg : deg g = 0
+  /-- `g²` has degree `0`. -/
   g2_deg : deg g2 = 0
+  /-- `X` has degree `0`. -/
   X_deg : deg X = 0
+  /-- `g` is not the unit object. -/
   g_ne_unit : g ≠ classOf (𝟙_ V)
+  /-- `g²` is not the unit object. -/
   g2_ne_unit : g2 ≠ classOf (𝟙_ V)
+  /-- `X` is not the unit object. -/
   X_ne_unit : X ≠ classOf (𝟙_ V)
+  /-- `g` and `g²` are distinct. -/
   g_ne_g2 : g ≠ g2
+  /-- `g` and `X` are distinct. -/
   g_ne_X : g ≠ X
+  /-- `g²` and `X` are distinct. -/
   g2_ne_X : g2 ≠ X
+  /-- The simple objects of degree `0` are exactly `𝟙, g, g², X`. -/
   V0_complete : ∀ S : SimpleClasses V, deg S = 0 → S = classOf (𝟙_ V) ∨ S = g ∨ S = g2 ∨ S = X
+  /-- `g ⊗ g = g²` in `K₀(V)`. -/
   g_mul_g : simpleBasis.{0} V g * simpleBasis.{0} V g = simpleBasis.{0} V g2
+  /-- `g ⊗ g² = 𝟙` in `K₀(V)`. -/
   g_mul_g2 : simpleBasis.{0} V g * simpleBasis.{0} V g2 = simpleBasis.{0} V (classOf (𝟙_ V))
+  /-- `X ⊗ X = 𝟙 + g + g² + 3X` in `K₀(V)`, as in Proposition A.4.1. -/
   X_mul_X : simpleBasis.{0} V X * simpleBasis.{0} V X = simpleBasis.{0} V (classOf (𝟙_ V)) +
     simpleBasis.{0} V g + simpleBasis.{0} V g2 + (3 : ℤ) • simpleBasis.{0} V X
-  /-- Object `M` of Frobenius–Perron dimension `√3` in `V`. -/ mObj : V
+  /-- An object of `V` of Frobenius-Perron dimension `√3`. It is not assumed to be simple or to
+  have degree `1`; both are proved. -/
+  mObj : V
+  /-- `mObj` has Frobenius-Perron dimension `√3`. -/
   mObj_dim : frobeniusPerronDim.{0} ℂ mObj = √3
+  /-- Assumption: **if the Grothendieck ring `K₀(V)` is commutative, then every `x : K₀(V)` has a
+  positive multiple `n • x` fixed by the duality involution of `K₀(V)`.** Since `K₀(V)` is a free
+  abelian group and duality is additive, the conclusion is equivalent to `SplitK0.dual x = x`, so
+  the field says: if `K₀(V)` is commutative then every object of `V` has the same class as its
+  dual.
+
+  This implication is not a property of fusion categories in general. For example the category
+  of `ℤ/3`-graded vector spaces has a commutative Grothendieck ring and a simple object `g` with
+  `g* = g² ≠ g`. In the paper it holds for `𝒱` for two reasons specific to `𝒱`, neither of which
+  is formalized: by Lemma 8.49 of Etingof, Nikshych and Ostrik, *On fusion categories*,
+  commutativity of `K(𝒱)` makes the forgetful map `K(𝒵(𝒱)) ⊗ ℚ → K(𝒱) ⊗ ℚ` surjective, and
+  every object of `𝒵(𝒱) ≃ 𝒞(G₂, 3) ⊠ 𝒞(sl₂, 4)` is self-dual. The field records the conjunction
+  of these two facts and is the only trace of the equivalence
+  `𝒵(𝒱) ≃ 𝒞(G₂, 3) ⊠ 𝒞(sl₂, 4)` in this structure.
+
+  The other fields force `g* = g² ≠ g`, so in their presence this field is equivalent to the
+  assertion that `K₀(V)` is not commutative. It is used once, in the proof of
+  Proposition A.6.1, to show that `V ⊗ g` is not isomorphic to `g ⊗ V`: otherwise `K₀(V)`, which
+  is generated by `g` and `V`, would be commutative. So the non-commutativity of the fusion
+  rules in Proposition A.6.1 is derived from this assumption and not from a formalized
+  argument about the centre. -/
   dual_smul_eq_self_of_comm : (∀ x y : SplitK0.{0} V, x * y = y * x) →
     ∀ x : SplitK0.{0} V, ∃ n : ℕ, 0 < n ∧ SplitK0.dual (n • x) = n • x
 variable {V}
@@ -497,6 +671,8 @@ private lemma ostrik_V0_filter [DecidableEq (SC V)] (h : OstrikCategoryInput V) 
   exact ⟨h.V0_complete Z, fun hZ => by
     rcases hZ with rfl | rfl | rfl | rfl; exacts [h.deg_unit, h.g_deg, h.g2_deg, h.X_deg]⟩
 
+/-- Dimensions and duals in the neutral component: `𝟙, g, g²` have dimension `1`,
+`FP(X) = (3 + √21)/2`, `g* = g²` and `X* = X`. -/
 private lemma ostrik_V0_dims (h : OstrikCategoryInput V) :
     fpDim (k0e V) = 1 ∧ fpDim h.g = 1 ∧ fpDim h.g2 = 1 ∧ fpDim h.X = (3 + √21) / 2 ∧
     h.g.dual = h.g2 ∧ h.g2.dual = h.g ∧ h.X.dual = h.X := by
@@ -523,6 +699,8 @@ private lemma ostrik_V0_dims (h : OstrikCategoryInput V) :
       absurd (by rw [heq, hfg2] at hfd; exact hfd.symm) hne1, heq]
   exact ⟨hfe, hfg, hfg2, hfX, hg_dual, by rw [← hg_dual, SimpleClasses.dual_dual], hX_dual⟩
 
+/-- The product of two simple objects `A`, `B` of degree `1` has only constituents of degree `0`,
+so `FP(A) * FP(B)` is the corresponding combination of the dimensions of `𝟙, g, g², X`. -/
 private lemma ostrik_sum_deg0_mul (h : OstrikCategoryInput V) {A B : SC V}
     (hAd : h.deg A = 1) (hBd : h.deg B = 1) :
     fpDim A * fpDim B = (fc A B (k0e V) : ℝ) + (fc A B h.g : ℝ) + (fc A B h.g2 : ℝ) +
@@ -564,6 +742,8 @@ private lemma ostrik_deg0_coeffs_of_prod (h : OstrikCategoryInput V) {A B : SC V
   exact ⟨hNX, by exact_mod_cast (by push_cast at h1 ⊢; linarith :
     ((fc A B (k0e V) + fc A B h.g + fc A B h.g2 : ℕ) : ℚ) = m)⟩
 
+/-- If the odd part is nonzero, the sums of squared dimensions over the odd and the even simple
+objects agree. -/
 private lemma ostrik_V1_dim_eq_V0 (h : OstrikCategoryInput V) (T : SC V) (hT : h.deg T = 1) :
     ∑ S ∈ univ.filter (fun S => h.deg S = 1), fpDim S ^ 2 =
       ∑ S ∈ univ.filter (fun S => h.deg S = 0), fpDim S ^ 2 := by
@@ -595,6 +775,8 @@ private lemma ostrik_exists_fixed_of_involution {α : Type*} {a b c : α}
   rcases hclosed a (by simp) with ha | ha | ha <;> rcases hclosed b (by simp) with hb | hb | hb <;>
     rcases hclosed c (by simp) with hc | hc | hc <;> simp_all
 
+/-- `v ⊗ g ≄ g ⊗ v`: otherwise `K₀(V)`, which is generated by `g` and `v`, would be commutative,
+and the field `dual_smul_eq_self_of_comm` would make `g` self-dual, contradicting `g* = g²`. -/
 private lemma ostrik_comm_K0_absurd (h : OstrikCategoryInput V) {M v gv g2v : SC V}
     (hall : ∀ S : SC V, S = k0e V ∨ S = h.g ∨ S = h.g2 ∨ S = h.X ∨ S = M ∨ S = v ∨ S = gv ∨ S = g2v)
     (hg_dual : h.g.dual = h.g2) (h_g_v : k0b V h.g * k0b V v = k0b V gv)
@@ -631,6 +813,8 @@ private lemma ostrik_comm_K0_absurd (h : OstrikCategoryInput V) {M v gv g2v : SC
   rw [map_nsmul, map_nsmul, Finsupp.smul_apply, Finsupp.smul_apply, b.repr_self, b.repr_self,
     single_eq_of_ne h.g_ne_g2, single_eq_same, smul_zero, nsmul_eq_mul, mul_one] at hcoord; omega
 
+/-- The multiplicities of the simple constituents of `X ⊗ M` have squares summing to `3`
+(in the paper: `Hom(X ⊗ M, X ⊗ M) = ℂ³`). -/
 private lemma ostrik_XM_sq (h : OstrikCategoryInput V) {M : SC V} (hX_dual : h.X.dual = h.X)
     (hgM : k0b V h.g * k0b V M = k0b V M) (hg2M : k0b V h.g2 * k0b V M = k0b V M)
     (hXM_M : fc h.X M M = 0) : ∑ U : SC V, fc h.X M U ^ 2 = 3 := by
@@ -650,8 +834,12 @@ private lemma ostrik_XM_sq (h : OstrikCategoryInput V) {M : SC V} (hX_dual : h.X
       (by simpa [hX_dual] using (fc_dl h.X M U).symm : fc h.X U M = fc h.X M U), sq]; rfl
   exact_mod_cast (by push_cast; exact hrhs.symm.trans hlhs : ((∑ U, fc h.X M U ^ 2 : ℕ) : ℤ) = 3)
 
-/-- **Theorem A.5.1** (Ostrik): `V₁` consists of one self-dual simple `M` of dimension `√3` and
-three simples `V₁, V₂, V₃` of dimension `(√3 + √7) / 2`, with `M² = 1 ⊕ g ⊕ g²` and `X M = ∑ Vᵢ`. -/
+/-- **Theorem A.5.1 (iii)**, conditional on `OstrikCategoryInput V`. Let `V` be a spherical
+fusion category over `ℂ` with the properties in `OstrikCategoryInput` (these stand for the
+unformalized existence of `𝒱`, including parts (i) and (ii) of the theorem). Then the simple
+objects of degree `1` are exactly four distinct objects `M, V₁, V₂, V₃`, with `FP(M) = √3` and
+`FP(V₁) = FP(V₂) = FP(V₃) = (√3 + √7)/2`. Moreover `M` is self-dual, `M M = 𝟙 + g + g²` and
+`X M = V₁ + V₂ + V₃` in `K₀(V)`, as shown in the course of the paper's proof. -/
 theorem OstrikCategoryInput.odd_simples (h : OstrikCategoryInput V) :
     ∃ (M V₁ V₂ V₃ : SimpleClasses V), let b := simpleBasis.{0} V
       h.deg M = 1 ∧ h.deg V₁ = 1 ∧ h.deg V₂ = 1 ∧ h.deg V₃ = 1 ∧
@@ -768,6 +956,7 @@ theorem OstrikCategoryInput.odd_simples (h : OstrikCategoryInput V) :
     fun S hS1 => if hSM : S = M then Or.inl hSM else Or.inr (hmemV3 S hS1 hSM),
     hfM, hV_dim V₁ (by simp), hV_dim V₂ (by simp), hV_dim V₃ (by simp), hM_dual, hMM_eq, hXM_eq⟩
 
+/-- The products `M v`, `v M`, `M X`, `X v`, `v X` in `K₀(V)`, by comparing dimensions. -/
 private lemma ostrik_fusion_V1_products (h : OstrikCategoryInput V) {M v gv g2v : SC V}
     (hMd : h.deg M = 1) (hvd : h.deg v = 1) (hgvd : h.deg gv = 1) (hg2vd : h.deg g2v = 1)
     (hfM : fpDim M = √3) (hfv : fpDim v = (√3 + √7) / 2) (hfgv : fpDim gv = (√3 + √7) / 2)
@@ -824,8 +1013,18 @@ private lemma ostrik_fusion_V1_products (h : OstrikCategoryInput V) {M v gv g2v 
         rw [show fc v h.X U = fc v U h.X by simpa [hv_dual] using fc_dl v h.X U]
         exact (ostrik_deg0_coeffs_of_prod h (m := 1) hvd hUd (by rw [hfv, hUf, hd_sq])).left
 
-/-- **Proposition A.6.1** (Ostrik): `V` has 8 simple classes `1, g, g², X, M, V, gV, g²V` with `V`
-self-dual and complete non-commutative fusion rules in `SplitK0 V`. -/
+/-- **Proposition A.6.1**, conditional on `OstrikCategoryInput V`. Let `V` be a spherical fusion
+category over `ℂ` with the properties in `OstrikCategoryInput`. Then `V` has exactly eight simple
+objects `𝟙, g, g², X, M, v, gv, g²v`, where `v` is self-dual of dimension `(√3 + √7)/2`,
+`gv = g ⊗ v` and `g²v = g² ⊗ v`, and in `K₀(V)`
+
+* `v g = g²v`,
+* `X M = M X = v + gv + g²v`,
+* `X v = v X = M + v + gv + g²v`,
+* `M M = 𝟙 + g + g²`, `M v = v M = X`, `v v = 𝟙 + X`.
+
+These are the fusion rules displayed in the paper (where `v` is called `𝐕`); with
+Proposition A.4.1 they determine all products. In particular `K₀(V)` is not commutative. -/
 theorem OstrikCategoryInput.fusion_rules (h : OstrikCategoryInput V) :
     ∃ (M v gv g2v : SimpleClasses V), let e := classOf (𝟙_ V); let b := simpleBasis.{0} V
       (∀ S : SimpleClasses V,
@@ -931,9 +1130,18 @@ theorem OstrikCategoryInput.fusion_rules (h : OstrikCategoryInput V) :
 
 end OstrikTheory
 
-/-! ### Section 5: Non-Vacuity Witness — The Explicit 8-Element `ℤ₊`-Fusion Ring `OstrikVRing` -/
+/-! ### The fusion ring of Proposition A.6.1
 
-/-- Structure constants `N_{i,j}^k` on `Fin 8` (`0=1, 1=g, 2=g², 3=X, 4=M, 5=V, 6=gV, 7=g²V`). -/
+The fusion rules of Proposition A.6.1 define a ring structure on `ℤ⁸`, constructed here
+explicitly. This shows that the rules are consistent (the multiplication is associative and
+admits a positive character with the stated dimensions). The ring is not shown to be the
+Grothendieck ring of a fusion category, and it does not give an instance of
+`OstrikCategoryInput`. -/
+
+/-- The structure constants `N_{i,j}^k` of the fusion rules of Proposition A.6.1, with basis
+indexed by `Fin 8` in the order `0 = 𝟙, 1 = g, 2 = g², 3 = X, 4 = M, 5 = V, 6 = gV, 7 = g²V`:
+`ostrikMult i j k` is the multiplicity of the `k`-th basis element in the product of the `i`-th
+and the `j`-th. -/
 @[expose] def ostrikMult (i j k : Fin 8) : ℕ := match i.val, j.val with
   | 0, b => if k.val = b then 1 else 0 | a, 0 => if k.val = a then 1 else 0
   | 1, 1 => if k.val = 2 then 1 else 0 | 1, 2 | 2, 1 => if k.val = 0 then 1 else 0
@@ -961,13 +1169,17 @@ private lemma fin8_sum_rot {R : Type*} [AddCommMonoid R] (f : Fin 8 → Fin 8 �
     ∑ k, ∑ i, ∑ j, f i j k = ∑ i, ∑ j, ∑ k, f i j k :=
   Finset.sum_comm.trans <| Finset.sum_congr rfl fun _ _ => Finset.sum_comm
 
-/-- Concrete witness: Ostrik's non-commutative 8-element `ℤ₊`-fusion ring `OstrikVRing ≅ ℤ^8`. -/
+/-- The free abelian group `ℤ⁸` with the multiplication whose structure constants are
+`ostrikMult`, that is, the fusion rules of Proposition A.6.1. It is a non-commutative ring
+(`OstrikVRing.noncommutative`). It is not shown to be the Grothendieck ring of a fusion
+category. -/
 @[ext] structure OstrikVRing where
-  /-- Coordinate map on the 8 basis elements. -/ coeff : Fin 8 → ℤ
+  /-- The coordinates with respect to the basis `𝟙, g, g², X, M, V, gV, g²V`. -/
+  coeff : Fin 8 → ℤ
 
 namespace OstrikVRing
 
-/-- Basis element `e_i` of `OstrikVRing`. -/
+/-- The `i`-th basis element of `OstrikVRing`. -/
 @[expose] def basis (i : Fin 8) : OstrikVRing := ⟨fun k => if k = i then 1 else 0⟩
 
 instance : Zero OstrikVRing := ⟨⟨fun _ => 0⟩⟩
@@ -1020,14 +1232,16 @@ instance : Ring OstrikVRing where
       exact (sum_congr rfl fun _ _ => (fin8_sum_rot _).trans <| sum_congr rfl fun _ _ =>
         sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => by ring).symm
 
-/-- Non-commutativity of `OstrikVRing`: `V * g ≠ g * V` (`V * g = g²V` while `g * V = gV`). -/
+/-- `OstrikVRing` is not commutative: `V * g = g²V` while `g * V = gV`. -/
 theorem noncommutative : basis 5 * basis 1 ≠ basis 1 * basis 5 := fun h => by
   have h7 := congr_arg (fun x : OstrikVRing => x.coeff 7) h; revert h7; decide
 
-/-- The Frobenius–Perron dimensions on the 8 basis elements of `OstrikVRing`. -/
+/-- The dimensions assigned to the basis elements of `OstrikVRing`: `1` for `𝟙, g, g²`,
+`(3 + √21)/2` for `X`, `√3` for `M` and `(√3 + √7)/2` for `V, gV, g²V`. -/
 noncomputable def fpVal (i : Fin 8) : ℝ :=
   match i.val with | 0 | 1 | 2 => 1 | 3 => (3 + √21) / 2 | 4 => √3 | _ => (√3 + √7) / 2
 
+/-- The basis elements grouped by dimension. -/
 private def dimClass (i : Fin 8) : Fin 4 :=
   match i.val with | 0 | 1 | 2 => 0 | 3 => 1 | 4 => 2 | _ => 3
 
@@ -1059,7 +1273,9 @@ private lemma fpVal_mul (i j : Fin 8) :
   fin_cases a <;> fin_cases b <;> norm_num <;>
     (rw [← sqrt_three_mul_sqrt_seven]; ring_nf; simp only [sq_sqrt_three, sq_sqrt_seven]; ring)
 
-/-- The Frobenius–Perron character `OstrikVRing →+* ℝ`. -/
+/-- The ring homomorphism `OstrikVRing →+* ℝ` sending each basis element to its dimension
+`fpVal`. That it is multiplicative says that the dimensions of Proposition A.6.1 are compatible
+with its fusion rules. -/
 noncomputable def fpChar : OstrikVRing →+* ℝ where
   toFun x := ∑ i : Fin 8, (x.coeff i : ℝ) * fpVal i
   map_one' := (by simp [one_coeff, fpVal])
@@ -1070,7 +1286,8 @@ noncomputable def fpChar : OstrikVRing →+* ℝ where
     rw [fin8_sum_rot]; refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
     simp_rw [mul_assoc]; rw [← mul_sum, ← mul_sum, ← fpVal_mul]; ring
 
-/-- The Frobenius–Perron character of `OstrikVRing` sends `V = basis 5` to `(√3 + √7) / 2`. -/
+/-- The character `fpChar` of `OstrikVRing` sends the basis element `V = basis 5` to
+`(√3 + √7)/2`. -/
 theorem fpChar_V : fpChar (basis 5) = (√3 + √7) / 2 := (by simp [fpChar, basis, fpVal])
 
 /-- `fpChar` is nonnegative on every basis element. -/

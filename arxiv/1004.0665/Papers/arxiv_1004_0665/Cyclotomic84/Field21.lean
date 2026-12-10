@@ -20,29 +20,39 @@ public import Papers.arxiv_1004_0665.Cyclotomic84.Field7
 import Mathlib.Data.Finset.Card
 
 /-!
-# Section 7 (Part 2): Analysis of the Field $\mathbb{Q}(\zeta_{21})$
+# Integers of `ℚ(ζ₂₁)` with small normalized trace
 
-This module formalizes Lemmas 7.0.3–7.0.6 of Calegari–Morrison–Snyder (arXiv:1004.0665v2) under
-standard Lean axioms:
-- **Lemma 7.0.3 (`field21_classification_of_normTrace_lt`)**: Classification of algebraic integers
-  $\alpha \in \mathbb{Q}(\zeta_{21})$ with $\mathscr{M}(\alpha) < 17/6$. (Note: case (5) of the
-  manuscript, $\zeta_7^i + \zeta_7^j + (\zeta_7^j + \zeta_7^k)\zeta_3$, actually has
-  $\mathscr{M}(\alpha) = 17/6$ and $\mathscr{N}(\alpha) \le 3$, proved in
-  `normTrace_bound21_case5`; thus the 4-case classification for $\mathscr{M}(\alpha) < 17/6$ is
-  strictly stronger.)
-- **Corollary 7.0.4 (`field21_eq_of_normTrace_lt_nine_fourths`)**: Every algebraic integer
-  $\alpha \in \mathbb{Q}(\zeta_{21})$
-  with $\mathscr{M}(\alpha) < 9/4$ and $\mathscr{N}(\alpha) \ge 3$ is of the form
-  $\pm \zeta_{21}^r (1 + \zeta_7^i + \zeta_7^j)$ with $\mathscr{M}(\alpha) = 2$.
-- **Lemma 7.0.5 (`field21_numRoots_le_five_of_normTrace_lt`)**: Every algebraic integer
-  $\alpha \in \mathbb{Q}(\zeta_{21})$
-  with $\mathscr{M}(\alpha) < 23/6$ satisfies $\mathscr{N}(\alpha) \le 5$.
-- **Lemma 7.0.6 (`field21_normTrace_of_numRoots_eq_two` and
-  `field21_normTrace_one_sub_zeta7_mul_zeta3`)**: Sharp repaired bound
-  $\mathscr{M}(\alpha) \ge 2 \vee \mathscr{M}(\alpha) = 5/3 \vee \mathscr{M}(\alpha) = 11/6$ for
-  $\alpha \in \mathbb{Q}(\zeta_{21})$ with $\mathscr{N}(\alpha) = 2$, together with the explicit
-  counterexample $1 - \zeta_7 \zeta_3$ (which has $\mathscr{N} = 2$ and $\mathscr{M} = 11/6$) to
-  the printed statement omitting $11/6$.
+This file covers Lemma 7.0.3 to Lemma 7.0.6 of Calegari, Morrison, Snyder, *Cyclotomic integers,
+fusion categories, and subfactors* (arXiv:1004.0665v2). Every integer of `ℚ(ζ₂₁)` is written as
+`α = γ + δ * ζ₃` with `γ`, `δ` integers of `ℚ(ζ₇)`, and then
+`2 * normTrace α = normTrace γ + normTrace δ + normTrace (γ - δ)`, which reduces the questions to
+the classification in `ℚ(ζ₇)` (Lemma 7.0.1).
+
+## Main results
+
+* `normTrace_add_mul_zeta3`: the displayed identity for `normTrace (γ + δ * ζ₃)`.
+* `field21_classification_of_normTrace_lt`: Lemma 7.0.3, the integers of `ℚ(ζ₂₁)` with
+  `normTrace α < 17 / 6`, in four cases.
+* `normTrace_bound21_case3`, `normTrace_bound21_case4`, `normTrace_bound21_case5`: the normalized
+  traces `5 / 2`, `8 / 3`, `17 / 6` of the families in cases (3), (4), (5) of Lemma 7.0.3.
+* `field21_eq_of_normTrace_lt_nine_fourths`: Corollary 7.0.4, if `normTrace α < 9 / 4` and
+  `numRoots α ≥ 3` then `α = ± ζ₂₁ ^ r * (1 + ζ₇ ^ i + ζ₇ ^ j)`.
+* `field21_numRoots_le_five_of_normTrace_lt`: Lemma 7.0.5, `normTrace α < 23 / 6` implies
+  `numRoots α ≤ 5`.
+* `field21_normTrace_of_numRoots_eq_two`: Lemma 7.0.6 in corrected form, `numRoots α = 2` implies
+  `normTrace α ≥ 2`, `= 5 / 3` or `= 11 / 6`.
+* `field21_normTrace_one_sub_zeta7_mul_zeta3`: `1 - ζ₇ * ζ₃` has `numRoots` 2 and normalized
+  trace `11 / 6`.
+
+## Differences from the paper
+
+* Lemma 7.0.3 lists a fifth family `ζ₇ ^ i + ζ₇ ^ j + (ζ₇ ^ j + ζ₇ ^ k) * ζ₃` with `ℳ = 8 / 3`.
+  Its normalized trace is `17 / 6` (in the proof, `γ - δ = ζ₇ ^ i - ζ₇ ^ k` has `ℳ = 7 / 3`, not
+  `2`), so it does not satisfy the hypothesis, and it is a sum of three roots of unity in any
+  case. The Lean statement has the remaining four cases.
+* Corollary 7.0.4 is stated up to sign and a 21st root of unity, which the paper leaves implicit.
+* Lemma 7.0.6 as printed (`ℳ(α) ≥ 2` or `ℳ(α) = 5 / 3`) misses the value `11 / 6`, attained by
+  `1 - ζ₇ * ζ₃`; the Lean statement adds this third alternative.
 -/
 
 public section
@@ -54,7 +64,7 @@ namespace Papers.arxiv_1004_0665
 
 attribute [local instance] Complex.isCyclotomicExtension_cyclotomicIntermediateField
 
-/-! ### 1. Inclusion Helpers and Parseval Formula in $\mathbb{Q}(\zeta_{21})$ -/
+/-! ### The decomposition `α = γ + δ * ζ₃` over `ℚ(ζ₇)` -/
 
 private lemma zeta7_mem_21 : zeta 7 ∈ Complex.cyclotomicIntermediateField 21 := by
   have h := Complex.cyclotomicIntermediateField_le_of_dvd (n := 21) (m := 7) (by norm_num)
@@ -77,9 +87,9 @@ private lemma exists_zeta21_of_zeta3_zeta7 (a : Fin 3) (b : Fin 7) :
   refine ⟨⟨(7 * a.val + 3 * b.val) % 21, Nat.mod_lt _ (by norm_num)⟩, ?_⟩
   rw [h3, h7, ← pow_mul, ← pow_mul, ← pow_add, zeta_pow_mod_field]
 
-/-- Exact normalized-trace identity in $\mathbb{Q}(\zeta_{21})$: for algebraic integers
-$\gamma, \delta \in \mathbb{Q}(\zeta_7)$,
-`2 * normTrace (γ + δ * ζ_3) = normTrace γ + normTrace δ + normTrace (γ - δ)`. -/
+/-- For algebraic integers `γ`, `δ` of `ℚ(ζ₇)`,
+`2 * normTrace (γ + δ * ζ₃) = normTrace γ + normTrace δ + normTrace (γ - δ)`. This is the
+identity at the start of the proof of Lemma 7.0.3. -/
 lemma normTrace_add_mul_zeta3 {γ δ : ℂ}
     (hγi : IsIntegral ℤ γ) (hγm : γ ∈ Complex.cyclotomicIntermediateField 7)
     (hδi : IsIntegral ℤ δ) (hδm : δ ∈ Complex.cyclotomicIntermediateField 7) :
@@ -221,7 +231,7 @@ private lemma exists_decomp_21_sorted {α : ℂ} (hint : IsIntegral ℤ α)
         heq (by rw [normTrace_neg hδ0c]; exact h3.right)
         (by rw [hsub1, normTrace_neg hγ0c]; exact h3.left)
 
-/-! ### 2. Classification Helpers from `field7_classification_of_normTrace_le_four` -/
+/-! ### Consequences of Lemma 7.0.1 for the components `γ`, `δ` -/
 
 private lemma normTrace_bound7_vals {x : ℂ} (hi : IsIntegral ℤ x)
     (hm : x ∈ Complex.cyclotomicIntermediateField 7) (hM : normTrace x < 4) :
@@ -351,11 +361,10 @@ private lemma numRoots_le_two_of_normTrace_lt_two_7 {x : ℂ} (hi : IsIntegral �
   have h3 : 3 ≤ numRoots x := by omega
   linarith [two_le_normTrace_of_three_le_numRoots_7 hi hm h3]
 
-/-! ### 3. Lemma 7.0.3 (`field21_classification_of_normTrace_lt`) and Exact Exceptional Normalized
-Traces -/
+/-! ### Lemma 7.0.3: integers of `ℚ(ζ₂₁)` with `normTrace α < 17 / 6` -/
 
-/-- Exact normalized trace of Case (3) of Lemma 7.0.3: `ζ_7^i + ζ_7^j + ζ_7^k - ζ_3` has
-`normTrace = 5 / 2`. -/
+/-- Case (3) of Lemma 7.0.3: `ζ₇ ^ i + ζ₇ ^ j + ζ₇ ^ k - ζ₃`, with `i`, `j`, `k` distinct and
+nonzero, has normalized trace `5 / 2`. -/
 lemma normTrace_bound21_case3 {i j k : Fin 7}
     (hi : i ≠ 0) (hj : j ≠ 0) (hk : k ≠ 0) (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) :
     normTrace (zeta 7 ^ i.val + zeta 7 ^ j.val + zeta 7 ^ k.val - zeta 3) = 5 / 2 := by
@@ -384,8 +393,8 @@ lemma normTrace_bound21_case3 {i j k : Fin 7}
     norm_num
   linarith
 
-/-- Exact normalized trace of Case (4) of Lemma 7.0.3: `1 + ζ_7^i - (ζ_7^j + ζ_7^k) * ζ_3` has
-`normTrace = 8 / 3`. -/
+/-- Case (4) of Lemma 7.0.3: `1 + ζ₇ ^ i - (ζ₇ ^ j + ζ₇ ^ k) * ζ₃`, with `i`, `j`, `k` distinct
+and nonzero, has normalized trace `8 / 3`. -/
 lemma normTrace_bound21_case4 {i j k : Fin 7}
     (hi : i ≠ 0) (hj : j ≠ 0) (hk : k ≠ 0) (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) :
     normTrace (1 + zeta 7 ^ i.val - (zeta 7 ^ j.val + zeta 7 ^ k.val) * zeta 3) = 8 / 3 := by
@@ -432,9 +441,10 @@ lemma normTrace_bound21_case4 {i j k : Fin 7}
     norm_num
   linarith
 
-/-- Discrepancy note for Case (5) of Lemma 7.0.3 (and Case (3) of Lemma 7.0.8) in `Small.tex`:
-`ζ_7^i + ζ_7^j + (ζ_7^j + ζ_7^k) * ζ_3` (with `i, j, k` distinct) actually satisfies
-`normTrace = 17 / 6` (not `8 / 3`) and `numRoots ≤ 3`. -/
+/-- Case (5) of Lemma 7.0.3 (which is case (3) of Lemma 7.0.8):
+`ζ₇ ^ i + ζ₇ ^ j + (ζ₇ ^ j + ζ₇ ^ k) * ζ₃`, with `i`, `j`, `k` distinct, has normalized trace
+`17 / 6` and `numRoots` at most `3`. The paper prints the value `8 / 3`; the correct value
+`17 / 6` means this family lies outside the range `normTrace α < 17 / 6` of both lemmas. -/
 theorem normTrace_bound21_case5 {i j k : Fin 7} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) :
     let α := zeta 7 ^ i.val + zeta 7 ^ j.val + (zeta 7 ^ j.val + zeta 7 ^ k.val) * zeta 3
     normTrace α = 17 / 6 ∧ numRoots α ≤ 3 := by
@@ -648,15 +658,6 @@ private lemma bound21_case4_from_omega {α : ℂ} {k : Fin 3} {ω : ℂ}
     rw [← normTrace_mul_rootOfUnity hαc hrot', hmain]
     exact normTrace_bound21_case4 ha hb hc hab hac hbc
 
-/-- **Lemma 7.0.3 (`lemma:bound21`)**: Every algebraic integer $\alpha \in \mathbb{Q}(\zeta_{21})$
-with $\mathscr{M}(\alpha) < 17/6$ satisfies, up to sign and a $21$st root of unity, one of the
-four cases:
-1. $\mathscr{N}(\alpha) \le 3$,
-2. $\alpha \in \mathbb{Q}(\zeta_7)$,
-3. $\alpha = \zeta_7^i + \zeta_7^j + \zeta_7^k - \zeta_3$ ($i, j, k$ distinct nonzero,
-   $\mathscr{M}(\alpha) = 5/2$),
-4. $\alpha = 1 + \zeta_7^i - (\zeta_7^j + \zeta_7^k)\zeta_3$ ($i, j, k$ distinct nonzero,
-   $\mathscr{M}(\alpha) = 8/3$). -/
 private lemma field21_bound21_case_1_2 {α γ δ ω : ℂ} {k : Fin 3}
     (hω : ω = zeta 3 ∨ ω = zeta 3 ^ 2)
     (hγi : IsIntegral ℤ γ) (hγm : γ ∈ Complex.cyclotomicIntermediateField 7)
@@ -841,6 +842,15 @@ private lemma field21_bound21_case_53_53 {α γ δ ω : ℂ} {k : Fin 3}
     · rw [hk] at hnt_rot; norm_num at hnt_rot; linarith
     · rw [hk] at hnt_rot; norm_num at hnt_rot; linarith
 
+/-- **Lemma 7.0.3.** Let `α` be an algebraic integer of `ℚ(ζ₂₁)` with `normTrace α < 17 / 6`.
+Then, with `β = ± ζ₂₁ ^ r * α` for a suitable sign and `r`, one of the following holds:
+1. `numRoots α ≤ 3`;
+2. `β ∈ ℚ(ζ₇)`;
+3. `β = ζ₇ ^ i + ζ₇ ^ j + ζ₇ ^ k - ζ₃` and `normTrace α = 5 / 2`;
+4. `β = 1 + ζ₇ ^ i - (ζ₇ ^ j + ζ₇ ^ k) * ζ₃` and `normTrace α = 8 / 3`;
+
+where `i`, `j`, `k` are distinct and nonzero. The paper lists a fifth case, which cannot occur
+under the hypothesis: see `normTrace_bound21_case5`. -/
 theorem field21_classification_of_normTrace_lt {α : ℂ} (hint : IsIntegral ℤ α)
     (hmem : α ∈ Complex.cyclotomicIntermediateField 21) (hM : normTrace α < 17 / 6) :
     ∃ (ε : ℂ) (r : Fin 21), (ε = 1 ∨ ε = -1) ∧
@@ -908,8 +918,7 @@ theorem field21_classification_of_normTrace_lt {α : ℂ} (hint : IsIntegral ℤ
     · linarith
     · linarith
 
-/-! ### 4. Corollary 7.0.4 (`field21_eq_of_normTrace_lt_nine_fourths`), Lemma 7.0.5
-(`field21_numRoots_le_five_of_normTrace_lt`), and Lemma 7.0.6 -/
+/-! ### Corollary 7.0.4, Lemma 7.0.5 and Lemma 7.0.6 -/
 
 private lemma field21_corr9fourths_no_five_thirds {γ δ : ℂ}
     (hγi : IsIntegral ℤ γ) (hγm : γ ∈ Complex.cyclotomicIntermediateField 7)
@@ -990,10 +999,10 @@ private lemma field21_corr9fourths_no_five_thirds {γ δ : ℂ}
           (Finset.disjoint_singleton_left.mpr h0in), Finset.card_singleton]
       rw [h1, h2] at hnt_rot; norm_num at hnt_rot; linarith
 
-/-- **Corollary 7.0.4 (`corr:9fourths`)**: Every algebraic integer
-$\alpha \in \mathbb{Q}(\zeta_{21})$ with $\mathscr{M}(\alpha) < 9/4$ and
-$\mathscr{N}(\alpha) \ge 3$ equals $\pm \zeta_{21}^r (1 + \zeta_7^i + \zeta_7^j)$ for distinct
-nonzero $i, j \in \mathrm{Fin}\,7$, and satisfies $\mathscr{M}(\alpha) = 2$. -/
+/-- **Corollary 7.0.4.** If `α` is an algebraic integer of `ℚ(ζ₂₁)` with `normTrace α < 9 / 4`
+and `numRoots α ≥ 3`, then `α = ± ζ₂₁ ^ r * (1 + ζ₇ ^ i + ζ₇ ^ j)` with `i`, `j` distinct and
+nonzero, and `normTrace α = 2`. The paper states `α = 1 + ζ₇ ^ i + ζ₇ ^ j`, leaving the factor
+`± ζ₂₁ ^ r` implicit; it cannot be dropped. -/
 theorem field21_eq_of_normTrace_lt_nine_fourths {α : ℂ} (hint : IsIntegral ℤ α)
     (hmem : α ∈ Complex.cyclotomicIntermediateField 21)
     (hM : normTrace α < 9 / 4) (hnum : 3 ≤ numRoots α) :
@@ -1208,8 +1217,8 @@ private lemma field21_bound21b_case_two_two {α γ δ ω : ℂ}
     · rw [hk] at hnt_rot; norm_num at hnt_rot; linarith
     · rw [hk] at hnt_rot; norm_num at hnt_rot; linarith
 
-/-- **Lemma 7.0.5 (`lemma:bound21b`)**: Every algebraic integer $\alpha \in \mathbb{Q}(\zeta_{21})$
-with $\mathscr{M}(\alpha) < 23/6$ satisfies $\mathscr{N}(\alpha) \le 5$. -/
+/-- **Lemma 7.0.5.** If `α` is an algebraic integer of `ℚ(ζ₂₁)` with `normTrace α < 23 / 6`, then
+`numRoots α ≤ 5`. -/
 theorem field21_numRoots_le_five_of_normTrace_lt {α : ℂ} (hint : IsIntegral ℤ α)
     (hmem : α ∈ Complex.cyclotomicIntermediateField 21) (hM : normTrace α < 23 / 6) :
     numRoots α ≤ 5 := by
@@ -1286,11 +1295,11 @@ theorem field21_numRoots_le_five_of_normTrace_lt {α : ℂ} (hint : IsIntegral �
       exact field21_bound21b_case_two_two hγi hγm hδi hδm hωr hωsq hnr_eq hδ2 hγ2 hle2
         (by linarith)
 
-/-- **Lemma 7.0.6 (`lemma:bound21c`, sharp repaired version)**: Every algebraic integer
-$\alpha \in \mathbb{Q}(\zeta_{21})$ with $\mathscr{N}(\alpha) = 2$ satisfies
-$\mathscr{M}(\alpha) \ge 2$, $\mathscr{M}(\alpha) = 5/3$, or $\mathscr{M}(\alpha) = 11/6$.
-(The value $11/6$ is achieved by $1 - \zeta_7 \zeta_3$; see
-`field21_normTrace_one_sub_zeta7_mul_zeta3`.) -/
+/-- **Lemma 7.0.6**, corrected. If `α` is an algebraic integer of `ℚ(ζ₂₁)` with `numRoots α = 2`,
+then `normTrace α ≥ 2`, or `normTrace α = 5 / 3`, or `normTrace α = 11 / 6`. The paper omits the
+third alternative, which occurs for `1 - ζ₇ * ζ₃`
+(`field21_normTrace_one_sub_zeta7_mul_zeta3`): when `γ` and `δ` are distinct roots of unity the
+paper's argument gives `ℳ(γ - δ) ≥ 5 / 3`, hence `ℳ(α) ≥ 11 / 6` rather than `ℳ(α) ≥ 2`. -/
 theorem field21_normTrace_of_numRoots_eq_two {α : ℂ} (hint : IsIntegral ℤ α)
     (hmem : α ∈ Complex.cyclotomicIntermediateField 21) (hnum : numRoots α = 2) :
     (2 : ℝ) ≤ normTrace α ∨ normTrace α = 5 / 3 ∨ normTrace α = 11 / 6 := by
@@ -1374,10 +1383,9 @@ theorem field21_normTrace_of_numRoots_eq_two {α : ℂ} (hint : IsIntegral ℤ �
           norm_num at hnt_rot
     · exact Or.inr (by linarith)
 
-/-- **Counterexample to the printed form of Lemma 7.0.6 (`lemma:bound21c`)**:
-The algebraic integer $\alpha = 1 - \zeta_7 \zeta_3 \in \mathbb{Q}(\zeta_{21})$ has
-$\mathscr{N}(\alpha) = 2$ and $\mathscr{M}(\alpha) = 11/6$, disproving the printed claim
-$\mathscr{M}(\alpha) \ge 2 \vee \mathscr{M}(\alpha) = 5/3$. -/
+/-- The algebraic integer `α = 1 - ζ₇ * ζ₃` of `ℚ(ζ₂₁)` has `numRoots α = 2` and
+`normTrace α = 11 / 6`, so it satisfies neither `normTrace α ≥ 2` nor `normTrace α = 5 / 3`.
+This is why Lemma 7.0.6 needs the extra alternative `11 / 6`. -/
 theorem field21_normTrace_one_sub_zeta7_mul_zeta3 :
     let α : ℂ := 1 - zeta 7 * zeta 3
     IsIntegral ℤ α ∧ α ∈ Complex.cyclotomicIntermediateField 21 ∧
@@ -1419,9 +1427,8 @@ theorem field21_normTrace_one_sub_zeta7_mul_zeta3 :
   refine ⟨hint, hmem, hnr, hM, ?_⟩
   rw [hM]; norm_num
 
-/-- Lower bound in $\mathbb{Q}(\zeta_{21})$: every algebraic integer
-$\alpha \in \mathbb{Q}(\zeta_{21})$ with $\mathscr{N}(\alpha) \ge 2$ satisfies
-$\mathscr{M}(\alpha) \ge 5/3$. -/
+/-- If `α` is an algebraic integer of `ℚ(ζ₂₁)` with `numRoots α ≥ 2`, then
+`normTrace α ≥ 5 / 3`. -/
 theorem five_thirds_le_normTrace_of_two_le_numRoots_21 {α : ℂ} (hint : IsIntegral ℤ α)
     (hmem : α ∈ Complex.cyclotomicIntermediateField 21) (hnum : 2 ≤ numRoots α) :
     (5 / 3 : ℝ) ≤ normTrace α := by

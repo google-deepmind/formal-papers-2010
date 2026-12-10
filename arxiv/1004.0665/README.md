@@ -15,137 +15,161 @@
 - **Disclaimer of Warranties**: Provided as-is without warranties of any kind (Section 5 of CC BY 4.0; see https://creativecommons.org/licenses/by/4.0/legalcode).
 - **Modifications / Adaptation Notice**: These Lean 4 modules and companion `README.md` are an AI-generated mathematical formalization adapted from the source preprint. No endorsement by or affiliation with the original authors or copyright holders is implied.
 
-## Overview & Section-to-Lean Map
+## Overview
 
 All modules live under `Papers/arxiv_1004_0665/` in `namespace Papers.arxiv_1004_0665` and compile
-`sorry`-free with zero warnings under standard Lean axioms (`propext`, `Classical.choice`,
-`Quot.sound`).
+`sorry`-free under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`). The
+computer enumerations of Sections 4.2, 6, 8 and 10.1 are evaluated by the Lean kernel (`decide`),
+without `native_decide` or external solvers.
 
-| Paper Section / Statement | Lean Module(s) | Key Declaration(s) |
+The number-theoretic content of the paper (Sections 2 and 4 to 11) is proved in full. The
+statements about fusion categories and subfactors (Section 3 and Theorems 1.0.1, 1.0.3, 1.0.8)
+rest on two inputs that are not formalized; see [Scope](#scope).
+
+| Paper statement | Lean declaration | Hypotheses beyond the paper's |
 | :--- | :--- | :--- |
-| **§1** Theorem 1.0.1 (`theorem:fusion`) | `Main`, `FusionSubfactors` | `theorem_fusion_unconditional`, `frobeniusPerronDim_mem_exceptionalSmallHouses` |
-| **§1** Theorem 1.0.3 (`theorem:graphs`) | `Main`, `FusionSubfactors`, `GraphHeights` | `isDynkinAD_or_not_isPrincipalGraph_extendGraph`, `theorem_graphs_of_galoisintro` |
-| **§1** Theorem 1.0.5 (`theorem:main`) | `Main` | `house_classification_of_lt`, `isGaloisConjugate_exceptional_of_house_lt`, `house_mem_exceptionalSmallHouses` |
-| **§1** Theorem 1.0.8 (`theorem:submain`) | `Main`, `FusionSubfactors` | `theorem_submain_unconditional`, `theorem_submain_arith_unconditional` |
-| **§2** Definitions 2.0.1–2.0.2 & Example 2.0.4 | `CyclotomicDefs`, `KroneckerCosine` | `IsCyclotomicInt`, `numRoots`, `house`, `normTrace`, `exists_rootOfUnity_add_inv_of_house_le_two`, `house_le_two_cases` |
-| **§3** Theorem 3.0.6, Lemmas 3.0.7–3.0.9 | `FusionSubfactors` | `ENOCyclotomic`, `FiniteDepthSubfactorData.isAbelianOverRat_sq_of_finrank_ker_eq_one`, `frobeniusPerronDim_eq_two_or_two_cos_of_le_two`, `FiniteDepthSubfactorData.index_eq_four_cos_sq_of_le_four`, `enoCyclotomic_fdRepUnit`, `subfactorWitnessA3` |
-| **§4.1** Theorems 4.1.1–4.1.2 (`theorem:poo`), Lemma 4.1.3 (`lemma:84`) | `VanishingSums`, `VanishingSumsClass`, `RealSmallRoots`, `RealSmallRoots10`, `Lemma84` | `conway_jones_finite`, `minimalVanishing_even_le_ten_classification`, `real_numRoots_le_five_cases`, `gamma10a1_real_and_house_gt`, `gamma10a2_real_and_house_gt` |
-| **§4.2** Lemmas 4.2.2–4.2.9, Theorems 4.2.6 & 4.2.10, Corollary 4.2.12 | `JacobsthalCore`, `SmallRootHouses`, `SmallRootFiniteCheck`, `SmallRootSurvivors`, `SmallRootSums` | `jacobsthal_sq_le_div_eleven`, `jacobsthal_le_two_fifths_sub_one`, `house_etaVal_add_classification`, `fourZeta_classification`, `four_cos_lt_cos_add_cos_of_sq_add_sq_lt`, `four_cos_le_house_of_short_coprime_vector`, `real_numRoots_le_five_classification`, `conjFourExceptions_or_le_house` |
-| **§5.1–5.2** Lemma 5.1.1, Lemma 5.2.1, Cassels Lemmas 1–3, Eqs. (1)–(2) | `CasselsCore` | `normTrace_lt_of_house_lt`, `normTrace_sum_mul_pow_of_sq_dvd`, `cassels_eq_one`, `cassels_eq_two`, `shift_properties_of_star_eq_neg_add`, `sum_sub_const_mul_pow_primitiveRoot`, `exists_majority_coeff_of_normTrace_lt`, `exists_decomp_card_support_le_of_thirteen_le`, `three_halves_le_normTrace_of_two_le_numRoots`, `two_le_normTrace_of_three_le_numRoots` |
-| **§5.3–5.6 & §6** Prime-power & squarefree conductor bounds, Theorem 5.0.13 | `FirstBoundPower`, `FirstBoundTrig`, `FirstBoundCases`, `FirstBound` | `prime_pow_conductor_eq_four`, `squarefree_prime_ge_11`, `conductor_dvd_420_or_isGaloisConjugate`, `conductor_dvd_420_or_house_eq`, `exc4_counterexample_literal_firstbound` |
-| **§7** Lemmas 7.0.1–7.0.9 & Corollaries 7.0.2, 7.0.4, 7.0.10 | `Field7`, `Field21`, `Field84`, `FinalReductionField84` | `field7_classification_of_normTrace_le_four`, `field7_four_le_normTrace_of_four_le_numRoots`, `field21_classification_of_normTrace_lt`, `field21_eq_of_normTrace_lt_nine_fourths`, `field21_numRoots_le_five_of_normTrace_lt`, `field21_normTrace_of_numRoots_eq_two`, `field84_eq_of_normTrace_lt_nine_fourths`, `field84_classification_of_normTrace_lt`, `field84_normTrace_ge_or_numRoots_le_five`, `field84_real_classification_of_house_lt` |
-| **§8** Final $p = 5$ reduction ($\mathbb{Q}(\zeta_{420}) \to \mathbb{Q}(\zeta_{84})$) | `FinalReductionBase`, `FinalReductionCheckA`, `FinalReductionCheckB`, `FinalReductionCases`, `FinalReductionSec83`, `FinalReduction` | `final_reduction_X2`, `final_reduction_X3_lam0`, `final_reduction_X3_lam_ne0`, `final_reduction_X4_lam_ne0`, `final_reduction_X4_lam0`, `field420_real_classification_of_house_lt` |
-| **§9.0** Theorem 9.0.1 (`theorem:lazy`) & Corollary 9.0.3 (`corr:94`) | `DiscreteTrace` | `classification_of_normTrace_lt_nine_fourths`, `real_classification_of_normTrace_lt_nine_fourths` |
-| **§9.1** Theorems 9.1.1 (`theorem:closedsubset`) & 9.1.2 (`theorem:loxton`) | `LoxtonClosed` | `exists_loxton_function`, `exists_numRoots_le_of_normTrace_le_five`, `closure_normTraceSet_subset_range_ratCast` |
-| **§10** Theorem 10.0.1 (`theorem:galois`), Lemmas 10.1.1–10.1.5, Example 10.1.9 & Corollary 10.1.10 | `GraphExtension`, `GraphSmithRepeat`, `GraphCyclotomicBound`, `GraphTraceMann`, `GraphGalois`, `GraphExampleCriteria`, `GraphComputableCerts`, `GraphExampleData`, `GraphExampleBase`, `GraphExamples` | `extendGraph`, `extendRecipPoly_formula`, `extendGraph_interlacing`, `isDynkinAD_or_exists_simple_eigenvalue_sq_not_abelian`, `ex_threecases_gamma1`, `ex_threecases_gamma2`, `ex_threecases_gamma3`, `sq_adjSpectralRadius_not_cyclotomic_threeFamilies` |
-| **§11** Theorem 11.0.1 (`theorem:galois2`), Lemmas 11.1.1–11.1.4, Corollary 11.1.5 | `GraphHeights`, `LoxtonClosed` | `scaledChebyshev`, `exists_gap_gt_two`, `algIntHeight_rat_le`, `algIntHeight_le_of_aeval_extendRecipPoly_eq_zero`, `natDegree_minpoly_ge_of_aeval_extendRecipPoly_eq_zero`, `normTrace_scaledChebyshev_le_five`, `isDynkinAD_or_adjSpectralRadius_sq_not_abelian`, `exists_numRoots_le_of_normTrace_le_five` |
-| **Appendix A** Propositions A.4.1 & A.6.1, Lemma A.4.2, Theorem A.5.1 | `OstrikAppendix` | `dim_G2_level3_eq`, `totallyPositive_decomposition_classification`, `IzumiXuInput.simples_and_fusion_rules`, `OstrikCategoryInput.odd_simples`, `OstrikCategoryInput.fusion_rules`, `OstrikVRing` |
+| Theorem 1.0.5 (small houses of real cyclotomic integers) | `house_classification_of_lt`, `house_mem_exceptionalSmallHouses`, `isGaloisConjugate_exceptional_of_house_lt` (`MainTheorem`) | none |
+| Theorem 1.0.6 = 11.0.1 (largest eigenvalue of `Γ_n`) | `isDynkinAD_or_adjSpectralRadius_sq_not_abelian` (`Graph/Heights`) | none |
+| Theorem 10.0.1 (some simple eigenvalue of `Γ_n`) | `isDynkinAD_or_exists_simple_eigenvalue_sq_not_abelian` (`Graph/Galois`) | none |
+| Theorem 1.0.1 (Frobenius–Perron dimensions in `(2, 76/33]`) | `frobeniusPerronDim_mem_exceptionalSmallHouses` (`Applications`) | `ENOCyclotomic C` |
+| Theorem 1.0.3 (`Γ_n` is not a principal graph) | `isDynkinAD_or_not_isGraph_extendGraph` (`Applications`) | `ENOCyclotomic C`; `PrincipalGraphData` in place of subfactors |
+| Theorem 1.0.8 (index in `(4, 4 + 10/33)`) | `PrincipalGraphData.index_eq_of_four_lt_of_lt` (`Applications`) | `ENOCyclotomic C`; `PrincipalGraphData` in place of subfactors |
+
+## Scope
+
+- **Etingof–Nikshych–Ostrik (Theorem 3.0.6) is a hypothesis.** `ENOCyclotomic C`
+  (`Fusion/Dimension`) is the proposition that every ring homomorphism `K₀(C) → ℂ` takes each
+  class `[X]` to a number generating an abelian extension of `ℚ`. It is not proved here; Lemma
+  3.0.7, Lemma 3.0.8, Theorems 1.0.1, 1.0.3, 1.0.8 and the principal-graph form of Corollary
+  10.1.10 take it as an explicit argument. It is shown to hold for `FDRep ℂ Unit`
+  (`enoCyclotomic_fdRepUnit`).
+- **Subfactors are represented by `PrincipalGraphData C`** (`Subfactor/PrincipalGraph`): an
+  object `X` of a fusion category `C`, a finite set of odd vertices, and a matrix `B` of natural
+  numbers with `B Bᵀ` equal to the matrix of left multiplication by `[X]` on `K₀(C)`. Its `index`
+  is the Frobenius–Perron dimension of `X`, and `D.IsGraph Γ` says that the simple graph `Γ` is
+  the bipartite graph of `B`. The principal even part of a finite-depth subfactor gives such
+  data, with `X = ₐBₐ`; that passage (von Neumann algebras, bimodules) is not formalized. The
+  structure imposes no irreducibility, algebra structure on `X`, connectedness or unitarity, so
+  it describes a larger class than subfactors, and theorems quantified over all such data imply
+  the paper's statements once that passage is granted.
+- **Appendix A is conditional.** `Appendix/TotallyPositive` proves Lemma A.4.2, its converse and
+  the dimension identity for `C(g_{G₂}, 3)` outright. Proposition A.4.1, Theorem A.5.1(iii) and
+  Proposition A.6.1 (`Appendix/Ostrik`) are proved from the structures `IzumiXuInput` and
+  `OstrikCategoryInput`, which package the external inputs (Theorems A.2.1 and A.2.2, the
+  conformal embeddings, the existence of `𝒱`, and Theorem A.5.1(i)–(ii)) and are not shown to be
+  inhabited. In particular the field `OstrikCategoryInput.dual_smul_eq_self_of_comm` amounts, in
+  the presence of the other fields, to assuming that `K₀(𝒱)` is not commutative, so the step
+  `V ⊗ g ≄ g ⊗ V` of Proposition A.6.1 is assumed. `OstrikVRing` is an explicit ring with the
+  fusion rules of Proposition A.6.1; it is not shown to be the Grothendieck ring of a category.
+- **Not formalized**: Remarks 1.0.2 and Section 3.1 (realization of the five numbers of Theorem
+  1.0.1); the norm inequality of Remark 2.0.3; Example A.3.1 and Remark A.4.3; the periodicity
+  remark in Example 10.1.9 and the identification of the excepted graphs of Corollary 10.1.10
+  with known subfactors; explicit values of the constants called "effective" in Theorems 1.0.3,
+  1.0.6, 10.0.1 and 11.0.1 (the Lean statements assert existence). Lemma 11.1.1 is proved only in
+  the special case needed, for an archimedean height on algebraic integers (`algIntHeight`).
+
+## Section-to-Lean Map
+
+| Paper | Modules | Key declarations |
+| :--- | :--- | :--- |
+| **§2** Definitions 2.0.1–2.0.2, Example 2.0.4 | `CyclotomicInteger/Basic`, `CyclotomicInteger/Kronecker`, `CyclotomicInteger/AbelianOverRat`, `CyclotomicInteger/PrimeDecomposition` | `IsCyclotomicInt`, `numRoots`, `house`, `normTrace`, `house_le_two_cases`, `IsAbelianOverRat` |
+| **§3** Theorem 3.0.6, Lemmas 3.0.7–3.0.9 | `Fusion/GrothendieckAlgebra`, `Fusion/Dimension`, `Subfactor/PrincipalGraph` | `ENOCyclotomic`, `PrincipalGraphData`, `PrincipalGraphData.isAbelianOverRat_sq_of_finrank_ker_eq_one`, `frobeniusPerronDim_eq_two_or_two_cos_of_le_two`, `PrincipalGraphData.index_eq_four_cos_sq_of_le_four`, `PrincipalGraphData.IsGraph.index_eq` |
+| **§4.1** Theorems 4.1.1–4.1.2, Lemma 4.1.3 | `VanishingSums/Minimal`, `VanishingSums/Classification`, `VanishingSums/Primitive`, `VanishingSums/RealSums`, `VanishingSums/RealTenTerm`, `VanishingSums/RealFiveRoots` | `conway_jones_finite`, `minimalVanishing_even_le_ten_classification`, `isMinimalVanishingRootSum_even_le_ten_iff`, `real_numRoots_le_five_cases` |
+| **§4.2** Lemmas 4.2.2–4.2.9, Theorems 4.2.6, 4.2.10, Corollary 4.2.12 | `SmallSums/Estimates`, `SmallSums/Lattice`, `SmallSums/Houses`, `SmallSums/FiniteCheck`, `SmallSums/Survivors`, `SmallSums/Classification` | `jacobsthal_sq_le_div_eleven`, `jacobsthal_le_two_fifths_sub_one`, `house_etaVal_add_classification`, `fourZeta_classification`, `four_cos_lt_cos_add_cos_of_sq_add_sq_lt`, `four_cos_le_house_of_short_coprime_vector`, `real_numRoots_le_five_classification`, `conjFourExceptions_or_le_house` |
+| **§5** Theorem 5.0.13, Lemmas 5.1.1, 5.1.3, 5.1.4, 5.2.1 | `NormalizedTrace/Basic`, `NormalizedTrace/Cassels`, `NormalizedTrace/PrimePower` | `normTrace_lt_of_house_lt`, `three_halves_le_normTrace_of_two_le_numRoots`, `two_le_normTrace_of_three_le_numRoots`, `normTrace_sum_mul_pow_of_sq_dvd`, `prime_pow_conductor_eq_four` |
+| **§6** Lemmas 6.0.1, 6.4.1, 6.4.2, cases `X = 1, …, ≥ 7` | `NormalizedTrace/Basic`, `NormalizedTrace/Cassels`, `NormalizedTrace/SquarefreeSmall`, `NormalizedTrace/SquarefreeFiveSix`, `NormalizedTrace/ConductorBound` | `cassels_eq_one`, `cassels_eq_two`, `shift_properties_of_star_eq_neg_add`, `sum_sub_const_mul_pow_primitiveRoot`, `exists_decomp_card_support_le_of_thirteen_le`, `squarefree_prime_ge_11`, `conductor_dvd_420_or_isGaloisConjugate`, `conductor_dvd_420_or_house_eq` |
+| **§7** Lemmas 7.0.1–7.0.9, Corollaries 7.0.2, 7.0.4, 7.0.10 | `Cyclotomic84/Field7`, `Cyclotomic84/Field21`, `Cyclotomic84/Field84`, `Cyclotomic84/Real` | `field7_classification_of_normTrace_le_four`, `field21_classification_of_normTrace_lt`, `field21_eq_of_normTrace_lt_nine_fourths`, `field21_normTrace_of_numRoots_eq_two`, `field84_classification_of_normTrace_lt`, `field84_normTrace_ge_or_numRoots_le_five`, `field84_real_classification_of_house_lt` |
+| **§8** Theorem 8.0.1 (the prime `p = 5`) | `FinalReduction/Certificates`, `FinalReduction/CheckLambdaNeZero`, `FinalReduction/CheckLambdaZero`, `FinalReduction/XTwoThree`, `FinalReduction/XThreeLambdaZero`, `FinalReduction/XFour` | `final_reduction_X2`, `final_reduction_X3_lam0`, `final_reduction_X3_lam_ne0`, `final_reduction_X4_lam_ne0`, `final_reduction_X4_lam0`, `field420_real_classification_of_house_lt` |
+| **§9** Theorem 9.0.1, Corollary 9.0.3, Theorems 9.1.1–9.1.2 | `Discreteness/SmallTrace`, `Discreteness/Loxton` | `classification_of_normTrace_lt_nine_fourths`, `real_classification_of_normTrace_lt_nine_fourths`, `closure_normTraceSet_subset_range_ratCast`, `exists_loxton_function` |
+| **§10** Theorem 10.0.1, Lemmas 10.1.1–10.1.5 | `Graph/Extension`, `Graph/SmithRepeat`, `Graph/TraceMann`, `Graph/Galois`, `Graph/Examples/SeventhRoots` | `extendGraph`, `extendRecipPoly_formula`, `extendGraph_interlacing`, `isDynkinAD_or_exists_simple_eigenvalue_sq_not_abelian`, `le_two_mul_card_of_seventhRootsFactor_pow_dvd` |
+| **§10.1** Example 10.1.9, Corollary 10.1.10 | `Graph/Examples/Criteria`, `Graph/Examples/ListPoly`, `Graph/Examples/Certificates`, `Graph/Examples/Base`, `Graph/Examples/ThreeFamilies`, `Graph/Examples/ExceptionalPairs`, `Applications` | `sq_adjSpectralRadius_not_cyclotomic_threeFamilies`, `sq_adjSpectralRadius_not_cyclotomic_of_notMem_exceptionalPairs`, `not_isGraph_gamma1`, `not_isGraph_gamma2`, `not_isGraph_gamma3` |
+| **§11** Theorem 11.0.1, Lemmas 11.1.1–11.1.4, Corollary 11.1.5 | `Graph/SpectralGap`, `Graph/Heights`, `Discreteness/Loxton` | `scaledChebyshev`, `exists_gap_gt_two`, `algIntHeight_rat_le`, `algIntHeight_le_of_aeval_extendRecipPoly_eq_zero`, `natDegree_minpoly_ge_of_aeval_extendRecipPoly_eq_zero`, `normTrace_scaledChebyshev_le_five`, `isDynkinAD_or_adjSpectralRadius_sq_not_abelian`, `exists_numRoots_le_of_normTrace_le_five` |
+| **§1** Theorems 1.0.1, 1.0.3, 1.0.5, 1.0.8 | `MainTheorem`, `Applications` | see [Overview](#overview) |
+| **Appendix A** | `Appendix/TotallyPositive`, `Appendix/Ostrik` | `dim_G2_level3_eq`, `totallyPositive_decomposition_classification`, `IzumiXuInput.simples_and_fusion_rules`, `OstrikCategoryInput.odd_simples`, `OstrikCategoryInput.fusion_rules`, `OstrikVRing` |
+| Counterexamples to printed statements | `Errata` | see [Formalization Notes](#formalization-notes) |
 
 ## Formalization Notes
 
-During formalization of `Small.tex` (`arXiv:1004.0665v2`), all main theorems hold as intended (and
-all computer-assisted enumerations in §§4.2, 6, 8, and 10.1.9 are certified inside the Lean kernel
-without external solvers or `native_decide`). We record several minor discrepancies found in
-intermediate statements and proofs, together with the verified counterexamples and sharp repairs
-formalized in Lean:
+The main theorems hold as stated. The formalization found the following small discrepancies in
+intermediate statements and proofs of `arXiv:1004.0665v2`. Each is repaired in Lean; where a
+printed statement is refuted, the Lean declaration is named.
 
-1. **Boundary case $\mathrm{ho}(\beta) = 2$ (Example 2.0.4, Theorem 1.0.5, Lemma 3.0.8)**:
-   The manuscript writes that $\mathrm{ho}(\beta) \le 2$ implies $\mathrm{ho}(\beta) = 2\cos(\pi/n)$
-   for some integer $n$. For $\beta = 2$ (or $X = \mathbf{1} \oplus \mathbf{1}$ in Lemma 3.0.8),
-   $\mathrm{ho}(\beta) = 2 \ne 2\cos(\pi/n)$ for every integer $n \ne 0$ (witnessed by
-   `house_two_ne_two_cos_pi_div` in `KroneckerCosine.lean` and `frobeniusPerronDim_biprod_unit_ne_two_cos` in
-   `FusionSubfactors.lean`). The sharp statements (`house_le_two_cases`, `frobeniusPerronDim_eq_two_or_two_cos_of_le_two`,
-   `house_classification_of_lt`) include the explicit boundary disjunct $\mathrm{ho}(\beta) = 2$ (which corresponds
-   to $\zeta + \zeta^{-1}$ with $\zeta = 1$).
+1. **Boundary value `2` (Example 2.0.4, Theorem 1.0.5, Lemma 3.0.8).** The paper says that
+   `house β ≤ 2` implies `house β = 2 cos(π/n)` for some integer `n`. For `β = 2` (or
+   `X = 𝟙 ⊕ 𝟙` in Lemma 3.0.8) the house is `2`, which is not of this form
+   (`house_two_ne_two_cos_pi_div`, `frobeniusPerronDim_biprod_unit_ne_two_cos`). The Lean
+   statements list `house β = 2` as a separate alternative.
 
-2. **Non-primitive 8-term sums in Theorem 4.1.2 (`theorem:poo`, `Small.tex` L463–466)**:
-   Two of the printed 8-term sums of 30th roots of unity contain cancelling pairs
-   ($\zeta_6^5 + \zeta_{30}^{10} = 0$ and $\zeta_6 + \zeta_{30}^{20} = 0$) and are therefore not
-   minimal/primitive vanishing sums (witnessed by `printed_pooSum8b_not_minimal` and
-   `printed_pooSum8c_not_minimal` in `VanishingSumsClass.lean`). The true primitive 8-term 30th-root
-   sums are the 3-doubled 5-coset splits (`pooSum8b`, `pooSum8c`), formalized in `minimalVanishing_even_le_ten_classification`.
+2. **Two printed 8-term sums in Theorem 4.1.2.** The second and third 8-term sums of 30th roots
+   of unity contain the cancelling pairs `ζ₆⁵ + ζ₃₀¹⁰ = 0` and `ζ₆ + ζ₃₀²⁰ = 0`, so they are not
+   minimal (`printed_vanishingSum8b_not_minimal`, `printed_vanishingSum8c_not_minimal`). The
+   intended sums are `(ζ₆ + ζ₆⁵)(1 + ζ₅ + ζ₅²) + ζ₅³ + ζ₅⁴` and
+   `(ζ₆ + ζ₆⁵)(1 + ζ₅ + ζ₅³) + ζ₅² + ζ₅⁴` (`vanishingSum8b`, `vanishingSum8c`). With these,
+   `isMinimalVanishingRootSum_even_le_ten_iff` proves both directions of the classification.
 
-3. **Omitted 5-root `10a` orbits and proof details in Lemma 4.1.3 (`lemma:84`, `Small.tex` L564–589)**:
-   The statement of Lemma 4.1.3 item (8) omits two real 5-root `10a` orbits, `gamma10a1` (house
-   $\approx 3.7295$) and `gamma10a2` (house $\approx 2.8617$), both of which satisfy
-   $\mathrm{ho} > 4\cos(2\pi/7)$ and hence do not affect Theorem 4.2.10 (witnessed unconditionally
-   by `gamma10a1_real_and_house_gt` and `gamma10a2_real_and_house_gt` in `Lemma84.lean`). Also,
-   the printed minimal polynomial for `8e` at lines 587–589 does not match `gamma8e` (actual house
-   $\approx 2.6196 > 4\cos(2\pi/7)$, verified in `house_gamma8e_gt`), and the pairing remark at
-   line 564 for 5-coset splits with $|D| = 3$ is refined in `real_case_fiveCosetSplit`.
+3. **Lemma 4.1.3, item (8).** The proof in the paper derives two further real sums of five roots
+   of unity coming from the first 10-term vanishing sum (`gamma10a1`, `gamma10a2`, with houses
+   about `3.729` and `2.862`), which the statement omits. Both have house greater than
+   `4 cos(2π/7)` (`gamma10a1_real_and_house_gt`, `gamma10a2_real_and_house_gt`), so Theorem
+   4.2.10 is unaffected; `real_numRoots_le_five_cases` lists them. Lean shows they are not
+   conjugate, up to sign, to any of the printed sporadic values
+   (`gamma10a1_not_printed_sporadic`, `gamma10a2_not_printed_sporadic`); it does not show that
+   they avoid the printed infinite families (4), (5) and (8a). The printed minimal polynomial for
+   the sum labelled `8e` also does not match that number, whose house is about `2.6196`.
 
-4. **Sign and modulus refinements in Section 4.2 (`lemma:jacob`, `theorem:useful1`, `theorem:use`, `corr:useful`)**:
-   - In Lemma 4.2.2 (`lemma:jacob`), the prose checks $\omega(M) \le 4$, $\omega(M) = 5$, and
-     $\omega(M) \ge 7$, omitting $\omega(M) = 6$; `eleven_mul_jacobsthal_sq_le` includes $\omega(M) = 6$ via
-     Kanold's bound.
-   - In Theorem 4.2.6 (`theorem:useful1`), the literal positive-conjugate alternative
-     $z > 4\cos(2\pi/7)$ fails for negative-valued examples such as $N = 232$, $(a, b) = (116, 1)$
-     ($\beta = -2 + \zeta_{232} + \zeta_{232}^{-1}$, where every Galois conjugate is $\le 0$ and the
-     maximal-modulus conjugate is $\approx -3.9993$). The sharp true form (`fourZeta_classification` and
-     `fourZeta_exists_large_conj_strong`) uses $|z| > 4\cos(2\pi/7)$ (and $|1 + z| > 4\cos(2\pi/7)$ outside
-     the $\mathscr{N}(1 + \beta) \le 2$ collapse), giving the intended house lower bound.
-   - The printed statements of Theorem 4.2.10 (`theorem:use`) and Corollary 4.2.12 (`corr:useful`)
-     omit "up to sign": e.g., $\beta = -(1 + \sqrt{2})$ satisfies all hypotheses with
-     $\mathscr{N}(\beta) = 3 \le 5$ and $\mathrm{ho}(\beta) < 4\cos(2\pi/7)$, yet is not Galois
-     conjugate to $+(1 + \sqrt{2})$ (witnessed by `neg_one_add_sqrt_two_not_conj` in
-     `SmallRootSums.lean`). Both are formalized sharply up to sign (`ConjTenExceptions`, `ConjFourExceptions`).
+4. **Section 4.2.**
+   - Lemma 4.2.2: the proof treats `ω(N) ≤ 5` and `ω(N) ≥ 7` (in terms of `M`: `ω(M) ≤ 4` and
+     `ω(M) ≥ 6`), leaving out `ω(N) = 6`. `eleven_mul_jacobsthal_sq_le` covers it.
+   - Theorem 4.2.6: the alternative "some conjugate `z` satisfies `z > 4 cos(2π/7)`" fails for
+     `N = 232`, `(a, b) = (116, 1)`, where `β = -2 + ζ₂₃₂ + ζ₂₃₂⁻¹` has all conjugates `≤ 0`
+     (`fourZeta_232_conjugates_nonpos`, `not_forall_fourZeta_exists_positive_conjugate`). The
+     Lean statement `fourZeta_classification` uses `|z| > 4 cos(2π/7)`, which is what the
+     application needs.
+   - Theorem 4.2.10 and Corollary 4.2.12 need "up to sign": `β = -(1 + 2 cos(2π/7))` satisfies
+     the hypotheses, has `house β < 76/33`, and is not conjugate to any of the listed positive
+     numbers (`not_forall_numRoots_le_two_or_le_house_or_isGaloisConjugate_ten`,
+     `not_forall_isGaloisConjugate_four_or_le_house`). The Lean statements
+     (`ConjTenExceptions`, `ConjFourExceptions`) allow `±β`.
 
-5. **Omission of $(1 + \sqrt{5})/\sqrt{2} \notin \mathbb{Q}(\zeta_{420})$ in Theorem 5.0.13 (`theorem:firstbound`)**:
-   The printed statement of Theorem 5.0.13 asserts that any real cyclotomic integer $\beta$ with
-   $\mathrm{ho}(\beta) < 76/33$ and $\mathscr{N}(\beta) \ge 3$ satisfies either
-   $\mathrm{ho}(\beta) = (1+\sqrt{13})/2$ or $\beta \in \mathbb{Q}(\zeta_{420})$. However,
-   $\mathrm{exc4} = (1+\sqrt{5})/\sqrt{2} \in \mathbb{Q}(\zeta_{40})$ has $\mathscr{N} = 4 \ge 3$,
-   $\mathrm{ho} \approx 2.2882 < 76/33$, and $\mathrm{exc4} \notin \mathbb{Q}(\zeta_{420})$ since
-   $8 \nmid 420$ (proved unconditionally as `exc4_counterexample_literal_firstbound` in
-   `FirstBoundPower.lean`). In the manuscript's Section 5.4 ($p = 2, m = 3, X = 2$), this case was
-   discharged via Corollary 4.2.12 without adding $(1+\sqrt{5})/\sqrt{2}$ to the statement of
-   Theorem 5.0.13. The sharp repaired theorem (`conductor_dvd_420_or_isGaloisConjugate` / `conductor_dvd_420_or_house_eq`)
-   includes this exceptional orbit (and the literal conclusion holds for $\mathscr{N}(\beta) \ge 6$
-   in `conductor_dvd_420_of_six_le_numRoots`), leaving Theorem 1.0.5 completely unaffected.
+5. **Theorem 5.0.13 omits `(1 + √5)/√2`.** This number lies in `ℚ(ζ₄₀)`, has `numRoots = 4`
+   (`numRoots_exc4`) and house about `2.288 < 76/33`, and is not in `ℚ(ζ₄₂₀)`
+   (`exc4_counterexample_literal_firstbound`). In Section 5.4 the case is discharged by
+   Corollary 4.2.12 without being added to the statement. `conductor_dvd_420_or_house_eq`
+   includes it; Theorem 1.0.5 already lists it.
 
-6. **Section 7 trace bounds (`lemma:bound21`, `lemma:bound21c`, `lemma:bound84`)**:
-   - In Lemma 7.0.3 case (5) / Lemma 7.0.8 case (3),
-     $\zeta_7^i + \zeta_7^j + (\zeta_7^j + \zeta_7^k)\zeta_3$ ($i, j, k$ distinct) has
-     $\mathscr{M} = 17/6$ rather than $8/3$ and $\mathscr{N} \le 3$ (`normTrace_bound21_case5`).
-   - In Lemma 7.0.6 (`lemma:bound21c`) and Lemma 7.0.8, the printed claim that $\mathscr{N}(\alpha) = 2$
-     in $\mathbb{Q}(\zeta_{21})$ implies $\mathscr{M}(\alpha) \ge 2$ or $\mathscr{M}(\alpha) = 5/3$
-     is disproved by $1 - \zeta_7\zeta_3$, which has $\mathscr{N} = 2$ and $\mathscr{M} = 11/6$
-     (`field21_normTrace_one_sub_zeta7_mul_zeta3` in `Field21.lean`). The sharp repaired bound
-     $\mathscr{M}(\alpha) \ge 2 \vee \mathscr{M}(\alpha) = 5/3 \vee \mathscr{M}(\alpha) = 11/6$
-     (`field21_normTrace_of_numRoots_eq_two`, `field84_normTrace_of_numRoots_eq_two`) still satisfies $\mathscr{M}(\alpha) \ge 5/3$,
-     so all downstream Section 8 inequalities hold verbatim.
+6. **Section 7.**
+   - Lemma 7.0.3 case (5) and Lemma 7.0.8 case (3): `ζ₇^i + ζ₇^j + (ζ₇^j + ζ₇^k) ζ₃` has
+     normalized trace `17/6`, not `8/3` (`normTrace_bound21_case5`), so it lies outside the range
+     of the lemma.
+   - Corollary 7.0.4 holds up to multiplication by `± ζ₂₁^r`.
+   - Lemma 7.0.6: `1 - ζ₇ ζ₃` has `numRoots = 2` and normalized trace `11/6`
+     (`field21_normTrace_one_sub_zeta7_mul_zeta3`), so the conclusion needs the third alternative
+     `ℳ(α) = 11/6` (`field21_normTrace_of_numRoots_eq_two`). The bound `ℳ(α) ≥ 5/3` used later
+     still holds.
+   - Corollary 7.0.10 holds up to sign.
 
-7. **Section 8.5 ($X = 4, p = 5, \lambda \ne 0$) algebraic and symmetry repairs**:
-   - At `Small.tex` L1924–1936, $\mathscr{M}(c_2 - c_3) = \mathscr{M}(\theta - \gamma)$ (with
-     $\theta = \bar\gamma + \alpha - \bar\alpha$) was miswritten as $\mathscr{M}(\alpha - \bar\alpha)$;
-     the exact Cassels identity is proved in `cassels_85_lam_ne_zero` (`FinalReductionBase.lean`).
-   - The true Galois symmetry permuting the terms is $\sigma_3 : \zeta_5 \mapsto \zeta_5^3$ fixing
-     $\mathbb{Q}(\zeta_{84})$ (`sigma3_X4_lam_ne0`), which also resolves Case 5a and subsumes Case 8
-     (where `Small.tex` L2096/L2107 had minor typographical slips writing $\mathscr{M}$ for
-     $\mathscr{N}$ and $\gamma$ for $\alpha - \gamma$).
+7. **Section 8.5 (`X = 4`, `λ ≠ 0`).**
+   - The displayed formula for `4 ℳ(β)` has `2 ℳ(α - ᾱ)` where the identity gives
+     `ℳ(α - ᾱ) + ℳ(θ - γ)` with `θ = γ̄ + α - ᾱ` (`cassels_85_lam_ne_zero`). Lemma 8.5.2 is
+     deduced from the displayed formula and is not used in Lean.
+   - The symmetry exchanging `γ` and `θ` is replaced by the automorphism `σ₃ : ζ₅ ↦ ζ₅³` fixing
+     `ℚ(ζ₈₄)` (`sigma3_X4_lam_ne0`), which preserves the house. With it the enumerations of the
+     paper's cases 5(a) and 8 are not needed.
 
-8. **Section 11 height inequality and fixed-eigenvalue condition (Lemmas 11.1.1–11.1.3)**:
-   - Lemma 11.1.1 (`Small.tex` L2805) prints $\ge$ instead of $\le$ for height functoriality
-     $h(\phi(P)) \le \deg(\phi) h(P) + C(\phi)$ (the proof at L2819 uses $\le$); formalized sharply
-     as `algIntHeight_rat_le` in `GraphHeights.lean`.
-   - Lemmas 11.1.2 and 11.1.3 (`Small.tex` L2810–2838) state $h(\rho) \le c/n$ and
-     $[\mathbb{Q}(\rho):\mathbb{Q}] \ge a n$ for *every* root $\rho$ of $F_n(t)$, overlooking roots
-     of $A(t)$ where $\phi(t) = A(t^{-1})/A(t)$ is indeterminate $0/0$. For $\Gamma = K_5 \vee_v K_5$
-     (two copies of $K_5$ glued at $v$), $\lambda = 3$ is an eigenvalue of $\Gamma_n$ for every $n$
-     (with eigenvector $+1$ on one $K_5 \setminus \{v\}$, $-1$ on the other, and $0$ elsewhere), so
-     $\rho = (3+\sqrt{5})/2$ has constant height $> 0$ and constant degree $2$ for all $n$
-     (witnessed by `doubleK5_fixed_eigenvalue_three` in `GraphHeights.lean`). Adding the sharp
-     condition $A(\rho) \ne 0$ restores Lemmas 11.1.2–11.1.4; since $\rho(\Gamma_n)$ is strictly
-     increasing in $n$ (`adjSpectralRadius_extendGraph_strictMono`), $A(\rho_{\max}) \ne 0$ holds
-     automatically for the largest eigenvalue for all sufficiently large $n$, so **Theorem 11.0.1**
-     (`isDynkinAD_or_adjSpectralRadius_sq_not_abelian`) holds completely unconditionally.
+8. **Corollary 10.1.10, item (4).** The printed value `3 + ζ + ζ⁻¹ + ζ³ + ζ⁻³ + ζ⁴ + ζ⁻⁴` with
+   `ζ¹³ = 1` is a sum over the nonzero squares modulo 13 and equals `(5 ± √13)/2`, the value of
+   item (3) (`sq_adjSpectralRadius_gamma1_fourteen_ne_printed`). For `Γ_{1,14}` the squared norm
+   is the largest root of `y³ - 8y² + 17y - 5`, which is `3 + ζ² + ζ⁻² + ζ³ + ζ⁻³`
+   (`sq_adjSpectralRadius_gamma1_fourteen_eq_cyclotomic`).
 
-9. **External categorical/conformal-embedding inputs in §3 and Appendix A**:
-   In `FusionSubfactors.lean`, Etingof–Nikshych–Ostrik's cyclotomicity theorem (Theorem 3.0.6,
-   *Annals of Math.* 2005) is represented as the explicit predicate `ENOCyclotomic C` (with
-   unconditional non-vacuity witness `enoCyclotomic_fdRepUnit`). Similarly, in `OstrikAppendix.lean`,
-   the conformal-embedding and Drinfeld-center inputs from Kirillov–Ostrik (Theorem A.2.1) and
-   Drinfeld–Gelaki–Nikshych–Ostrik (Theorem A.2.2) are passed as explicit structures `IzumiXuInput`
-   and `OstrikCategoryInput` rather than raw axioms, while Lemma A.4.2 (`totallyPositive_decomposition_classification`), the
-   exact trigonometric identity `dim_G2_level3_eq`, Propositions A.4.1 & A.6.1, Theorem A.5.1, and
-   the 8-dimensional non-commutative fusion ring `OstrikVRing` are proved unconditionally.
+9. **Section 11.**
+   - Lemma 11.1.1 is printed with `≥`; the proof of Lemma 11.1.2 uses the upper bound
+     `h(φ(P)) ≤ deg(φ) h(P) + C` (`algIntHeight_rat_le`).
+   - Lemmas 11.1.2–11.1.4 are stated for every root `ρ` of `F_n(t)`, but the argument divides by
+     `A(ρ)`. For two copies of `K₅` glued at a vertex, `3` is an eigenvalue of every `Γ_n`
+     (`doubleK5_fixed_eigenvalue_three`), and the corresponding `ρ = (3 + √5)/2` is not a root of
+     unity and has degree `2` and constant positive height for all `n`
+     (`doubleK5_fixed_root_not_isRootOfUnity_natDegree_algIntHeight`). The Lean lemmas assume
+     `A(ρ) ≠ 0`. Since the largest eigenvalue of `Γ_n` is strictly increasing in `n`
+     (`adjSpectralRadius_extendGraph_strictMono`), this holds for it when `n` is large, and
+     Theorem 11.0.1 is unaffected.

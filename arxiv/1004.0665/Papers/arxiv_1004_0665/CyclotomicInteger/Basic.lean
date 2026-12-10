@@ -29,17 +29,52 @@ import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.RingTheory.RootsOfUnity.Complex
 
 /-!
-# Section 2: Cyclotomic Integers, House, and Normalized Trace
+# Cyclotomic integers, the house, and the normalized trace
 
-This module formalizes the core definitions and preliminary properties of Section 2
-("Definitions and preliminaries") of Calegari–Morrison–Snyder (arXiv:1004.0665v2):
-- Standard $N$-th roots of unity $\zeta_N = \exp(2\pi i / N)$,
-- Cyclotomic integers and the minimal root-of-unity sum length $\mathscr{N}(\beta)$,
-- The house $\mathrm{house}(\beta)$ (maximum modulus of Galois conjugates) and normalized trace
-  $\mathscr{M}(\beta)$ (average of $|\sigma(\beta)|^2$ over Galois conjugates),
-- Fundamental inequalities $\mathscr{N}(\beta) \ge \mathrm{house}(\beta)$ and
-  $\mathrm{house}(\beta)^2 \ge \mathscr{M}(\beta) \ge 1$ (for $\beta \ne 0$),
-- Galois averaging formulas over $(\mathbb{Z}/N\mathbb{Z})^\times$.
+This file sets up the objects of Section 2 ("Definitions and preliminaries") of Calegari,
+Morrison, Snyder, *Cyclotomic integers, fusion categories, and subfactors* (arXiv:1004.0665v2):
+the roots of unity `ζ_N = exp(2πi/N)`, cyclotomic integers, and the three invariants
+`numRoots β` (the paper's `𝒩(β)`), `house β` and `normTrace β` (the paper's `ℳ(β)`). It proves
+the inequalities `house β ≤ numRoots β` and `1 ≤ normTrace β ≤ house β ^ 2` stated after
+Remark 2.0.3, and expresses `house` and `normTrace` of an element of `ℚ(ζ_n)` through the action
+of `(ℤ/nℤ)ˣ`.
+
+## Main definitions
+
+* `zeta N`: the root of unity `ζ_N = exp(2πi/N)`.
+* `IsRootOfUnity z`: some positive power of `z : ℂ` is `1`.
+* `IsCyclotomicInt β`: `β` is an algebraic integer lying in `ℚ(ζ_n)` for some `n ≥ 1`.
+* `numRoots β`: the least number of roots of unity with sum `β` (Definition 2.0.1).
+* `IsGaloisConjugate α β`, `conjFinset β`: conjugacy over `ℚ`, and the finite set of complex
+  conjugates of `β`.
+* `IsTotallyReal β`: `β` is algebraic and all its conjugates are real.
+* `house β`: the largest absolute value of a conjugate of `β` (Definition 2.0.2).
+* `normTrace β`: the average of `|σ β|²` over the conjugates `σ β` of `β` (Definition 2.0.2).
+
+## Main results
+
+* `isCyclotomicInt_iff_exists_sum_rootsOfUnity`: the cyclotomic integers are exactly the finite
+  sums of roots of unity.
+* `house_le_numRoots`: `house β ≤ numRoots β` for a cyclotomic integer `β` (Section 2).
+* `normTrace_le_house_sq`: `normTrace β ≤ house β ^ 2` (Section 2).
+* `one_le_normTrace_of_ne_zero`: `1 ≤ normTrace β` for a nonzero algebraic integer `β`
+  (Section 2).
+* `image_cyclotomicRingHom_eq_conjFinset`: the conjugates of `β ∈ ℚ(ζ_n)` are the images of `β`
+  under `(ℤ/nℤ)ˣ`.
+* `house_eq_sup_cyclotomic`, `normTrace_eq_avg_cyclotomic`: for `β ∈ ℚ(ζ_n)`, `house β` is the
+  maximum, and `normTrace β` the average, over `u : (ℤ/nℤ)ˣ` of `|σ_u β|` and `|σ_u β|²`
+  respectively (compare Remark 2.0.3).
+* `isTotallyReal_of_mem_cyclotomic_of_im_zero`: a real element of `ℚ(ζ_n)` is totally real.
+* `numRoots_mul_rootOfUnity`, `house_mul_rootOfUnity`, `normTrace_mul_rootOfUnity`: the three
+  invariants of a cyclotomic integer do not change under multiplication by a root of unity.
+
+## Implementation notes
+
+All notions are predicates and functions on `ℂ`. The paper defines `numRoots` only for cyclotomic
+integers and `house`, `normTrace` only for algebraic integers; here `numRoots β = 0` when `β` is
+not a sum of roots of unity, and `house β = normTrace β = 0` when `β` is not algebraic over `ℚ`.
+The automorphism `σ_u` of `ℚ(ζ_n)` attached to `u : (ℤ/nℤ)ˣ` is used through
+`Complex.cyclotomicRingHom n u : ℂ →+* ℂ`, an extension of `σ_u` to `ℂ`.
 -/
 
 public section
@@ -51,9 +86,10 @@ namespace Papers.arxiv_1004_0665
 
 attribute [local instance] Complex.isCyclotomicExtension_cyclotomicIntermediateField
 
-/-! ### 1. Standard roots of unity $\zeta_N$ -/
+/-! ### The roots of unity `ζ_N` -/
 
-/-- The canonical $N$-th root of unity $\zeta_N = \exp(2 \pi i / N)$ (with $\zeta_0 = 1$). -/
+/-- The `N`-th root of unity `ζ_N = exp(2πi/N)` fixed in Section 2 of the paper (with the
+convention `zeta 0 = 1`). -/
 noncomputable def zeta (N : ℕ) : ℂ :=
   if N = 0 then 1 else Complex.exp (2 * Real.pi * Complex.I / (N : ℂ))
 
@@ -61,6 +97,7 @@ lemma zeta_def_of_ne_zero {N : ℕ} (hN : N ≠ 0) :
     zeta N = Complex.exp (2 * Real.pi * Complex.I / (N : ℂ)) := by
   simp [zeta, hN]
 
+/-- For `N > 0`, `zeta N` is a primitive `N`-th root of unity. -/
 lemma isPrimitiveRoot_zeta {N : ℕ} (hN : 0 < N) : IsPrimitiveRoot (zeta N) N := by
   rw [zeta_def_of_ne_zero hN.ne']
   exact Complex.isPrimitiveRoot_exp N hN.ne'
@@ -88,6 +125,7 @@ lemma star_zeta (N : ℕ) : star (zeta N) = (zeta N)⁻¹ := by
     norm_num
   exact eq_inv_of_mul_eq_one_right hmul
 
+/-- `ζ_N ^ k + ζ_N ^ (-k) = 2 cos(2πk/N)`. -/
 lemma zeta_add_inv_eq_two_cos {N : ℕ} (hN : 0 < N) (k : ℤ) :
     zeta N ^ k + zeta N ^ (-k) = (2 * Real.cos (2 * Real.pi * k / N) : ℂ) := by
   rw [zeta_def_of_ne_zero hN.ne']
@@ -103,11 +141,12 @@ lemma zeta_add_inv_eq_two_cos {N : ℕ} (hN : 0 < N) (k : ℤ) :
   push_cast
   ring
 
+/-- `zeta N` lies in `ℚ(ζ_N)`. -/
 lemma zeta_mem_cyclotomicIntermediateField {N : ℕ} [NeZero N] :
     zeta N ∈ Complex.cyclotomicIntermediateField N :=
   Complex.mem_cyclotomicIntermediateField_of_pow_eq_one (zeta_pow_self N)
 
-/-! ### 2. Roots of unity and cyclotomic integers -/
+/-! ### Roots of unity and cyclotomic integers -/
 
 /-- A complex number is a root of unity if some positive integer power equals `1`. -/
 def IsRootOfUnity (z : ℂ) : Prop :=
@@ -115,6 +154,7 @@ def IsRootOfUnity (z : ℂ) : Prop :=
 
 lemma isRootOfUnity_iff {z : ℂ} : IsRootOfUnity z ↔ ∃ n : ℕ, 0 < n ∧ z ^ n = 1 := Iff.rfl
 
+/-- `IsRootOfUnity z` says that `z` has finite multiplicative order. -/
 lemma isRootOfUnity_iff_isOfFinOrder {z : ℂ} : IsRootOfUnity z ↔ IsOfFinOrder z :=
   isOfFinOrder_iff_pow_eq_one.symm
 
@@ -131,11 +171,13 @@ lemma IsRootOfUnity.ne_zero {z : ℂ} (hz : IsRootOfUnity z) : z ≠ 0 := by
   rw [h0, zero_pow hn.ne'] at hpow
   exact zero_ne_one hpow
 
+/-- A root of unity has absolute value `1`. -/
 lemma IsRootOfUnity.norm_eq_one {z : ℂ} (hz : IsRootOfUnity z) : ‖z‖ = 1 := by
   rcases hz with ⟨n, hn, hpow⟩
   have h1 : ‖z‖ ^ n = 1 := by rw [← norm_pow, hpow, norm_one]
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg z) hn.ne').mp h1
 
+/-- The complex conjugate of a root of unity is its inverse. -/
 lemma IsRootOfUnity.star_eq_inv {z : ℂ} (hz : IsRootOfUnity z) : star z = z⁻¹ := by
   have hmul : z * star z = 1 := by
     rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq, hz.norm_eq_one]
@@ -170,11 +212,13 @@ lemma IsRootOfUnity.zpow {z : ℂ} (hz : IsRootOfUnity z) (k : ℤ) : IsRootOfUn
     rw [zpow_negSucc]
     exact (hz.pow (m + 1)).inv
 
+/-- A root of unity is an algebraic integer. -/
 lemma IsRootOfUnity.isIntegral {z : ℂ} (hz : IsRootOfUnity z) : IsIntegral ℤ z := by
   rcases hz with ⟨n, hn, hpow⟩
   refine ⟨Polynomial.X ^ n - 1, Polynomial.monic_X_pow_sub_C 1 hn.ne', ?_⟩
   simp [hpow]
 
+/-- Ring endomorphisms of `ℂ` preserve roots of unity. -/
 lemma IsRootOfUnity.map_ringHom {z : ℂ} (hz : IsRootOfUnity z) (f : ℂ →+* ℂ) :
     IsRootOfUnity (f z) := by
   rcases hz with ⟨n, hn, hpow⟩
@@ -197,7 +241,7 @@ private lemma list_sum_flatMap {α : Type*} (l : List α) (f : α → List ℂ) 
   | cons a t ih => simp [List.flatMap_cons, List.sum_append, ih]
 
 /-- A complex number is a **cyclotomic integer** if it is an algebraic integer lying in
-$\mathbb{Q}(\zeta_n)$ for some $n \ge 1$. -/
+`ℚ(ζ_n)` for some `n ≥ 1`. -/
 def IsCyclotomicInt (β : ℂ) : Prop :=
   IsIntegral ℤ β ∧ ∃ n : ℕ, 0 < n ∧ β ∈ Complex.cyclotomicIntermediateField n
 
@@ -210,6 +254,7 @@ lemma IsCyclotomicInt.isIntegral {β : ℂ} (hβ : IsCyclotomicInt β) : IsInteg
 lemma IsCyclotomicInt.exists_mem_cyclotomic {β : ℂ} (hβ : IsCyclotomicInt β) :
     ∃ n : ℕ, 0 < n ∧ β ∈ Complex.cyclotomicIntermediateField n := hβ.2
 
+/-- A finite sum of roots of unity is a cyclotomic integer. -/
 lemma isCyclotomicInt_of_eq_sum_rootsOfUnity {β : ℂ} {k : ℕ} (f : Fin k → ℂ)
     (hf : ∀ i, IsRootOfUnity (f i)) (hβ : β = ∑ i, f i) : IsCyclotomicInt β := by
   subst hβ
@@ -224,6 +269,8 @@ lemma isCyclotomicInt_of_eq_sum_rootsOfUnity {β : ℂ} {k : ℕ} (f : Fin k →
   have hpowN : f i ^ N = 1 := by rw [hm, pow_mul, hpow i, one_pow]
   exact Complex.mem_cyclotomicIntermediateField_of_pow_eq_one hpowN
 
+/-- A complex number is a cyclotomic integer if and only if it is a finite sum of roots of unity.
+The forward direction uses that the ring of integers of `ℚ(ζ_n)` is `ℤ[ζ_n]`. -/
 lemma isCyclotomicInt_iff_exists_sum_rootsOfUnity (β : ℂ) :
     IsCyclotomicInt β ↔
       ∃ (k : ℕ) (f : Fin k → ℂ), (∀ i, IsRootOfUnity (f i)) ∧ β = ∑ i, f i := by
@@ -311,6 +358,7 @@ lemma IsCyclotomicInt.zero : IsCyclotomicInt 0 :=
 lemma IsCyclotomicInt.one : IsCyclotomicInt 1 :=
   ⟨isIntegral_one, 1, Nat.one_pos, one_mem _⟩
 
+/-- A root of unity is a cyclotomic integer. -/
 lemma IsCyclotomicInt.of_isRootOfUnity {z : ℂ} (hz : IsRootOfUnity z) : IsCyclotomicInt z := by
   refine ⟨hz.isIntegral, ?_⟩
   rcases hz with ⟨n, hn, hpow⟩
@@ -343,25 +391,28 @@ lemma IsCyclotomicInt.mul {α β : ℂ} (hα : IsCyclotomicInt α) (hβ : IsCycl
     (Complex.cyclotomicIntermediateField_le_of_dvd (Nat.mul_pos hm hn).ne' (dvd_mul_right m n) hma)
     (Complex.cyclotomicIntermediateField_le_of_dvd (Nat.mul_pos hm hn).ne' (dvd_mul_left n m) hnb)
 
+/-- The complex conjugate of a cyclotomic integer is a cyclotomic integer. -/
 lemma IsCyclotomicInt.star_conj {β : ℂ} (hβ : IsCyclotomicInt β) :
     IsCyclotomicInt (star β) := by
   obtain ⟨k, f, hf, rfl⟩ := (isCyclotomicInt_iff_exists_sum_rootsOfUnity β).mp hβ
   exact isCyclotomicInt_of_eq_sum_rootsOfUnity (fun i => star (f i))
     (fun i => (hf i).star_conj) (map_sum (starRingEnd ℂ) _ _)
 
-/-! ### 3. Minimal root-of-unity sum length $\mathscr{N}(\beta)$ -/
+/-! ### The number of roots of unity needed to write `β` -/
 
-/-- $\mathscr{N}(\beta)$ is the size of the smallest tuple of roots of unity summing to $\beta$
-(and `0` if $\beta$ is not a cyclotomic integer). -/
+/-- **Definition 2.0.1.** `numRoots β` (the paper's `𝒩(β)`) is the least `k` such that `β` is
+a sum of `k` roots of unity. It is `0` if `β` is not a cyclotomic integer. -/
 noncomputable def numRoots (β : ℂ) : ℕ :=
   sInf { k : ℕ | ∃ f : Fin k → ℂ, (∀ i, IsRootOfUnity (f i)) ∧ β = ∑ i, f i }
 
+/-- A cyclotomic integer `β` is a sum of exactly `numRoots β` roots of unity. -/
 lemma numRoots_mem_of_isCyclotomicInt {β : ℂ} (hβ : IsCyclotomicInt β) :
     ∃ f : Fin (numRoots β) → ℂ, (∀ i, IsRootOfUnity (f i)) ∧ β = ∑ i, f i := by
   obtain ⟨k, f, hf, hsum⟩ := (isCyclotomicInt_iff_exists_sum_rootsOfUnity β).mp hβ
   exact Nat.sInf_mem (s := { k : ℕ | ∃ f : Fin k → ℂ, (∀ i, IsRootOfUnity (f i)) ∧ β = ∑ i, f i })
     ⟨k, f, hf, hsum⟩
 
+/-- If `β` is a sum of `k` roots of unity, then `numRoots β ≤ k`. -/
 lemma numRoots_le_of_eq_sum {β : ℂ} {k : ℕ} (f : Fin k → ℂ)
     (hf : ∀ i, IsRootOfUnity (f i)) (hβ : β = ∑ i, f i) : numRoots β ≤ k :=
   Nat.sInf_le ⟨f, hf, hβ⟩
@@ -370,6 +421,7 @@ lemma numRoots_zero : numRoots 0 = 0 := by
   apply Nat.eq_zero_of_le_zero
   exact numRoots_le_of_eq_sum Fin.elim0 (fun i => i.elim0) (by simp)
 
+/-- For a cyclotomic integer `β`, `numRoots β = 0` if and only if `β = 0`. -/
 lemma numRoots_eq_zero_iff {β : ℂ} (hβ : IsCyclotomicInt β) : numRoots β = 0 ↔ β = 0 := by
   constructor
   · intro h
@@ -385,6 +437,7 @@ lemma numRoots_pos_of_ne_zero {β : ℂ} (hβ : IsCyclotomicInt β) (hne : β �
     0 < numRoots β :=
   Nat.pos_of_ne_zero (mt (numRoots_eq_zero_iff hβ).mp hne)
 
+/-- For a cyclotomic integer `β`, `numRoots β = 1` if and only if `β` is a root of unity. -/
 lemma numRoots_eq_one_iff {β : ℂ} (hβ : IsCyclotomicInt β) :
     numRoots β = 1 ↔ IsRootOfUnity β := by
   constructor
@@ -403,6 +456,7 @@ lemma numRoots_eq_one_iff {β : ℂ} (hβ : IsCyclotomicInt β) :
     have hpos : 0 < numRoots β := numRoots_pos_of_ne_zero hβ hroot.ne_zero
     omega
 
+/-- `numRoots` is subadditive on cyclotomic integers. -/
 lemma numRoots_add_le {α β : ℂ} (hα : IsCyclotomicInt α) (hβ : IsCyclotomicInt β) :
     numRoots (α + β) ≤ numRoots α + numRoots β := by
   obtain ⟨f, hf, hsumf⟩ := numRoots_mem_of_isCyclotomicInt hα
@@ -414,6 +468,7 @@ lemma numRoots_add_le {α β : ℂ} (hα : IsCyclotomicInt α) (hβ : IsCyclotom
   · rw [Fin.sum_univ_add]
     simp [hsumf, hsumg]
 
+/-- `numRoots` of a cyclotomic integer is invariant under multiplication by a root of unity. -/
 lemma numRoots_mul_rootOfUnity {β ξ : ℂ} (hβ : IsCyclotomicInt β) (hξ : IsRootOfUnity ξ) :
     numRoots (ξ * β) = numRoots β := by
   have hle : ∀ {x u : ℂ}, IsCyclotomicInt x → IsRootOfUnity u →
@@ -431,6 +486,7 @@ lemma numRoots_mul_rootOfUnity {β ξ : ℂ} (hβ : IsCyclotomicInt β) (hξ : I
 lemma numRoots_neg {β : ℂ} (hβ : IsCyclotomicInt β) : numRoots (-β) = numRoots β := by
   simpa using numRoots_mul_rootOfUnity hβ isRootOfUnity_neg_one
 
+/-- `numRoots` of a cyclotomic integer is invariant under complex conjugation. -/
 lemma numRoots_star {β : ℂ} (hβ : IsCyclotomicInt β) : numRoots (star β) = numRoots β := by
   have hle : ∀ {x : ℂ}, IsCyclotomicInt x → numRoots (star x) ≤ numRoots x := by
     intro x hx
@@ -441,6 +497,7 @@ lemma numRoots_star {β : ℂ} (hβ : IsCyclotomicInt β) : numRoots (star β) =
   apply le_antisymm (hle hβ)
   simpa [star_star] using hle hβ.star_conj
 
+/-- `numRoots` of a cyclotomic integer is invariant under every ring automorphism of `ℂ`. -/
 lemma numRoots_map_ringEquiv {β : ℂ} (hβ : IsCyclotomicInt β) (σ : ℂ ≃+* ℂ) :
     numRoots (σ β) = numRoots β := by
   have hle : ∀ {x : ℂ} (τ : ℂ ≃+* ℂ), IsCyclotomicInt x → numRoots (τ x) ≤ numRoots x := by
@@ -456,16 +513,17 @@ lemma numRoots_map_ringEquiv {β : ℂ} (hβ : IsCyclotomicInt β) (σ : ℂ ≃
   apply le_antisymm (hle σ hβ)
   simpa using hle σ.symm hσβ
 
-/-! ### 4. Galois conjugates, house, and normalized trace $\mathscr{M}(\beta)$ -/
+/-! ### Galois conjugates, house, and normalized trace -/
 
-/-- Two complex algebraic numbers are Galois conjugate over $\mathbb{Q}$ if they have the same
-minimal polynomial over $\mathbb{Q}$ (and are algebraic over $\mathbb{Q}$). -/
+/-- Two complex numbers are Galois conjugate over `ℚ` if they are algebraic over `ℚ` with the
+same minimal polynomial. -/
 def IsGaloisConjugate (α β : ℂ) : Prop :=
   IsAlgebraic ℚ α ∧ minpoly ℚ α = minpoly ℚ β
 
 lemma isGaloisConjugate_iff {α β : ℂ} :
     IsGaloisConjugate α β ↔ IsAlgebraic ℚ α ∧ minpoly ℚ α = minpoly ℚ β := Iff.rfl
 
+/-- If `α` and `β` are Galois conjugate, then `β` is algebraic (as `α` is, by definition). -/
 lemma IsGaloisConjugate.isAlgebraic_right {α β : ℂ} (h : IsGaloisConjugate α β) :
     IsAlgebraic ℚ β := by
   by_contra hnb
@@ -487,6 +545,8 @@ lemma IsGaloisConjugate.mem_rootSet {α β : ℂ} (h : IsGaloisConjugate α β) 
   rw [h.right, Polynomial.mem_rootSet]
   exact ⟨minpoly.ne_zero h.isAlgebraic_right.isIntegral, minpoly.aeval ℚ β⟩
 
+/-- For algebraic `α`, the Galois conjugates of `α` are the complex roots of its minimal
+polynomial over `ℚ`. -/
 lemma isGaloisConjugate_iff_mem_rootSet {α β : ℂ} (hα : IsAlgebraic ℚ α) :
     IsGaloisConjugate α β ↔ β ∈ (minpoly ℚ α).rootSet ℂ := by
   constructor
@@ -503,8 +563,8 @@ lemma isGaloisConjugate_iff_mem_rootSet {α β : ℂ} (hα : IsAlgebraic ℚ α)
     · exact absurd hunit (minpoly.irreducible hβ_int).not_isUnit
     · exact Polynomial.eq_of_monic_of_associated hmon1 hmon2 hassoc
 
-/-- A complex number is **totally real** if it is algebraic over $\mathbb{Q}$ and all of its
-Galois conjugates over $\mathbb{Q}$ are real. -/
+/-- A complex number is **totally real** if it is algebraic over `ℚ` and all of its Galois
+conjugates over `ℚ` are real. -/
 def IsTotallyReal (β : ℂ) : Prop :=
   IsAlgebraic ℚ β ∧ ∀ z ∈ (minpoly ℚ β).rootSet ℂ, z.im = 0
 
@@ -516,13 +576,17 @@ lemma IsTotallyReal.isAlgebraic {β : ℂ} (h : IsTotallyReal β) : IsAlgebraic 
 lemma IsTotallyReal.conj_im_eq_zero {β z : ℂ} (h : IsTotallyReal β)
     (hz : z ∈ (minpoly ℚ β).rootSet ℂ) : z.im = 0 := h.right z hz
 
+/-- A totally real number is real. -/
 lemma IsTotallyReal.im_eq_zero {β : ℂ} (h : IsTotallyReal β) : β.im = 0 :=
   h.right β ((isGaloisConjugate_iff_mem_rootSet h.left).mp (IsGaloisConjugate.refl h.left))
 
-/-- The finite set of complex Galois conjugates of an algebraic number $\beta \in \mathbb{C}$. -/
+/-- The finite set of complex Galois conjugates of `β`: the complex roots of the minimal
+polynomial of `β` over `ℚ` (empty if `β` is not algebraic). -/
 noncomputable def conjFinset (β : ℂ) : Finset ℂ :=
   ((minpoly ℚ β).map (algebraMap ℚ ℂ)).roots.toFinset
 
+/-- For algebraic `β`, `conjFinset β` is the set of complex roots of the minimal polynomial of
+`β` over `ℚ`. -/
 lemma mem_conjFinset_iff {β z : ℂ} (hβ : IsAlgebraic ℚ β) :
     z ∈ conjFinset β ↔ z ∈ (minpoly ℚ β).rootSet ℂ := by
   have hne : minpoly ℚ β ≠ 0 := minpoly.ne_zero hβ.isIntegral
@@ -538,6 +602,8 @@ lemma self_mem_conjFinset {β : ℂ} (hβ : IsAlgebraic ℚ β) : β ∈ conjFin
 lemma conjFinset_nonempty {β : ℂ} (hβ : IsAlgebraic ℚ β) : (conjFinset β).Nonempty :=
   ⟨β, self_mem_conjFinset hβ⟩
 
+/-- The number of Galois conjugates of an algebraic number is the degree of its minimal
+polynomial. -/
 lemma card_conjFinset {β : ℂ} (hβ : IsAlgebraic ℚ β) :
     (conjFinset β).card = (minpoly ℚ β).natDegree := by
   have hsep : ((minpoly ℚ β).map (algebraMap ℚ ℂ)).Separable :=
@@ -550,18 +616,17 @@ lemma card_conjFinset {β : ℂ} (hβ : IsAlgebraic ℚ β) :
   rw [conjFinset, Multiset.toFinset_card_of_nodup hnodup, hcard_roots,
     Polynomial.natDegree_map]
 
-/-- The **house** $\mathrm{house}(\beta)$ of an algebraic number $\beta \in \mathbb{C}$:
-the maximum modulus of all its Galois conjugates over $\mathbb{Q}$ (and `0` if $\beta$ is not
-algebraic). -/
+/-- **Definition 2.0.2.** The **house** of an algebraic number `β : ℂ`: the maximum of the
+absolute values of its Galois conjugates over `ℚ` (and `0` if `β` is not algebraic). -/
 noncomputable def house (β : ℂ) : ℝ :=
   open Classical in
   if h : IsAlgebraic ℚ β then
     (conjFinset β).sup' (conjFinset_nonempty h) (fun z => ‖z‖)
   else 0
 
-/-- The **normalized trace** $\mathscr{M}(\beta)$ of an algebraic number $\beta \in \mathbb{C}$:
-the average of $|\sigma(\beta)|^2$ over all Galois conjugates of $\beta$ over $\mathbb{Q}$
-(and `0` if $\beta$ is not algebraic). -/
+/-- **Definition 2.0.2.** The **normalized trace** of an algebraic number `β : ℂ` (the paper's
+`ℳ(β)`): the average of `|z|²` over the Galois conjugates `z` of `β` over `ℚ` (and `0` if `β`
+is not algebraic). -/
 noncomputable def normTrace (β : ℂ) : ℝ :=
   open Classical in
   if IsAlgebraic ℚ β then
@@ -583,6 +648,7 @@ lemma house_nonneg (β : ℂ) : 0 ≤ house β := by
       (Finset.le_sup' (f := fun z : ℂ => ‖z‖) (self_mem_conjFinset h))
   · simp [house, h]
 
+/-- Every Galois conjugate of `β` has absolute value at most `house β`. -/
 lemma norm_le_house {β z : ℂ} (hβ : IsAlgebraic ℚ β) (hz : z ∈ (minpoly ℚ β).rootSet ℂ) :
     ‖z‖ ≤ house β := by
   rw [house_of_isAlgebraic hβ]
@@ -591,6 +657,7 @@ lemma norm_le_house {β z : ℂ} (hβ : IsAlgebraic ℚ β) (hz : z ∈ (minpoly
 lemma self_norm_le_house {β : ℂ} (hβ : IsAlgebraic ℚ β) : ‖β‖ ≤ house β :=
   norm_le_house hβ ((isGaloisConjugate_iff_mem_rootSet hβ).mp (IsGaloisConjugate.refl hβ))
 
+/-- `house β ≤ B` if and only if every Galois conjugate of `β` has absolute value at most `B`. -/
 lemma house_le_iff {β : ℂ} (hβ : IsAlgebraic ℚ β) {B : ℝ} :
     house β ≤ B ↔ ∀ z ∈ (minpoly ℚ β).rootSet ℂ, ‖z‖ ≤ B := by
   rw [house_of_isAlgebraic hβ, Finset.sup'_le_iff]
@@ -598,6 +665,7 @@ lemma house_le_iff {β : ℂ} (hβ : IsAlgebraic ℚ β) {B : ℝ} :
   · intro h z hz; exact h z ((mem_conjFinset_iff hβ).mpr hz)
   · intro h z hz; exact h z ((mem_conjFinset_iff hβ).mp hz)
 
+/-- The house is attained by some Galois conjugate. -/
 lemma exists_conjugate_norm_eq_house {β : ℂ} (hβ : IsAlgebraic ℚ β) :
     ∃ z ∈ (minpoly ℚ β).rootSet ℂ, ‖z‖ = house β := by
   obtain ⟨z, hz, hmax⟩ := Finset.exists_mem_eq_sup' (conjFinset_nonempty hβ) (fun w : ℂ => ‖w‖)
@@ -609,6 +677,8 @@ lemma normTrace_nonneg (β : ℂ) : 0 ≤ normTrace β := by
     exact div_nonneg (Finset.sum_nonneg fun _ _ => sq_nonneg _) (Nat.cast_nonneg _)
   · simp [normTrace, h]
 
+/-- The inequality `normTrace β ≤ house β ^ 2` of Section 2: an average of the `|z|²` is at most
+their maximum. -/
 lemma normTrace_le_house_sq {β : ℂ} (hβ : IsAlgebraic ℚ β) :
     normTrace β ≤ house β ^ 2 := by
   rw [normTrace_of_isAlgebraic hβ]
@@ -625,12 +695,14 @@ lemma normTrace_le_house_sq {β : ℂ} (hβ : IsAlgebraic ℚ β) :
     _ = house β ^ 2 * ((conjFinset β).card : ℝ) := by
           rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
 
+/-- Galois conjugate numbers have the same house. -/
 lemma house_eq_of_isGaloisConjugate {α β : ℂ} (h : IsGaloisConjugate α β) :
     house α = house β := by
   rw [house_of_isAlgebraic h.left, house_of_isAlgebraic h.isAlgebraic_right]
   have hset : conjFinset α = conjFinset β := by simp [conjFinset, h.right]
   simp [hset]
 
+/-- Galois conjugate numbers have the same normalized trace. -/
 lemma normTrace_eq_of_isGaloisConjugate {α β : ℂ} (h : IsGaloisConjugate α β) :
     normTrace α = normTrace β := by
   rw [normTrace_of_isAlgebraic h.left, normTrace_of_isAlgebraic h.isAlgebraic_right]
@@ -670,6 +742,8 @@ private lemma finset_prod_rpow_eq {ι : Type*} (s : Finset ι) (f : ι → ℝ) 
     rw [Real.mul_rpow (hf a (Finset.mem_insert_self a t))
       (Finset.prod_nonneg fun i hi => hf i (Finset.mem_insert_of_mem hi))]
 
+/-- The product of the absolute values of the conjugates of a nonzero algebraic integer `β` (the
+absolute value of the norm of `β` from `ℚ(β)` to `ℚ`) is at least `1`. -/
 lemma prod_conjFinset_norm_ge_one {β : ℂ} (hint : IsIntegral ℤ β) (hne : β ≠ 0) :
     1 ≤ ∏ z ∈ conjFinset β, ‖z‖ := by
   have hβ : IsAlgebraic ℚ β := hint.tower_top.isAlgebraic
@@ -727,6 +801,8 @@ lemma prod_conjFinset_norm_ge_one {β : ℂ} (hint : IsIntegral ℤ β) (hne : �
   rw [hcast]
   exact_mod_cast h1
 
+/-- The inequality `1 ≤ normTrace β` of Section 2 for a nonzero algebraic integer `β`, by the
+inequality of arithmetic and geometric means applied to `prod_conjFinset_norm_ge_one`. -/
 lemma one_le_normTrace_of_ne_zero {β : ℂ} (hint : IsIntegral ℤ β) (hne : β ≠ 0) :
     1 ≤ normTrace β := by
   have hβ : IsAlgebraic ℚ β := hint.tower_top.isAlgebraic
@@ -750,6 +826,7 @@ lemma one_le_normTrace_of_ne_zero {β : ℂ} (hint : IsIntegral ℤ β) (hne : �
     _ = (∑ z ∈ conjFinset β, ‖z‖ ^ 2) / ((conjFinset β).card : ℝ) := by
       rw [← Finset.mul_sum, div_eq_inv_mul]
 
+/-- For an algebraic integer `β`, `normTrace β = 0` if and only if `β = 0`. -/
 lemma normTrace_eq_zero_iff {β : ℂ} (hint : IsIntegral ℤ β) : normTrace β = 0 ↔ β = 0 := by
   constructor
   · intro h
@@ -758,8 +835,10 @@ lemma normTrace_eq_zero_iff {β : ℂ} (hint : IsIntegral ℤ β) : normTrace β
     linarith
   · rintro rfl; exact normTrace_zero
 
-/-! ### 5. Galois averaging over $(\mathbb{Z}/N\mathbb{Z})^\times$ -/
+/-! ### Conjugates of elements of `ℚ(ζ_n)` via `(ℤ/nℤ)ˣ` -/
 
+/-- The image of an algebraic number `β` under `Complex.cyclotomicRingHom n u` is a root of the
+minimal polynomial of `β` over `ℚ`. -/
 lemma cyclotomicRingHom_mem_rootSet {n : ℕ} [NeZero n] (u : (ZMod n)ˣ) {β : ℂ}
     (hβ : IsAlgebraic ℚ β) :
     Complex.cyclotomicRingHom n u β ∈ (minpoly ℚ β).rootSet ℂ := by
@@ -773,6 +852,8 @@ lemma cyclotomicRingHom_mem_rootSet {n : ℕ} [NeZero n] (u : (ZMod n)ˣ) {β : 
     simp
   rw [hmap, minpoly.aeval, map_zero]
 
+/-- An algebraic number `β` is Galois conjugate to its image under
+`Complex.cyclotomicRingHom n u`. -/
 lemma isGaloisConjugate_cyclotomicRingHom {n : ℕ} [NeZero n] (u : (ZMod n)ˣ) {β : ℂ}
     (hβ : IsAlgebraic ℚ β) :
     IsGaloisConjugate β (Complex.cyclotomicRingHom n u β) :=
@@ -820,6 +901,7 @@ lemma mem_cyclotomic_of_mem_rootSet {n : ℕ} {β z : ℂ}
   rcases hzroot with ⟨w, _, rfl⟩
   exact w.property
 
+/-- The Galois conjugates of `β ∈ ℚ(ζ_n)` are exactly the images `σ_u β` for `u : (ℤ/nℤ)ˣ`. -/
 lemma image_cyclotomicRingHom_eq_conjFinset {n : ℕ} [NeZero n] {β : ℂ}
     (hmem : β ∈ Complex.cyclotomicIntermediateField n) :
     Finset.univ.image (fun u : (ZMod n)ˣ => Complex.cyclotomicRingHom n u β) = conjFinset β := by
@@ -858,6 +940,8 @@ lemma image_cyclotomicRingHom_eq_conjFinset {n : ℕ} [NeZero n] {β : ℂ}
       Complex.cyclotomicRingEquiv_coe n _ ⟨β, hmem⟩
     rw [hcoe, hσ_eq, hσ]
 
+/-- A real element of `ℚ(ζ_n)` is totally real, because complex conjugation is central in the
+(abelian) Galois group of `ℚ(ζ_n)` over `ℚ`. -/
 lemma isTotallyReal_of_mem_cyclotomic_of_im_zero {n : ℕ} [NeZero n] {β : ℂ}
     (hmem : β ∈ Complex.cyclotomicIntermediateField n) (him : β.im = 0) :
     IsTotallyReal β := by
@@ -902,6 +986,7 @@ lemma isTotallyReal_of_mem_cyclotomic_of_im_zero {n : ℕ} [NeZero n] {β : ℂ}
     exact (Complex.cyclotomicRingEquiv_coe n u ⟨β, hmem⟩).symm
   exact Complex.conj_eq_iff_im.mp hstar
 
+/-- For `β ∈ ℚ(ζ_n)`, `house β` is the maximum of `|σ_u β|` over `u : (ℤ/nℤ)ˣ`. -/
 lemma house_eq_sup_cyclotomic {n : ℕ} [NeZero n] {β : ℂ}
     (hmem : β ∈ Complex.cyclotomicIntermediateField n) :
     house β = Finset.univ.sup' Finset.univ_nonempty
@@ -927,6 +1012,8 @@ lemma house_eq_sup_cyclotomic {n : ℕ} [NeZero n] {β : ℂ}
       rw [him]; exact Finset.mem_image_of_mem _ (Finset.mem_univ u)
     exact Finset.le_sup' (f := fun z : ℂ => ‖z‖) hmemz
 
+/-- For `β ∈ ℚ(ζ_n)`, `normTrace β` is the average of `|σ_u β|²` over `u : (ℤ/nℤ)ˣ`: the average
+over the conjugates of `β` may be taken over the whole Galois group (compare Remark 2.0.3). -/
 lemma normTrace_eq_avg_cyclotomic {n : ℕ} [NeZero n] {β : ℂ}
     (hmem : β ∈ Complex.cyclotomicIntermediateField n) :
     normTrace β = (∑ u : (ZMod n)ˣ, ‖Complex.cyclotomicRingHom n u β‖ ^ 2) /
@@ -1012,6 +1099,10 @@ lemma normTrace_eq_avg_cyclotomic {n : ℕ} [NeZero n] {β : ℂ}
   have hstab_ne : (stab.card : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hstab_pos.ne'
   rw [hsum_eq, hcard_eq, mul_div_mul_left _ _ hstab_ne]
 
+/-! ### Comparison with `numRoots` and invariance under roots of unity -/
+
+/-- The inequality `house β ≤ numRoots β` of Section 2 for a cyclotomic integer `β`, by the
+triangle inequality applied to each conjugate. -/
 lemma house_le_numRoots {β : ℂ} (hβ : IsCyclotomicInt β) : house β ≤ (numRoots β : ℝ) := by
   rw [house_le_iff hβ.isAlgebraic]
   intro z hz
@@ -1045,6 +1136,7 @@ lemma house_le_numRoots {β : ℂ} (hβ : IsCyclotomicInt β) : house β ≤ (nu
         exact (IsRootOfUnity.map_ringHom ⟨m i, hm i, hpow i⟩ _).norm_eq_one
     _ = (numRoots β : ℝ) := by simp
 
+/-- `normTrace` of a cyclotomic integer is invariant under multiplication by a root of unity. -/
 lemma normTrace_mul_rootOfUnity {β ξ : ℂ} (hβ : IsCyclotomicInt β) (hξ : IsRootOfUnity ξ) :
     normTrace (ξ * β) = normTrace β := by
   rcases hβ.2 with ⟨n, hn, hmem⟩
@@ -1064,6 +1156,7 @@ lemma normTrace_mul_rootOfUnity {β ξ : ℂ} (hβ : IsCyclotomicInt β) (hξ : 
   intro u _
   rw [map_mul, norm_mul, (IsRootOfUnity.map_ringHom ⟨m, hm, hpow⟩ _).norm_eq_one, one_mul]
 
+/-- `house` of a cyclotomic integer is invariant under multiplication by a root of unity. -/
 lemma house_mul_rootOfUnity {β ξ : ℂ} (hβ : IsCyclotomicInt β) (hξ : IsRootOfUnity ξ) :
     house (ξ * β) = house β := by
   rcases hβ.2 with ⟨n, hn, hmem⟩
@@ -1088,6 +1181,7 @@ lemma normTrace_neg {β : ℂ} (hβ : IsCyclotomicInt β) : normTrace (-β) = no
 lemma house_neg {β : ℂ} (hβ : IsCyclotomicInt β) : house (-β) = house β := by
   simpa using house_mul_rootOfUnity hβ isRootOfUnity_neg_one
 
+/-- `normTrace` of a cyclotomic integer is invariant under complex conjugation. -/
 lemma normTrace_star {β : ℂ} (hβ : IsCyclotomicInt β) :
     normTrace (star β) = normTrace β := by
   rcases hβ.2 with ⟨n, hn, hmem⟩
@@ -1099,6 +1193,7 @@ lemma normTrace_star {β : ℂ} (hβ : IsCyclotomicInt β) :
   exact (normTrace_eq_of_isGaloisConjugate
     (isGaloisConjugate_cyclotomicRingHom (-1) hβ.isAlgebraic)).symm
 
+/-- `house` of a cyclotomic integer is invariant under complex conjugation. -/
 lemma house_star {β : ℂ} (hβ : IsCyclotomicInt β) : house (star β) = house β := by
   rcases hβ.2 with ⟨n, hn, hmem⟩
   have : NeZero n := ⟨hn.ne'⟩
@@ -1109,6 +1204,7 @@ lemma house_star {β : ℂ} (hβ : IsCyclotomicInt β) : house (star β) = house
   exact (house_eq_of_isGaloisConjugate
     (isGaloisConjugate_cyclotomicRingHom (-1) hβ.isAlgebraic)).symm
 
+/-- A root of unity has normalized trace `1`. -/
 lemma normTrace_rootOfUnity {ξ : ℂ} (hξ : IsRootOfUnity ξ) : normTrace ξ = 1 := by
   have h1 : normTrace (ξ * 1) = normTrace 1 := normTrace_mul_rootOfUnity IsCyclotomicInt.one hξ
   rw [mul_one] at h1
@@ -1117,6 +1213,7 @@ lemma normTrace_rootOfUnity {ξ : ℂ} (hξ : IsRootOfUnity ξ) : normTrace ξ =
   rw [normTrace_eq_avg_cyclotomic hmem]
   simp
 
+/-- A root of unity has house `1`. -/
 lemma house_rootOfUnity {ξ : ℂ} (hξ : IsRootOfUnity ξ) : house ξ = 1 := by
   have h1 : house (ξ * 1) = house 1 := house_mul_rootOfUnity IsCyclotomicInt.one hξ
   rw [mul_one] at h1

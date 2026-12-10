@@ -21,15 +21,25 @@ import Mathlib.Data.Finset.Card
 import Mathlib.Tactic.NormNum
 
 /-!
-# Section 4.1 (cont.): 10-Term Cases (`vanishingSum10a` and `IsSevenCosetSplit`)
+# Real sums of five roots of unity: the 10-term cases
 
-This module proves the two 10-term pairing cases of Lemma 4.1.3 of Calegari–Morrison–Snyder
-(arXiv:1004.0665v2) under standard Lean axioms:
-- `real_case_vanishingSum10a`: pairing classification for `vanishingSum10a` (yielding `gamma10a1`
-  and
-  `gamma10a2`).
-- `real_case_sevenCosetSplit`: pairing classification for `IsSevenCosetSplit` with $|D| = 3$
-  (yielding `gamma8d` and `gamma8e`).
+This file continues the proof of Lemma 4.1.3 of Calegari, Morrison, Snyder (arXiv:1004.0665v2).
+Let `β = ∑ i, ξ i` be a real sum of five roots of unity for which the 10-term vanishing sum
+`∑ i, ξ i + ∑ i, -(ξ i)⁻¹ = 0` is primitive. By Theorem 4.1.2
+(`minimalVanishing_even_le_ten_cosetSplit`) this sum is, up to rotation, either `vanishingSum10a`
+or a seven-coset split. Both cases are treated here, following the pairing argument set up in
+`VanishingSums/RealSums.lean`.
+
+## Main results
+
+* `real_case_vanishingSum10a`: in the case of `vanishingSum10a`, `β` is Galois conjugate to
+  `gamma10a1` or `gamma10a2`.
+* `real_case_sevenCosetSplit`: in the seven-coset-split case, if `numRoots β = 5` then `β` is
+  Galois conjugate to `gamma8d` or `gamma8e` (items (8d), (8e) of Lemma 4.1.3).
+* `isGaloisConjugate_gamma10a1_neg`, `isGaloisConjugate_gamma10a2_neg`: `gamma10a1` and
+  `gamma10a2` are Galois conjugate to their negatives.
+* `isGaloisConjugate_eta3_add_symm`: the family of item (8a), numbers Galois conjugate to
+  `eta3 + ω + ω⁻¹`, is closed under replacing `eta3` by a Galois conjugate.
 -/
 
 public section
@@ -39,8 +49,9 @@ open Complex
 
 namespace Papers.arxiv_1004_0665
 
-/-! ### 1. Galois-conjugacy helpers for `gamma10a1`, `gamma10a2`, and `eta3 + ζ + ζ⁻¹` -/
+/-! ### Galois conjugacy lemmas for `gamma10a1`, `gamma10a2` and `eta3 + ω + ω⁻¹` -/
 
+/-- `gamma10a1` is Galois conjugate to `-gamma10a1`. -/
 lemma isGaloisConjugate_gamma10a1_neg : IsGaloisConjugate gamma10a1 (-gamma10a1) := by
   have h140 : gamma10a1 = zeta 140 ^ 55 + zeta 140 ^ 75 + zeta 140 ^ 95 +
       zeta 140 ^ 133 + zeta 140 ^ 21 := by
@@ -79,6 +90,7 @@ lemma isGaloisConjugate_gamma10a1_neg : IsGaloisConjugate gamma10a1 (-gamma10a1)
       _ = zeta 140 ^ ((70 + k) % 140) := zeta_mul_zeta_pow
   rw [neg_add, neg_add, neg_add, neg_add, hneg 55, hneg 75, hneg 95, hneg 133, hneg 21]
 
+/-- `gamma10a2` is Galois conjugate to `-gamma10a2`. -/
 lemma isGaloisConjugate_gamma10a2_neg : IsGaloisConjugate gamma10a2 (-gamma10a2) := by
   have h140 : gamma10a2 = zeta 140 ^ 55 + zeta 140 ^ 75 + zeta 140 ^ 115 +
       zeta 140 ^ 133 + zeta 140 ^ 21 := by
@@ -187,8 +199,10 @@ lemma isGaloisConjugate_eta3_add_symm {γ ω : ℂ} (hγ : IsGaloisConjugate γ 
     rw [← hmap]
     exact isGaloisConjugate_cyclotomicRingHom u⁻¹ halg
 
-/-! ### 2. Case $2k = 10$ (`vanishingSum10a`) -/
+/-! ### The 10-term sum `vanishingSum10a` -/
 
+/-- If the numbers `ρ * ξ i` and `-(ρ * (ξ i)⁻¹)`, `i : Fin 5`, are the terms of
+`vanishingSum10a`, then `-ρ² = 1`. -/
 private lemma rsr10_vanishingSum10a_neg_rho_sq_eq_one {ξ : Fin 5 → ℂ}
     (hξ : ∀ i, IsRootOfUnity (ξ i))
     {ρ : ℂ} (hρ : IsRootOfUnity ρ)
@@ -254,6 +268,8 @@ private lemma rsr10_vanishingSum10a_neg_rho_sq_eq_one {ξ : Fin 5 → ℂ}
   · exact absurd h (h10_imp _ (hz10k 7))
   · exact absurd h (h10_imp _ (hz10k 9))
 
+/-- Two sums of five powers of `ζ_N` are Galois conjugate if multiplying the exponents of the first
+by a unit `u` modulo `N` gives the exponents of the second. -/
 private lemma rsr10_zeta_five_conj {N : ℕ} (hN : 0 < N) [NeZero N]
     (e0 e1 e2 e3 e4 t0 t1 t2 t3 t4 u : ℕ) (hcop : Nat.Coprime u N)
     (hm_eq : ([u * e0 % N, u * e1 % N, u * e2 % N, u * e3 % N, u * e4 % N] : Multiset ℕ) =
@@ -342,6 +358,8 @@ private lemma rsr10_vanishingSum10a_b34_true (b0 b1 b2 : Bool) :
     · exact Or.inr (hconj.trans h)
   · exact h4 b1 b2
 
+/-- Each of the numbers `ζ₄ (ζ₇^{±1} + ζ₇^{±2} + ζ₇^{±3} + ζ₁₀^{±3} + ζ₁₀^{±1})` is Galois conjugate
+to `gamma10a1` or to `gamma10a2`. -/
 private lemma rsr10_vanishingSum10a_sign_choices (b0 b1 b2 b3 b4 : Bool) :
     IsGaloisConjugate (zeta 4 * ((if b0 then zeta 7 else zeta 7 ^ 6) +
       (if b1 then zeta 7 ^ 2 else zeta 7 ^ 5) + (if b2 then zeta 7 ^ 3 else zeta 7 ^ 4) +
@@ -417,7 +435,12 @@ private lemma rsr10_vanishingSum10a_sign_choices (b0 b1 b2 b3 b4 : Bool) :
   · exact Or.inl (hconj.trans h)
   · exact Or.inr (hconj.trans h)
 
-/-- Case $2k = 10$ (`vanishingSum10a`): yields `IsGaloisConjugate β gamma10a1 ∨ gamma10a2`. -/
+/-- The first 10-term case of Lemma 4.1.3. Let `ξ i`, `i : Fin 5`, be roots of unity such that,
+for some root of unity `ρ`, the ten numbers `ρ * ξ i` and `-(ρ * (ξ i)⁻¹)` are the terms of
+`vanishingSum10a`. Then `∑ i, ξ i` is Galois conjugate to `gamma10a1` or to `gamma10a2`.
+
+The paper's proof reaches the same two Galois orbits, but they are missing from the paper's
+statement of the lemma. -/
 lemma real_case_vanishingSum10a {ξ : Fin 5 → ℂ} (hξ : ∀ i, IsRootOfUnity (ξ i))
     {ρ : ℂ} (hρ : IsRootOfUnity ρ)
     (hm : (Finset.univ.val.map fun i => ρ * ξ i) +
@@ -485,8 +508,10 @@ lemma real_case_vanishingSum10a {ξ : Fin 5 → ℂ} (hξ : ∀ i, IsRootOfUnity
     · exact Or.inl ((isGaloisConjugate_neg h).trans isGaloisConjugate_gamma10a1_neg.symm)
     · exact Or.inr ((isGaloisConjugate_neg h).trans isGaloisConjugate_gamma10a2_neg.symm)
 
-/-! ### 3. Case $2k = 10$ (`IsSevenCosetSplit` with $|D| = 3$) -/
+/-! ### Seven-coset splits with ten terms -/
 
+/-- A pairing with a seven-coset split can be rotated by a power of `ζ₇` so that the set `D'` of
+doubled residues has three elements summing to `0` in `Fin 7`. -/
 private lemma rsr10_sevenSplit_shift {ξ : Fin 5 → ℂ} {D : Finset (Fin 7)} {ρ : ℂ}
     (hρ : IsRootOfUnity ρ)
     (hm : (Finset.univ.val.map fun i => ρ * ξ i) +
@@ -552,6 +577,8 @@ private lemma rsr10_sevenSplit_shift {ξ : Fin 5 → ℂ} {D : Finset (Fin 7)} {
       apply Multiset.map_congr rfl; intro a _; exact hsh a
     rw [h1, h2, h3]
 
+/-- If the numbers `ρ' * ξ i` and `-(ρ' * (ξ i)⁻¹)`, `i : Fin 5`, are the terms of a seven-coset
+split whose three doubled residues sum to `0`, then `-ρ'² = 1`. -/
 private lemma rsr10_sevenSplit_neg_rho_sq_eq_one {ξ : Fin 5 → ℂ} (hξ : ∀ i, IsRootOfUnity (ξ i))
     {D' : Finset (Fin 7)} {ρ' : ℂ} (hρ' : IsRootOfUnity ρ')
     (hD'3 : D'.card = 3) (hD'_sum : ∑ a ∈ D', a = 0)
@@ -624,6 +651,7 @@ private lemma rsr10_sevenSplit_neg_rho_sq_eq_one {ξ : Fin 5 → ℂ} (hξ : ∀
   have h1 : (-(ρ' ^ 2)) ^ 84 * (-(ρ' ^ 2)) = (-(ρ' ^ 2)) ^ 85 := by ring
   rw [h84, one_mul, h85] at h1; exact h1
 
+/-- The terms of a seven-coset split are pairwise distinct. -/
 private lemma rsr10_sevenSplit_nodup (D' : Finset (Fin 7)) :
     ((D'.val.map fun a => zeta 7 ^ a.val * zeta 6) +
      (D'.val.map fun a => zeta 7 ^ a.val * zeta 6 ^ 5) +
@@ -1001,8 +1029,10 @@ private lemma rsr10_sevenSplit_handle {ξ : Fin 5 → ℂ} (hξ : ∀ i, IsRootO
           linear_combination ρ'⁻¹ * zeta 6 * huv_sum - ρ'⁻¹ * (u + v) * hz6_add)
       omega
 
-/-- Case $2k = 10$ (`IsSevenCosetSplit` with $|D| = 3$): every real sum of 5 roots of unity
-with $\mathscr{N}(\beta) = 5$ is Galois conjugate to `gamma8d` or `gamma8e`. -/
+/-- The remaining 10-term case of Lemma 4.1.3. Let `ξ i`, `i : Fin 5`, be roots of unity with
+`numRoots (∑ i, ξ i) = 5` such that, for some root of unity `ρ`, the ten numbers `ρ * ξ i` and
+`-(ρ * (ξ i)⁻¹)` are the terms of a seven-coset split. Then `∑ i, ξ i` is Galois conjugate to
+`gamma8d` or to `gamma8e`. -/
 lemma real_case_sevenCosetSplit {ξ : Fin 5 → ℂ} (hξ : ∀ i, IsRootOfUnity (ξ i))
     (hnum : numRoots (∑ i, ξ i) = 5)
     {D : Finset (Fin 7)} {ρ : ℂ} (hρ : IsRootOfUnity ρ)

@@ -37,27 +37,50 @@ import TauCeti.RingTheory.Semisimple.Wedderburn.Presentation
 /-!
 # Dimensions in fusion categories are cyclotomic integers
 
-Section 3 of the paper: the arithmetic input from fusion categories.
+This file covers the fusion-category half of Section 3 of the paper: the arithmetic input from
+fusion categories (Theorem 3.0.6) and its first consequence (Lemma 3.0.8).
 
-Theorem 3.0.6 (Etingof–Nikshych–Ostrik, *On fusion categories*, Corollary 8.53) says that for a
-fusion category `C` over `ℂ`, a dimension function `f : K(C) → ℂ` and an object `X`, the field
-`ℚ(f(X))` is abelian. That theorem is **not** proved here: it is recorded as the hypothesis
-`ENOCyclotomic C`, and every statement about fusion categories or subfactors in this formalization
-carries it explicitly.
+Theorem 3.0.6 is a theorem of Etingof, Nikshych and Ostrik (*On fusion categories*,
+Corollary 8.53): for a fusion category `C` over `ℂ`, a dimension function `f : K₀(C) → ℂ` and an
+object `X`, the field `ℚ(f(X))` is an abelian extension of `ℚ`. **This theorem is not proved
+here.** Its conclusion for a given category `C` is the proposition `ENOCyclotomic C`, and the
+results below that depend on it take `ENOCyclotomic C` as an explicit hypothesis. In this
+formalization that hypothesis appears in Lemmas 3.0.7 and 3.0.8 and in Theorems 1.0.1, 1.0.3 and
+1.0.8 (and Corollary 10.1.10). The arithmetic Theorem 1.0.5 and Lemma 3.0.9 do not use it.
 
 ## Main definitions
 
-* `ENOCyclotomic C`: the conclusion of Theorem 3.0.6 for `C`.
+* `ENOCyclotomic C`: the conclusion of Theorem 3.0.6 for `C`, namely that `f([X])` generates an
+  abelian extension of `ℚ` for every ring homomorphism `f : SplitK0 C →+* ℂ` and every `X : C`.
 
 ## Main results
 
-* `ENOCyclotomic.frobeniusPerronDim_isCyclotomicInt`: under `ENOCyclotomic C`, Frobenius–Perron
-  dimensions are cyclotomic integers, and equal to their own house
-  (`ENOCyclotomic.house_frobeniusPerronDim`).
-* `frobeniusPerronDim_eq_two_or_two_cos_of_le_two`: Lemma 3.0.8, with the boundary case `FP(X) = 2`
-  made explicit.
-* `enoCyclotomic_fdRepUnit`: `ENOCyclotomic` holds for `Vec = FDRep ℂ Unit`, so the hypothesis is
-  not vacuous.
+All of these assume `ENOCyclotomic C`.
+
+* `ENOCyclotomic.isCyclotomicInt`: `f([X])` is a cyclotomic integer.
+* `ENOCyclotomic.frobeniusPerronDim_isCyclotomicInt`,
+  `ENOCyclotomic.frobeniusPerronDim_isTotallyReal`: the Frobenius-Perron dimension `FP(X)` is a
+  totally real cyclotomic integer.
+* `ENOCyclotomic.house_frobeniusPerronDim`: `house (FP(X)) = FP(X)`, that is, no Galois conjugate
+  of `FP(X)` exceeds it in absolute value.
+* `frobeniusPerronDim_eq_two_or_two_cos_of_le_two`: Lemma 3.0.8. If `FP(X) ≤ 2` then `FP(X) = 2`
+  or `FP(X) = 2 cos(π/n)` for some `n ≥ 2`.
+
+Not depending on any hypothesis:
+
+* `enoCyclotomic_fdRepUnit`: `ENOCyclotomic` holds for the category of finite-dimensional vector
+  spaces `FDRep ℂ Unit`, so the hypothesis is satisfiable.
+* `frobeniusPerronDim_biprod_unit_ne_two_cos`: in `FDRep ℂ Unit`, `FP(𝟙 ⊞ 𝟙) = 2`, which is not of
+  the form `2 cos(π/n)`.
+
+## Implementation notes
+
+Lemma 3.0.8 as printed concludes `FP(X) = 2 cos(π/n)` and omits the boundary value `2`, which
+does occur (`frobeniusPerronDim_biprod_unit_ne_two_cos`). The Lean statement includes it.
+
+## References
+
+* P. Etingof, D. Nikshych, V. Ostrik, *On fusion categories*, Ann. of Math. 162 (2005)
 -/
 
 public section
@@ -70,11 +93,16 @@ universe u v w
 
 namespace Papers.arxiv_1004_0665
 
-/-! ### The Etingof–Nikshych–Ostrik hypothesis -/
+/-! ### The Etingof-Nikshych-Ostrik hypothesis -/
 
-/-- **Theorem 3.0.6** (Etingof–Nikshych–Ostrik 2005, Corollary 8.53), stated as an explicit
-hypothesis on a fusion category `C` over `ℂ`: for every dimension function `f : SplitK0 C →+* ℂ`
-and every object `X : C`, the field extension `ℚ(f([X]))/ℚ` is abelian. -/
+/-- The conclusion of **Theorem 3.0.6** (Etingof, Nikshych and Ostrik, *On fusion categories*,
+Corollary 8.53) for the category `C`: for every ring homomorphism `f : SplitK0 C →+* ℂ` (a
+dimension function) and every object `X : C`, the number `f([X])` is algebraic and `ℚ(f([X]))/ℚ`
+is an abelian Galois extension.
+
+This is a proposition about `C`, not a theorem: the result of Etingof, Nikshych and Ostrik that
+it holds for every fusion category over `ℂ` is not formalized. Statements that rely on that
+result take `ENOCyclotomic C` as a hypothesis. -/
 def ENOCyclotomic (C : Type u) [Category.{v} C] [Abelian C]
     [MonoidalCategory C] [MonoidalPreadditive C] [EssentiallySmall.{w} C] : Prop :=
   ∀ (f : SplitK0.{w} C →+* ℂ) (X : C), IsAbelianOverRat (f (SplitK0.of X))
@@ -87,13 +115,16 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [Linear ℂ C]
 
 omit [Linear ℂ C] [MonoidalLinear ℂ C] [RigidCategory C] [IsFiniteSemisimpleCategory C]
   [IsFusionCategory ℂ C] in
-/-- Unfolding of `ENOCyclotomic`: every dimension function takes values generating abelian
-extensions of `ℚ`. -/
+/-- Unfolding of `ENOCyclotomic`: for every dimension function `f` and object `X`, the value
+`f([X])` generates an abelian extension of `ℚ`. -/
 theorem ENOCyclotomic.isAbelianOverRat (hENO : ENOCyclotomic.{u, v, w} C)
     (f : SplitK0.{w} C →+* ℂ) (X : C) : IsAbelianOverRat (f (SplitK0.of X)) :=
   hENO f X
 
-/-- Under `ENOCyclotomic C`, every dimension function on any object is a cyclotomic integer. -/
+/-- Under `ENOCyclotomic C`, the value `f([X])` of any dimension function `f` on any object `X`
+of a fusion category `C` is a cyclotomic integer: it is an algebraic integer because `K₀(C)` is
+a finitely generated `ℤ`-module, and it lies in a cyclotomic field by the Kronecker-Weber
+theorem. -/
 theorem ENOCyclotomic.isCyclotomicInt (hENO : ENOCyclotomic.{u, v, w} C)
     (f : SplitK0.{w} C →+* ℂ) (X : C) : IsCyclotomicInt (f (SplitK0.of X)) := by
   have : Finite (SimpleClasses C) := IsFusionCategory.finiteSimpleClasses (k := ℂ) (C := C)
@@ -123,7 +154,9 @@ theorem ENOCyclotomic.frobeniusPerronDim_isTotallyReal (hENO : ENOCyclotomic.{u,
   have : NeZero n := ⟨Nat.ne_of_gt hn⟩
   exact isTotallyReal_of_mem_cyclotomic_of_im_zero hmem (Complex.ofReal_im _)
 
-/-- Under `ENOCyclotomic C`, `house (FP(X)) = FP(X)` for every object `X : C`. -/
+/-- Under `ENOCyclotomic C`, `house (FP(X)) = FP(X)` for every object `X : C`: every Galois
+conjugate of `FP(X)` is the value at `[X]` of another dimension function, and every dimension
+function is bounded in absolute value by `FP`. -/
 theorem ENOCyclotomic.house_frobeniusPerronDim (hENO : ENOCyclotomic.{u, v, w} C) (X : C) :
     have : Finite (SimpleClasses C) := IsFusionCategory.finiteSimpleClasses (k := ℂ) (C := C)
     have : Simple (𝟙_ C) := IsFusionCategory.simpleUnit (k := ℂ) (C := C)
@@ -149,8 +182,14 @@ theorem ENOCyclotomic.house_frobeniusPerronDim (hENO : ENOCyclotomic.{u, v, w} C
     simp [ψ, SplitK0.frobeniusPerronChar_of]
   rw [← hψ]; exact SplitK0.norm_ringHom_of_le_frobeniusPerronDim.{w} ℂ ψ X
 
-/-- **Lemma 3.0.8 (`lemma:joe1`, sharp fusion-category form)**: If `X : C` satisfies `FP(X) ≤ 2`
-under `ENOCyclotomic C`, then `FP(X) = 2` or `FP(X) = 2 cos(π/n)` for some `n ≥ 2`. -/
+/-! ### Lemma 3.0.8: Frobenius-Perron dimensions at most 2 -/
+
+/-- **Lemma 3.0.8.** Let `C` be a fusion category over `ℂ` satisfying `ENOCyclotomic C`. If
+`X : C` has `FP(X) ≤ 2`, then `FP(X) = 2` or `FP(X) = 2 cos(π/n)` for some integer `n ≥ 2`.
+
+The paper states the conclusion as `FP(X) = 2 cos(π/n)` only. The value `2` is not of that form
+and does occur (see `frobeniusPerronDim_biprod_unit_ne_two_cos`), so it is listed separately
+here. -/
 theorem frobeniusPerronDim_eq_two_or_two_cos_of_le_two (hENO : ENOCyclotomic.{u, v, w} C) (X : C)
     (hle :
       have : Finite (SimpleClasses C) := IsFusionCategory.finiteSimpleClasses (k := ℂ) (C := C)
@@ -167,7 +206,8 @@ theorem frobeniusPerronDim_eq_two_or_two_cos_of_le_two (hENO : ENOCyclotomic.{u,
     (Complex.ofReal_im _) (hho.le.trans hle)
   rwa [hho] at hcases
 
-/-- **Lemma 3.0.8 (strict `< 2` form)**: If `FP(X) < 2`, then `FP(X) = 2 cos(π/n)` for `n ≥ 2`. -/
+/-- **Lemma 3.0.8**, strict form: under `ENOCyclotomic C`, if `FP(X) < 2` then
+`FP(X) = 2 cos(π/n)` for some integer `n ≥ 2`. -/
 theorem frobeniusPerronDim_eq_two_cos_of_lt_two (hENO : ENOCyclotomic.{u, v, w} C) (X : C)
     (hlt :
       have : Finite (SimpleClasses C) := IsFusionCategory.finiteSimpleClasses (k := ℂ) (C := C)
@@ -184,11 +224,12 @@ theorem frobeniusPerronDim_eq_two_cos_of_lt_two (hENO : ENOCyclotomic.{u, v, w} 
 
 end FusionTheorems
 
-/-! ### Non-vacuity: the category of vector spaces -/
+/-! ### The category of vector spaces: `ENOCyclotomic` is satisfiable -/
 
 section NonVacuity
 
-/-- `FDRep ℂ Unit` (`Vec_ℂ`) is a fusion category over `ℂ`. -/
+/-- The category `FDRep ℂ Unit` of finite-dimensional complex vector spaces is a fusion category
+over `ℂ`. -/
 noncomputable instance instIsFusionCategoryFDRepUnit : IsFusionCategory ℂ (FDRep ℂ Unit) :=
   IsFusionCategory.of_isAlgClosed ℂ (FDRep ℂ Unit)
     inferInstance inferInstance (fun _ _ => inferInstance)
@@ -205,7 +246,9 @@ lemma simpleClasses_fdRepUnit_eq_unit (S : SimpleClasses (FDRep ℂ Unit)) :
     Finite.card_le_one_iff_subsingleton.mp hcard.le
   exact Subsingleton.elim _ _
 
-/-- **Unconditional non-vacuity of `ENOCyclotomic`**: `FDRep ℂ Unit` satisfies `ENOCyclotomic`. -/
+/-- `ENOCyclotomic` holds for the category `FDRep ℂ Unit` of finite-dimensional vector spaces:
+its Grothendieck ring is `ℤ`, so every dimension function takes integer values. In particular the
+hypothesis `ENOCyclotomic C` is satisfiable. -/
 theorem enoCyclotomic_fdRepUnit : ENOCyclotomic.{1, 0, 0} (FDRep ℂ Unit) := by
   intro f X
   let _ : Fintype (SimpleClasses (FDRep ℂ Unit)) := Fintype.ofFinite _
@@ -218,7 +261,8 @@ theorem enoCyclotomic_fdRepUnit : ENOCyclotomic.{1, 0, 0} (FDRep ℂ Unit) := by
     · intro h; exact absurd (Finset.mem_univ _) h
   rw [hval]; exact isAbelianOverRat_of_intCast _
 
-/-- **Boundary witness for Lemma 3.0.8**: `X = 𝟙 ⊞ 𝟙` has `FP(X) = 2 ≠ 2 cos(π/n)` for `n ≠ 0`. -/
+/-- The boundary case of Lemma 3.0.8 occurs: in `FDRep ℂ Unit` the object `X = 𝟙 ⊞ 𝟙` has
+`FP(X) = 2`, and `2 ≠ 2 cos(π/n)` for every nonzero integer `n`. -/
 theorem frobeniusPerronDim_biprod_unit_ne_two_cos :
     TauCeti.frobeniusPerronDim.{0} ℂ (𝟙_ (FDRep ℂ Unit) ⊞ 𝟙_ (FDRep ℂ Unit)) = 2 ∧
       ∀ n : ℤ, n ≠ 0 →

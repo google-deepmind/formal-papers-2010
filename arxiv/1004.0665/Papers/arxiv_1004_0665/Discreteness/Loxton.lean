@@ -26,28 +26,38 @@ import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 import Mathlib.Topology.Instances.Real.Lemmas
 
 /-!
-# Section 9.1 & Corollary 11.1.5: Loxton's Theorem and Closure of Normalized Traces
+# Loxton's theorem and the closure of the set of normalized traces
 
-This module formalizes Section 9.1 and Corollary 11.1.5 of Calegari–Morrison–Snyder
-(*Cyclotomic integers, fusion categories, and subfactors*, arXiv:1004.0665v2), completely under
-standard Lean axioms:
+This file covers Section 9.1 of Calegari, Morrison, Snyder, *Cyclotomic integers, fusion
+categories, and subfactors* (arXiv:1004.0665v2), together with Corollary 11.1.5, which is a
+direct consequence of Loxton's theorem.
 
-1. **Northcott finiteness** (`finite_isCyclotomicInt_mem_of_normTrace_le`): for any fixed
-   conductor `N > 0` and real bound `B`, there are only finitely many algebraic integers
-   `β ∈ ℚ(ζ_N)` with `normTrace β ≤ B`.
-2. **Effective Loxton bound** (`exists_numRoots_le_of_normTrace_lt`): for every `m : ℕ`, there is
-   `C : ℕ` such that every cyclotomic integer `β` with `normTrace β < m / 2` satisfies
-   `numRoots β ≤ C`.
-3. **Theorem 9.1.2 (`exists_loxton_function`, Loxton's Theorem)**: there exists a continuous,
-   strictly
-   increasing, unbounded function `g : ℝ → ℝ` such that `g (numRoots β) ≤ normTrace β` for every
-   cyclotomic integer `β`.
-4. **Corollary 11.1.5 (`exists_numRoots_le_of_normTrace_le_five`)**: there exists an absolute
-   constant `C : ℕ` such that every
-   cyclotomic integer `β` with `normTrace β ≤ 5` satisfies `numRoots β ≤ C`.
-5. **Theorem 9.1.1 (`closure_normTraceSet_subset_range_ratCast`)**: the closure in `ℝ` of the set
-   of values
-   `normTrace β` for cyclotomic integers `β` is contained in `ℚ`.
+## Main definitions
+
+* `normTraceSet`: the set of values `normTrace β` (the paper's `ℳ(β)`) for cyclotomic integers
+  `β`.
+
+## Main results
+
+* `finite_isCyclotomicInt_mem_of_normTrace_le`: for fixed `N > 0` and `B`, only finitely many
+  integers `β` of `ℚ(ζ_N)` have `normTrace β ≤ B`.
+* `exists_numRoots_le_of_normTrace_lt`: for every `m : ℕ` there is `C` such that every cyclotomic
+  integer with `normTrace β < m / 2` has `numRoots β ≤ C`.
+* `exists_loxton_function`: Theorem 9.1.2 (Loxton), there is a continuous, strictly increasing,
+  unbounded `g : ℝ → ℝ` with `g (numRoots β) ≤ normTrace β` for every cyclotomic integer `β`.
+* `exists_numRoots_le_of_normTrace_le_five`: Corollary 11.1.5, `numRoots β` is bounded by an
+  absolute constant on cyclotomic integers with `normTrace β ≤ 5`.
+* `closure_normTraceSet_subset_range_ratCast`: Theorem 9.1.1, the closure of `normTraceSet` in
+  `ℝ` consists of rational numbers.
+
+## Implementation notes
+
+The paper quotes Theorem 9.1.2 from Loxton, *On the maximum modulus of cyclotomic integers*
+(Acta Arith. 22, 1972). Here only the existence of some such `g` is needed, and it is proved
+directly: `exists_numRoots_le_of_normTrace_lt` is shown by induction on `m`, using the same
+reductions as the paper's proof of Theorem 9.1.1 (a minimal `β`, the case `p ^ 2 ∣ N`, the case
+of a large prime exactly dividing `N`, and finiteness for bounded conductor), and `g` is then a
+piecewise linear function through suitable knots. No explicit growth rate for `g` is obtained.
 -/
 
 public section
@@ -59,7 +69,7 @@ namespace Papers.arxiv_1004_0665
 
 attribute [local instance] Complex.isCyclotomicExtension_cyclotomicIntermediateField
 
-/-! ### 1. Northcott Finiteness in a Fixed Cyclotomic Field -/
+/-! ### Finiteness of bounded normalized trace in a fixed cyclotomic field -/
 
 /-- Coefficient bound for a monic complex polynomial factored into linear factors `X - C z`
 with all roots satisfying `‖z‖ ≤ R`. -/
@@ -98,8 +108,8 @@ private lemma norm_coeff_prod_X_sub_C_le (s : Multiset ℂ) {R : ℝ} (hR : 0 �
       _ ≤ (1 + R) ^ t.card + R * (1 + R) ^ t.card := add_le_add h1 h2
       _ = (1 + R) ^ t.card * (1 + R) := by ring
 
-/-- **Northcott finiteness in `ℚ(ζ_N)`**: for every `N > 0` and real bound `B`, there are only
-finitely many algebraic integers `β ∈ ℚ(ζ_N)` with `normTrace β ≤ B`. -/
+/-- For every `N > 0` and real bound `B`, there are only finitely many algebraic integers
+`β ∈ ℚ(ζ_N)` with `normTrace β ≤ B`. -/
 theorem finite_isCyclotomicInt_mem_of_normTrace_le {N : ℕ} (hN : 0 < N) (B : ℝ) :
     {β : ℂ | IsCyclotomicInt β ∧ β ∈ Complex.cyclotomicIntermediateField N ∧
       normTrace β ≤ B}.Finite := by
@@ -213,7 +223,7 @@ theorem finite_isCyclotomicInt_mem_of_normTrace_le {N : ℕ} (hN : 0 < N) (B : �
     exact_mod_cast le_trans hcoeff_real (Int.le_ceil _)
   exact Set.mem_iUnion₂.mpr ⟨f, ⟨hf_ne, hf_deg, hcoeff_bound⟩, minpoly.aeval ℤ β⟩
 
-/-! ### 2. Minimal-Conductor, Divisibility, and Pigeonhole Helpers -/
+/-! ### Minimal conductor and decomposition along a prime -/
 
 /-- Monotonicity of `Complex.cyclotomicIntermediateField` with respect to divisibility. -/
 private lemma cyclotomicIntermediateField_le_of_dvd {M N : ℕ} [NeZero N]
@@ -484,7 +494,7 @@ private lemma two_le_card_nonzero_of_minimal_conductor {p M : ℕ} (hp : p.Prime
       rw [hβ_single, mul_left_comm, inv_mul_cancel₀ (pow_ne_zero _ hω.ne_zero), mul_one]
     exact hmin M (ω ^ r₀.val)⁻¹ hM hM_lt (hω.pow r₀.val).inv (hmul ▸ hα_mem r₀)
 
-/-! ### 3. Loxton's Theorem (Theorem 9.1.2) and Corollary 11.1.5 -/
+/-! ### Theorem 9.1.2 (Loxton) and Corollary 11.1.5 -/
 
 private lemma loxtonClosed_numRoots_le_of_prime_sq_dvd {m C' N p : ℕ} (hm3 : 3 ≤ m)
     (hC' : ∀ β : ℂ, IsCyclotomicInt β → normTrace β < ((m - 1 : ℕ) : ℝ) / 2 → numRoots β ≤ C')
@@ -616,8 +626,9 @@ private lemma loxtonClosed_numRoots_le_of_large_prime_dvd {m C' N p : ℕ} (hm3 
       _ = s_nz.card * C' := by simp
   exact le_trans hβ'_nr_le (Nat.mul_le_mul_right C' hX_lt_m.le)
 
-/-- **Effective Loxton bound**: for every `m : ℕ`, there is a constant `C : ℕ` such that every
-cyclotomic integer `β` with `normTrace β < m / 2` satisfies `numRoots β ≤ C`. -/
+/-- A bound on `normTrace` bounds `numRoots`: for every `m : ℕ` there is a constant `C : ℕ` such
+that every cyclotomic integer `β` with `normTrace β < m / 2` satisfies `numRoots β ≤ C`. This is
+the consequence of Loxton's theorem that the paper uses; no explicit value of `C` is given. -/
 theorem exists_numRoots_le_of_normTrace_lt (m : ℕ) :
     ∃ C : ℕ, ∀ β : ℂ, IsCyclotomicInt β → normTrace β < (m : ℝ) / 2 → numRoots β ≤ C := by
   classical
@@ -665,7 +676,8 @@ theorem exists_numRoots_le_of_normTrace_lt (m : ℕ) :
           exact le_trans (hC_fin β' ⟨hβ'_cyc, cyclotomicIntermediateField_le_of_dvd hN_dvd hβ'_mem,
             hlt'.le⟩) (le_max_right _ _)
 
-/-- Recursive strictly increasing knot sequence built from an effective Loxton bound `C`. -/
+/-- A strictly increasing sequence of knots built from a family of bounds `C`, where `C m` bounds
+`numRoots β` whenever `normTrace β < m / 2`. -/
 private def loxtonKnot (C : ℕ → ℕ) : ℕ → ℕ
   | 0 => 0
   | 1 => 1
@@ -862,9 +874,10 @@ private lemma loxtonPiecewise_tendsto (C : ℕ → ℕ) :
   rw [loxtonPiecewise_knot] at hmono
   linarith [Nat.le_ceil (max (2 * b) 0), le_max_left (2 * b) 0]
 
-/-- **Theorem 9.1.2 (Loxton's Theorem, `theorem:loxton`)**: there exists a continuous, strictly
-increasing, unbounded function `g : ℝ → ℝ` such that `g (numRoots β) ≤ normTrace β` for every
-cyclotomic integer `β`. -/
+/-- **Theorem 9.1.2** (Loxton). There is a continuous, strictly increasing, unbounded function
+`g : ℝ → ℝ` such that `g (numRoots β) ≤ normTrace β` for every cyclotomic integer `β`. The paper
+quotes this from Loxton; here the existence of `g` is derived from
+`exists_numRoots_le_of_normTrace_lt`. -/
 theorem exists_loxton_function :
     ∃ g : ℝ → ℝ, Continuous g ∧ StrictMono g ∧
       Filter.Tendsto g Filter.atTop Filter.atTop ∧
@@ -905,14 +918,14 @@ theorem exists_loxton_function :
         omega
     exact le_trans hg_le hnt_ge
 
-/-- **Corollary 11.1.5 (`cor:lox`)**: there exists an absolute constant `C : ℕ` such that every
-cyclotomic integer `β` with `normTrace β ≤ 5` satisfies `numRoots β ≤ C`. -/
+/-- **Corollary 11.1.5.** There is an absolute constant `C : ℕ` such that every cyclotomic integer
+`β` with `normTrace β ≤ 5` satisfies `numRoots β ≤ C`. -/
 theorem exists_numRoots_le_of_normTrace_le_five :
     ∃ C : ℕ, ∀ β : ℂ, IsCyclotomicInt β → normTrace β ≤ 5 → numRoots β ≤ C := by
   obtain ⟨C, hC⟩ := exists_numRoots_le_of_normTrace_lt 11
   exact ⟨C, fun β hβ h5 => hC β hβ (by linarith)⟩
 
-/-! ### 4. Rationality of `normTrace`, Parallelogram Bound, and `nSum` -/
+/-! ### Rationality of `normTrace`, a parallelogram bound, and sums of at most `m` elements -/
 
 /-- For every cyclotomic integer `β`, `normTrace β` is a rational number. -/
 private lemma normTrace_mem_range_ratCast {β : ℂ} (hβ : IsCyclotomicInt β) :
@@ -1057,13 +1070,14 @@ private lemma nSum_subset_rat {U : Set ℝ} (hU : U ⊆ Set.range ((↑) : ℚ �
       obtain ⟨qb, rfl⟩ := hU hb
       exact ⟨qa + qb, by push_cast; rfl⟩
 
-/-! ### 5. Theorem 9.1.1: Closure of Normalized Trace Values Lies in `ℚ` -/
+/-! ### Theorem 9.1.1: the closure of the set of normalized traces lies in `ℚ` -/
 
-/-- The set of normalized traces `normTrace β` attained by cyclotomic integers `β`. -/
+/-- The set of values `normTrace β` attained by cyclotomic integers `β`. -/
 def normTraceSet : Set ℝ :=
   {x : ℝ | ∃ β : ℂ, IsCyclotomicInt β ∧ normTrace β = x}
 
-/-- Truncation `LL(d) = closure normTraceSet ∩ [0, d]`. -/
+/-- The truncation `closure normTraceSet ∩ [0, d]`, written `ℒ(d)` in the proof of
+Theorem 9.1.1. -/
 private def LL (d : ℝ) : Set ℝ :=
   closure normTraceSet ∩ Set.Icc 0 d
 
@@ -1375,8 +1389,8 @@ private lemma LL_half_nat_subset_rat (n : ℕ) :
             hN_pos hβ_cyc hβ_mem hβ_nt hmin hbdd hinf_sq hε
           exact ⟨y, hy, by rwa [dist_comm]⟩
 
-/-- **Theorem 9.1.1 (`theorem:closedsubset`)**: the closure in `ℝ` of the set of values
-`normTrace β` for cyclotomic integers `β` is contained in `ℚ`. -/
+/-- **Theorem 9.1.1.** The closure in `ℝ` of the set of values `normTrace β`, for `β` a
+cyclotomic integer, is contained in `ℚ`. -/
 theorem closure_normTraceSet_subset_range_ratCast :
     closure normTraceSet ⊆ Set.range ((↑) : ℚ → ℝ) := by
   intro γ hγ

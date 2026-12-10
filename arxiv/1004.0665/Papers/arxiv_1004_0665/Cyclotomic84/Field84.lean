@@ -18,27 +18,34 @@ module
 public import Papers.arxiv_1004_0665.Cyclotomic84.Field21
 
 /-!
-# Section 7 (Part 3): Analysis of the Field $\mathbb{Q}(\zeta_{84})$
+# Integers of `ℚ(ζ₈₄)` with small normalized trace
 
-This module completes Section 7 ("An analysis of the field $\mathbb{Q}(\zeta_{84})$") of
-Calegari–Morrison–Snyder (arXiv:1004.0665v2) under standard Lean axioms, building on `Field7` and
-`Field21`:
-- **Lemma 7.0.7 (`field84_eq_of_normTrace_lt_nine_fourths`)**: Every algebraic integer
-  $\alpha \in \mathbb{Q}(\zeta_{84})$
-  with $\mathscr{M}(\alpha) < 9/4$ and $\mathscr{N}(\alpha) \ge 3$ has the form
-  $\zeta_{84}^r (1 + \zeta_7^i + \zeta_7^j)$ ($i, j$ distinct nonzero) with
-  $\mathscr{M}(\alpha) = 2$.
-- **Lemma 7.0.8 (`field84_classification_of_normTrace_lt`,
-  `field84_normTrace_of_numRoots_eq_two`)**: Classification of algebraic
-  integers $\alpha \in \mathbb{Q}(\zeta_{84})$ with $\mathscr{M}(\alpha) < 17/6$, together with
-  the sharp repaired two-root bound
-  $\mathscr{N}(\alpha) = 2 \Rightarrow \mathscr{M}(\alpha) \ge 2 \vee \mathscr{M}(\alpha) = 5/3
-  \vee \mathscr{M}(\alpha) = 11/6$ (and corollaries $\mathscr{N}(\alpha) \ge 2 \Rightarrow
-  \mathscr{M}(\alpha) \ge 5/3$ and $\mathscr{N}(\alpha) \ge 3 \Rightarrow
-  \mathscr{M}(\alpha) \ge 2$).
-- **Lemma 7.0.9 (`field84_normTrace_ge_or_numRoots_le_five`)**: Every algebraic integer
-  $\alpha \in \mathbb{Q}(\zeta_{84})$
-  satisfies $\mathscr{M}(\alpha) \ge 23/6$ or $\mathscr{N}(\alpha) \le 5$.
+This file covers Lemma 7.0.7 to Lemma 7.0.9 of Calegari, Morrison, Snyder, *Cyclotomic integers,
+fusion categories, and subfactors* (arXiv:1004.0665v2). Every integer of `ℚ(ζ₈₄)` is written as
+`α = γ + δ * ζ₄` with `γ`, `δ` integers of `ℚ(ζ₂₁)`, and then
+`normTrace α = normTrace γ + normTrace δ`, which reduces the questions to `ℚ(ζ₂₁)`.
+
+## Main results
+
+* `exists_decomp_84`: the decomposition `α = γ + δ * ζ₄` with additive normalized trace.
+* `field84_eq_of_normTrace_lt_nine_fourths`: Lemma 7.0.7, if `normTrace α < 9 / 4` and
+  `numRoots α ≥ 3` then `α = ζ₈₄ ^ r * (1 + ζ₇ ^ i + ζ₇ ^ j)`.
+* `field84_classification_of_normTrace_lt`: Lemma 7.0.8, the integers of `ℚ(ζ₈₄)` with
+  `normTrace α < 17 / 6`.
+* `field84_normTrace_of_numRoots_eq_two`: the last sentence of Lemma 7.0.8 in corrected form,
+  `numRoots α = 2` implies `normTrace α ≥ 2`, `= 5 / 3` or `= 11 / 6`.
+* `two_le_normTrace_of_three_le_numRoots_84`, `five_thirds_le_normTrace_of_two_le_numRoots_84`:
+  `numRoots α ≥ 3 → normTrace α ≥ 2` and `numRoots α ≥ 2 → normTrace α ≥ 5 / 3`.
+* `field84_normTrace_ge_or_numRoots_le_five`: Lemma 7.0.9, `normTrace α ≥ 23 / 6` or
+  `numRoots α ≤ 5`.
+
+## Differences from the paper
+
+Lemma 7.0.8 inherits two corrections from `ℚ(ζ₂₁)`. Its third exceptional family
+`ζ₇ ^ i + ζ₇ ^ j + (ζ₇ ^ j + ζ₇ ^ k) * ζ₃` has normalized trace `17 / 6`, not `8 / 3`
+(`normTrace_bound21_case5`), so it is absent from the Lean statement. Its last sentence
+(`𝒩(α) = 2` implies `ℳ(α) ≥ 2` or `ℳ(α) = 5 / 3`) misses the value `11 / 6`, attained by
+`1 - ζ₇ * ζ₃` (`field21_normTrace_one_sub_zeta7_mul_zeta3`).
 -/
 
 public section
@@ -50,7 +57,7 @@ namespace Papers.arxiv_1004_0665
 
 attribute [local instance] Complex.isCyclotomicExtension_cyclotomicIntermediateField
 
-/-! ### 1. Decomposition $\mathbb{Q}(\zeta_{84}) = \mathbb{Q}(\zeta_{21})[\zeta_4]$ -/
+/-! ### The decomposition `α = γ + δ * ζ₄` over `ℚ(ζ₂₁)` -/
 
 private lemma cyclotomicIntermediateField_42_eq_21 :
     Complex.cyclotomicIntermediateField 42 = Complex.cyclotomicIntermediateField 21 := by
@@ -96,10 +103,8 @@ private lemma exists_zeta84_of_pm_zeta4_zeta21 {ε : ℂ} (hε : ε = 1 ∨ ε =
   refine ⟨⟨(e + 21 * a.val + 4 * b.val) % 84, Nat.mod_lt _ (by norm_num)⟩, ?_⟩
   rw [h4, h21, ← pow_mul, ← pow_mul, ← pow_add, ← pow_add, zeta_pow_mod_field]
 
-/-- Decomposition of algebraic integers in $\mathbb{Q}(\zeta_{84})$ over $\mathbb{Q}(\zeta_{21})$:
-every algebraic integer $\alpha \in \mathbb{Q}(\zeta_{84})$ can be written as
-$\alpha = \gamma + \delta \zeta_4$ with $\gamma, \delta$ algebraic integers in
-$\mathbb{Q}(\zeta_{21})$ and $\mathscr{M}(\alpha) = \mathscr{M}(\gamma) + \mathscr{M}(\delta)$. -/
+/-- Every algebraic integer `α` of `ℚ(ζ₈₄)` can be written as `α = γ + δ * ζ₄` with `γ`, `δ`
+algebraic integers of `ℚ(ζ₂₁)`, and then `normTrace α = normTrace γ + normTrace δ`. -/
 theorem exists_decomp_84 {α : ℂ} (hint : IsIntegral ℤ α)
     (hmem : α ∈ Complex.cyclotomicIntermediateField 84) :
     ∃ γ δ : ℂ,
@@ -149,12 +154,11 @@ private lemma zeta4_pow_three : zeta 4 ^ (3 : Fin 4).val = -zeta 4 := by
   calc zeta 4 ^ 3 = zeta 4 ^ 2 * zeta 4 := by ring
     _ = -zeta 4 := by rw [zeta4_sq_eq_neg_one]; ring
 
-/-! ### 2. Lemma 7.0.7 (`field84_eq_of_normTrace_lt_nine_fourths`) -/
+/-! ### Lemma 7.0.7: `normTrace α < 9 / 4` and `numRoots α ≥ 3` -/
 
-/-- **Lemma 7.0.7 (`lemma:lazier`)**: If $\alpha \in \mathbb{Q}(\zeta_{84})$ is an algebraic
-integer with $\mathscr{M}(\alpha) < 9/4$ and $\mathscr{N}(\alpha) \ge 3$, then
-$\alpha = \zeta_{84}^r (1 + \zeta_7^i + \zeta_7^j)$ for some $r \in \mathrm{Fin}\,84$ and distinct
-nonzero $i, j \in \mathrm{Fin}\,7$, and $\mathscr{M}(\alpha) = 2$. -/
+/-- **Lemma 7.0.7.** If `α` is an algebraic integer of `ℚ(ζ₈₄)` with `normTrace α < 9 / 4` and
+`numRoots α ≥ 3`, then `α = ζ₈₄ ^ r * (1 + ζ₇ ^ i + ζ₇ ^ j)` with `i`, `j` distinct and nonzero,
+and `normTrace α = 2`. -/
 theorem field84_eq_of_normTrace_lt_nine_fourths {α : ℂ} (hint : IsIntegral ℤ α)
     (hmem : α ∈ Complex.cyclotomicIntermediateField 84)
     (hM : normTrace α < 9 / 4) (hnum : 3 ≤ numRoots α) :
@@ -206,12 +210,9 @@ theorem field84_eq_of_normTrace_lt_nine_fourths {α : ℂ} (hint : IsIntegral �
   · exact hred 1 δ hδi hδm (by rw [hαeq, hγ0, zero_add]; simp [mul_comm])
   · exact hred 0 γ hγi hγm (by rw [hαeq, hδ0, zero_mul, add_zero]; simp)
 
-/-! ### 3. Lemma 7.0.8 (`field84_classification_of_normTrace_lt`) and Lower Bounds in
-$\mathbb{Q}(\zeta_{84})$ -/
+/-! ### Lemma 7.0.8 and lower bounds for `normTrace` in `ℚ(ζ₈₄)` -/
 
-/-- **Cassels' Lemma 3 in $\mathbb{Q}(\zeta_{84})$**: Every algebraic integer
-$\alpha \in \mathbb{Q}(\zeta_{84})$ with $\mathscr{N}(\alpha) \ge 3$ satisfies
-$\mathscr{M}(\alpha) \ge 2$. -/
+/-- If `α` is an algebraic integer of `ℚ(ζ₈₄)` with `numRoots α ≥ 3`, then `normTrace α ≥ 2`. -/
 theorem two_le_normTrace_of_three_le_numRoots_84 {α : ℂ} (hint : IsIntegral ℤ α)
     (hmem : α ∈ Complex.cyclotomicIntermediateField 84) (hnum : 3 ≤ numRoots α) :
     (2 : ℝ) ≤ normTrace α := by
@@ -221,9 +222,10 @@ theorem two_le_normTrace_of_three_le_numRoots_84 {α : ℂ} (hint : IsIntegral �
       (by linarith) hnum
   linarith
 
-/-- **Lemma 7.0.8 (`lemma:bound84`, sharp repaired two-root bound)**: Every algebraic integer
-$\alpha \in \mathbb{Q}(\zeta_{84})$ with $\mathscr{N}(\alpha) = 2$ satisfies
-$\mathscr{M}(\alpha) \ge 2$, $\mathscr{M}(\alpha) = 5/3$, or $\mathscr{M}(\alpha) = 11/6$. -/
+/-- **Lemma 7.0.8**, last sentence, corrected. If `α` is an algebraic integer of `ℚ(ζ₈₄)` with
+`numRoots α = 2`, then `normTrace α ≥ 2`, or `normTrace α = 5 / 3`, or `normTrace α = 11 / 6`.
+The paper omits the third alternative, which occurs for `1 - ζ₇ * ζ₃`; compare
+`field21_normTrace_of_numRoots_eq_two`. -/
 theorem field84_normTrace_of_numRoots_eq_two {α : ℂ} (hint : IsIntegral ℤ α)
     (hmem : α ∈ Complex.cyclotomicIntermediateField 84) (hnum : numRoots α = 2) :
     (2 : ℝ) ≤ normTrace α ∨ normTrace α = 5 / 3 ∨ normTrace α = 11 / 6 := by
@@ -247,9 +249,8 @@ theorem field84_normTrace_of_numRoots_eq_two {α : ℂ} (hint : IsIntegral ℤ �
       have h2 : 1 ≤ normTrace δ := one_le_normTrace_of_ne_zero hδi hδ0
       linarith
 
-/-- Lower bound in $\mathbb{Q}(\zeta_{84})$: every algebraic integer
-$\alpha \in \mathbb{Q}(\zeta_{84})$ with $\mathscr{N}(\alpha) \ge 2$ satisfies
-$\mathscr{M}(\alpha) \ge 5/3$. -/
+/-- If `α` is an algebraic integer of `ℚ(ζ₈₄)` with `numRoots α ≥ 2`, then
+`normTrace α ≥ 5 / 3`. -/
 theorem five_thirds_le_normTrace_of_two_le_numRoots_84 {α : ℂ} (hint : IsIntegral ℤ α)
     (hmem : α ∈ Complex.cyclotomicIntermediateField 84) (hnum : 2 ≤ numRoots α) :
     (5 / 3 : ℝ) ≤ normTrace α := by
@@ -258,12 +259,14 @@ theorem five_thirds_le_normTrace_of_two_le_numRoots_84 {α : ℂ} (hint : IsInte
   · have h3 : 3 ≤ numRoots α := by omega
     linarith [two_le_normTrace_of_three_le_numRoots_84 hint hmem h3]
 
-/-- **Lemma 7.0.8 (`lemma:bound84`)**: Every algebraic integer $\alpha \in \mathbb{Q}(\zeta_{84})$
-with $\mathscr{M}(\alpha) < 17/6$ satisfies either $\mathscr{N}(\alpha) \le 3$ or, up to an $84$th
-root of unity, one of the two exceptional $\mathbb{Q}(\zeta_{21})$ forms:
-1. $\zeta_7^i + \zeta_7^j + \zeta_7^k - \zeta_3$ ($i, j, k$ distinct nonzero, $\mathscr{M} = 5/2$),
-2. $1 + \zeta_7^i - (\zeta_7^j + \zeta_7^k)\zeta_3$ ($i, j, k$ distinct nonzero,
-   $\mathscr{M} = 8/3$). -/
+/-- **Lemma 7.0.8.** Let `α` be an algebraic integer of `ℚ(ζ₈₄)` with `normTrace α < 17 / 6`.
+Then `numRoots α ≤ 3`, or for some `r` the product `ζ₈₄ ^ r * α` is one of
+1. `ζ₇ ^ i + ζ₇ ^ j + ζ₇ ^ k - ζ₃`, with `normTrace α = 5 / 2`;
+2. `1 + ζ₇ ^ i - (ζ₇ ^ j + ζ₇ ^ k) * ζ₃`, with `normTrace α = 8 / 3`;
+
+where `i`, `j`, `k` are distinct and nonzero. The paper lists a third family
+`ζ₇ ^ i + ζ₇ ^ j + (ζ₇ ^ j + ζ₇ ^ k) * ζ₃` with `ℳ = 8 / 3`; its normalized trace is `17 / 6`
+(`normTrace_bound21_case5`), so it does not occur here. -/
 theorem field84_classification_of_normTrace_lt {α : ℂ} (hint : IsIntegral ℤ α)
     (hmem : α ∈ Complex.cyclotomicIntermediateField 84) (hM : normTrace α < 17 / 6) :
     numRoots α ≤ 3 ∨
@@ -359,11 +362,10 @@ theorem field84_classification_of_normTrace_lt {α : ℂ} (hint : IsIntegral ℤ
         linarith
       · omega
 
-/-! ### 4. Lemma 7.0.9 (`field84_normTrace_ge_or_numRoots_le_five`) -/
+/-! ### Lemma 7.0.9: `normTrace α ≥ 23 / 6` or `numRoots α ≤ 5` -/
 
-/-- **Lemma 7.0.9 (`lemma:ubound84`)**: Every algebraic integer
-$\alpha \in \mathbb{Q}(\zeta_{84})$ satisfies either $\mathscr{M}(\alpha) \ge 23/6$ or
-$\mathscr{N}(\alpha) \le 5$. -/
+/-- **Lemma 7.0.9.** Every algebraic integer `α` of `ℚ(ζ₈₄)` satisfies `normTrace α ≥ 23 / 6` or
+`numRoots α ≤ 5`. -/
 theorem field84_normTrace_ge_or_numRoots_le_five {α : ℂ} (hint : IsIntegral ℤ α)
     (hmem : α ∈ Complex.cyclotomicIntermediateField 84) :
     (23 / 6 : ℝ) ≤ normTrace α ∨ numRoots α ≤ 5 := by

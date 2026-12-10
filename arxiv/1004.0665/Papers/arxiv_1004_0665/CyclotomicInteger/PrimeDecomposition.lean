@@ -23,24 +23,50 @@ import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 
 /-!
-# Self-Contained Cyclotomic `9/4` Normalized-Trace Bound for Section 10
+# Decomposition of cyclotomic integers along a prime, and Cassels' bounds for `normTrace`
 
-This module proves the arithmetic input needed for Theorem 10.0.1 (`theorem:galois`) and
-Example 10.1.9 of Calegari–Morrison–Snyder (arXiv:1004.0665v2), completely under standard Lean
-axioms on top of `CyclotomicDefs` and `KroneckerCosine`:
+Let `N = p * M` with `p` prime. Following Cassels, an algebraic integer `β ∈ ℚ(ζ_N)` is expanded
+as `β = ∑ r, α r * ζ ^ r` with coefficients `α r` that are algebraic integers in `ℚ(ζ_M)`, and
+`normTrace β` is computed from the coefficients. Calegari, Morrison, Snyder (arXiv:1004.0665v2)
+use these expansions throughout Sections 5 to 9: the case `p ∣ M` is the "second case" of
+Section 5.2, and the case `p ∤ M` is the "first case" of Section 6. From them this file derives
+Cassels' Lemma 2 (Lemma 5.1.3 of the paper) and two statements about cyclotomic integers with
+`normTrace β < 9/4` that are used in Sections 9 and 10.
 
-1. Prime-power and squarefree cyclotomic decompositions of algebraic integers in `ℚ(ζ_{pM})`,
-   together with exact Parseval identities for `normTrace`:
-   - `normTrace_eq_sum_of_dvd`: if `p ∣ M`, `normTrace β = ∑ r : Fin p, normTrace (α r)`.
-   - `two_mul_pred_mul_normTrace_eq`: if `p` is prime and `p ∤ M`,
-     `2 * (p - 1) * normTrace β = ∑ r, ∑ s, normTrace (α r - α s)`.
-2. Cassels Lemma 2 (`three_halves_le_normTrace_of_not_rootOfUnity`): every nonzero cyclotomic
-   integer that is not a root of unity satisfies `3 / 2 ≤ normTrace α`.
-3. Conductor bound (`exists_rot_mem_cyclotomic_105_of_normTrace_lt`): every cyclotomic integer `β`
-   with `numRoots β ≥ 3` and `normTrace β < 9 / 4` has a root-of-unity multiple in `ℚ(ζ_{105})`.
-4. Real dichotomy (`real_cyclotomic_normTrace_ge_nine_fourths_or_deg_le`): every real cyclotomic
-   integer `β` satisfies either `∃ ζ, IsRootOfUnity ζ ∧ β = ζ + ζ⁻¹`, or `9 / 4 ≤ normTrace β`,
-   or `(conjFinset β).card ≤ 48 ∧ 2 < house β`.
+## Main results
+
+* `exists_decomp_prime_dvd`: if `p ∣ M`, then `β = ∑ r : Fin p, α r * ζ_{pM} ^ r` and
+  `normTrace β = ∑ r, normTrace (α r)` (Lemma 5.2.1, for one factor of `p`).
+* `exists_decomp_prime_coprime`: if `p ∤ M`, then `β = ∑ r : Fin p, α r * ζ_p ^ r` and
+  `2 * (p - 1) * normTrace β = ∑ r, ∑ s, normTrace (α r - α s)` (the first displayed formula of
+  Section 6.4, which is Equation 3.9 of Cassels).
+* `three_halves_le_normTrace_of_not_rootOfUnity`: a nonzero cyclotomic integer `α` that is not a
+  root of unity has `3 / 2 ≤ normTrace α` (Lemma 5.1.3, Cassels' Lemma 2).
+* `exists_rot_mem_cyclotomic_105_of_normTrace_lt`: a cyclotomic integer `β` with
+  `numRoots β ≥ 3` and `normTrace β < 9 / 4` has a root-of-unity multiple in `ℚ(ζ_105)` (the
+  conductor reduction in the proof of Theorem 9.0.1).
+* `real_cyclotomic_normTrace_ge_nine_fourths_or_deg_le`: a real cyclotomic integer `β` is of the
+  form `ζ + ζ⁻¹` with `ζ` a root of unity, or has `9 / 4 ≤ normTrace β`, or has at most `48`
+  conjugates and `2 < house β`. This is a weaker replacement for Corollary 9.0.3 that suffices
+  for the proof of Theorem 10.0.1.
+
+## Implementation notes
+
+* The coefficients are indexed by `r : Fin p`, that is by the exponents `0, …, p - 1`, instead
+  of the symmetric sets of exponents used in the paper.
+* Lemma 5.2.1 of the paper treats `p ^ m ∥ N` with `m ≥ 2` in one step, with `p ^ (m - 1)`
+  coefficients. `exists_decomp_prime_dvd` removes a single factor `p`; iterating it gives the
+  statement of the paper.
+* For `p ∤ M` the expansion is not unique. The identity in `exists_decomp_prime_coprime` sums over
+  all ordered pairs of the `p` coefficients, zero or not; separating the zero coefficients gives
+  the paper's form `(p - 1) ℳ(β) = (p - X) ∑ ℳ(α_i) + ∑_{i < j} ℳ(α_i - α_j)`.
+* The paper quotes Lemma 5.1.3 from Cassels. Here it is proved from the two decompositions,
+  applied to a root-of-unity multiple of `α` lying in `ℚ(ζ_N)` with `N` minimal.
+
+## References
+
+* J. W. S. Cassels, *On a conjecture of R. M. Robinson about sums of roots of unity*,
+  J. Reine Angew. Math. 238 (1969), 112-131.
 -/
 
 public section
@@ -52,8 +78,10 @@ namespace Papers.arxiv_1004_0665
 
 attribute [local instance] Complex.isCyclotomicExtension_cyclotomicIntermediateField
 
-/-! ### 1. Finite Fourier / Parseval Identities -/
+/-! ### Parseval identities for sums over `p`-th roots of unity -/
 
+/-- Orthogonality of characters of `ℤ/p`: `∑ a : Fin p, ζ_p ^ (a * k)` is `p` if `p ∣ k` and `0`
+otherwise. -/
 private lemma sum_zeta_prime_pow {p : ℕ} (hp : p.Prime) {k : ℤ} :
     ∑ a : Fin p, zeta p ^ (a.val * k) = if (p : ℤ) ∣ k then (p : ℂ) else 0 := by
   have hp_pos : 0 < p := hp.pos
@@ -100,6 +128,8 @@ private lemma sum_zeta_prime_pow {p : ℕ} (hp : p.Prime) {k : ℤ} :
     dsimp [ω]
     rw [← zpow_natCast, ← zpow_mul, mul_comm]
 
+/-- Parseval's identity on `ℤ/p`:
+`∑ a : Fin p, ‖∑ r, z r * ζ_p ^ (a * r)‖ ^ 2 = p * ∑ r, ‖z r‖ ^ 2`. -/
 private lemma parseval_fin_prime {p : ℕ} (hp : p.Prime) (z : Fin p → ℂ) :
     ∑ a : Fin p, ‖∑ r : Fin p, z r * zeta p ^ (a.val * r.val)‖ ^ 2 =
       (p : ℝ) * ∑ r : Fin p, ‖z r‖ ^ 2 := by
@@ -165,6 +195,8 @@ private lemma parseval_fin_prime {p : ℕ} (hp : p.Prime) (z : Fin p → ℂ) :
   rw [hC, Complex.mul_re, Complex.natCast_re, Complex.natCast_im, zero_mul, sub_zero,
     Complex.re_sum]
 
+/-- Parseval's identity with the trivial character removed:
+`2 * ∑ a : (ℤ/p)ˣ, ‖∑ r, z r * ζ_p ^ (a * r)‖ ^ 2 = ∑ r, ∑ s, ‖z r - z s‖ ^ 2`. -/
 private lemma parseval_units_prime {p : ℕ} [NeZero p] (hp : p.Prime) (z : Fin p → ℂ) :
     2 * ∑ a : (ZMod p)ˣ, ‖∑ r : Fin p, z r * zeta p ^ (a.val.val * r.val)‖ ^ 2 =
       ∑ r : Fin p, ∑ s : Fin p, ‖z r - z s‖ ^ 2 := by
@@ -234,8 +266,9 @@ private lemma parseval_units_prime {p : ℕ} [NeZero p] (hp : p.Prime) (z : Fin 
     exact hre
   linarith
 
-/-! ### 2. Cyclotomic Integer Decompositions and `normTrace` Step Identities -/
+/-! ### Decomposition along a prime and the resulting formulas for `normTrace` -/
 
+/-- An algebraic integer in `ℚ(ζ_N)` is an integer polynomial in `ζ_N`. -/
 private lemma exists_intPoly_eq_of_isCyclotomicInt {N : ℕ} (hN : 0 < N) {β : ℂ}
     (hint : IsIntegral ℤ β) (hmem : β ∈ Complex.cyclotomicIntermediateField N) :
     ∃ f : ℤ[X], β = ∑ i ∈ f.support, (f.coeff i : ℂ) * zeta N ^ i := by
@@ -271,6 +304,7 @@ private lemma exists_intPoly_eq_of_isCyclotomicInt {N : ℕ} (hN : 0 < N) {β : 
     simp [ζK, zsmul_eq_mul]
   · intro i _ hi; rw [Polynomial.notMem_support_iff.mp hi]; simp
 
+/-- `ζ_{ab} ^ a = ζ_b`. -/
 private lemma zeta_mul_pow_left {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
     zeta (a * b) ^ a = zeta b := by
   have hab : a * b ≠ 0 := (Nat.mul_pos ha hb).ne'
@@ -280,6 +314,7 @@ private lemma zeta_mul_pow_left {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
   have haC : (a : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr ha.ne'
   field_simp
 
+/-- `σ_u ζ_N = ζ_N ^ u` for `u : (ℤ/Nℤ)ˣ`. -/
 private lemma cyclotomicRingHom_zeta {N : ℕ} [NeZero N] (u : (ZMod N)ˣ) :
     Complex.cyclotomicRingHom N u (zeta N) = zeta N ^ u.val.val := by
   have hN : 0 < N := Nat.pos_of_ne_zero (NeZero.ne N)
@@ -288,6 +323,8 @@ private lemma cyclotomicRingHom_zeta {N : ℕ} [NeZero N] (u : (ZMod N)ˣ) :
   simpa [Complex.cyclotomicRingHom] using
     Complex.cyclotomicRingHom_apply_of_pow_eq_one (n := N) u (zeta_pow_self N)
 
+/-- If `M ∣ N`, then on `ℚ(ζ_M)` the automorphism `σ_u` for `u : (ℤ/Nℤ)ˣ` agrees with `σ_v`,
+where `v` is the reduction of `u` modulo `M`. -/
 private lemma cyclotomicRingHom_agree_of_dvd {M N : ℕ} [NeZero M] [NeZero N] (hdvd : M ∣ N)
     (u : (ZMod N)ˣ) {x : ℂ} (hx : x ∈ Complex.cyclotomicIntermediateField M) :
     Complex.cyclotomicRingHom N u x =
@@ -334,6 +371,8 @@ private lemma cyclotomicRingHom_agree_of_dvd {M N : ℕ} [NeZero M] [NeZero N] (
     conv_lhs => rw [← hdiv, pow_add, pow_mul, hz, one_pow, one_mul]
   exact hle hx
 
+/-- The identity `normTrace β = ∑ r, normTrace (α r)` of Lemma 5.2.1 for a given expansion
+`β = ∑ r : Fin p, α r * ζ_{pM} ^ r` with `α r ∈ ℚ(ζ_M)` and `p ∣ M`. -/
 private lemma gcb_normTrace_eq_sum_of_dvd {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hdvd : p ∣ M)
     {β : ℂ} (hmem : β ∈ Complex.cyclotomicIntermediateField (p * M))
     {α : Fin p → ℂ} (hα_mem : ∀ r, α r ∈ Complex.cyclotomicIntermediateField M)
@@ -427,9 +466,12 @@ private lemma gcb_normTrace_eq_sum_of_dvd {p M : ℕ} (hp : p.Prime) (hM : 0 < M
     Finset.sum_div]
   exact Finset.sum_congr rfl fun r _ => (normTrace_eq_avg_cyclotomic (hα_mem r)).symm
 
-/-- **Prime-power decomposition & Parseval identity** (`p ∣ M`, `N = p * M`):
-Every algebraic integer `β ∈ ℚ(ζ_{pM})` can be written as `β = ∑ r : Fin p, α r * ζ_{pM}^r`
-with `α r ∈ ℤ[ζ_M]`, and `normTrace β = ∑ r : Fin p, normTrace (α r)`. -/
+/-- **Lemma 5.2.1** (for one factor of `p`). Let `p` be a prime dividing `M`. Every algebraic
+integer `β ∈ ℚ(ζ_{pM})` can be written as `β = ∑ r : Fin p, α r * ζ_{pM} ^ r` with each `α r` an
+algebraic integer in `ℚ(ζ_M)`, and then `normTrace β = ∑ r : Fin p, normTrace (α r)`.
+
+The paper writes `N = p ^ (m - 1) * M` with `p ∥ M` and uses `p ^ (m - 1)` coefficients at once;
+that statement follows by iterating this one. -/
 theorem exists_decomp_prime_dvd {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hdvd : p ∣ M)
     {β : ℂ} (hint : IsIntegral ℤ β) (hmem : β ∈ Complex.cyclotomicIntermediateField (p * M)) :
     ∃ α : Fin p → ℂ,
@@ -475,6 +517,8 @@ theorem exists_decomp_prime_dvd {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hdvd : 
   exact ⟨α, hα_good, hβ_eq,
     gcb_normTrace_eq_sum_of_dvd hp hM hdvd hmem (fun r => (hα_good r).right) hβ_eq⟩
 
+/-- The identity `2 * (p - 1) * normTrace β = ∑ r, ∑ s, normTrace (α r - α s)` for a given
+expansion `β = ∑ r : Fin p, α r * ζ_p ^ r` with `α r ∈ ℚ(ζ_M)` and `p ∤ M`. -/
 private lemma gcb_normTrace_eq_double_sum_of_coprime {p M : ℕ} (hp : p.Prime) (hM : 0 < M)
     (hcop : Nat.Coprime p M) {β : ℂ} (hmem : β ∈ Complex.cyclotomicIntermediateField (p * M))
     {α : Fin p → ℂ} (hα_mem : ∀ r, α r ∈ Complex.cyclotomicIntermediateField M)
@@ -547,10 +591,15 @@ private lemma gcb_normTrace_eq_double_sum_of_coprime {p M : ℕ} (hp : p.Prime) 
   exact Finset.sum_congr rfl fun s _ =>
     (normTrace_eq_avg_cyclotomic (Subalgebra.sub_mem _ (hα_mem r) (hα_mem s))).symm
 
-/-- **Squarefree prime decomposition & Parseval identity** (`p` prime, `p ∤ M`, `N = p * M`):
-Every algebraic integer `β ∈ ℚ(ζ_{pM})` can be written as `β = ∑ r : Fin p, α r * ζ_p^r`
-with each `α r` an algebraic integer in `ℚ(ζ_M)`, and
-`2 * (p - 1) * normTrace β = ∑ r : Fin p, ∑ s : Fin p, normTrace (α r - α s)`. -/
+/-- **The decomposition of Section 6 and the first formula of Section 6.4.** Let `p` be a prime
+not dividing `M`. Every algebraic integer `β ∈ ℚ(ζ_{pM})` can be written as
+`β = ∑ r : Fin p, α r * ζ_p ^ r` with each `α r` an algebraic integer in `ℚ(ζ_M)`, and for the
+coefficients constructed here
+`2 * (p - 1) * normTrace β = ∑ r : Fin p, ∑ s : Fin p, normTrace (α r - α s)`.
+
+The right-hand side runs over all ordered pairs; this is Equation 3.9 of Cassels, which the paper
+writes as `(p - 1) ℳ(β) = (p - X) ∑ ℳ(α_i) + ∑_{i < j} ℳ(α_i - α_j)` with `X` the number of
+nonzero coefficients. -/
 theorem exists_decomp_prime_coprime {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hcop : Nat.Coprime p M)
     {β : ℂ} (hint : IsIntegral ℤ β) (hmem : β ∈ Complex.cyclotomicIntermediateField (p * M)) :
     ∃ α : Fin p → ℂ,
@@ -620,11 +669,12 @@ theorem exists_decomp_prime_coprime {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hco
   exact ⟨α, hα_good, hβ_eq,
     gcb_normTrace_eq_double_sum_of_coprime hp hM hcop hmem (fun r => (hα_good r).right) hβ_eq⟩
 
-/-! ### 3. Cassels Lemma 1, Cassels Lemma 2, and the `N ∣ 105` Conductor Bound -/
+/-! ### Cassels' Lemma 2 and the conductor bound for `normTrace β < 9/4` -/
 
-/-- Elementary pigeonhole bound for the Parseval double sum over `Fin p`:
-letting `m` be the maximum frequency of any value of `α : Fin p → ℂ`,
-`∑ r, ∑ s, normTrace (α r - α s) ≥ p * (p - m)`. -/
+/-- Lower bounds for the double sum `∑ r, ∑ s, normTrace (α r - α s)` over a family
+`α : Fin p → ℂ` of cyclotomic integers. There is a value `c` taken `m ≥ 1` times such that the
+double sum is at least `p * (p - m)` and at least `2 * m * ∑ normTrace (α r - c)`, the last sum
+over the `r` with `α r ≠ c`. (The proof takes `c` to be a most frequent value.) -/
 private lemma double_sum_normTrace_ge_mul_sub_max_freq {p : ℕ} (hp : 0 < p) (α : Fin p → ℂ)
     (hcyc : ∀ r, IsCyclotomicInt (α r)) :
     ∃ c : ℂ,
@@ -718,6 +768,7 @@ private lemma double_sum_normTrace_ge_mul_sub_max_freq {p : ℕ} (hp : 0 < p) (�
       Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => normTrace_nonneg _
     linarith
 
+/-- For odd `M`, `ℚ(ζ_{2M}) = ℚ(ζ_M)`. -/
 private lemma cyclotomicIntermediateField_two_mul_odd {M : ℕ} (hM : 0 < M) (hodd : Odd M) :
     Complex.cyclotomicIntermediateField (2 * M) = Complex.cyclotomicIntermediateField M := by
   have : NeZero M := ⟨hM.ne'⟩
@@ -732,6 +783,7 @@ private lemma cyclotomicIntermediateField_two_mul_odd {M : ℕ} (hM : 0 < M) (ho
       simpa using neg_mem (Complex.mem_cyclotomicIntermediateField_of_pow_eq_one hneg)
   · exact Complex.cyclotomicIntermediateField_le_of_dvd h2M.ne' (dvd_mul_left M 2)
 
+/-- The `p`-th roots of unity sum to zero: `∑ r : Fin p, ζ_p ^ r = 0`. -/
 private lemma gcb_sum_zeta_prime_eq_zero {p : ℕ} (hp : p.Prime) :
     ∑ r : Fin p, zeta p ^ r.val = 0 := by
   have h := sum_zeta_prime_pow hp (k := 1)
@@ -740,6 +792,8 @@ private lemma gcb_sum_zeta_prime_eq_zero {p : ℕ} (hp : p.Prime) :
     have := hp.two_le; omega
   rw [ite_eq_right hnd] at h; simpa using h
 
+/-- If `N` is minimal such that some root-of-unity multiple of `α` lies in `ℚ(ζ_N)`, and
+`4 ∤ N`, then `N` is odd. -/
 private lemma gcb_not_two_dvd_min_conductor {N : ℕ} {α ξ : ℂ} (hξ : IsRootOfUnity ξ)
     (hmem : ξ * α ∈ Complex.cyclotomicIntermediateField N)
     (hNmin : ∀ N' < N, ¬ (0 < N' ∧ ∃ ξ' : ℂ, IsRootOfUnity ξ' ∧
@@ -760,6 +814,9 @@ private lemma gcb_not_two_dvd_min_conductor {N : ℕ} {α ξ : ℂ} (hξ : IsRoo
   exact hNmin M hM_lt ⟨hM_pos, ξ, hξ, hmem2⟩
 
 open Classical in
+/-- With `N` minimal as in `gcb_not_two_dvd_min_conductor` and `M < N`, an expansion
+`ξ * α = ∑ r, γ r * ζ_{pM} ^ r` over `ℚ(ζ_M)` of a nonzero `ξ * α` has at least two nonzero
+coefficients. -/
 private lemma gcb_two_le_support_dvd {N p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hM_lt : M < N)
     {α ξ : ℂ} (hξ : IsRootOfUnity ξ) (hβ_ne : ξ * α ≠ 0)
     (hNmin : ∀ N' < N, ¬ (0 < N' ∧ ∃ ξ' : ℂ, IsRootOfUnity ξ' ∧
@@ -793,6 +850,8 @@ private lemma gcb_two_le_support_dvd {N p M : ℕ} (hp : p.Prime) (hM : 0 < M) (
       rw [h0, zero_mul])
 
 open Classical in
+/-- With `N` minimal and `M < N`, in an expansion `ξ * α = ∑ r, γ r * ζ_p ^ r` over `ℚ(ζ_M)` one
+may subtract any `c ∈ ℚ(ζ_M)` from all coefficients, and at least two `γ r` differ from `c`. -/
 private lemma gcb_two_le_shift_support_coprime {N p M : ℕ} (hp : p.Prime) (hM : 0 < M)
     (hM_lt : M < N) {α ξ c : ℂ} (hξ : IsRootOfUnity ξ) (hβ_ne : ξ * α ≠ 0)
     (hNmin : ∀ N' < N, ¬ (0 < N' ∧ ∃ ξ' : ℂ, IsRootOfUnity ξ' ∧
@@ -834,6 +893,7 @@ private lemma gcb_two_le_shift_support_coprime {N p M : ℕ} (hp : p.Prime) (hM 
         exact Finset.notMem_empty r (hSne ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ _, hne⟩)
       rw [heq, sub_self, zero_mul])
 
+/-- Cassels' Lemma 2 for rational integers: an integer `β ∉ {0, 1, -1}` has `normTrace β ≥ 3/2`. -/
 private lemma gcb_three_halves_of_conductor_one {β : ℂ} (hβ_int : IsIntegral ℤ β)
     (hβ_ne : β ≠ 0) (hβ_nr : ¬ IsRootOfUnity β)
     (hmemQ : β ∈ Complex.cyclotomicIntermediateField 1) : (3 / 2 : ℝ) ≤ normTrace β := by
@@ -861,6 +921,8 @@ private lemma gcb_three_halves_of_conductor_one {β : ℂ} (hβ_int : IsIntegral
   rw [hsum1, hcard1, Nat.cast_one, div_one, hk, Complex.norm_intCast]; nlinarith
 
 open Classical in
+/-- The case `p = 3` of Cassels' Lemma 2 for an expansion `ξ * α = ∑ r, (γ r - c) * ζ_3 ^ r` over
+`ℚ(ζ_M)`, `M < N`, in which some coefficient `γ r` equals `c` and at least two differ from `c`. -/
 private lemma gcb_three_halves_prime_three {N p M : ℕ} (hp : p.Prime) (hp3 : p = 3)
     (hM_pos : 0 < M) (hM_lt : M < N) {α ξ c : ℂ} (hξ : IsRootOfUnity ξ)
     (hNmin : ∀ N' < N, ¬ (0 < N' ∧ ∃ ξ' : ℂ, IsRootOfUnity ξ' ∧
@@ -952,8 +1014,9 @@ private lemma gcb_three_halves_prime_three {N p M : ℕ} (hp : p.Prime) (hp3 : p
   have hp3R : (p : ℝ) = 3 := by exact_mod_cast hp3
   rw [hp3R] at hM_sum; linarith
 
-/-- **Cassels Lemma 2**: every nonzero cyclotomic integer that is not a root of unity satisfies
-`3 / 2 ≤ normTrace α`. -/
+/-- **Lemma 5.1.3** (Cassels' Lemma 2). Every nonzero cyclotomic integer `α` that is not a root
+of unity satisfies `3 / 2 ≤ normTrace α`. The paper's hypothesis `numRoots α ≥ 2` is equivalent
+to `α ≠ 0` and `α` not a root of unity, by `numRoots_eq_zero_iff` and `numRoots_eq_one_iff`. -/
 theorem three_halves_le_normTrace_of_not_rootOfUnity {α : ℂ} (hα : IsCyclotomicInt α)
     (hne : α ≠ 0) (hnr : ¬ IsRootOfUnity α) : (3 / 2 : ℝ) ≤ normTrace α := by
   classical
@@ -1044,6 +1107,8 @@ theorem three_halves_le_normTrace_of_not_rootOfUnity {α : ℂ} (hα : IsCycloto
         have hm0 : (0 : ℝ) ≤ (m : ℝ) := Nat.cast_nonneg m
         nlinarith
 
+/-- If `numRoots (ξ * β) ≥ 3`, `normTrace (ξ * β) < 9 / 4` and `N` is minimal with
+`ξ * β ∈ ℚ(ζ_N)` among root-of-unity multiples of `β`, then `N` is squarefree. -/
 private lemma gcb_squarefree_of_normTrace_lt {N : ℕ} (hNpos : 0 < N) {β ξ : ℂ}
     (hξ : IsRootOfUnity ξ) (hγ_cyc : IsCyclotomicInt (ξ * β)) (hγ_num : 3 ≤ numRoots (ξ * β))
     (hγ_M : normTrace (ξ * β) < 9 / 4) (hmem : ξ * β ∈ Complex.cyclotomicIntermediateField N)
@@ -1102,6 +1167,7 @@ private lemma gcb_squarefree_of_normTrace_lt {N : ℕ} (hNpos : 0 < N) {β ξ : 
     · have h1 := one_le_normTrace_of_ne_zero (hα_good r₁).left hr₁_ne
       have h2 := three_halves_le_normTrace_of_not_rootOfUnity hα₂_cyc hr₂_ne hnr2; linarith
 
+/-- Under the hypotheses of `gcb_squarefree_of_normTrace_lt`, no prime `p ≥ 11` divides `N`. -/
 private lemma gcb_no_prime_ge_11_of_normTrace_lt {N : ℕ} (hNpos : 0 < N) {β ξ : ℂ}
     (hξ : IsRootOfUnity ξ) (hγ_cyc : IsCyclotomicInt (ξ * β)) (hγ_num : 3 ≤ numRoots (ξ * β))
     (hγ_M : normTrace (ξ * β) < 9 / 4) (hmem : ξ * β ∈ Complex.cyclotomicIntermediateField N)
@@ -1192,7 +1258,9 @@ private lemma gcb_no_prime_ge_11_of_normTrace_lt {N : ℕ} (hNpos : 0 < N) {β �
       nlinarith
 
 /-- Every cyclotomic integer `β` with `numRoots β ≥ 3` and `normTrace β < 9 / 4` has a
-root-of-unity multiple lying in `ℚ(ζ_{105})`. -/
+root-of-unity multiple lying in `ℚ(ζ_105)`. This is the conductor reduction in the proof of
+Theorem 9.0.1: if `ξ * β ∈ ℚ(ζ_N)` with `N` minimal, then `N` is odd, squarefree, and has no
+prime factor `p ≥ 11`. -/
 theorem exists_rot_mem_cyclotomic_105_of_normTrace_lt {β : ℂ} (hβ : IsCyclotomicInt β)
     (hnum : 3 ≤ numRoots β) (hM : normTrace β < 9 / 4) :
     ∃ ξ : ℂ, IsRootOfUnity ξ ∧ ξ * β ∈ Complex.cyclotomicIntermediateField 105 := by
@@ -1228,6 +1296,9 @@ theorem exists_rot_mem_cyclotomic_105_of_normTrace_lt {β : ℂ} (hβ : IsCyclot
     rw [hprod_eq, ← h105]; exact Finset.prod_dvd_prod_of_subset _ _ _ hpf
   exact ⟨ξ, hξ, Complex.cyclotomicIntermediateField_le_of_dvd (by decide) hN_dvd hmem⟩
 
+/-! ### Real cyclotomic integers with `normTrace β < 9/4` -/
+
+/-- A real element of `ℚ(ζ_N)`, `N > 2`, has at most `φ(N) / 2` conjugates. -/
 private lemma card_conjFinset_le_totient_div_two {N : ℕ} [NeZero N] (hN : 2 < N) {x : ℂ}
     (hx : x ∈ Complex.cyclotomicIntermediateField N) (hreal : x.im = 0) :
     2 * (conjFinset x).card ≤ Nat.totient N := by
@@ -1289,10 +1360,15 @@ private lemma card_conjFinset_le_totient_div_two {N : ℕ} [NeZero N] (hN : 2 < 
     exact (Finset.card_le_card hsub).trans Finset.card_image_le
   omega
 
-/-- **Real cyclotomic `9/4` dichotomy**: Every real cyclotomic integer `β` satisfies either:
-1. `∃ ζ, IsRootOfUnity ζ ∧ β = ζ + ζ⁻¹` (when `house β ≤ 2`), or
+/-- Every real cyclotomic integer `β` satisfies one of:
+1. `β = ζ + ζ⁻¹` for a root of unity `ζ` (this holds when `house β ≤ 2`), or
 2. `9 / 4 ≤ normTrace β`, or
-3. `(conjFinset β).card ≤ 48 ∧ 2 < house β` (because `β ^ 2 ∈ ℚ(ζ_{105})^+`). -/
+3. `β` has at most `48` conjugates and `2 < house β` (in this case `β ^ 2` is a real element of
+   `ℚ(ζ_105)`, so has at most `φ(105) / 2 = 24` conjugates).
+
+This is weaker than Corollary 9.0.3, which identifies the exceptions in case 3 up to sign and
+conjugacy as `1 + 2 cos(2π/7)` and `ζ_12 + ζ_20 + ζ_20 ^ 17`; the degree bound is what the proof
+of Theorem 10.0.1 uses. -/
 theorem real_cyclotomic_normTrace_ge_nine_fourths_or_deg_le {β : ℂ}
     (hβ : IsCyclotomicInt β) (hreal : β.im = 0) :
     (∃ ζ : ℂ, IsRootOfUnity ζ ∧ β = ζ + ζ⁻¹) ∨

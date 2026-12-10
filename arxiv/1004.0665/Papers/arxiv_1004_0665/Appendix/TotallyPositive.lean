@@ -27,12 +27,48 @@ import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.FinCases
 
-/-! # Appendix A: A Pseudo-Unitary Fusion Category with an Object of Dimension `(√3 + √7)/2`
-Formalization of Appendix A (by Victor Ostrik) of Calegari–Morrison–Snyder (arXiv:1004.0665v2):
-`dim_G2_level3_eq`, Lemma A.4.2 (`totallyPositive_decomposition_classification`), Proposition A.4.1
-(`IzumiXuInput.simples_and_fusion_rules`),
-Theorem A.5.1 (`OstrikCategoryInput.odd_simples`), Proposition A.6.1
-(`OstrikCategoryInput.fusion_rules`), `OstrikVRing`. -/
+/-!
+# Totally positive algebraic integers summing to `(15 + 3√21)/2`
+
+This file contains the elementary number theory used in Appendix A of the paper (by Victor
+Ostrik), which constructs a fusion category with an object of dimension `(√3 + √7)/2`. Nothing
+here involves categories, and everything is proved outright, with no hypotheses beyond those
+stated.
+
+In the appendix, the squared dimensions of the simple objects outside a pointed subcategory are
+totally positive algebraic integers `α` with `house α = α`, and they sum to `(15 + 3√21)/2`.
+Lemma A.4.2 lists the three ways of writing `(15 + 3√21)/2` as such a sum, and the text after it
+excludes two of them because the dimensions involved would not span a ring.
+
+## Main definitions
+
+* `IsTotallyPosMax α`: `α` is a totally real algebraic integer, all of whose Galois conjugates
+  are positive, with `house α = α`.
+
+## Main results
+
+* `dim_G2_level3_eq`: the identity
+  `147 / (64 sin(π/21) sin(4π/21) sin(5π/21) sin(π/7) sin(2π/7) sin(3π/7))² = 3 ((7 + √21)/2)²`
+  from the proof of Proposition A.4.1.
+* `totallyPositive_decomposition_classification`: Lemma A.4.2. A multiset of numbers satisfying
+  `IsTotallyPosMax` with sum `(15 + 3√21)/2` is one of `{(15 + 3√21)/2}`,
+  `{(5 + √21)/2, 5 + √21}`, `{(5 + √21)/2, (5 + √21)/2, (5 + √21)/2}`.
+* `isTotallyPosMax_of_mem_decomposition`: conversely, each of these three multisets consists of
+  numbers satisfying `IsTotallyPosMax` and has sum `(15 + 3√21)/2`.
+* `ostrik_decom_case2_not_closed`, `ostrik_decom_case3_not_closed`: with `d = (√3 + √7)/2`, the
+  number `d²` does not lie in `ℤ + ℤ d + ℤ √(5 + √21)`, nor in `ℤ + ℤ d`. These are the
+  non-closure statements made after Lemma A.4.2 for its second and third decompositions.
+
+## Implementation notes
+
+The proof of Lemma A.4.2, which the paper leaves to the reader, goes as follows. A Galois
+automorphism fixing `√21` fixes the sum, and it cannot increase any summand since each summand is
+its own largest conjugate; hence it fixes every summand, so all summands lie in `ℚ(√21)`. An
+algebraic integer of `ℚ(√21)` is `(a + b√21)/2` with `a ≡ b mod 2`, it satisfies
+`IsTotallyPosMax` exactly when `0 ≤ b` and `b√21 < a`, and a short case analysis on the
+`b`-coordinates, which are positive and sum to `3`, finishes the proof.
+-/
+
 public section
 
 open scoped BigOperators ComplexConjugate Real Polynomial
@@ -49,7 +85,7 @@ open Finsupp (single_eq_same single_eq_of_ne single_apply)
 
 namespace Papers.arxiv_1004_0665
 
-/-! ### Section 1: Square-Root and Trigonometric Identities -/
+/-! ### Square-root and trigonometric identities -/
 
 lemma sq_sqrt_three : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
 
@@ -65,19 +101,27 @@ lemma sqrt_twentyOne_pos : (0 : ℝ) < √21 := Real.sqrt_pos.mpr (by norm_num)
 
 lemma sqrt_three_mul_sqrt_seven : √3 * √7 = √21 := by rw [← Real.sqrt_mul (by norm_num)]; norm_num
 
+/-- `√((15 + 3√21)/2) = (3 + √21)/2`. -/
 lemma sqrt_fifteen_add_three_sqrt_21 : √((15 + 3 * √21) / 2) = (3 + √21) / 2 := by
   rw [Real.sqrt_eq_iff_eq_sq (by positivity) (by positivity)]; nlinarith [sq_sqrt_twentyOne]
 
+/-- `√((5 + √21)/2) = (√3 + √7)/2`. -/
 lemma sqrt_five_add_sqrt_21 : √((5 + √21) / 2) = (√3 + √7) / 2 := by
   rw [Real.sqrt_eq_iff_eq_sq (by positivity) (by positivity)]; nlinarith
       [sqrt_three_mul_sqrt_seven, sq_sqrt_three, sq_sqrt_seven]
 
+/-- Product-to-sum formula for a product of three sines. -/
 private lemma sin_triple_prod_eq (a b c : ℝ) : 4 * Real.sin a * Real.sin b * Real.sin c =
     Real.sin (a + b - c) + Real.sin (a - b + c) + Real.sin (-a + b + c) - Real.sin (a + b + c) := by
   simp only [Real.sin_add, Real.sin_sub, Real.cos_add, Real.cos_sub, Real.sin_neg, Real.cos_neg]
   ring
 
-/-- **Exact trigonometric evaluation of `dim C(g_{G_2}, 3)`** (Appendix A, §A.4). -/
+/-- The trigonometric identity in the proof of Proposition A.4.1:
+`147 / (64 sin(π/21) sin(4π/21) sin(5π/21) sin(π/7) sin(2π/7) sin(3π/7))² = 3 ((7 + √21)/2)²`.
+
+In the paper the left-hand side is the global dimension of the modular category attached to the
+affine Lie algebra of type `G₂` at level `3`. Only the numerical identity is proved here; that
+category is not formalized. -/
 theorem dim_G2_level3_eq :
     147 / (64 * Real.sin (π / 21) * Real.sin (4 * π / 21) * Real.sin (5 * π / 21) *
       Real.sin (π / 7) * Real.sin (2 * π / 7) * Real.sin (3 * π / 7)) ^ 2 =
@@ -139,9 +183,11 @@ theorem dim_G2_level3_eq :
       (by nlinarith [sq_sqrt_twentyOne, sqrt_twentyOne_pos]); positivity)]
   nlinarith [sq_sqrt_twentyOne]
 
-/-! ### Section 2: Lemma A.4.2 (`totallyPositive_decomposition_classification`) and Non-Closure -/
+/-! ### Lemma A.4.2: decompositions of `(15 + 3√21)/2` -/
 
-/-- Totally positive real algebraic integer `α ∈ ℂ` attaining its house (`house α = α.re`). -/
+/-- `α : ℂ` is a totally positive algebraic integer equal to its own house: `α` is an algebraic
+integer, all of its Galois conjugates are real with positive real part, and `house α = α.re`
+(so `α` is the largest of its conjugates). These are the summands allowed in Lemma A.4.2. -/
 def IsTotallyPosMax (α : ℂ) : Prop :=
   IsIntegral ℤ α ∧ IsTotallyReal α ∧ (∀ z ∈ (minpoly ℚ α).rootSet ℂ, 0 < z.re) ∧ house α = α.re
 
@@ -159,6 +205,8 @@ private lemma rat_sq_ne_of_irrational {r : ℚ} {N : ℕ} (hirr : Irrational √
 private lemma irrational_sqrt_21 : Irrational √21 :=
   irrational_sqrt_of_sq_bounds (m := 4) (by norm_num) (by norm_num)
 
+/-- `1` and `√21` are linearly independent over `ℚ`: if `q₁ + r₁√21 = q₂ + r₂√21` with rational
+coefficients then `q₁ = q₂` and `r₁ = r₂`. -/
 lemma rat_linear_indep_sqrt_21 {q₁ r₁ q₂ r₂ : ℚ}
     (h : (q₁ : ℝ) + (r₁ : ℝ) * √21 = (q₂ : ℝ) + (r₂ : ℝ) * √21) : q₁ = q₂ ∧ r₁ = r₂ := by
   by_cases hr : r₁ = r₂
@@ -172,6 +220,8 @@ private lemma monic_quad_poly {R : Type*} [CommRing R] [Nontrivial R] (b c : R) 
   have hd : (X ^ 2 - C b * X + C c).natDegree = 2 := (by compute_degree!)
   exact ⟨by rw [Monic, leadingCoeff, hd]; simp, hd⟩
 
+/-- For rational `q` and `r ≠ 0`, the minimal polynomial of `q + r√21` over `ℚ` is
+`X² - 2qX + (q² - 21r²)`. -/
 private lemma minpoly_quadratic_21 {q r : ℚ} (hr : r ≠ 0) :
     minpoly ℚ ((q : ℂ) + (r : ℂ) * (√21 : ℂ)) = X ^ 2 - C (2 * q) * X + C (q ^ 2 - 21 * r ^ 2) := by
   set α : ℂ := (q : ℂ) + (r : ℂ) * (√21 : ℂ)
@@ -201,6 +251,7 @@ private lemma minpoly_quadratic_21 {q r : ℚ} (hr : r ≠ 0) :
   rw [hP_mon.leadingCoeff, leadingCoeff_mul, (minpoly.monic hα_int).leadingCoeff, one_mul,
     leadingCoeff_C] at h1; rw [hQ, ← h1, map_one, mul_one]
 
+/-- The elements of `ℚ(√21)` are the numbers `q + r√21` with `q, r` rational. -/
 private lemma mem_adjoin_sqrt_21_iff (α : ℂ) :
     α ∈ adjoin ℚ ({(√21 : ℂ)} : Set ℂ) ↔ ∃ q r : ℚ, α = (q : ℂ) + (r : ℂ) * (√21 : ℂ) := by
   refine ⟨fun hα => ?_, fun ⟨q, r, h⟩ => h ▸ add_mem (algebraMap_mem _ q)
@@ -219,6 +270,8 @@ private lemma mem_adjoin_sqrt_21_iff (α : ℂ) :
     by simpa [Algebra.smul_def, pow_zero, pow_one, mul_one,
         show (pb.gen : ℂ) = √21 from rfl] using (congr_arg Subtype.val hval).symm⟩
 
+/-- An algebraic integer of the form `q + r√21` with `q, r` rational equals `(a + b√21)/2` for
+integers `a ≡ b mod 2`. -/
 private lemma ring_of_integers_sqrt_21 {q r : ℚ}
     (hint : IsIntegral ℤ ((q : ℂ) + (r : ℂ) * (√21 : ℂ))) :
     ∃ a b : ℤ, Even (a - b) ∧
@@ -269,6 +322,8 @@ private lemma norm_eq_re_of_im_zero {z : ℂ} (him : z.im = 0) (hpos : 0 < z.re)
   conv_lhs => rw [show z = (z.re : ℂ) from Complex.ext (ofReal_re z.re).symm (by simpa)]
   rw [norm_real, Real.norm_of_nonneg hpos.le]
 
+/-- A criterion for `IsTotallyPosMax`: a real positive algebraic integer `α`, all of whose
+Galois conjugates `z` are real and positive with `‖z‖ ≤ α`, satisfies `IsTotallyPosMax`. -/
 lemma isTotallyPosMax_of_roots {α : ℂ} (hint : IsIntegral ℤ α) (him : α.im = 0)
     (hpos : 0 < α.re)
     (hroots : ∀ z ∈ (minpoly ℚ α).rootSet ℂ, z.im = 0 ∧ 0 < z.re ∧ ‖z‖ ≤ α.re) :
@@ -279,6 +334,8 @@ lemma isTotallyPosMax_of_roots {α : ℂ} (hint : IsIntegral ℤ α) (him : α.i
       (by rw [house_le_iff halg]; exact fun z hz => (hroots z hz).right.right)
       (by rw [← norm_eq_re_of_im_zero him hpos]; exact self_norm_le_house halg)⟩
 
+/-- For integers `a ≡ b mod 2`, the number `(a + b√21)/2` satisfies `IsTotallyPosMax` if and only
+if `0 ≤ b` and `b√21 < a`. -/
 private lemma isTotallyPosMax_quadratic_21_iff {a b : ℤ} (heven : Even (a - b)) :
     IsTotallyPosMax (((a : ℂ) + (b : ℂ) * (√21 : ℂ)) / 2) ↔ 0 ≤ b ∧ (b : ℝ) * √21 < a := by
   set α : ℂ := ((a : ℂ) + (b : ℂ) * (√21 : ℂ)) / 2
@@ -361,6 +418,8 @@ private lemma multiset_sum_cast {α R : Type*} [CommRing R] (T : Multiset α) (f
   rw [show (fun x => (f x : R)) = (Int.castRingHom R) ∘ f from rfl, ← Multiset.map_map,
     ← map_multiset_sum]; rfl
 
+/-- The normal closure in `ℂ` of the field generated over `ℚ` by a finite set `s` of algebraic
+numbers is a finite Galois extension of `ℚ` containing `s`. -/
 lemma normalClosure_adjoin_galois (s : Set ℂ) [Finite s]
     (hint : ∀ x ∈ s, IsIntegral ℚ x) : let L := normalClosure ℚ (adjoin ℚ s) ℂ
     FiniteDimensional ℚ L ∧ Normal ℚ L ∧ IsGalois ℚ L ∧ ∀ x ∈ s, x ∈ L := by
@@ -372,6 +431,9 @@ lemma normalClosure_adjoin_galois (s : Set ℂ) [Finite s]
   have _ : Algebra.IsSeparable ℚ L := Algebra.IsSeparable.of_integral _ _
   exact ⟨inferInstance, inferInstance, ⟨⟩, fun x hx => le_normalClosure _ (subset_adjoin ℚ s hx)⟩
 
+/-- If a multiset of numbers satisfying `IsTotallyPosMax` has sum `(15 + 3√21)/2`, then each of
+them lies in `ℚ(√21)`: an automorphism fixing `√21` fixes the sum and cannot increase any
+summand, so it fixes every summand. -/
 private lemma ostrik_galois_mem_quad21 (S : Multiset ℂ) (hS : ∀ α ∈ S, IsTotallyPosMax α)
     (hsum : S.sum = (15 + 3 * (√21 : ℂ)) / 2) :
     ∀ α ∈ S, α ∈ adjoin ℚ ({(√21 : ℂ)} : Set ℂ) := by
@@ -433,6 +495,7 @@ private lemma ostrik_galois_mem_quad21 (S : Multiset ℂ) (hS : ∀ α ∈ S, Is
   exact hmap ⟨⟨α, hmem_L α hα⟩,
     by rw [← IsGalois.fixedField_fixingSubgroup M]; exact hfix α hα, rfl⟩
 
+/-- A multiset of positive integers with sum `3` is `{3}`, `{1, 2}` or `{1, 1, 1}`. -/
 private lemma multiset_pos_sum_three {B : Multiset ℤ} (hpos : ∀ k ∈ B, 1 ≤ k) (hsum : B.sum = 3) :
     B = {3} ∨ B = {1, 2} ∨ B = {1, 1, 1} := by
   induction B using Quot.inductionOn with
@@ -454,7 +517,14 @@ private lemma multiset_pos_sum_three {B : Multiset ℤ} (hpos : ∀ k ∈ B, 1 �
       have : 0 ≤ t.sum := List.sum_nonneg fun x hx => by linarith [hpos x (by simp [hx])]
       simp only [List.sum_cons] at hsum; omega
 
-/-- **Lemma A.4.2** (`decom`): the 3 decompositions of `(15 + 3 √21) / 2` in `IsTotallyPosMax`. -/
+/-- **Lemma A.4.2.** If a multiset `S` of totally positive algebraic integers, each equal to its
+own house (`IsTotallyPosMax`), has sum `(15 + 3√21)/2`, then `S` is one of
+
+1. `{(15 + 3√21)/2}`,
+2. `{(5 + √21)/2, 5 + √21}`,
+3. `{(5 + √21)/2, (5 + √21)/2, (5 + √21)/2}`.
+
+That each of the three does occur is `isTotallyPosMax_of_mem_decomposition`. -/
 theorem totallyPositive_decomposition_classification (S : Multiset ℂ)
     (hS : ∀ α ∈ S, IsTotallyPosMax α)
     (hsum : S.sum = (15 + 3 * (√21 : ℂ)) / 2) :
@@ -529,7 +599,9 @@ theorem totallyPositive_decomposition_classification (S : Multiset ℂ)
     congr 2; push_cast; ring
   · rw [h3]; right; right; simp
 
-/-- Converse of Lemma A.4.2: all 3 multisets satisfy `IsTotallyPosMax` and sum to `(15+3√21)/2`. -/
+/-- The converse half of **Lemma A.4.2**: each of the multisets `{(15 + 3√21)/2}`,
+`{(5 + √21)/2, 5 + √21}` and `{(5 + √21)/2, (5 + √21)/2, (5 + √21)/2}` consists of numbers
+satisfying `IsTotallyPosMax` and has sum `(15 + 3√21)/2`. -/
 theorem isTotallyPosMax_of_mem_decomposition :
     let α1 : ℂ := (5 + (√21 : ℂ)) / 2; let α2 : ℂ := 5 + (√21 : ℂ)
     let α3 : ℂ := (15 + 3 * (√21 : ℂ)) / 2
@@ -548,7 +620,14 @@ theorem isTotallyPosMax_of_mem_decomposition :
   exact ⟨⟨by simp [h3], by simp⟩, ⟨by simp [h1, h2], by rw [Multiset.sum_pair]; ring⟩,
     ⟨by simp [h1], by simp only [Multiset.insert_eq_cons, sum_cons, Multiset.sum_singleton]; ring⟩⟩
 
-/-- Non-closure under multiplication in Case (2) of Lemma A.4.2. -/
+/-! ### Non-closure under multiplication
+
+In decompositions (2) and (3) of Lemma A.4.2 the dimensions would be
+`d = √((5 + √21)/2) = (√3 + √7)/2` and, in case (2), also `√(5 + √21)`. The paper observes that
+the subgroup of `ℂ` generated by `1` and these dimensions is not closed under multiplication. -/
+
+/-- Decomposition (2) of Lemma A.4.2 does not give a ring: with `d = (√3 + √7)/2`, the square
+`d²` is not an integer combination of `1`, `d` and `√(5 + √21)`. -/
 theorem ostrik_decom_case2_not_closed :
     ¬ ∃ k m n : ℤ, ((√3 + √7) / 2) ^ 2 =
       (k : ℝ) + (m : ℝ) * ((√3 + √7) / 2) + (n : ℝ) * √(5 + √21) := by
@@ -605,7 +684,8 @@ theorem ostrik_decom_case2_not_closed :
       rat_sq_ne_of_irrational (N := 7) (irrational_sqrt_of_sq_bounds (m := 2)
       (by norm_num) (by norm_num)) (sub_eq_zero.mp h)]
 
-/-- Non-closure under multiplication in Case (3) of Lemma A.4.2 (corollary of Case (2) at `n=0`). -/
+/-- Decomposition (3) of Lemma A.4.2 does not give a ring: with `d = (√3 + √7)/2`, the square
+`d²` is not an integer combination of `1` and `d`. -/
 theorem ostrik_decom_case3_not_closed :
     ¬ ∃ k m : ℤ, ((√3 + √7) / 2) ^ 2 = (k : ℝ) + (m : ℝ) * ((√3 + √7) / 2) :=
   fun ⟨k, m, h⟩ => ostrik_decom_case2_not_closed ⟨k, m, 0, by simpa using h⟩

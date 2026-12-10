@@ -28,15 +28,60 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Data.Int.GCD
 
 /-!
-# Section 4.2: Jacobsthal Estimates and Geometry of Numbers
-Formalizes Section 4.2 (`section:jones`) of Calegari–Morrison–Snyder (arXiv:1004.0665v2):
-`exists_ap_coprime_of_jacobsthal_le` (Def. 4.2.1),
-`jacobsthal_sq_le_div_eleven`/`jacobsthal_le_two_fifths_sub_one` (Lemmas 4.2.2–3),
-`four_cos_lt_cos_add_cos_of_sq_add_sq_lt` (Lemma 4.2.7),
-`latticeLambda`/`four_cos_le_house_of_short_coprime_vector` (Def. 4.2.8 & Lemma 4.2.9),
-`gauss_reduction`, `fourZeta_classification` (Thm. 4.2.6, modulus form), and
-`etaVal`/`house_etaVal_add_classification`
-(Lemma 4.2.5). -/
+# Sums `ζ_N^a + ζ_N^{-a} + ζ_N^b + ζ_N^{-b}` with small house: the geometry of numbers argument
+
+This file formalizes the geometry of numbers argument of Section 4.2 ("Estimates") of Calegari,
+Morrison, Snyder, *Cyclotomic integers, fusion categories, and subfactors* (arXiv:1004.0665v2),
+which follows A. J. Jones. For `β = ζ_N^a + ζ_N^{-a} + ζ_N^b + ζ_N^{-b}` the Galois conjugates of
+`β` are the numbers `2 cos(2πr/N) + 2 cos(2πs/N)` for `(r, s)` a vector of the lattice
+`Λ_{a,b,N}` that is coprime to `N`. A short such vector gives a large conjugate (Lemma 4.2.9),
+and the Jacobsthal function bounds of `Papers.arxiv_1004_0665.SmallSums.Estimates` produce one
+unless `(a, b)` satisfies one of a few explicit linear relations modulo `N` (Theorem 4.2.6).
+A one-dimensional version of the argument treats `η + ζ_N^a + ζ_N^{-a}` (Lemma 4.2.5).
+
+## Main definitions
+
+* `latticeLambda a b N`: the lattice `Λ_{a,b,N} = {(x, y) ∈ ℤ² | x * a - y * b ≡ 0 mod N}`
+  (Definition 4.2.8).
+* `IsCoprimeToN a b N p`: the vector `p` is congruent modulo `N` to `k • (b, a)` for some `k`
+  coprime to `N`.
+* `etaVal`: the number `η = ζ₁₂ + ζ₂₀ + ζ₂₀¹⁷`.
+
+## Main results
+
+* `four_cos_le_house_of_short_coprime_vector`: Lemma 4.2.9, a vector `p` coprime to `N` with
+  `‖p‖² ≤ (2/49) N²` forces `4 cos(2π/7) ≤ house β`.
+* `gauss_reduction`: a rank two sublattice of `ℤ²` of index `N` has a reduced basis, with Gram
+  form `A x² + B x y + C y²`, `|B| ≤ A ≤ C` and `4AC - B² = 4N²`.
+* `fourZeta_exists_large_conj_strong`: Theorem 4.2.6 in the form used later. For `N > 230`,
+  `N ≠ 330, 390` and `gcd(a, b) = 1`, either `numRoots β ≤ 2` or `β` has a real conjugate `z` with
+  `|z| > 4 cos(2π/7)` and, in addition, `numRoots (1 + β) ≤ 2` or `|1 + z| > 4 cos(2π/7)`.
+* `fourZeta_classification`, `fourZeta_house_classification`: Theorem 4.2.6 with the three
+  alternatives of the paper, item (3) being stated with `|z|`, respectively with `house β`.
+* `house_etaVal_add_classification`: Lemma 4.2.5, for `β = η + ζ_N^a + ζ_N^{-a}` with
+  `gcd(a, N) = 1`, either `house β = 2 cos(2π/60)`, or `β` is conjugate to `η`, or
+  `4 cos(2π/7) ≤ house β`.
+
+## Implementation notes
+
+* Item (3) of the printed Theorem 4.2.6 asserts that `β` has a *positive* conjugate larger than
+  `4 cos(2π/7)`. This fails for `N = 232`, `(a, b) = (116, 1)`: every conjugate of `β` is
+  `-2 + 2 cos(πk/116)` with `k` odd, hence negative, while `β` is neither a sum of at most two
+  roots of unity nor conjugate to `(1 + √5)/√2` or `√6`. The statements here therefore use the
+  absolute value of a real conjugate, which is what the conclusion `4 cos(2π/7) ≤ house β` needs.
+* The printed proof reduces to a lattice vector `(x, y)` with `x² + y² ≤ 24` and `gcd(x, y) > 1`
+  and lists `(2, 2)`, `(3, 3)`, `(2, 4)` up to sign and order. Vectors with a zero coordinate
+  also occur (the example above has `(2, 0) ∈ Λ_{a,b,N}`). The proof here works with
+  `x² + y² ≤ 26` and treats `(0, 2)`, `(0, 3)`, `(0, 4)`, `(0, 5)`, `(2, 2)`, `(3, 3)`, `(2, 4)`.
+  In several of these cases the large conjugate that is produced is negative.
+* Under the hypotheses of Theorem 4.2.6 the alternative "conjugate to `(1 + √5)/√2` or `√6`"
+  is not needed: `fourZeta_classification` is deduced from
+  `fourZeta_exists_large_conj_strong`, which has only the other two alternatives.
+* Lemma 4.2.5 is stated with the hypothesis `gcd(a, N) = 1`, which the paper leaves implicit.
+  The finitely many `N` left over by Lemma 4.2.3 are handled by a `decide` computation
+  (`etaCaseOk_all`) instead of the numerical table of houses described in the paper.
+-/
+
 public section
 
 open scoped BigOperators Real Polynomial ArithmeticFunction.omega
@@ -48,7 +93,7 @@ attribute [local instance] Complex.isCyclotomicExtension_cyclotomicIntermediateF
 
 private noncomputable abbrev cycHom := Complex.cyclotomicRingHom
 
-/-! ### 4. Lattice $\Lambda_{a,b,N}$, Lemma 4.2.9, Gauss Reduction, and Theorem 4.2.6 -/
+/-! ### The lattice `Λ_{a,b,N}` and Lemma 4.2.9 -/
 
 private lemma sq_of_abs {x c : ℝ} (hc : 0 ≤ c) (h : |x| ≤ c) : x ^ 2 ≤ c ^ 2 := by
   nlinarith [sq_abs x, abs_nonneg x]
@@ -59,13 +104,18 @@ private lemma two_cos_zeta {N : ℕ} (hN : 0 < N) {x : ℤ} {c : ℝ}
   simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, Complex.re_ofNat,
     Complex.im_ofNat] at hre; linarith
 
-/-- **Definition 4.2.8**: Lattice `Λ_{a,b,N} = { (x, y) ∈ ℤ² | x*a - y*b ≡ 0 [ZMOD N] }`. -/
+/-- **Definition 4.2.8.** The lattice `Λ_{a,b,N}` of integer vectors `(x, y)` with
+`x * a - y * b ≡ 0` modulo `N`. -/
 def latticeLambda (a b : ℤ) (N : ℕ) : Set (ℤ × ℤ) := { p | p.fst * a - p.snd * b ≡ 0 [ZMOD N] }
 
-/-- Coprimality to `N` in `Λ_{a,b,N}`: `∃ k, Nat.Coprime k N ∧ p ≡ k • (b, a) [ZMOD N]`. -/
+/-- The vector `p` is *coprime to `N`* (relative to `a` and `b`) if `p ≡ k • (b, a)` modulo `N`
+for some `k` coprime to `N`. Such a vector lies in `latticeLambda a b N`. When `gcd(a, b) = 1`
+this is the paper's condition that the image of `p` under the reduction map
+`Λ_{a,b,N} → ℤ/Nℤ` is a unit. -/
 def IsCoprimeToN (a b : ℤ) (N : ℕ) (p : ℤ × ℤ) : Prop :=
   ∃ k : ℕ, Nat.Coprime k N ∧ p.fst ≡ (k : ℤ) * b [ZMOD N] ∧ p.snd ≡ (k : ℤ) * a [ZMOD N]
 
+/-- The sum `β = ζ_N^a + ζ_N^{-a} + ζ_N^b + ζ_N^{-b}` studied in Section 4.2. -/
 private noncomputable abbrev fourZeta (N : ℕ) (a b : ℤ) : ℂ :=
   zeta N ^ a + zeta N ^ (-a) + zeta N ^ b + zeta N ^ (-b)
 
@@ -79,6 +129,8 @@ private lemma fourZeta_int {N : ℕ} (hN : 0 < N) (a b : ℤ) : IsCyclotomicInt 
   exact (((cycRoot (hz.zpow a)).add (cycRoot (hz.zpow (-a)))).add (cycRoot (hz.zpow b))).add
     (cycRoot (hz.zpow (-b)))
 
+/-- For `k` coprime to `N`, the real number `2 cos(2πka/N) + 2 cos(2πkb/N)` is a Galois conjugate
+of `fourZeta N a b`. -/
 private lemma fourZeta_conj {N : ℕ} (hN : 0 < N) (a b k : ℤ) (hk : Int.gcd k N = 1) :
     ((2 * cN N (k * a : ℤ) + 2 * cN N (k * b : ℤ) : ℝ) : ℂ) ∈
       (minpoly ℚ (fourZeta N a b)).rootSet ℂ := by
@@ -97,6 +149,9 @@ private lemma fourZeta_conj {N : ℕ} (hN : 0 < N) (a b k : ℤ) (hk : Int.gcd k
     simp only [Complex.ofReal_add, Complex.ofReal_mul, Complex.ofReal_ofNat]
   exact hmap ▸ cyclotomicRingHom_mem_rootSet u (fourZeta_int hN a b).isAlgebraic
 
+/-- Lemma 4.2.9 with an explicit conjugate: a vector `p` coprime to `N` with
+`‖p‖² ≤ (2/49) N²` yields a real conjugate `z ≥ 4 cos(2π/7)` of `fourZeta N a b`, with strict
+inequality when `‖p‖² < (2/49) N²`. -/
 private lemma exists_conj_fourZeta_ge_of_short_coprime_vector {N : ℕ} (hN : 0 < N) {a b : ℤ}
     {p : ℤ × ℤ}
     (hcop : IsCoprimeToN a b N p)
@@ -119,8 +174,9 @@ private lemma exists_conj_fourZeta_ge_of_short_coprime_vector {N : ℕ} (hN : 0 
       simpa only [Complex.ofReal_re, hcos_eq] using h2 (by
         rw [div_pow, div_pow, ← add_div, div_lt_iff₀ (sq_pos_of_pos hN_pos)]; linarith)⟩
 
-/-- **Lemma 4.2.9** (`lemma:ineq`): coprime `p ∈ Λ_{a,b,N}` with `‖p‖² ≤ (2/49)N²` gives
-`4 * cos(2π/7) ≤ house β`. -/
+/-- **Lemma 4.2.9.** If the vector `p` is coprime to `N` (see `IsCoprimeToN`) and
+`p.1² + p.2² ≤ (2/49) N²`, then `β = ζ_N^a + ζ_N^{-a} + ζ_N^b + ζ_N^{-b}` satisfies
+`4 cos(2π/7) ≤ house β`. -/
 theorem four_cos_le_house_of_short_coprime_vector {N : ℕ} (hN : 0 < N) {a b : ℤ} {p : ℤ × ℤ}
     (hcop : IsCoprimeToN a b N p)
     (hle : (p.fst : ℝ) ^ 2 + (p.snd : ℝ) ^ 2 ≤ (2 / 49 : ℝ) * (N : ℝ) ^ 2) :
@@ -129,7 +185,12 @@ theorem four_cos_le_house_of_short_coprime_vector {N : ℕ} (hN : 0 < N) {a b : 
   exact hge.trans ((le_abs_self _).trans ((norm_eq_abs_re_of_im_eq_zero him) ▸
     norm_le_house (fourZeta_int hN a b).isAlgebraic hz))
 
-/-- Gauss reduction for a 2D integer lattice basis `u, v` with `|det(u, v)| = N > 0`. -/
+/-! ### Gauss reduction -/
+
+/-- Gauss reduction of binary quadratic forms, as used in the proof of Theorem 4.2.6. If
+`u, v ∈ ℤ²` satisfy `|det(u, v)| = N > 0`, then the lattice they span has a basis
+`μ = p u + q v`, `ν = r u + s v` with `|p s - q r| = 1` such that `A = ‖μ‖²`, `B = 2 ⟨μ, ν⟩` and
+`C = ‖ν‖²` satisfy `0 < A`, `|B| ≤ A ≤ C` and `4AC - B² = 4N²`. -/
 theorem gauss_reduction {N : ℕ} (hN : 0 < N) (u v : ℤ × ℤ)
     (hdet : |u.fst * v.snd - u.snd * v.fst| = (N : ℤ)) :
     ∃ (μ ν : ℤ × ℤ) (p q r s : ℤ), |p * s - q * r| = 1 ∧
@@ -184,6 +245,11 @@ theorem gauss_reduction {N : ℕ} (hN : 0 < N) (u v : ℤ × ℤ)
     ⟨by linarith [not_lt.mp (hstep 1 (Or.inl rfl))],
       by linarith [not_lt.mp (hstep (-1) (Or.inr rfl))]⟩, hAC, hdisc⟩
 
+/-! ### Theorem 4.2.6 -/
+
+/-- The lattice step in the proof of Theorem 4.2.6: either `fourZeta N a b` has a real conjugate
+larger than `4 cos(2π/7)`, or `Λ_{a,b,N}` contains a nonzero vector `μ` with `‖μ‖² ≤ 26` whose
+coordinates are not coprime. -/
 private lemma lattice_step_useful1 {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (h390 : N ≠ 390)
     {a b : ℤ} (hab : Int.gcd a b = 1) :
     (∃ z ∈ (minpoly ℚ (fourZeta N a b)).rootSet ℂ, z.im = 0 ∧ 4 * Real.cos (2 * π / 7) < z.re) ∨
@@ -290,6 +356,8 @@ private lemma lattice_step_useful1 {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (
   nlinarith [show 88 * (N : ℝ) * (A : ℝ) - 49 * (A : ℝ) ^ 2 - 2156 * (N : ℝ) =
     ((A : ℝ) - 27) * (88 * (N : ℝ) - 49 * (A : ℝ) - 1323) + (220 * (N : ℝ) - 35721) by ring]
 
+/-- If `N / gcd(a, N)` is at least `116` (resp. `77`), there is `k` coprime to `N` such that
+`2πka/N` is within `π/11` (resp. `π/7`) of `π` modulo `2π`. -/
 private lemma ex_near_half {N c : ℕ} (hN : 1 ≤ N) (a : ℤ)
     (hc : (c = 11 ∧ 116 ≤ N / Int.gcd a N) ∨ (c = 7 ∧ 77 ≤ N / Int.gcd a N)) :
     ∃ (k : ℤ) (δ : ℝ), Int.gcd k N = 1 ∧ |δ| ≤ π / c ∧
@@ -326,6 +394,8 @@ private lemma gcd_dvd_mul {N d : ℕ} {a b : ℤ} (hab : Int.gcd a b = 1)
   ).dvd_of_dvd_mul_right ((Int.natCast_dvd_natCast.mp (Int.gcd_dvd_right a N)).trans
     (by simpa [Int.natAbs_mul] using Int.natCast_dvd.mp hdvd))
 
+/-- If `a ≡ c * b` modulo `N` with `c ∈ {0, 1, 2}`, then `fourZeta N a b` has a real conjugate
+larger than `4 cos(2π/7)`. -/
 private lemma case_linear_pos {N : ℕ} (hN : 230 < N) {a b : ℤ} (hab : Int.gcd a b = 1)
     (c : ℤ) (hc : c = 0 ∨ c = 1 ∨ c = 2) (hdvd : (N : ℤ) ∣ a - c * b) :
     ∃ z ∈ (minpoly ℚ (fourZeta N a b)).rootSet ℂ, z.im = 0 ∧ 4 * Real.cos (2 * π / 7) < z.re := by
@@ -358,6 +428,8 @@ private lemma case_linear_pos {N : ℕ} (hN : 230 < N) {a b : ℤ} (hab : Int.gc
         hcos_lt 2 (by omega) (by omega)]
   exact hgt
 
+/-- The case `(0, 5) ∈ Λ_{a,b,N}`, that is `N ∣ 5 * b`: `fourZeta N a b` has a real conjugate
+larger than `4 cos(2π/7)`. -/
 private lemma case_0_5 {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (h390 : N ≠ 390)
     {a b : ℤ} (hab : Int.gcd a b = 1) (h5b : (N : ℤ) ∣ 5 * b) :
     ∃ z ∈ (minpoly ℚ (fourZeta N a b)).rootSet ℂ, z.im = 0 ∧ 4 * Real.cos (2 * π / 7) < z.re := by
@@ -465,6 +537,7 @@ private lemma case_0_5 {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (h390 : N ≠
       rw [div_lt_iff₀ (by positivity)]; nlinarith [Real.pi_pos]
     linarith [lt_two_cos_two_pi_div_five, four_cos_two_pi_div_seven_lt_five_halves]
 
+/-- The conclusion of `fourZeta_exists_large_conj_strong` for a number `β`. -/
 private abbrev U1S (β : ℂ) : Prop :=
   numRoots β ≤ 2 ∨ ∃ z ∈ (minpoly ℚ β).rootSet ℂ, z.im = 0 ∧ 4 * Real.cos (2 * π / 7) < |z.re| ∧
     (numRoots (1 + β) ≤ 2 ∨ 4 * Real.cos (2 * π / 7) < |1 + z.re|)
@@ -491,6 +564,10 @@ private lemma jac_neg_conj {N : ℕ} (hN : 0 < N) {a b k : ℤ} (hk : Int.gcd k 
   by simp only [Complex.ofReal_re]; exact lt_of_lt_of_le (by linarith) (neg_le_abs _),
   Or.inr (by simp only [Complex.ofReal_re]; exact lt_of_lt_of_le (by linarith) (neg_le_abs _))⟩
 
+/-- The case analysis in the proof of Theorem 4.2.6: if `Λ_{a,b,N}` contains `(x, y)` with
+`0 ≤ x ≤ y`, `0 < x² + y² ≤ 26` and `gcd(x, y) > 1`, then the conclusion of
+`fourZeta_exists_large_conj_strong` holds. The vector is one of `(0, 2)`, `(0, 3)`, `(0, 4)`,
+`(0, 5)`, `(2, 2)`, `(3, 3)`, `(2, 4)`. -/
 private lemma small_vector_reduced {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (h390 : N ≠ 390)
     {a b x y : ℤ} (hab : Int.gcd a b = 1) (hlam : x * a - y * b ≡ 0 [ZMOD N])
     (hx0 : 0 ≤ x) (hxy : x ≤ y) (hpos : 0 < x ^ 2 + y ^ 2) (hle26 : x ^ 2 + y ^ 2 ≤ 26)
@@ -615,7 +692,16 @@ private lemma small_vector_reduced {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (
       linarith [cos_ge_one_sub_sq_div_two δ, cos_ge_one_sub_sq_div_two (2 * δ),
           four_cos_two_pi_div_seven_lt_five_halves]
 
-/-- Strengthened **Theorem 4.2.6** yielding both 4-term and 5-term (`1 + β`) house bounds. -/
+/-- **Theorem 4.2.6** (strengthened, absolute value form). Let `N > 230`, `N ≠ 330, 390`,
+`gcd(a, b) = 1` and `β = ζ_N^a + ζ_N^{-a} + ζ_N^b + ζ_N^{-b}`. Then either `numRoots β ≤ 2`, or
+`β` has a real Galois conjugate `z` with `|z| > 4 cos(2π/7)` such that, moreover,
+`numRoots (1 + β) ≤ 2` or `|1 + z| > 4 cos(2π/7)`.
+
+This differs from the printed statement in two ways. The paper claims a *positive* conjugate
+larger than `4 cos(2π/7)`, which is false for `N = 232`, `(a, b) = (116, 1)`, where all
+conjugates are negative; the absolute value is used instead. The final clause about `1 + β`
+replaces the use of positivity when the paper applies the theorem to `β - 1` in the proof of
+Theorem 4.2.10. -/
 theorem fourZeta_exists_large_conj_strong {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (h390 : N ≠ 390)
     {a b : ℤ} (hab : Int.gcd a b = 1) :
     let β := zeta N ^ a + zeta N ^ (-a) + zeta N ^ b + zeta N ^ (-b)
@@ -644,6 +730,13 @@ theorem fourZeta_exists_large_conj_strong {N : ℕ} (hN : 230 < N) (h330 : N ≠
         (by simpa [neg_sub] using hlam₁.neg) hy₁ (by omega) (by linarith [hq₁, hqpos])
         (by linarith [hq₁, hqle]) (by rwa [Int.gcd_comm, hg₁])
 
+/-- **Theorem 4.2.6** (absolute value form). Let `N > 230`, `N ≠ 330, 390`, `gcd(a, b) = 1` and
+`β = ζ_N^a + ζ_N^{-a} + ζ_N^b + ζ_N^{-b}`. Then `numRoots β ≤ 2`, or `β` is Galois conjugate to
+`(1 + √5)/√2` or to `√6`, or `β` has a real conjugate `z` with `|z| > 4 cos(2π/7)`.
+
+The printed item (3) asks for a positive conjugate, which is false in general (see
+`fourZeta_exists_large_conj_strong`). The two middle alternatives are kept to match the paper;
+the proof never produces them. -/
 theorem fourZeta_classification {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (h390 : N ≠ 390)
     {a b : ℤ} (hab : Int.gcd a b = 1) :
     let β := zeta N ^ a + zeta N ^ (-a) + zeta N ^ b + zeta N ^ (-b)
@@ -653,6 +746,9 @@ theorem fourZeta_classification {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (h39
   (fourZeta_exists_large_conj_strong hN h330 h390 hab).imp_right fun ⟨z, hz, him, hgt, _⟩ =>
     Or.inr (Or.inr ⟨z, hz, him, hgt⟩)
 
+/-- **Theorem 4.2.6** (house form). Let `N > 230`, `N ≠ 330, 390`, `gcd(a, b) = 1` and
+`β = ζ_N^a + ζ_N^{-a} + ζ_N^b + ζ_N^{-b}`. Then `numRoots β ≤ 2`, or `β` is Galois conjugate to
+`(1 + √5)/√2` or to `√6`, or `4 cos(2π/7) ≤ house β`. -/
 theorem fourZeta_house_classification {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (h390 : N ≠ 390)
     {a b : ℤ} (hab : Int.gcd a b = 1) :
     let β := zeta N ^ a + zeta N ^ (-a) + zeta N ^ b + zeta N ^ (-b)
@@ -662,9 +758,9 @@ theorem fourZeta_house_classification {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330
     h.imp_right fun ⟨z, hz, him, hgt⟩ => hgt.le.trans ((norm_eq_abs_re_of_im_eq_zero him) ▸
       norm_le_house (fourZeta_int (by omega : 0 < N) a b).isAlgebraic hz)
 
-/-! ### 5. The Value $\eta$ and Lemma 4.2.5 -/
+/-! ### The number `η` and Lemma 4.2.5 -/
 
-/-- The cyclotomic integer $\eta = \zeta_{12} + \zeta_{20} + \zeta_{20}^{17}$ from Lemma 4.2.5. -/
+/-- The cyclotomic integer `η = ζ₁₂ + ζ₂₀ + ζ₂₀¹⁷ ≈ 2.40487` of Lemma 4.2.5. -/
 noncomputable def etaVal : ℂ := zeta 12 + zeta 20 + zeta 20 ^ 17
 
 lemma etaVal_def : etaVal = zeta 12 + zeta 20 + zeta 20 ^ 17 := by rfl
@@ -788,6 +884,7 @@ private lemma house_eq_cycHom60 {α β : ℂ} (hα : IsCyclotomicInt α) (u : (Z
   hmap ▸ house_eq_of_isGaloisConjugate ((isGaloisConjugate_iff_mem_rootSet hα.isAlgebraic).mpr
     (cyclotomicRingHom_mem_rootSet u hα.isAlgebraic)).symm
 
+/-- `η` is its own largest conjugate in absolute value. -/
 private lemma house_etaVal : house etaVal = ‖etaVal‖ := by
   refine le_antisymm ((house_le_iff eta_int.isAlgebraic).mpr fun z hz => ?_)
     (self_norm_le_house eta_int.isAlgebraic)
@@ -861,6 +958,8 @@ private lemma house_z60 : house (z60 + z60 ^ (-1 : ℤ)) = 2 * Real.cos (2 * π 
     conv_lhs at hself => rw [heq, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by linarith)]
     exact hself
 
+/-- For `k` coprime to `lcm 60 N`, the absolute value of the conjugate of `η + ζ_N^a + ζ_N^{-a}`
+under `ζ ↦ ζ^k` is at most its house. -/
 private lemma eta_conj {N : ℕ} (hN : 1 ≤ N) (a k : ℤ) (hk : Int.gcd k (Nat.lcm 60 N) = 1) :
     |c60 (k * 5 : ℤ) + c60 (k * 3 : ℤ) + c60 (k * 51 : ℤ) +
       2 * Real.cos (2 * π * ((k * a : ℤ) : ℝ) / N)| ≤
@@ -889,6 +988,8 @@ private lemma eta_conj {N : ℕ} (hN : 1 ≤ N) (a k : ℤ) (hk : Int.gcd k (Nat
     (hmap ▸ cyclotomicRingHom_mem_rootSet u hβ_int.isAlgebraic)
   rwa [Complex.norm_real, Real.norm_eq_abs] at hle
 
+/-- Lemma 4.2.5 for `N = A` and `a = r` in the eight listed cases `(A, ±r)`, which are treated
+individually. -/
 private lemma eta_special_cases {A r : ℕ} (hr_lt : r < A)
     (hspec : (A, min r (A - r)) ∈ [(4, 1), (12, 5), (20, 7), (20, 9),
       (60, 17), (60, 19), (60, 23), (60, 29)]) :
@@ -990,6 +1091,10 @@ private lemma eta_special_cases {A r : ℕ} (hr_lt : r < A)
     rw [z60_red (n := 51) (by omega), z60_red (n := 47) (by omega), z60_red (n := 31) (by omega)]
     linear_combination h7
 
+/-- Boolean certificate for Lemma 4.2.5 at `N = A * M`, `A = gcd(N, 60)`, `a ≡ r` modulo `A`:
+either `M = 1` and `(A, ±r)` is one of the cases of `eta_special_cases`, or some `b` coprime to
+`M` with `b ≡ r` modulo `A` has `|b| ≤ 7N/30`, or some `b` coprime to `M` with `b ≡ 29 r` modulo
+`A` has `|b - N/2| ≤ 7N/30`. -/
 private def etaCaseOk (A M r : ℕ) : Bool :=
   let N := A * M
   (M == 1 && (A, min r (A - r)) ∈ [(4, 1), (12, 5), (20, 7), (20, 9),
@@ -1003,8 +1108,12 @@ private lemma etaCaseOk_all : (List.range 61).all (fun A => !(decide (A ∣ 60))
     ([1, 2, 3, 4, 5, 6, 7, 10, 12] : List ℕ).all (fun M => Nat.gcd (A * M) 60 != A ||
       (List.range A).all (fun r => Nat.gcd r A != 1 || etaCaseOk A M r))) = true := by decide
 
-/-- **Lemma 4.2.5** (`lemma:etacase`): for `N ≥ 1`, `gcd(a, N) = 1`, `β = η + ζ_N^a + ζ_N^{-a}`
-has `house β = 2 cos(2π/60)`, `house β = ‖η‖`, or `4 cos(2π/7) ≤ house β`. -/
+/-- **Lemma 4.2.5.** Let `N ≥ 1`, `gcd(a, N) = 1` and `β = η + ζ_N^a + ζ_N^{-a}` with
+`η = ζ₁₂ + ζ₂₀ + ζ₂₀¹⁷`. Then `house β = 2 cos(2π/60)`, or `β` is Galois conjugate to `η` and
+`house β = ‖η‖` (which is `η` itself, a positive real number), or `4 cos(2π/7) ≤ house β`.
+
+The hypothesis `gcd(a, N) = 1` is implicit in the paper. In the second alternative the paper only
+states `house β = η`; conjugacy to `η` is recorded as well because Theorem 4.2.10 needs it. -/
 theorem house_etaVal_add_classification {N : ℕ} (hN : 1 ≤ N) (a : ℤ) (haN : Int.gcd a N = 1) :
     let β := etaVal + zeta N ^ a + zeta N ^ (-a)
     house β = 2 * Real.cos (2 * π / 60) ∨ (IsGaloisConjugate β etaVal ∧ house β = ‖etaVal‖) ∨

@@ -21,13 +21,46 @@ public import PaperLib.NumberTheory.Cyclotomic.MinimalVanishingSum
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.KroneckerWeber
 
 /-!
-# Section 10: Galois Groups of Graphs (Main Theorem 10.0.1)
+# The trace identity for `(λ ^ 2 - 2) ^ 2` and cyclotomic roots of `F_n`
 
-This module completes the formalization of Section 10 ("Galois groups of graphs") of
-Calegari–Morrison–Snyder (arXiv:1004.0665v2), proving Lemma 10.1.4 (`lemma:suf2`), the
-Gross–Hironaka–McMullen cyclotomic-root finiteness bound from Mann's theorem, the cyclotomic
-`9/4` normalized-trace lower bound, and Theorem 10.0.1
-(`isDynkinAD_or_exists_simple_eigenvalue_sq_not_abelian`).
+This file supplies three ingredients of the proof of Theorem 10.0.1 of Calegari, Morrison and
+Snyder, *Cyclotomic integers, fusion categories, and subfactors* (arXiv:1004.0665v2): the trace
+identity of Lemma 10.1.4, a bound on the orders of the roots of unity that can be roots of the
+polynomials `F_n` (replacing the paper's appeal to Gross, Hironaka and McMullen), and the
+consequence of the Kronecker-Weber theorem that an algebraic integer generating an abelian
+extension of `ℚ` is a cyclotomic integer.
+
+## Main definitions
+
+* `graphK Γ v`: the integer `K(Γ)` of Lemma 10.1.4, given by an explicit formula in the vertex
+  degrees of `Γ` and its number of `4`-cycles.
+* `polyL1Norm A`: the sum of the absolute values of the coefficients of `A : ℤ[X]`, as a natural
+  number.
+
+## Main results
+
+* `sum_adjEigenvalues_sq_sub_two_sq`: for any finite simple graph, `∑ (λ ^ 2 - 2) ^ 2` over the
+  adjacency eigenvalues is `2 * |W| + ∑ (2 * d_u - 1) * (d_u - 2) + c₄`, where `c₄` counts
+  `4`-cycles with a base point and direction.
+* `sum_extendGraph_eigenvalues_sq_sub_two_sq`: for every `m ≥ 1`, the eigenvalues of
+  `extendGraph Γ v m` satisfy `∑ (λ ^ 2 - 2) ^ 2 = 2 * (|V| + m) + graphK Γ v` (Lemma 10.1.4).
+* `mann_cyclotomic_root_order_bound`: if `A` has degree `D` and is not `± X ^ r * polyRev D A`,
+  then every root of unity `ζ` with `ζ ^ k * A(ζ) = (polyRev D A)(ζ)` has order dividing
+  `d * primorial (2 * polyL1Norm A)` for some `1 ≤ d ≤ D`, or `2 * d` for some `1 ≤ d ≤ 2 * D`.
+  The bound does not depend on `k`.
+* `isCyclotomicInt_of_isAbelianGalois`: an algebraic integer `α` with `ℚ(α)/ℚ` abelian is a
+  cyclotomic integer.
+* `extendRecipPoly_map_complex`: over `ℂ`, `extendRecipPoly Γ v m` is the product of
+  `X ^ 2 - λ_i * X + 1` over the eigenvalues `λ_i` of `extendGraph Γ v m`.
+
+## Implementation notes
+
+* Lemma 10.1.4 is proved by counting closed walks of length `2` and `4`, for all `m ≥ 1` and
+  with an explicit constant; the paper compares coefficients of `F_n` for large `n`.
+* The paper bounds the number of eigenvalues of the form `ζ + ζ⁻¹` by citing Gross, Hironaka and
+  McMullen, *Cyclotomic factors of Coxeter polynomials* (2009). The statement that is needed is
+  proved here from Mann's theorem (`PaperLib.NumberTheory.Cyclotomic.MinimalVanishingSum`).
+* `polyL1Norm` takes values in `ℕ`; `Graph/Heights.lean` has a real-valued variant `polyL1`.
 -/
 
 public section
@@ -37,10 +70,12 @@ open Complex Matrix Polynomial SimpleGraph
 
 namespace Papers.arxiv_1004_0665
 
-/-! ### 5. Lemma 10.1.4 (`lemma:suf2`): Exact Quartic Trace Identity -/
+/-! ### Lemma 10.1.4: the sum of `(λ ^ 2 - 2) ^ 2` over the eigenvalues -/
 
-/-- The exact graph constant $K(\Gamma, v) \in \mathbb{Z}$ such that for every $m \ge 1$,
-$\sum_{\lambda} (\lambda^2 - 2)^2 = 2(|V| + m) + K(\Gamma, v)$. -/
+/-- The constant `K(Γ)` of Lemma 10.1.4 (see `sum_extendGraph_eigenvalues_sq_sub_two_sq`):
+`graphK Γ v = ∑ u, (2 * d_u - 1) * (d_u - 2) + (4 * d_v - 4) + c₄`, where `d_u` is the degree of
+`u` in `Γ` and `c₄` is the number of quadruples `(a, b, c, d)` of vertices forming a `4`-cycle
+`a - b - c - d - a` with `a ≠ c` and `b ≠ d`. -/
 @[expose] def graphK {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) : ℤ :=
   (∑ u : V, (2 * (Γ.degree u : ℤ) - 1) * ((Γ.degree u : ℤ) - 2)) +
@@ -67,8 +102,7 @@ private lemma gtm_sum_adj_pair_eq_degree_sq {W : Type*} [Fintype W]
   refine Finset.sum_congr rfl fun b _ => ?_
   by_cases h1 : G.Adj u a <;> by_cases h2 : G.Adj u b <;> simp [h1, h2]
 
-/-- For any finite simple graph `G`, `∑ i, G.adjEigenvalues i ^ 2 = ∑ u, G.degree u`
-and `∑ i, G.adjEigenvalues i ^ 4 = tr(A^4) = 2 ∑ d_u^2 - ∑ d_u + |ord C_4(G)|`. -/
+/-- The trace of the square of the adjacency matrix is the sum of the vertex degrees. -/
 private lemma trace_adjMatrix_pow_two {W : Type*} [Fintype W] [DecidableEq W]
     (G : SimpleGraph W) [DecidableRel G.Adj] :
     ((G.adjMatrix ℝ) ^ 2).trace = ∑ u : W, (G.degree u : ℝ) := by
@@ -80,6 +114,7 @@ private lemma trace_adjMatrix_pow_two {W : Type*} [Fintype W] [DecidableEq W]
   · simp [h, G.symm.symm _ _ h]
   · simp [h]
 
+/-- The trace of the fourth power of the adjacency matrix is `2 * ∑ d_u ^ 2 - ∑ d_u + c₄`. -/
 private lemma trace_adjMatrix_pow_four {W : Type*} [Fintype W] [DecidableEq W]
     (G : SimpleGraph W) [DecidableRel G.Adj] :
     ((G.adjMatrix ℝ) ^ 4).trace =
@@ -189,8 +224,9 @@ private lemma trace_adjMatrix_pow_four {W : Type*} [Fintype W] [DecidableEq W]
     linarith
   rw [hterm1, hterm2]; ring
 
-/-- For any finite simple graph `G`,
-`∑ i, (λ_i^2 - 2)^2 = 2 |W| + ∑ u, (2 d_u - 1)(d_u - 2) + |ord C_4(G)|`. -/
+/-- For any finite simple graph `G` on `W` with eigenvalues `λ_i` and vertex degrees `d_u`,
+`∑ i, (λ_i ^ 2 - 2) ^ 2 = 2 * |W| + ∑ u, (2 * d_u - 1) * (d_u - 2) + c₄`, where `c₄` is the
+number of quadruples `(a, b, c, d)` forming a `4`-cycle with `a ≠ c` and `b ≠ d`. -/
 lemma sum_adjEigenvalues_sq_sub_two_sq {W : Type*} [Fintype W] [DecidableEq W]
     (G : SimpleGraph W) [DecidableRel G.Adj] :
     ∑ i : Fin (Fintype.card W), (G.adjEigenvalues i ^ 2 - 2) ^ 2 =
@@ -350,6 +386,7 @@ private lemma gtm_extendGraph_degree_inr {V : Type*} [Fintype V] [DecidableEq V]
         simp only [ne_eq, Sum.inr.injEq, Fin.ext_iff]; omega
       simp [← SimpleGraph.card_neighborFinset_eq_degree, heq, Finset.card_pair hne, hilast]
 
+/-- No `4`-cycle of `extendGraph Γ v m` passes through a vertex of the attached path. -/
 private lemma gtm_extendGraph_fourCycle_no_tail {V : Type*}
     (Γ : SimpleGraph V) (v : V) (m : ℕ) {a b c d : V ⊕ Fin m}
     (hac : a ≠ c) (hbd : b ≠ d)
@@ -397,6 +434,7 @@ private lemma gtm_extendGraph_fourCycle_no_tail {V : Type*}
       · exact hac (huniq_down d a c (by omega) hda ((extendGraph Γ v m).symm.symm _ _ hcd)
           (by omega) (by omega))
 
+/-- `extendGraph Γ v m` and `Γ` have the same number of `4`-cycles. -/
 private lemma gtm_extendGraph_card_fourCycles {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m : ℕ) :
     (Finset.univ.filter (fun q : (V ⊕ Fin m) × (V ⊕ Fin m) × (V ⊕ Fin m) × (V ⊕ Fin m) =>
@@ -447,8 +485,10 @@ private lemma gtm_extendGraph_card_fourCycles {V : Type*} [Fintype V] [Decidable
               (extendGraph_adj Γ v m _ _).mp hab, (extendGraph_adj Γ v m _ _).mp hbc,
               (extendGraph_adj Γ v m _ _).mp hcd, (extendGraph_adj Γ v m _ _).mp hda⟩
 
-/-- **Lemma 10.1.4 (`lemma:suf2`)**: For every `m ≥ 1`,
-`∑ i, ((extendGraph Γ v m).adjEigenvalues i ^ 2 - 2) ^ 2 = 2 * (|V| + m) + graphK Γ v`. -/
+/-- **Lemma 10.1.4.** For every `m ≥ 1`, the eigenvalues `λ` of `extendGraph Γ v m` satisfy
+`∑ (λ ^ 2 - 2) ^ 2 = 2 * (|V| + m) + graphK Γ v`. The paper asserts this for sufficiently large
+`n = |V| + m` with an unspecified constant `K(Γ)`; here the constant is explicit and the identity
+holds as soon as `m ≥ 1`. -/
 theorem sum_extendGraph_eigenvalues_sq_sub_two_sq {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) {m : ℕ} (hm : 1 ≤ m) :
     ∑ i : Fin (Fintype.card (V ⊕ Fin m)),
@@ -503,9 +543,9 @@ theorem sum_extendGraph_eigenvalues_sq_sub_two_sq {V : Type*} [Fintype V] [Decid
   push_cast
   ring
 
-/-! ### 6. Gross–Hironaka–McMullen Cyclotomic-Root Finiteness from Mann's Theorem -/
+/-! ### Roots of unity among the roots of `F_n`, via Mann's theorem -/
 
-/-- The $\ell^1$ norm $\sum_j |a_j|$ of an integer polynomial $A(t) = \sum a_j t^j$. -/
+/-- The `ℓ¹` norm `∑ j, |a_j|` of `A = ∑ j, a_j * X ^ j` in `ℤ[X]`, as a natural number. -/
 def polyL1Norm (A : ℤ[X]) : ℕ :=
   ∑ j ∈ A.support, (A.coeff j).natAbs
 
@@ -579,7 +619,7 @@ private lemma sum_fin_getElem_eq_list_sum {α : Type*} (l : List α) (g : α →
     simp only [List.length_cons, Fin.sum_univ_succ, List.map_cons, List.sum_cons]
     exact congrArg (_ + ·) ih
 
-/-- Express `polyL1Norm A` as a sum over `Finset.range (D + 1)` whenever `A.natDegree ≤ D`. -/
+/-- `polyL1Norm A` as a sum over `Finset.range (D + 1)`, valid whenever `A.natDegree ≤ D`. -/
 lemma polyL1Norm_eq_sum_range {D : ℕ} {A : ℤ[X]} (hdeg : A.natDegree ≤ D) :
     polyL1Norm A = ∑ j ∈ Finset.range (D + 1), (A.coeff j).natAbs := by
   rw [polyL1Norm]
@@ -1135,11 +1175,15 @@ private lemma gtm_eq_C_mul_X_pow_mul_polyRev {D s : ℕ} {ε : ℤ} {A : ℤ[X]}
   · rw [ite_eq_right hjs, ite_eq_left (by omega : s - D ≤ j), coeff_polyRev_eq,
       ite_eq_right (by omega : ¬ j - (s - D) ≤ D), mul_zero]
 
-/-- **Cyclotomic-root order bound via Mann's theorem (Gross–Hironaka–McMullen)**:
-If `A ∈ ℤ[X]` has degree `D` (`A.coeff D ≠ 0`) and is not reciprocal or anti-reciprocal
-(`A ≠ ± X^r * polyRev D A`), then every root of unity `ζ` solving `ζ^k * A(ζ) = (polyRev D A)(ζ)`
-has order dividing either `d * primorial (2 * polyL1Norm A)` for some `1 ≤ d ≤ D`,
-or `2 * d` for some `1 ≤ d ≤ 2 * D`. -/
+/-- A bound on the orders of roots of unity among the roots of `X ^ k * A - polyRev D A`, proved
+from Mann's theorem on vanishing sums of roots of unity. Let `A : ℤ[X]` have degree `D`
+(`A.natDegree ≤ D` and `A.coeff D ≠ 0`) and suppose `A` is not of the form
+`± X ^ r * polyRev D A`. Then every root of unity `ζ` with `ζ ^ k * A(ζ) = (polyRev D A)(ζ)`
+satisfies `ζ ^ (d * primorial (2 * polyL1Norm A)) = 1` for some `1 ≤ d ≤ D`, or `ζ ^ (2 * d) = 1`
+for some `1 ≤ d ≤ 2 * D`.
+
+This plays the role of the theorem of Gross, Hironaka and McMullen cited in the proof of
+Theorem 10.0.1: the order of `ζ` is bounded independently of `k`. -/
 theorem mann_cyclotomic_root_order_bound {D k : ℕ} {A : ℤ[X]} (hdeg : A.natDegree ≤ D)
     (hlead : A.coeff D ≠ 0)
     (hnotrec : ¬ ∃ (ε : ℤ) (r : ℕ), (ε = 1 ∨ ε = -1) ∧
@@ -1247,10 +1291,10 @@ theorem mann_cyclotomic_root_order_bound {D k : ℕ} {A : ℤ[X]} (hdeg : A.natD
       hP_union hP_pair_all
   exact hnotrec ⟨ε, s - D, hε_pm, gtm_eq_C_mul_X_pow_mul_polyRev hdeg hlead hcoeff_sym⟩
 
-/-! ### 7. Kronecker–Weber Bridge and Reciprocal Characteristic Polynomial Factorization -/
+/-! ### Abelian extensions and cyclotomic integers; factorization of `F_n` over `ℂ` -/
 
-/-- **Kronecker–Weber bridge**: Every algebraic integer `α : ℂ` whose generated extension
-`ℚ(α)/ℚ` is abelian (`IsAbelianGalois ℚ ℚ⟮α⟯`) is a cyclotomic integer (`IsCyclotomicInt α`). -/
+/-- A consequence of the Kronecker-Weber theorem: every algebraic integer `α : ℂ` such that
+`ℚ(α)/ℚ` is an abelian Galois extension is a cyclotomic integer. -/
 theorem isCyclotomicInt_of_isAbelianGalois {α : ℂ} (hint : IsIntegral ℤ α)
     (hab : IsAbelianGalois ℚ (IntermediateField.adjoin ℚ ({α} : Set ℂ))) :
     IsCyclotomicInt α := by
@@ -1303,15 +1347,15 @@ theorem isCyclotomicInt_of_isAbelianGalois {α : ℂ} (hint : IsIntegral ℤ α)
     exact (Complex.cyclotomicSubfieldAut n u ⟨β, hβ_mem⟩).property
   exact isCyclotomicInt_iff.mpr ⟨hint, n, Nat.pos_of_ne_zero hn, hα_mem⟩
 
-/-- Contrapositive of the Kronecker–Weber bridge: if an algebraic integer `α : ℂ` is not a
-cyclotomic integer, then `ℚ(α)/ℚ` is not an abelian Galois extension. -/
+/-- Contrapositive of `isCyclotomicInt_of_isAbelianGalois`: if an algebraic integer `α : ℂ` is
+not a cyclotomic integer, then `ℚ(α)/ℚ` is not an abelian Galois extension. -/
 theorem not_isAbelianGalois_of_not_isCyclotomicInt {α : ℂ} (hint : IsIntegral ℤ α)
     (hnc : ¬ IsCyclotomicInt α) :
     ¬ IsAbelianGalois ℚ (IntermediateField.adjoin ℚ ({α} : Set ℂ)) :=
   fun hab => hnc (isCyclotomicInt_of_isAbelianGalois hint hab)
 
-/-- Complex quadratic factorization of `extendRecipPoly Γ v m`:
-`(extendRecipPoly Γ v m).map (Int.castRingHom ℂ) = ∏ i, (X^2 - λ_i X + 1)`. -/
+/-- Over `ℂ`, `extendRecipPoly Γ v m` is the product of the quadratics `X ^ 2 - λ_i * X + 1` over
+the eigenvalues `λ_i` of `extendGraph Γ v m`. -/
 theorem extendRecipPoly_map_complex {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m : ℕ) :
     (extendRecipPoly Γ v m).map (Int.castRingHom ℂ) =
@@ -1364,7 +1408,7 @@ theorem extendRecipPoly_map_complex {V : Type*} [Fintype V] [DecidableEq V]
       Polynomial.IsRoot, Polynomial.eval_sub, heval t ht, sub_self]
   exact hinf ((P - Q).roots.toFinset.finite_toSet.subset hsub_roots)
 
-/-- The leading (`2 * |V|`-th) coefficient of `graphPolyA Γ v` is `1`. -/
+/-- `graphPolyA Γ v` is monic of degree `2 * |V|`: its `2 * |V|`-th coefficient is `1`. -/
 theorem graphPolyA_coeff_top {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) :
     (graphPolyA Γ v).coeff (2 * Fintype.card V) = 1 := by

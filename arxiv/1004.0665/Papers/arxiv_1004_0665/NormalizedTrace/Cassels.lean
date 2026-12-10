@@ -30,10 +30,46 @@ import Mathlib.RingTheory.Norm.Defs
 import Mathlib.RingTheory.RootsOfUnity.Complex
 
 /-!
-# Core Analytic and Algebraic Lemmas of Sections 5, 6, and 9
-Formalizes Sections 5, 6, and 9 of Calegari–Morrison–Snyder (arXiv:1004.0665v2) under standard Lean
-axioms: Lemma 5.1.1, Lemma 5.2.1, cyclotomic decompositions, Cassels Equations (1)–(2), Lemmas
-6.0.1/6.4.1/6.4.2, Cassels' Lemmas 1–3, `normTrace_one_add_zeta`, and rationality of `normTrace`. -/
+# Cassels' lemmas on the normalized trace
+
+This file proves the lower bounds of Cassels for the normalized trace `normTrace α` (the paper's
+`ℳ(α)`) of a cyclotomic integer in terms of `numRoots α` (the paper's `𝒩(α)`, the least number of
+roots of unity with sum `α`), which Calegari, Morrison, Snyder, *Cyclotomic integers, fusion
+categories, and subfactors* (arXiv:1004.0665v2) quote in Section 5.1 and use throughout
+Sections 5 to 9. It also contains Lemma 6.4.2, an exact formula for `normTrace (1 + ζ_n)`, and
+the rationality of `normTrace` on cyclotomic integers.
+
+## Main results
+
+* `exists_majority_coeff_of_normTrace_lt`: the Corollary to Cassels' Lemma 1. If `p` is an odd
+  prime not dividing `M` and `β = ∑ i : Fin p, α i * ζ ^ i` with `α i ∈ ℚ(ζ_M)` integral has
+  `normTrace β < (p + 3) / 4`, then at least `(p + 1) / 2` of the `α i` are equal.
+* `exists_decomp_card_support_le_of_thirteen_le`: **Lemma 6.4.2**. For `p ≥ 13`, a real `β` with
+  `normTrace β < 23 / 6` has an expansion with at most `(p - 1) / 2` nonzero coefficients and
+  `λ = 0`.
+* `three_halves_le_normTrace_of_two_le_numRoots`: Cassels' Lemma 2 (Lemma 5.1.3 of the paper),
+  `2 ≤ numRoots α → 3 / 2 ≤ normTrace α`.
+* `two_le_normTrace_of_three_le_numRoots`: Cassels' Lemma 3 (Lemma 5.1.4 of the paper),
+  `3 ≤ numRoots α → 2 ≤ normTrace α`.
+* `normTrace_one_add_zeta`: `normTrace (1 + ζ_n) = 2 * (1 + μ n / φ n)`.
+* `normTrace_mul_deg_mem_int`, `normTrace_mem_rat`: for a cyclotomic integer `β`,
+  `deg β * normTrace β` is an integer, so `normTrace β` is rational (Remark 2.0.3).
+
+## Implementation notes
+
+The paper cites Cassels' Lemmas 2 and 3 without proof. Here they are proved by strong induction on
+the conductor `N` of a cyclotomic field containing `α` (the private `cassels_strong_ind`), using
+Lemma 5.2.1 when `N` is not squarefree and Equation (1) of Section 6.4 at the largest prime factor
+of `N` otherwise; the base case `N ∣ 6` is `normTrace_ge_three_of_mem_cyclotomic_six`.
+
+## References
+
+* F. Calegari, S. Morrison, N. Snyder, *Cyclotomic integers, fusion categories, and subfactors*,
+  arXiv:1004.0665v2.
+* J. W. S. Cassels, *On a conjecture of R. M. Robinson about sums of roots of unity*,
+  J. Reine Angew. Math. 238 (1969), Lemmas 1 to 3.
+-/
+
 public section
 
 open scoped BigOperators ComplexConjugate Real Polynomial ArithmeticFunction.Moebius
@@ -43,8 +79,9 @@ namespace Papers.arxiv_1004_0665
 
 attribute [local instance] Complex.isCyclotomicExtension_cyclotomicIntermediateField
 
-/-! ### 4. Cassels' Lemmas 1, 2, 3 and Lemma 6.4.2 (`exists_decomp_card_support_le_of_thirteen_le`)
--/
+/-! ### Cassels' Lemma 1 and Lemma 6.4.2 -/
+
+/-- If natural numbers `f x ≤ k` sum to `2 * k + 1`, then `∑ x, f x ^ 2 ≤ 2 * k ^ 2 + 1`. -/
 private lemma sum_sq_le_two_mul_sq_add_one {ι : Type*} (s : Finset ι) (f : ι → ℕ) (k : ℕ)
     (hsum : ∑ x ∈ s, f x = 2 * k + 1) (hle : ∀ x ∈ s, f x ≤ k) :
     ∑ x ∈ s, f x ^ 2 ≤ 2 * k ^ 2 + 1 := by
@@ -80,7 +117,10 @@ private lemma sum_sq_le_two_mul_sq_add_one {ι : Type*} (s : Finset ι) (f : ι 
   have : 2 * k ^ 2 + k = k * (2 * k + 1) := by ring
   omega
 
-/-- **Cassels' Lemma 1**. -/
+/-- **Corollary to Cassels' Lemma 1.** Let `p` be an odd prime not dividing `M`, `ζ` a primitive
+`p`-th root of unity, and `β = ∑ i : Fin p, α i * ζ ^ i` with each `α i` an algebraic integer in
+`ℚ(ζ_M)`. If `normTrace β < (p + 3) / 4`, then at least `(p + 1) / 2` of the `α i` are equal to
+a common value `c`. -/
 theorem exists_majority_coeff_of_normTrace_lt {p M : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hM : 0 < M)
     (hndvd : ¬ p ∣ M)
     {ζ : ℂ} (hζ : IsPrimitiveRoot ζ p) {α : Fin p → ℂ}
@@ -115,7 +155,10 @@ theorem exists_majority_coeff_of_normTrace_lt {p M : ℕ} (hp : p.Prime) (hp2 : 
   have : ((p - 1 : ℕ) : ℝ) = 2 * (k : ℝ) := by exact_mod_cast (by omega : p - 1 = 2 * k)
   have : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr (by have := hp.two_le; omega); nlinarith
 
-/-- **Lemma 6.4.2 (`lemma:thirteen`)** of Calegari–Morrison–Snyder. -/
+/-- **Lemma 6.4.2.** Let `p ≥ 13` be a prime not dividing `M`, and let
+`β = ∑ i : Fin p, α i * ζ ^ i` be real with each `α i` an algebraic integer in `ℚ(ζ_M)` and
+`normTrace β < 23 / 6`. Then `β` has another such expansion with coefficients `α' i`, at most
+`(p - 1) / 2` of which are nonzero, satisfying `star (α' i) = α' (-i)` (that is, `λ = 0`). -/
 theorem exists_decomp_card_support_le_of_thirteen_le {p M : ℕ} (hp : p.Prime) (hp13 : 13 ≤ p)
     (hM : 0 < M) (hndvd : ¬ p ∣ M)
     {ζ : ℂ} (hζ : IsPrimitiveRoot ζ p) {α : Fin p → ℂ}
@@ -142,6 +185,9 @@ theorem exists_decomp_card_support_le_of_thirteen_le {p M : ℕ} (hp : p.Prime) 
     by_contra hne; have := (shift_properties_of_star_eq_neg_add hp hp2 hbal).right.left hne; omega
   exact ⟨α', hα', hsum_eq, hX_le, fun i => by rw [hbal i, hlam0, add_zero]⟩
 
+/-! ### Cassels' Lemmas 2 and 3 -/
+
+/-- Base case: an algebraic integer `α ∈ ℚ(ζ_6)` with `2 ≤ numRoots α` has `3 ≤ normTrace α`. -/
 private lemma normTrace_ge_three_of_mem_cyclotomic_six {α : ℂ}
     (hint : IsIntegral ℤ α) (hmem : α ∈ CF 6) (hnum : 2 ≤ numRoots α) : 3 ≤ normTrace α := by
   have h6 : 0 < 6 := by norm_num
@@ -204,6 +250,10 @@ private lemma dvd_six_of_sf {n : ℕ} (hsf : Squarefree n) (h : ∀ q, q.Prime �
       have ⟨hqp, hqd, _⟩ := Nat.mem_primeFactors.mp hq
       have := h q hqp hqd; have := hqp.two_le; simp only [mem_insert, mem_singleton]; omega
 
+/-- Induction scheme for lower bounds `k ≤ numRoots α → B ≤ normTrace α` on cyclotomic integers,
+by strong induction on the conductor: it suffices to establish the bound `B ≤ 3` in the step
+`N = p * M` with `p ∣ M` (`hstep_sq`) and in the step with `M` squarefree and `p ≥ 5` its largest
+prime factor, after subtracting a most frequent coefficient (`hstep_cop`). -/
 private lemma cassels_strong_ind (k : ℕ) (hk : 2 ≤ k) (B : ℝ) (hB3 : B ≤ 3)
     (hstep_sq : ∀ {p M : ℕ}, p.Prime → 0 < M → p ∣ M → ∀ {γ : Fin p → ℂ},
       (∀ i, IsIntegral ℤ (γ i) ∧ γ i ∈ CF M) →
@@ -361,7 +411,9 @@ private lemma normTrace_ge_half_p_of_max_freq_one {p M : ℕ} (hp : p.Prime) (hM
         (sum_le_univ_sum_of_nonneg fun _ => normTrace_nonneg _)
   have : (0 : ℝ) < ((p - 1 : ℕ) : ℝ) := Nat.cast_pos.mpr (Nat.sub_pos_of_lt hp.one_lt); nlinarith
 
-/-- **Cassels' Lemma 2**: $\mathscr{N}(\alpha) \ge 2 \implies \mathscr{M}(\alpha) \ge 3 / 2$. -/
+/-- **Cassels' Lemma 2** (Lemma 5.1.3 of the paper). A cyclotomic integer `α` with
+`2 ≤ numRoots α`, that is, one which is neither zero nor a root of unity, has
+`3 / 2 ≤ normTrace α`. -/
 theorem three_halves_le_normTrace_of_two_le_numRoots {α : ℂ} (hα : IsCyclotomicInt α)
     (hnum : 2 ≤ numRoots α) :
     3 / 2 ≤ normTrace α := by
@@ -384,7 +436,8 @@ theorem three_halves_le_normTrace_of_two_le_numRoots {α : ℂ} (hα : IsCycloto
       have : ((nzFin γ).card : ℝ) + 2 ≤ (p : ℝ) := by exact_mod_cast (by omega : _ + 2 ≤ p)
       nlinarith
 
-/-- **Cassels' Lemma 3**: $\mathscr{N}(\alpha) \ge 3 \implies \mathscr{M}(\alpha) \ge 2$. -/
+/-- **Cassels' Lemma 3** (Lemma 5.1.4 of the paper). A cyclotomic integer `α` with
+`3 ≤ numRoots α` has `2 ≤ normTrace α`. -/
 theorem two_le_normTrace_of_three_le_numRoots {α : ℂ} (hα : IsCyclotomicInt α)
     (hnum : 3 ≤ numRoots α) :
     2 ≤ normTrace α := by
@@ -452,9 +505,10 @@ theorem two_le_normTrace_of_three_le_numRoots {α : ℂ} (hα : IsCyclotomicInt 
         have hge := normTrace_ge_half_p_of_max_freq_one hp hM hndvd (i_c := i_c) hγ₀
           (fun v => hY1 ▸ hcmax v); norm_num at hge; linarith
 
-/-! ### 5. Exact Formula for $\mathscr{M}(1 + \zeta_n)$ (Section 9) -/
+/-! ### The normalized trace of `1 + ζ_n` -/
 
-/-- For $n \ge 1$, $\mathscr{M}(1 + \zeta_n) = 2 (1 + \mu(n) / \varphi(n))$. -/
+/-- For `n ≥ 1`, `normTrace (1 + ζ_n) = 2 * (1 + μ n / φ n)`, where `μ` is the Möbius function and
+`φ` is Euler's totient function. -/
 theorem normTrace_one_add_zeta {n : ℕ} (hn : 0 < n) :
     normTrace (1 + zeta n) = 2 * (1 + (μ n : ℝ) / (n.totient : ℝ)) := by
   have : NeZero n := ⟨hn.ne'⟩
@@ -489,9 +543,9 @@ theorem normTrace_one_add_zeta {n : ℕ} (hn : 0 < n) :
   have : (n.totient : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.totient_pos.mpr hn).ne'
   rw [hsum_sq]; field_simp
 
-/-! ### 6. Rationality of $\mathscr{M}(\beta)$ (Remark 2.0.3 & Section 9.1) -/
+/-! ### Rationality of the normalized trace (Remark 2.0.3) -/
 
-/-- For any cyclotomic integer $\beta$, $\deg(\beta) \cdot \mathscr{M}(\beta)$ is an integer. -/
+/-- For a cyclotomic integer `β` with `d` Galois conjugates, `d * normTrace β` is an integer. -/
 theorem normTrace_mul_deg_mem_int {β : ℂ} (hβ : IsCyclotomicInt β) :
     ∃ m : ℤ, ((conjFinset β).card : ℝ) * normTrace β = (m : ℝ) := by
   rcases hβ.exists_mem_cyclotomic with ⟨n, hn, hmem⟩; have : NeZero n := ⟨hn.ne'⟩
@@ -541,7 +595,7 @@ theorem normTrace_mul_deg_mem_int {β : ℂ} (hβ : IsCyclotomicInt β) :
   exact ⟨m, ofReal_injective (by
     simp only [ofReal_sum, norm_sq_coe_eq_mul_star, ofReal_intCast]; simpa [S, ← hm] using hSq)⟩
 
-/-- For any cyclotomic integer $\beta$, $\mathscr{M}(\beta)$ is a rational number. -/
+/-- **Remark 2.0.3**, for cyclotomic integers: `normTrace β` is a rational number. -/
 theorem normTrace_mem_rat {β : ℂ} (hβ : IsCyclotomicInt β) : ∃ q : ℚ, normTrace β = (q : ℝ) := by
   obtain ⟨m, hm⟩ := normTrace_mul_deg_mem_int hβ
   refine ⟨(m : ℚ) / ((conjFinset β).card : ℚ), by push_cast; rw [eq_div_iff

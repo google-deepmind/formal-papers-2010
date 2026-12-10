@@ -23,21 +23,41 @@ import Mathlib.Data.ZMod.QuotientRing
 import Mathlib.NumberTheory.Real.Irrational
 
 /-!
-# Section 6 (Part 1): Trigonometric Bounds, `p = 11, 13` Orbits, and Subsections 6.2–6.5
+# A prime `p ≥ 11` exactly dividing the conductor: at most four nonzero coefficients
 
-This module provides the analytic, finite-orbit, and symmetric-decomposition infrastructure
-for Section 6 of Calegari–Morrison–Snyder (arXiv:1004.0665v2) under standard Lean axioms:
+This file begins the case analysis of Section 6 of Calegari, Morrison, Snyder, *Cyclotomic
+integers, fusion categories, and subfactors* (arXiv:1004.0665v2). There `N = p * M` with `p ∤ M`,
+a real cyclotomic integer `β ∈ ℚ(ζ_N)` is written as `β = ∑ i : Fin p, α i * ζ_p ^ i` with
+`α i ∈ ℚ(ζ_M)`, and `X` denotes the number of nonzero `α i`. The file treats `X = 2`
+(Section 6.2), `X = 3` (Section 6.3) and `X = 4` (Section 6.5) for `p ≥ 11` and `λ = 0`, and
+provides the trigonometric estimates and the explicit computations at `p = 11` and `p = 13`
+used in Sections 6.6 and 6.7.
 
-1. **Dirichlet circle alignment & cosine bounds**: `exists_unit_cos_ge`, `cos_two_pi_div_11_ge`,
-   `cos11_bounds`, `cos13_bounds`.
-2. **Quadratic residue sum at `p = 13` & finite orbits**: `house_alpha13`, `exists_conj_S4_p11`,
-   `p13_six_term_classification`.
-3. **Symmetric-support & Cassels pair helpers**: `neg_ne_self_of_odd_prime`,
-   `card_even_of_symm_not_mem_zero`, `exists_two_pairs_of_card_four`,
-   `exists_zero_two_pairs_of_card_five`, `exists_three_pairs_of_card_six`,
-   `cassels_ordered_pair_bound`.
-4. **Subsections 6.2, 6.3, 6.5**: `squarefree_conductor_X2`, `squarefree_conductor_X3`,
-   `squarefree_conductor_X4`.
+## Main results
+
+* `exists_unit_cos_ge`: the pigeonhole step of Sections 6.2 and 6.3. For every angle `φ` there is
+  `r ∈ {1, ..., p - 1}` with `cos (φ + 2π r / p) ≥ cos (2π / p)`.
+* `house_alpha13`: `house ((1 + √13) / 2) = (1 + √13) / 2`.
+* `exists_conj_S4_p11`: for `p = 11`, a sum `ζ ^ i₁ + ζ ^ (-i₁) + ζ ^ i₂ + ζ ^ (-i₂)` has a
+  conjugate at least `1.35` and a conjugate at most `-1.35` (used in Section 6.6).
+* `p13_six_term_classification`: for `p = 13`, a sum `S₆` of three pairs `ζ ^ i + ζ ^ (-i)` has
+  `house S₆ ≥ 76 / 33` unless `-S₆` is conjugate to `(1 + √13) / 2` (used in Section 6.7).
+* `exists_two_pairs_of_card_four`, `exists_zero_two_pairs_of_card_five`,
+  `exists_three_pairs_of_card_six`: when `star (α i) = α (-i)`, a support of size `4`, `5`, `6`
+  has the form `{±i₁, ±i₂}`, `{0, ±i₁, ±i₂}`, `{±i₁, ±i₂, ±i₃}`.
+* `cassels_ordered_pair_bound`: the form of Equation (1) of Section 6.4 used in the case
+  analysis, `(p - X) * S + D ≤ (p - 1) * normTrace β` when `S ≤ ∑ i, normTrace (α i)` and there
+  are at least `2 * D` ordered pairs of distinct nonzero coefficients.
+* `squarefree_conductor_X2`, `squarefree_conductor_X3`, `squarefree_conductor_X4`: the cases
+  `X = 2`, `X = 3`, `X = 4` are impossible for `p ≥ 11`.
+
+## Implementation notes
+
+As in `NormalizedTrace/PrimePower.lean`, the case lemmas assume `6 ≤ numRoots β` where the paper
+appeals to Corollary 4.2.12 for sums of at most five roots of unity, and they take the reality
+condition in the form `star (α i) = α (-i)` (that is, `λ = 0`, which Lemma 6.0.1 and Lemma 6.4.2
+justify for small `X`). Section 6.2 of the paper covers `p ≥ 7`; only `p ≥ 11` is needed and
+proved here.
 -/
 
 public section
@@ -49,7 +69,7 @@ namespace Papers.arxiv_1004_0665
 
 attribute [local instance] Complex.isCyclotomicExtension_cyclotomicIntermediateField
 
-/-! ### 1. Dirichlet Circle Alignment & Concrete Cosine Bounds (`p = 11, 13`) -/
+/-! ### The pigeonhole step and cosine bounds for `p = 11` and `p = 13` -/
 
 /-- For any integer `p ≥ 3` and any angle `φ : ℝ`, there exists `r ∈ {1, ..., p - 1}` such that
 `cos(2π / p) ≤ cos(φ + 2π r / p)`. -/
@@ -118,21 +138,21 @@ lemma exists_unit_cos_ge {p : ℕ} (hp : 3 ≤ p) (φ : ℝ) :
       · rw [← neg_div]; exact div_le_div_of_nonneg_right (by linarith) hp_pos.le
       · exact div_le_div_of_nonneg_right (by linarith) hp_pos.le
 
-/-- Elementary `cos` lower bound `cos(2π/11) ≥ 836/1000`. -/
+/-- `cos (2π / 11) ≥ 0.836`. -/
 lemma cos_two_pi_div_11_ge : (836 / 1000 : ℝ) ≤ Real.cos (2 * Real.pi / 11) := by
   have hpi : Real.pi < 3.1416 := Real.pi_lt_d4
   have hpi0 : 0 < Real.pi := Real.pi_pos
   have hlb := Real.one_sub_sq_div_two_le_cos (x := 2 * Real.pi / 11)
   nlinarith [sq_nonneg (2 * Real.pi / 11)]
 
-/-- Helper: `sin` lower bound on `[0, 1]` via `Real.sin_bound`. -/
+/-- A lower bound for `sin x` on `[0, 1]`, from `Real.sin_bound`. -/
 private lemma sin_ge_of_unit {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
     x - x ^ 3 / 6 - x ^ 5 / 100 ≤ Real.sin x := by
   have hb := Real.sin_bound (x := x) (by rw [abs_of_nonneg hx0]; exact hx1)
   rw [abs_le, abs_of_nonneg hx0] at hb
   linarith [hb.left]
 
-/-- Helper: concrete bounds on `2 cos(2π k / 11)` for `k = 1, 2, 3, 4, 5`. -/
+/-- Rational bounds on `2 cos (2π k / 11)` for `k = 1, ..., 5`. -/
 private lemma cos11_bounds :
     (167 / 100 : ℝ) ≤ 2 * Real.cos (2 * Real.pi / 11) ∧
     (78 / 100 : ℝ) ≤ 2 * Real.cos (2 * Real.pi * 2 / 11) ∧
@@ -178,7 +198,7 @@ private lemma cos11_bounds :
     nlinarith [sq_nonneg (Real.pi / 11)]
   refine ⟨by linarith, by linarith, by linarith, by linarith, by linarith, by linarith⟩
 
-/-- Helper: concrete bounds on `2 cos(2π k / 13)` for `k = 1, ..., 6`. -/
+/-- Rational bounds on `2 cos (2π k / 13)` for `k = 1, ..., 6`. -/
 private lemma cos13_bounds :
     (176 / 100 : ℝ) ≤ 2 * Real.cos (2 * Real.pi / 13) ∧
     (108 / 100 : ℝ) ≤ 2 * Real.cos (2 * Real.pi * 2 / 13) ∧
@@ -240,7 +260,7 @@ private lemma cos13_bounds :
     nlinarith [sq_nonneg (Real.pi / 13)]
   refine ⟨by linarith, by linarith, by linarith, by linarith, by linarith, by linarith, by linarith⟩
 
-/-! ### 2. Quadratic Residue Sum at `p = 13` and `p = 11, 13` Finite Orbit Lemmas -/
+/-! ### Sums of pairs `ζ ^ i + ζ ^ (-i)` for `p = 11` and `p = 13` -/
 
 /-- `house ((1 + √13) / 2) = (1 + √13) / 2`. -/
 lemma house_alpha13 :
@@ -362,8 +382,9 @@ private lemma isGaloisConjugate_alpha13_of_quad {z : ℂ} (hz : z ^ 2 - z - 3 = 
     (minpoly.eq_of_irreducible_of_monic hirr hPz hPmonic).symm
   exact isGaloisConjugate_iff.mpr ⟨⟨P, hPne, hPz⟩, hmin_z.trans hmin_a.symm⟩
 
-/-- The quadratic residue sum `S_QR = ζ_13^1 + ζ_13^12 + ζ_13^3 + ζ_13^10 + ζ_13^4 + ζ_13^9`
-satisfies `(-S_QR)^2 - (-S_QR) - 3 = 0`, hence `-S_QR` is Galois conjugate to `(1 + √13)/2`. -/
+/-- The sum `S = ζ + ζ ^ 12 + ζ ^ 3 + ζ ^ 10 + ζ ^ 4 + ζ ^ 9` over the quadratic residues modulo
+`13`, with `ζ = ζ_13`, satisfies `(-S) ^ 2 - (-S) - 3 = 0`, so `-S` is Galois conjugate to
+`(1 + √13) / 2`. -/
 private lemma isGaloisConjugate_neg_qr13 :
     let ζ := zeta 13
     IsGaloisConjugate (-(ζ ^ 1 + ζ ^ 12 + ζ ^ 3 + ζ ^ 10 + ζ ^ 4 + ζ ^ 9))
@@ -400,7 +421,7 @@ private lemma isGaloisConjugate_neg_qr13 :
     ring
   linear_combination hS2
 
-/-- Helper: `zeta p ^ (i : ℕ) + zeta p ^ ((-i : Fin p) : ℕ) = 2 * cos(2π i / p)`. -/
+/-- `ζ_p ^ i + ζ_p ^ (-i) = 2 cos (2π i / p)` for `i : Fin p`. -/
 private lemma zeta_fin_add_neg {p : ℕ} [NeZero p] (i : Fin p) :
     zeta p ^ (i : ℕ) + zeta p ^ ((-i : Fin p) : ℕ) =
       ((2 * Real.cos (2 * Real.pi * (i : ℕ) / p) : ℝ) : ℂ) := by
@@ -418,7 +439,7 @@ private lemma zeta_fin_add_neg {p : ℕ} [NeZero p] (i : Fin p) :
   rw [hneg]
   exact zeta_pow_add_inv hp i.val
 
-/-- Helper: `cHom p k (zeta p ^ i + zeta p ^ (-i)) = 2 * cos(2π * (k * i) / p)`. -/
+/-- `cHom p k (ζ_p ^ i + ζ_p ^ (-i)) = 2 cos (2π (k * i) / p)` for `i : Fin p`. -/
 private lemma cHom_zeta_pair {p : ℕ} [NeZero p] (k : (ZMod p)ˣ) (i : Fin p) :
     cHom p k (zeta p ^ (i : ℕ) + zeta p ^ ((-i : Fin p) : ℕ)) =
       ((2 * Real.cos (2 * Real.pi * (((k : ZMod p) * ((i : ℕ) : ZMod p)).val : ℕ) / p) : ℝ) :
@@ -456,8 +477,10 @@ private lemma cHom_zeta_pair {p : ℕ} [NeZero p] (k : (ZMod p)ˣ) (i : Fin p) :
       one_pow, one_mul, hmod, Nat.mod_eq_of_lt (-j).isLt]
   rw [h1, h2, zeta_fin_add_neg j]
 
+/-- The representative in `{0, ..., 5}` of `±x` for `x : ZMod 11`. -/
 private def fold11 (x : ZMod 11) : ℕ := if x.val ≤ 5 then x.val else 11 - x.val
 
+/-- The representative in `{0, ..., 6}` of `±x` for `x : ZMod 13`. -/
 private def fold13 (x : ZMod 13) : ℕ := if x.val ≤ 6 then x.val else 13 - x.val
 
 private lemma fold11_eq_one_iff : ∀ x : ZMod 11, fold11 x = 1 → x = 1 ∨ x = -1 := by decide
@@ -493,9 +516,10 @@ private lemma fold13_nonqr_orbit : ∀ (x y : ZMod 13), x ≠ 0 → y ≠ 0 →
       ({fold13 (a : ZMod 13), fold13 ((a : ZMod 13) * x), fold13 ((a : ZMod 13) * y)} :
         Finset ℕ) = {4, 5, 6} := by decide
 
-/-- For `p = 11` and any two distinct pairs `{i₁, -i₁}` and `{i₂, -i₂}` of nonzero residues
-mod `11`, the 4-term sum `S₄ = ζ^i₁ + ζ^(-i₁) + ζ^i₂ + ζ^(-i₂)` has a conjugate `≥ 135/100`
-and a conjugate `≤ -135/100`. -/
+/-- For `p = 11` and two distinct pairs `{i₁, -i₁}`, `{i₂, -i₂}` of nonzero residues modulo `11`,
+the sum `S₄ = ζ ^ i₁ + ζ ^ (-i₁) + ζ ^ i₂ + ζ ^ (-i₂)` has a Galois conjugate `≥ 135 / 100` and a
+Galois conjugate `≤ -135 / 100`. This is the computation at `p = 11` in Section 6.6, where the
+paper records the bound `2 cos (2π / 11) + 6 cos (3π / 11) = 1.397...`. -/
 lemma exists_conj_S4_p11 {i₁ i₂ : Fin 11}
     (hi₁ : i₁ ≠ 0) (hi₂ : i₂ ≠ 0) (hne1 : i₁ ≠ i₂) (hne2 : i₁ ≠ -i₂) :
     let ζ := zeta 11
@@ -658,9 +682,9 @@ private lemma p13_nonqr_cos_abs_ge {r₂ r₃ : ZMod 13} (hr2 : r₂ ≠ 0) (hr3
   · rw [abs_of_nonpos (by norm_num; linarith)]; norm_num; linarith
   · rw [abs_of_nonpos (by norm_num; linarith)]; norm_num; linarith
 
-/-- For `p = 13` and any 3 distinct symmetric pairs `{±i₁}, {±i₂}, {±i₃}` of nonzero residues
-mod `13`, the 6-term sum `S₆ = ∑_{m=1}^3 (ζ^{i_m} + ζ^{-i_m})` either has `house S₆ ≥ 76 / 33`,
-or `-S₆` is Galois conjugate to `(1 + √13) / 2`. -/
+/-- For `p = 13` and three distinct pairs `{±i₁}`, `{±i₂}`, `{±i₃}` of nonzero residues modulo
+`13`, the sum `S₆ = ∑ m, (ζ ^ i_m + ζ ^ (-i_m))` either has `house S₆ ≥ 76 / 33`, or `-S₆` is
+Galois conjugate to `(1 + √13) / 2`. This is the computation at `p = 13` in Section 6.7. -/
 lemma p13_six_term_classification {i₁ i₂ i₃ : Fin 13}
     (h1 : i₁ ≠ 0) (h2 : i₂ ≠ 0) (h3 : i₃ ≠ 0)
     (h12 : i₁ ≠ i₂) (h12n : i₁ ≠ -i₂)
@@ -756,9 +780,9 @@ lemma p13_six_term_classification {i₁ i₂ i₃ : Fin 13}
       _ ≤ ‖cHom 13 (a * u₁⁻¹) S₆‖ := Complex.abs_re_le_norm _
       _ ≤ house S₆ := norm_le_house hS6_alg (cyclotomicRingHom_mem_rootSet _ hS6_alg)
 
-/-! ### 3. Symmetric Support Decompositions & Cassels Pair Bound -/
+/-! ### Symmetric supports and the pair-counting form of Equation (1) -/
 
-/-- For an odd prime `p` and `i : Fin p` with `i ≠ 0`, `i ≠ -i`. -/
+/-- For an odd prime `p`, a nonzero `i : Fin p` satisfies `i ≠ -i`. -/
 lemma neg_ne_self_of_odd_prime {p : ℕ} [NeZero p] (hp : p.Prime) (hp2 : p ≠ 2) {i : Fin p}
     (hi : i ≠ 0) : i ≠ -i := by
   intro heq
@@ -809,7 +833,7 @@ lemma card_even_of_symm_not_mem_zero {p : ℕ} [NeZero p] (hp : p.Prime) (hp2 : 
     Finset.card_image_of_injective _ neg_injective]
   exact ⟨Spos.card, rfl⟩
 
-/-- Rewrite `∑ i : Fin p, α i * ζ ^ i` over `Finset.univ.filter (fun i => α i ≠ 0)`. -/
+/-- The sum `∑ i : Fin p, α i * ζ ^ i` may be restricted to the indices with `α i ≠ 0`. -/
 lemma sum_eq_sum_nzFin {p : ℕ} (α : Fin p → ℂ) (ζ : ℂ) :
     ∑ i : Fin p, α i * ζ ^ (i : ℕ) =
       ∑ i ∈ Finset.univ.filter (fun i => α i ≠ 0), α i * ζ ^ (i : ℕ) := by
@@ -819,7 +843,10 @@ lemma sum_eq_sum_nzFin {p : ℕ} (α : Fin p → ℂ) (ζ : ℂ) :
   · rfl
   · push Not at h; simp [h]
 
-/-- General lower bound from `cassels_eq_one` using ordered unequal-pair count `2 * D`. -/
+/-- A consequence of Equation (1) of Section 6.4 (`cassels_eq_one`). Let `p ∤ M`,
+`β = ∑ i : Fin p, α i * ζ_p ^ i` with integral `α i ∈ ℚ(ζ_M)`, and let `X` be the number of nonzero
+`α i`. If `S ≤ ∑ i, normTrace (α i)` and there are at least `2 * D` ordered pairs `(i, j)` of
+nonzero coefficients with `α i ≠ α j`, then `(p - X) * S + D ≤ (p - 1) * normTrace β`. -/
 lemma cassels_ordered_pair_bound {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hndvd : ¬ p ∣ M)
     {α : Fin p → ℂ} (hα : ∀ i, IsIntegral ℤ (α i) ∧ α i ∈ Complex.cyclotomicIntermediateField M)
     {β : ℂ} (hβsum : β = ∑ i : Fin p, α i * zeta p ^ (i : ℕ))
@@ -880,7 +907,8 @@ lemma cassels_ordered_pair_bound {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hndvd 
   have hp_nn : (0 : ℝ) ≤ ((p - (nzFin α).card : ℕ) : ℝ) := by positivity
   nlinarith
 
-/-- Decompose a symmetric nonzero support of size `4` into `{i₁, -i₁, i₂, -i₂}`. -/
+/-- If `star (α i) = α (-i)` and exactly four `α i` are nonzero, the support is
+`{i₁, -i₁, i₂, -i₂}` with `i₁, i₂` nonzero and `i₁ ≠ ±i₂`. -/
 lemma exists_two_pairs_of_card_four {p : ℕ} [NeZero p] (hp : p.Prime) (hp2 : p ≠ 2)
     {α : Fin p → ℂ} (hstar : ∀ i, star (α i) = α (-i))
     (hX : (Finset.univ.filter (fun i => α i ≠ 0)).card = 4) :
@@ -930,7 +958,8 @@ lemma exists_two_pairs_of_card_four {p : ℕ} [NeZero p] (hp : p.Prime) (hp2 : p
   exact ⟨i₁, i₂, hi₁0, hi₂0, h1pm, h2pm, h12, h12n,
     (Finset.eq_of_subset_of_card_le hsub2 (by rw [hcard4, hX])).symm⟩
 
-/-- Decompose a symmetric nonzero support of size `5` into `{0, i₁, -i₁, i₂, -i₂}`. -/
+/-- If `star (α i) = α (-i)` and exactly five `α i` are nonzero, the support is
+`{0, i₁, -i₁, i₂, -i₂}` with `i₁, i₂` nonzero and `i₁ ≠ ±i₂`. -/
 lemma exists_zero_two_pairs_of_card_five {p : ℕ} [NeZero p] (hp : p.Prime) (hp2 : p ≠ 2)
     {α : Fin p → ℂ} (hstar : ∀ i, star (α i) = α (-i))
     (hX : (Finset.univ.filter (fun i => α i ≠ 0)).card = 5) :
@@ -961,7 +990,8 @@ lemma exists_zero_two_pairs_of_card_five {p : ℕ} [NeZero p] (hp : p.Prime) (hp
     change nzFin α = _
     rw [← Finset.insert_erase h0in, ← hnz']; exact congrArg (insert 0) hSnz'⟩
 
-/-- Decompose a symmetric nonzero support of size `6` into `{i₁, -i₁, i₂, -i₂, i₃, -i₃}`. -/
+/-- If `star (α i) = α (-i)` and exactly six `α i` are nonzero, the support is
+`{i₁, -i₁, i₂, -i₂, i₃, -i₃}` with the `i_m` nonzero and pairwise distinct up to sign. -/
 lemma exists_three_pairs_of_card_six {p : ℕ} [NeZero p] (hp : p.Prime) (hp2 : p ≠ 2)
     {α : Fin p → ℂ} (hstar : ∀ i, star (α i) = α (-i))
     (hX : (Finset.univ.filter (fun i => α i ≠ 0)).card = 6) :
@@ -1031,9 +1061,9 @@ lemma exists_three_pairs_of_card_six {p : ℕ} [NeZero p] (hp : p.Prime) (hp2 : 
       rw [hiff, hSnz']; simp only [Finset.mem_insert, Finset.mem_singleton] at hx ⊢; tauto
   exact ⟨i₁, i₂, i₃, hi₁0, hi₂0, hi₃0, h1pm, h2pm, h3pm, h12, h12n, h13, h13n, h23, h23n, hSnz⟩
 
-/-! ### 4. Subsections 6.2, 6.3, and 6.5 (`X = 2, 3, 4`) -/
+/-! ### Sections 6.2, 6.3 and 6.5: the cases `X = 2`, `X = 3`, `X = 4` -/
 
-/-- Helper: `2 * Re(z * ζ^r) = 2 * ‖z‖ * cos(arg z + 2π r / p)`. -/
+/-- `Re (z * ζ_p ^ r + star z * ζ_p ^ (-r)) = 2 * ‖z‖ * cos (arg z + 2π r / p)`. -/
 private lemma two_re_mul_zeta_pow {p : ℕ} (hp : 0 < p) (z : ℂ) (r : ℕ) :
     (z * zeta p ^ r + star z * (zeta p ^ r)⁻¹).re =
       2 * ‖z‖ * Real.cos (Complex.arg z + 2 * Real.pi * r / p) := by
@@ -1052,8 +1082,8 @@ private lemma two_re_mul_zeta_pow {p : ℕ} (hp : 0 < p) (z : ℂ) (r : ℕ) :
     Complex.I_im, mul_zero, sub_zero, mul_one, add_zero]
   ring
 
-/-- Helper: in `Fin p` (`p` prime), given `i₀ ≠ 0` and `1 ≤ r < p`, there exists `k : (ZMod p)ˣ`
-such that `((k : ZMod p).val * i₀.val) % p = r`. -/
+/-- For `p` prime, `i₀ : Fin p` nonzero and `1 ≤ r < p`, there is a unit `k : (ZMod p)ˣ` with
+`k * i₀ ≡ r` modulo `p`. -/
 private lemma exists_unit_mul_val_eq {p : ℕ} [NeZero p] (hp : p.Prime) {i₀ : Fin p} (hi₀ : i₀ ≠ 0)
     {r : ℕ} (hr1 : 1 ≤ r) (hrp : r < p) :
     ∃ k : (ZMod p)ˣ, ((k : ZMod p).val * (i₀ : ℕ)) % p = r := by
@@ -1081,7 +1111,11 @@ private lemma exists_unit_mul_val_eq {p : ℕ} [NeZero p] (hp : p.Prime) {i₀ :
     Nat.mod_eq_of_lt hrp] at hv
   exact hv
 
-/-- **Subsection 6.2** (`X = 2`, `p ≥ 11`, `lam = 0`). -/
+/-- **Section 6.2** (`X = 2`). Let `p ≥ 11` be a prime not dividing `M` and let
+`β = ∑ i : Fin p, α i * ζ_p ^ i` be a cyclotomic integer with `6 ≤ numRoots β` and
+`house β < 76 / 33`, where the `α i` are algebraic integers in `ℚ(ζ_M)` with
+`star (α i) = α (-i)`. Then it is impossible that exactly two `α i` are nonzero. (The paper
+treats `p ≥ 7`.) -/
 lemma squarefree_conductor_X2 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M)
     (hndvd : ¬ p ∣ M)
     {β : ℂ} (hβ : IsCyclotomicInt β) (hnum : 6 ≤ numRoots β) (hhouse : house β < 76 / 33)
@@ -1188,6 +1222,8 @@ lemma squarefree_conductor_X2 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM :
     rw [Real.lt_sqrt (by norm_num)]; norm_num
   linarith
 
+/-- If `star (α i) = α (-i)` and exactly three `α i` are nonzero, the support is `{0, i₀, -i₀}`
+with `i₀ ≠ 0`. -/
 private lemma squarefree_conductor_X3_support {p : ℕ} [NeZero p] (hp : p.Prime) (hp2 : p ≠ 2)
     {α : Fin p → ℂ} (hstar : ∀ i, star (α i) = α (-i))
     (hX : (Finset.univ.filter (fun i => α i ≠ 0)).card = 3) :
@@ -1218,7 +1254,10 @@ private lemma squarefree_conductor_X3_support {p : ℕ} [NeZero p] (hp : p.Prime
   exact ⟨i₀, hi₀_ne0, hne_pm, hne_n0, (Finset.mem_filter.mp hi₀).right,
     (Finset.mem_filter.mp h0in).right, hSnz⟩
 
-/-- **Subsection 6.3** (`X = 3`, `p ≥ 11`, `lam = 0`). -/
+/-- **Section 6.3** (`X = 3`). Let `p ≥ 11` be a prime not dividing `M` and let
+`β = ∑ i : Fin p, α i * ζ_p ^ i` be a cyclotomic integer with `house β < 76 / 33`, where the `α i`
+are algebraic integers in `ℚ(ζ_M)` with `star (α i) = α (-i)`. Then it is impossible that exactly
+three `α i` are nonzero. -/
 lemma squarefree_conductor_X3 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M)
     (hndvd : ¬ p ∣ M)
     {β : ℂ} (hβ : IsCyclotomicInt β) (hhouse : house β < 76 / 33)
@@ -1321,7 +1360,10 @@ lemma squarefree_conductor_X3 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM :
     nlinarith
   nlinarith [house_nonneg β, norm_nonneg a', norm_nonneg g']
 
-/-- **Subsection 6.5** (`X = 4`, `p ≥ 11`, `lam = 0`). -/
+/-- **Section 6.5** (`X = 4`). Let `p ≥ 11` be a prime not dividing `M` and let
+`β = ∑ i : Fin p, α i * ζ_p ^ i` satisfy `6 ≤ numRoots β` and `normTrace β < 23 / 6`, where the
+`α i` are algebraic integers in `ℚ(ζ_M)` with `star (α i) = α (-i)`. Then it is impossible that
+exactly four `α i` are nonzero. -/
 lemma squarefree_conductor_X4 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M)
     (hndvd : ¬ p ∣ M)
     {β : ℂ} (hnum : 6 ≤ numRoots β) (hMlt : normTrace β < 23 / 6)

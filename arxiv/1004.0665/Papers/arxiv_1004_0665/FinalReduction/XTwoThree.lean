@@ -29,13 +29,34 @@ import Mathlib.Data.ZMod.Units
 import Mathlib.Tactic.NormNum
 
 /-!
-# Section 8 (Parts 8.2 and 8.4): Fifth-Root Bounds, $X = 2$, and $X = 3, \lambda \ne 0$
+# The final reduction at `p = 5`: the cases `X = 2`, and `X = 3` with `λ ≠ 0`
 
-This module proves, under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
-- Fifth-root-of-unity trigonometric inequalities (`exists_k_abs_re_mul_zeta5_ge`,
-  `exists_k_re_mul_zeta5_ge`).
-- **Section 8.2 (`final_reduction_X2`)**: Elimination of $X = 2, p = 5$.
-- **Section 8.4 (`final_reduction_X3_lam_ne0`)**: Elimination of $X = 3, p = 5, \lambda \ne 0$.
+This file treats Sections 8.2 and 8.4 of the paper. A real cyclotomic integer `β ∈ ℚ(ζ₄₂₀)` is
+written as `∑ i, αᵢ ζ₅^i` with `αᵢ ∈ ℤ[ζ₈₄]`, `X` is the number of nonzero `αᵢ`, and `λ` is the
+element of `ℚ(ζ₈₄)` with `conj αᵢ = α₋ᵢ + λ` for all `i` (Section 6). The file also proves the
+elementary estimates on `Re (a ζ₅^k)` that Section 8 uses to bound `house β` from below.
+
+## Main results
+
+* `exists_k_abs_re_mul_zeta5_ge`: for every `a : ℂ` some primitive 5th root of unity `ζ` has
+  `|a ζ + ā ζ⁻¹| ≥ 2 cos (π / 5) * ‖a‖`.
+* `exists_k_re_mul_zeta5_ge`: for every `a : ℂ` some primitive 5th root of unity `ζ` has
+  `a ζ + ā ζ⁻¹ ≥ 2 cos (2 π / 5) * ‖a‖`.
+* `final_reduction_X2`: Section 8.2. If `α ∈ ℤ[ζ₈₄]` and `β = α ζ₅ + ᾱ ζ₅⁻¹` has
+  `house β < 76 / 33`, then `numRoots β ≤ 2` or `β` is one of the four exceptions of
+  Corollary 4.2.12.
+* `final_reduction_X3_lam_ne0`: Section 8.4. If `α ∈ ℤ[ζ₈₄]` is not real, then
+  `β = α + (α - ᾱ)(ζ₅ + ζ₅²)` has `house β ≥ 76 / 33`.
+
+## Implementation notes
+
+The paper proves Section 8.4 by enumerating all `α` with `numRoots α ≤ 3` together with three
+exceptional families. Here the enumeration is reduced to `α` a root of unity and
+`α = ζ₈₄^r (1 + ζ₇)` (`case84_one_house_gt`, `case84_two_house_gt`): averaging
+`|Re σ(α)| + √(5 + 2 √5) * |Im σ(α)| ≤ house β` over the automorphisms `σ` of `ℚ(ζ₈₄)` gives
+`normTrace α + (2 + √5) / 2 * normTrace (α - ᾱ) ≤ (house β)²`, which forces
+`normTrace α < 11 / 6` as soon as `α - ᾱ` is not a root of unity. When `α - ᾱ` is a root of
+unity it is `±I`, and the same pointwise bound gives `normTrace α < 1`, which is impossible.
 -/
 
 public section
@@ -47,7 +68,7 @@ namespace Papers.arxiv_1004_0665
 
 attribute [local instance] Complex.isCyclotomicExtension_cyclotomicIntermediateField
 
-/-! ### 4. Fifth-Root-of-Unity Trigonometric Lemmas -/
+/-! ### Trigonometric estimates for fifth roots of unity -/
 
 lemma cos_two_pi_div_five : Real.cos (2 * Real.pi / 5) = (Real.sqrt 5 - 1) / 4 := by
   have h0 := congr_arg Complex.re zeta5_sum_zero
@@ -90,6 +111,10 @@ lemma sin_four_pi_div_five_sq :
   have h5 : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
   nlinarith
 
+/-- For every `a : ℂ` there is a unit `k` modulo `5` with
+`|a ζ₅^k + ā ζ₅^(-k)| = |2 Re (a ζ₅^k)| ≥ (√5 + 1) / 2 * ‖a‖`, where
+`(√5 + 1) / 2 = 2 cos (π / 5)`. This is the estimate `house β ≥ 2 cos (π / 5) * house α` of
+Section 8.2 for a single complex embedding. -/
 lemma exists_k_abs_re_mul_zeta5_ge (a : ℂ) :
     ∃ k : (ZMod 5)ˣ,
       ((Real.sqrt 5 + 1) / 2) * ‖a‖ ≤ |2 * (a * zeta 5 ^ (k : ZMod 5).val).re| := by
@@ -210,6 +235,10 @@ lemma exists_k_abs_re_mul_zeta5_ge (a : ℂ) :
       rw [hk_val 1 _ (by norm_num), hre1, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
       rw [max_eq_left hle] at hbound; linarith
 
+/-- For every `a : ℂ` there is a unit `k` modulo `5` with
+`a ζ₅^k + ā ζ₅^(-k) = 2 Re (a ζ₅^k) ≥ (√5 - 1) / 2 * ‖a‖`, where
+`(√5 - 1) / 2 = 2 cos (2 π / 5)`. This is the signed variant of `exists_k_abs_re_mul_zeta5_ge`,
+used in Section 8.3.5 to choose a conjugate of `ζ₅` with `ζ α + ζ⁻¹ ᾱ > 0`. -/
 lemma exists_k_re_mul_zeta5_ge (a : ℂ) :
     ∃ k : (ZMod 5)ˣ,
       ((Real.sqrt 5 - 1) / 2) * ‖a‖ ≤ 2 * (a * zeta 5 ^ (k : ZMod 5).val).re := by
@@ -303,11 +332,13 @@ lemma exists_k_re_mul_zeta5_ge (a : ℂ) :
       have habs : |y| = -y := abs_of_nonpos hy
       rw [habs] at hbound; linarith
 
-/-! ### 5. Section 8.2 (`X = 2, p = 5`) -/
+/-! ### Section 8.2: the case `X = 2`, `p = 5` -/
 
-/-- **Section 8.2 (`X = 2, p = 5`)**: if $\alpha \in \mathbb{Q}(\zeta_{84})$ is a nonzero
-algebraic integer and $\beta = \alpha \zeta_5 + \bar\alpha \zeta_5^4$ has
-$\mathrm{house}(\beta) < 76/33$, then $\mathscr{N}(\beta) \le 2$ or `ConjFourExceptions β`. -/
+/-- **Section 8.2 (`X = 2`, `p = 5`).** If `α ∈ ℤ[ζ₈₄]` and `β = α ζ₅ + ᾱ ζ₅⁴` has
+`house β < 76 / 33`, then `numRoots β ≤ 2` or `β` is, up to sign and Galois conjugacy, one of the
+four exceptional numbers of Corollary 4.2.12 (`ConjFourExceptions β`). The paper stops at
+`numRoots β ≤ 4` and then appeals to Corollary 4.2.12; here that appeal is part of the
+statement. -/
 theorem final_reduction_X2 {α : ℂ} (hαi : IsIntegral ℤ α)
     (hαm : α ∈ Complex.cyclotomicIntermediateField 84)
     (hhouse : house (α * zeta 5 + star α * zeta 5 ^ 4) < 76 / 33) :
@@ -397,7 +428,7 @@ theorem final_reduction_X2 {α : ℂ} (hαi : IsIntegral ℤ α)
     rw [← hα_eq] at hgt
     linarith
 
-/-! ### 7. Section 8.4 (`X = 3, p = 5, λ ≠ 0`) -/
+/-! ### Section 8.4: the case `X = 3`, `p = 5`, `λ ≠ 0` -/
 
 private lemma r84Nat_eq_twenty_dvd_12 (d : Fin 84) (h : r84Nat d.val = 20) :
     12 ∣ d.val ∧ d.val ≠ 0 := by
@@ -481,6 +512,8 @@ private lemma finalReductionCases_zeta5_sums :
     linear_combination hst
   exact ⟨hz5_12, hz5_43⟩
 
+/-- For each automorphism `σ` of `ℚ(ζ₈₄)`,
+`|Re σ(α)| + √(5 + 2 √5) * |Im σ(α)| ≤ house (α + (α - ᾱ)(ζ₅ + ζ₅²))`. -/
 private lemma finalReductionCases_X3_pointwise_bound {α : ℂ}
     (hαm : α ∈ Complex.cyclotomicIntermediateField 84) (v : (ZMod 84)ˣ) :
     |(Complex.cyclotomicRingHom 84 v α).re| +
@@ -550,6 +583,7 @@ private lemma finalReductionCases_X3_pointwise_bound {α : ℂ}
   rw [abs_mul, abs_of_pos hC_pos] at hmax
   rw [hmax]; exact max_le hle1 hle4
 
+/-- Section 8.4 when `α - ᾱ` is a root of unity. -/
 private lemma finalReductionCases_X3_lam_le_one_contra {α : ℂ} (hαi : IsIntegral ℤ α)
     (hαm : α ∈ Complex.cyclotomicIntermediateField 84) (hαr : α ≠ star α)
     (hhouse : house (α + (α - star α) * (zeta 5 + zeta 5 ^ 2)) < 76 / 33)
@@ -621,6 +655,8 @@ private lemma finalReductionCases_X3_lam_le_one_contra {α : ℂ} (hαi : IsInte
     linarith
   linarith [one_le_normTrace_of_ne_zero hαi hα0]
 
+/-- `normTrace α + (2 + √5) / 2 * normTrace (α - ᾱ) ≤ (house (α + (α - ᾱ)(ζ₅ + ζ₅²)))²`, by
+averaging the square of `finalReductionCases_X3_pointwise_bound` over `σ`. -/
 private lemma finalReductionCases_X3_avg_ineq {α : ℂ}
     (hαm : α ∈ Complex.cyclotomicIntermediateField 84) :
     normTrace α + ((2 + Real.sqrt 5) / 2) * normTrace (α - star α) ≤
@@ -663,6 +699,8 @@ private lemma finalReductionCases_X3_avg_ineq {α : ℂ}
   rw [Finset.sum_add_distrib, ← Finset.mul_sum] at hsum
   norm_num at hsum ⊢; linarith
 
+/-- Section 8.4 when `numRoots α = 2` and `normTrace α < 11 / 6`, so that `α` is a root of unity
+times a Galois conjugate of `1 + ζ₇`. -/
 private lemma finalReductionCases_X3_numRoots_two_contra {α : ℂ} (hαi : IsIntegral ℤ α)
     (hαm : α ∈ Complex.cyclotomicIntermediateField 84) (hαr : α ≠ star α)
     (hhouse : house (α + (α - star α) * (zeta 5 + zeta 5 ^ 2)) < 76 / 33)
@@ -743,10 +781,8 @@ private lemma finalReductionCases_X3_numRoots_two_contra {α : ℂ} (hαi : IsIn
   rw [← hβ'_eq, cHom_preserves_house _ hβi.tower_top.isAlgebraic] at hgt
   linarith
 
-/-- **Section 8.4 (`X = 3, p = 5, λ ≠ 0`)**: there is no algebraic integer
-$\alpha \in \mathbb{Q}(\zeta_{84})$ with $\alpha \ne \bar\alpha$ such that
-$\beta = \alpha + (\alpha - \bar\alpha)(\zeta_5 + \zeta_5^2)$ has
-$\mathrm{house}(\beta) < 76/33$. -/
+/-- **Section 8.4 (`X = 3`, `p = 5`, `λ ≠ 0`).** There is no `α ∈ ℤ[ζ₈₄]` with `α ≠ ᾱ` such
+that `β = α + (α - ᾱ)(ζ₅ + ζ₅²)` has `house β < 76 / 33`. -/
 theorem final_reduction_X3_lam_ne0 {α : ℂ} (hαi : IsIntegral ℤ α)
     (hαm : α ∈ Complex.cyclotomicIntermediateField 84) (hαr : α ≠ star α)
     (hhouse : house (α + (α - star α) * (zeta 5 + zeta 5 ^ 2)) < 76 / 33) : False := by
@@ -789,6 +825,5 @@ theorem final_reduction_X3_lam_ne0 {α : ℂ} (hαi : IsIntegral ℤ α)
         rw [heq]; exact ((numRoots_eq_one_iff (IsCyclotomicInt.of_isRootOfUnity hru)).mpr hru).le
       linarith [case84_one_house_gt r hαr hi1 hi2]
     · exact finalReductionCases_X3_numRoots_two_contra hαi hαm hαr hhouse h2 hMα_lt
-
 
 end Papers.arxiv_1004_0665
