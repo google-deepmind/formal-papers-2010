@@ -97,8 +97,9 @@ lemma one_add_sqrt_five_div_sqrt_two_eq_cos_sum :
       2 * Real.cos (Real.pi / 20) + 2 * Real.cos (9 * Real.pi / 20) := by
   have hadd : Real.cos (Real.pi / 20) + Real.cos (9 * Real.pi / 20) =
       2 * Real.cos (Real.pi / 4) * Real.cos (Real.pi / 5) := by
-    rw [show Real.pi / 20 = Real.pi / 4 - Real.pi / 5 by ring,
-      show 9 * Real.pi / 20 = Real.pi / 4 + Real.pi / 5 by ring, Real.cos_sub, Real.cos_add]; ring
+    have h1 : Real.pi / 20 = Real.pi / 4 - Real.pi / 5 := by ring
+    have h9 : 9 * Real.pi / 20 = Real.pi / 4 + Real.pi / 5 := by ring
+    rw [h1, h9, Real.cos_sub, Real.cos_add]; ring
   have h2ne : Real.sqrt 2 ≠ 0 := by positivity
   have h2sq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
   calc (1 + Real.sqrt 5) / Real.sqrt 2

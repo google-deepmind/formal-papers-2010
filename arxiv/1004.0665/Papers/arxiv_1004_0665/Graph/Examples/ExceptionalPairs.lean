@@ -230,7 +230,7 @@ private lemma c13_mul (j k : ℕ) (h : k ≤ j) : c13 j * c13 k = c13 (j + k) + 
   simp only [c13]
   push_cast [Nat.cast_sub h]
   rw [show (2 * π * ((j : ℝ) + k) / 13 : ℝ) = 2 * π * j / 13 + 2 * π * k / 13 by ring,
-    show (2 * π * ((j : ℝ) - k) / 13 : ℝ) = 2 * π * j / 13 - 2 * π * k / 13 by ring]
+    show (2 * π * ((j : ℝ) - k) / 13 : ℝ) = 2 * π * j / 13 - 2 * π * k / 13 from by ring]
   linear_combination 2 * two_mul_cos_mul_cos (2 * π * j / 13) (2 * π * k / 13)
 
 private lemma c13_reflect (k : ℕ) (hk : k ≤ 13) : c13 (13 - k) = c13 k := by
@@ -371,7 +371,7 @@ theorem sq_adjSpectralRadius_gamma1_seven :
       (2 * Real.cos (π / 8)) ^ 2 = 2 + √2 := by
   have hs : (√2 : ℝ) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
   have hs0 : (0 : ℝ) < √2 := Real.sqrt_pos.mpr (by norm_num)
-  refine ⟨sq_adjSpectralRadius_extendGraph_eq gamma1 0 0 _ _ gamma1_Q_inits.1 (by positivity)
+  refine ⟨sq_adjSpectralRadius_extendGraph_eq gamma1 0 0 _ _ gamma1_Q_inits.left (by positivity)
     ?_ ?_, ?_⟩
   · simp only [q10Coeffs, aeval_listToPoly_cons, aeval_listToPoly_nil]
     push_cast
@@ -388,7 +388,7 @@ theorem sq_adjSpectralRadius_gamma1_seven :
 $\widetilde{E_7}$ (the tree with arms of lengths $3$, $3$, $1$), $\lambda^2 = 4$. -/
 theorem sq_adjSpectralRadius_gamma1_eight :
     (extendGraph gamma1 0 1).adjSpectralRadius ^ 2 = 4 := by
-  refine sq_adjSpectralRadius_extendGraph_eq gamma1 0 1 _ _ gamma1_Q_inits.2.1 (by norm_num)
+  refine sq_adjSpectralRadius_extendGraph_eq gamma1 0 1 _ _ gamma1_Q_inits.right.left (by norm_num)
     ?_ ?_
   · simp only [q11Coeffs, aeval_listToPoly_cons, aeval_listToPoly_nil]
     norm_num
@@ -405,7 +405,7 @@ theorem sq_adjSpectralRadius_gamma1_ten :
     (extendGraph gamma1 0 3).adjSpectralRadius ^ 2 = (5 + √13) / 2 := by
   have hs : (√13 : ℝ) ^ 2 = 13 := Real.sq_sqrt (by norm_num)
   have hs0 : (0 : ℝ) < √13 := Real.sqrt_pos.mpr (by norm_num)
-  refine sq_adjSpectralRadius_extendGraph_eq gamma1 0 3 _ _ gamma1_Q_inits.2.2.2
+  refine sq_adjSpectralRadius_extendGraph_eq gamma1 0 3 _ _ gamma1_Q_inits.right.right.right
     (by positivity) ?_ ?_
   · simp only [q13Coeffs, aeval_listToPoly_cons, aeval_listToPoly_nil]
     push_cast
@@ -423,14 +423,14 @@ $x^2 (x^2 - 1)(x^2 - 2)^2 (x^6 - 8x^4 + 17x^2 - 5)$, here in coefficient-list fo
 private lemma gamma1_charpoly_seven :
     extendCharpoly gamma1 0 7 =
       X ^ 0 * (listToPoly [0, 20, -108, 193, -158, 65, -13, 1]).comp (X ^ 2) := by
-  have h := qAdvance_sound gamma1 0 1 q11Coeffs q13Coeffs gamma1_Q_inits.2.1
-    gamma1_Q_inits.2.2.2 3
-  have h1 : (qAdvance 3 q11Coeffs q13Coeffs).1 = [0, 20, -108, 193, -158, 65, -13, 1] := by
+  have h := qAdvance_sound gamma1 0 1 q11Coeffs q13Coeffs gamma1_Q_inits.right.left
+    gamma1_Q_inits.right.right.right 3
+  have h1 : (qAdvance 3 q11Coeffs q13Coeffs).fst = [0, 20, -108, 193, -158, 65, -13, 1] := by
     decide
   rcases hpc : qAdvance 3 q11Coeffs q13Coeffs with ⟨prev, curr⟩
   rw [hpc] at h h1
   subst h1
-  exact h.1
+  exact h.left
 
 /-- **Corollary 10.1.10 (4), repaired, real form.** For $\Gamma_{1,14}$ (the principal graph of
 the extended Haagerup subfactor), $\lambda^2 = 3 + 2\cos(4\pi/13) + 2\cos(6\pi/13)$, the largest
@@ -457,7 +457,7 @@ theorem sq_adjSpectralRadius_gamma1_fourteen :
   have h3 := c13_three_pos
   have hK : (3 + c13 2 + c13 3) ^ 3 - 8 * (3 + c13 2 + c13 3) ^ 2 +
       17 * (3 + c13 2 + c13 3) - 5 = 0 := by
-    linear_combination c13_period_cubic.1
+    linear_combination c13_period_cubic.left
   have hy4 : 4 < 3 + c13 2 + c13 3 := by linarith
   refine ⟨?_, hK, hy4⟩
   generalize 3 + c13 2 + c13 3 = y at hK hy4 ⊢
@@ -487,7 +487,7 @@ theorem sq_adjSpectralRadius_gamma1_fourteen_eq_cyclotomic (ζ : ℂ)
   have h2 := exp_pow_add_inv_pow_eq_c13 2
   have h3 := exp_pow_add_inv_pow_eq_c13 3
   rw [← hζ] at h2 h3
-  have h := congrArg (Complex.ofReal) sq_adjSpectralRadius_gamma1_fourteen.1
+  have h := congrArg (Complex.ofReal) sq_adjSpectralRadius_gamma1_fourteen.left
   have e2 : 2 * Real.cos (4 * π / 13) = c13 2 := by
     simp only [c13]
     congr 2
@@ -562,7 +562,7 @@ theorem nonempty_iso_gamma2_six_cycleGraph :
 /-- **Corollary 10.1.10 (5).** For $\Gamma_{2,6} = \widetilde{A_5}$, $\lambda^2 = 4$. -/
 theorem sq_adjSpectralRadius_gamma2_six :
     (extendGraph gamma2 0 0).adjSpectralRadius ^ 2 = 4 := by
-  refine sq_adjSpectralRadius_extendGraph_eq gamma2 0 0 _ _ gamma2_Q_inits.1 (by norm_num)
+  refine sq_adjSpectralRadius_extendGraph_eq gamma2 0 0 _ _ gamma2_Q_inits.left (by norm_num)
     ?_ ?_
   · simp only [q20Coeffs, aeval_listToPoly_cons, aeval_listToPoly_nil]
     norm_num
@@ -577,8 +577,8 @@ theorem sq_adjSpectralRadius_gamma2_seven :
     (extendGraph gamma2 0 1).adjSpectralRadius ^ 2 = 3 + √2 := by
   have hs : (√2 : ℝ) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
   have hs0 : (0 : ℝ) < √2 := Real.sqrt_pos.mpr (by norm_num)
-  refine sq_adjSpectralRadius_extendGraph_eq gamma2 0 1 _ _ gamma2_Q_inits.2.1 (by positivity)
-    ?_ ?_
+  refine sq_adjSpectralRadius_extendGraph_eq gamma2 0 1 _ _ gamma2_Q_inits.right.left
+    (by positivity) ?_ ?_
   · simp only [q21Coeffs, aeval_listToPoly_cons, aeval_listToPoly_nil]
     push_cast
     linear_combination (2 + √2) * hs
@@ -610,8 +610,8 @@ private lemma q22_root :
 /-- **Corollary 10.1.10 (7).** For $\Gamma_{2,8}$, $\lambda^2 = (5 + \sqrt{17})/2$. -/
 theorem sq_adjSpectralRadius_gamma2_eight :
     (extendGraph gamma2 0 2).adjSpectralRadius ^ 2 = (5 + √17) / 2 :=
-  sq_adjSpectralRadius_extendGraph_eq gamma2 0 2 _ _ gamma2_Q_inits.2.2.1
-    (by positivity) q22_root.1 q22_root.2
+  sq_adjSpectralRadius_extendGraph_eq gamma2 0 2 _ _ gamma2_Q_inits.right.right.left
+    (by positivity) q22_root.left q22_root.right
 
 /-- **Corollary 10.1.10 (8).** For $\Gamma_{2,9}$, $\lambda^2 = (7 + \sqrt{5})/2$. -/
 theorem sq_adjSpectralRadius_gamma2_nine :
@@ -619,7 +619,7 @@ theorem sq_adjSpectralRadius_gamma2_nine :
   have hs : (√5 : ℝ) ^ 2 = 5 := Real.sq_sqrt (by norm_num)
   have hs0 : (0 : ℝ) < √5 := Real.sqrt_pos.mpr (by norm_num)
   have hs3 : (√5 : ℝ) < 3 := by nlinarith
-  refine sq_adjSpectralRadius_extendGraph_eq gamma2 0 3 _ _ gamma2_Q_inits.2.2.2
+  refine sq_adjSpectralRadius_extendGraph_eq gamma2 0 3 _ _ gamma2_Q_inits.right.right.right
     (by positivity) ?_ ?_
   · simp only [q23Coeffs, aeval_listToPoly_cons, aeval_listToPoly_nil]
     push_cast
@@ -635,13 +635,13 @@ theorem sq_adjSpectralRadius_gamma2_nine :
 $x (x^2 - 1)(x^2 - 3)(x^6 - 7x^4 + 12x^2 - 5)$, here in coefficient-list form. -/
 private lemma gamma2_charpoly_five :
     extendCharpoly gamma2 0 5 = X ^ 1 * (listToPoly [-15, 56, -74, 43, -11, 1]).comp (X ^ 2) := by
-  have h := qAdvance_sound gamma2 0 1 q21Coeffs q23Coeffs gamma2_Q_inits.2.1
-    gamma2_Q_inits.2.2.2 2
-  have h1 : (qAdvance 2 q21Coeffs q23Coeffs).1 = [-15, 56, -74, 43, -11, 1] := by decide
+  have h := qAdvance_sound gamma2 0 1 q21Coeffs q23Coeffs gamma2_Q_inits.right.left
+    gamma2_Q_inits.right.right.right 2
+  have h1 : (qAdvance 2 q21Coeffs q23Coeffs).fst = [-15, 56, -74, 43, -11, 1] := by decide
   rcases hpc : qAdvance 2 q21Coeffs q23Coeffs with ⟨prev, curr⟩
   rw [hpc] at h h1
   subst h1
-  exact h.1
+  exact h.left
 
 /-- **Corollary 10.1.10 (9), real form.** For $\Gamma_{2,11}$,
 $\lambda^2 = 2 - 2\cos(8\pi/13) - 2\cos(12\pi/13)$, the largest root of
@@ -664,7 +664,7 @@ theorem sq_adjSpectralRadius_gamma2_eleven :
   have h6 := c13_six_lt
   have hK : (2 - c13 4 - c13 6) ^ 3 - 7 * (2 - c13 4 - c13 6) ^ 2 +
       12 * (2 - c13 4 - c13 6) - 5 = 0 := by
-    linear_combination -c13_period_cubic.2
+    linear_combination -c13_period_cubic.right
   have hy : 39 / 10 < 2 - c13 4 - c13 6 := by linarith
   generalize 2 - c13 4 - c13 6 = y at hK hy ⊢
   refine sq_adjSpectralRadius_extendGraph_eq gamma2 0 5 _ _ gamma2_charpoly_five
@@ -740,7 +740,7 @@ theorem nonempty_iso_gamma3_eight_gamma2_eight :
 $\lambda^2 = (5 + \sqrt{17})/2$. -/
 theorem sq_adjSpectralRadius_gamma3_eight :
     (extendGraph gamma3 0 0).adjSpectralRadius ^ 2 = (5 + √17) / 2 :=
-  sq_adjSpectralRadius_extendGraph_eq gamma3 0 0 _ _ gamma3_Q_inits.1
-    (by positivity) q22_root.1 q22_root.2
+  sq_adjSpectralRadius_extendGraph_eq gamma3 0 0 _ _ gamma3_Q_inits.left
+    (by positivity) q22_root.left q22_root.right
 
 end Papers.arxiv_1004_0665

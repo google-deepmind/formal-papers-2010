@@ -75,7 +75,7 @@ namespace Papers.arxiv_1004_0665
 private lemma aeval_eq_zero_of_mem_rootSet_minpoly {β z : ℂ} (P : ℚ[X]) (hP : aeval β P = 0)
     (hz : z ∈ (minpoly ℚ β).rootSet ℂ) : aeval z P = 0 := by
   obtain ⟨q, hq⟩ := minpoly.dvd ℚ β hP
-  rw [hq, map_mul, (mem_rootSet.mp hz).2, zero_mul]
+  rw [hq, map_mul, (mem_rootSet.mp hz).right, zero_mul]
 
 /-- If `z` is a Galois conjugate of `γ`, then `P(z)` is a Galois conjugate of `P(γ)` for every
 rational polynomial `P`. -/
@@ -325,10 +325,10 @@ theorem fourZeta_232_conjugates_nonpos :
   · have he : (((1 : ℂ) + Real.sqrt 5) / Real.sqrt 2) = ((exc4 : ℝ) : ℂ) := by
       rw [exc4_def]; push_cast; rfl
     rw [he] at h
-    have := (hconj _ h.mem_rootSet).2
+    have := (hconj _ h.mem_rootSet).right
     rw [Complex.ofReal_re] at this
     linarith [one_lt_exc4]
-  · have := (hconj _ h.mem_rootSet).2
+  · have := (hconj _ h.mem_rootSet).right
     rw [Complex.ofReal_re] at this
     linarith [Real.sqrt_pos.mpr (show (0 : ℝ) < 6 by norm_num)]
 
@@ -349,7 +349,7 @@ theorem not_forall_fourZeta_exists_positive_conjugate :
   · omega
   · exact h4 h1
   · exact h6 h1
-  · linarith [(hconj z hz).2, seventy_six_div_thirty_three_lt_four_cos]
+  · linarith [(hconj z hz).right, seventy_six_div_thirty_three_lt_four_cos]
 
 /-! ### 4. Theorem 5.0.13: the exceptional number `(1 + √5)/√2` has `𝒩 = 4` -/
 
@@ -639,7 +639,7 @@ private lemma neg_mem_rootSet_minpoly_of_cyclotomicRingHom_eq_neg {n : ℕ} [NeZ
     -z ∈ (minpoly ℚ γ).rootSet ℂ := by
   have hconj := isGaloisConjugate_cyclotomicRingHom u hγ
   rw [hu] at hconj
-  have hmin := (isGaloisConjugate_iff.mp hconj).2
+  have hmin := (isGaloisConjugate_iff.mp hconj).right
   have hP : aeval γ (-X : ℚ[X]) = -γ := by simp
   have hm := aeval_mem_rootSet_minpoly_aeval (-X : ℚ[X]) (by rw [hP]; exact hγ.neg) hz
   rw [hP, ← hmin] at hm
@@ -897,7 +897,7 @@ theorem doubleK5_fixed_root_not_isRootOfUnity_natDegree_algIntHeight (m : ℕ) :
       · rw [Finset.mem_singleton.mp hx]; exact hmem'
     · rw [card_conjFinset halg, hdeg, Finset.card_pair hne]
   have hlog : 0 < Real.log r := Real.log_pos hr1
-  refine ⟨(doubleK5_fixed_eigenvalue_three m).2.1, fun hroot => ?_, hdeg, ?_, by linarith⟩
+  refine ⟨(doubleK5_fixed_eigenvalue_three m).right.left, fun hroot => ?_, hdeg, ?_, by linarith⟩
   · have := hroot.norm_eq_one
     rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by linarith)] at this
     linarith

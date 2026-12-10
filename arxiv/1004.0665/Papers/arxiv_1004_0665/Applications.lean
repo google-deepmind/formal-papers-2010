@@ -168,16 +168,17 @@ private lemma exists_rat_eq_sum_conjFinset {β : ℂ} (hβ : IsAlgebraic ℚ β)
     ext r; rw [mem_conjFinset_iff hβ, Multiset.mem_toFinset,
       Polynomial.mem_roots (Polynomial.map_ne_zero (minpoly.ne_zero hβ.isIntegral)),
       Polynomial.mem_rootSet, Polynomial.IsRoot, Polynomial.eval_map]
-    exact ⟨fun h => h.2, fun h => ⟨minpoly.ne_zero hβ.isIntegral, h⟩⟩
+    exact ⟨fun h => h.right, fun h => ⟨minpoly.ne_zero hβ.isIntegral, h⟩⟩
   have hcard : fC.roots.card = fC.natDegree := by
     rw [hdeg, ← card_conjFinset hβ, hcf, Multiset.toFinset_card_of_nodup hnodup]
   have hvieta := Polynomial.coeff_eq_esymm_roots_of_card hcard (Nat.sub_le fC.natDegree 1)
+  have hesymm : fC.roots.esymm 1 = fC.roots.sum := by
+    simp [Multiset.esymm, Multiset.powersetCard_one]
   rw [show fC.natDegree - (fC.natDegree - 1) = 1 by omega, hfC_monic.leadingCoeff, one_mul, pow_one,
-    show fC.roots.esymm 1 = fC.roots.sum by simp [Multiset.esymm, Multiset.powersetCard_one]]
-    at hvieta
+    hesymm] at hvieta
   refine ⟨-(f.coeff (f.natDegree - 1)), ?_⟩
   have hsum_eq : ∑ r ∈ fC.roots.toFinset, r = fC.roots.sum := by
-    change (fC.roots.toFinset.val.map id).sum = fC.roots.sum
+    change (fC.roots.toFinset.val.map id).sum = fC.roots.sum -- unfold `Finset.sum`
     rw [Multiset.toFinset_val, hnodup.dedup, Multiset.map_id]
   rw [hcf, hsum_eq]; push_cast
   rw [← show fC.coeff (fC.natDegree - 1) = ((f.coeff (f.natDegree - 1) : ℚ) : ℂ) by
@@ -211,7 +212,8 @@ private lemma neg_mem_rootSet_of_biquadratic {β γ : ℝ} {a b : ℚ} (hb : b �
     intro r hr
     have hr_root := (mem_conjFinset_iff hβ).mp hr
     have hrp : Polynomial.aeval r p = 0 := by
-      rcases hdvd with ⟨q, hq⟩; rw [hq, map_mul, (Polynomial.mem_rootSet.mp hr_root).2, zero_mul]
+      rcases hdvd with ⟨q, hq⟩
+      rw [hq, map_mul, (Polynomial.mem_rootSet.mp hr_root).right, zero_mul]
     rw [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map, hp] at hrp
     simp only [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_add, Polynomial.eval_X,
       Polynomial.eval_C, mul_eq_zero] at hrp
@@ -223,7 +225,9 @@ private lemma neg_mem_rootSet_of_biquadratic {β γ : ℝ} {a b : ℚ} (hb : b �
   have hβ_mem := self_mem_conjFinset hβ
   have hγ_ne : (γ : ℂ) ≠ (β : ℂ) := fun h => hsub_irr 0 (by simp [Complex.ofReal_injective h])
   have hng_ne : -(γ : ℂ) ≠ (β : ℂ) := fun h =>
-    hadd_irr 0 (by have : -γ = β := Complex.ofReal_injective (by simpa using h); simp; linarith)
+    hadd_irr 0 (by
+      have : -γ = β := Complex.ofReal_injective (by simpa using h)
+      simp only [Rat.cast_zero]; linarith)
   have hgn : (γ : ℂ) ≠ -(γ : ℂ) := fun h =>
     hγ0 (by have : γ = -γ := Complex.ofReal_injective (by simpa using h); linarith)
   obtain ⟨q, hq⟩ := exists_rat_eq_sum_conjFinset hβ
@@ -295,7 +299,7 @@ private lemma neg_mem_rootSet_sqrt_five :
   have hp : p.map (algebraMap ℚ ℂ) =
       (Polynomial.X - Polynomial.C (β : ℂ)) * (Polynomial.X + Polynomial.C (β : ℂ)) := by
     have : (Polynomial.X - Polynomial.C (β : ℂ)) * (Polynomial.X + Polynomial.C (β : ℂ)) =
-        Polynomial.X ^ 2 - Polynomial.C ((β : ℂ) ^ 2) := by simp [map_pow]; ring
+        Polynomial.X ^ 2 - Polynomial.C ((β : ℂ) ^ 2) := by simp only [map_pow]; ring
     rw [this, h5]; simp [p]
   have hβ_alg : IsAlgebraic ℚ (β : ℂ) := ⟨p, fun h0 => by
     have := congrArg (Polynomial.eval 0) h0; norm_num [p] at this,
@@ -308,7 +312,8 @@ private lemma neg_mem_rootSet_sqrt_five :
     refine ⟨fun hr => ?_, fun hr => by rw [hr]; exact self_mem_conjFinset hβ_alg⟩
     have hr_root := (mem_conjFinset_iff hβ_alg).mp hr
     have hrp : Polynomial.aeval r p = 0 := by
-      rcases hdvd with ⟨q, hq⟩; rw [hq, map_mul, (Polynomial.mem_rootSet.mp hr_root).2, zero_mul]
+      rcases hdvd with ⟨q, hq⟩
+      rw [hq, map_mul, (Polynomial.mem_rootSet.mp hr_root).right, zero_mul]
     rw [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map, hp] at hrp
     simp only [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_add, Polynomial.eval_X,
       Polynomial.eval_C, mul_eq_zero] at hrp
@@ -355,7 +360,7 @@ private lemma rootSet_sub_two {α : ℂ} (hα : IsAlgebraic ℚ α) (z : ℂ) :
   refine Polynomial.mem_rootSet.mpr ⟨minpoly.ne_zero hα.isIntegral, ?_⟩
   rcases hdvd with ⟨q, hq⟩
   have hzP : Polynomial.aeval z P = 0 := by
-    rw [hq, map_mul, (Polynomial.mem_rootSet.mp hz).2, zero_mul]
+    rw [hq, map_mul, (Polynomial.mem_rootSet.mp hz).right, zero_mul]
   simpa [P, Polynomial.aeval_comp] using hzP
 
 /-- The arithmetic content of **Theorem 1.0.8**: if `α : ℝ` is a cyclotomic integer with
@@ -375,7 +380,8 @@ theorem eq_of_four_lt_of_conjugates_mem_Icc {α : ℝ}
     intro z hz
     obtain ⟨him, h0, hle⟩ :=
       hconj (z + 2) (rootSet_sub_two hcyc.isAlgebraic z (by simpa [β] using hz))
-    exact ⟨by simpa using him, by simp at h0; linarith, by simp at hle; linarith⟩
+    exact ⟨by simpa using him, by simp only [add_re, re_ofNat] at h0; linarith,
+      by simp only [add_re, re_ofNat] at hle; linarith⟩
   have hβ_gt : 2 < β := by dsimp only [β]; linarith
   have hβ_house : house (β : ℂ) = β := le_antisymm
     ((house_le_iff hβ_alg).mpr fun z hz => by
@@ -391,11 +397,18 @@ theorem eq_of_four_lt_of_conjugates_mem_Icc {α : ℝ}
   rw [hβ_house] at hmem
   rcases hmem with h1 | h2 | h3 | h4 | h5
   · have h := hβ_conj (-(β : ℂ)) (h1 ▸ neg_mem_rootSet_sqrt_seven_add_sqrt_three)
-    simp at h; linarith
-  · have h := hβ_conj (-(β : ℂ)) (h2 ▸ neg_mem_rootSet_sqrt_five); simp at h; linarith
+    simp only [neg_im, ofReal_im, neg_zero, neg_re, ofReal_re, neg_le_neg_iff, neg_le_self_iff,
+      true_and] at h
+    linarith
+  · have h := hβ_conj (-(β : ℂ)) (h2 ▸ neg_mem_rootSet_sqrt_five)
+    simp only [neg_im, ofReal_im, neg_zero, neg_re, ofReal_re, neg_le_neg_iff, neg_le_self_iff,
+      true_and] at h
+    linarith
   · left; dsimp only [β] at h3; linarith
   · have h := hβ_conj (-(β : ℂ)) (h4 ▸ neg_mem_rootSet_one_add_sqrt_five_div_sqrt_two)
-    simp at h; linarith
+    simp only [neg_im, ofReal_im, neg_zero, neg_re, ofReal_re, neg_le_neg_iff, neg_le_self_iff,
+      true_and] at h
+    linarith
   · right; rw [Set.mem_singleton_iff] at h5; dsimp only [β] at h5; linarith
 
 /-- **Theorem 1.0.8.** Let `C` be a fusion category over `ℂ` satisfying `ENOCyclotomic C`
@@ -413,8 +426,8 @@ theorem PrincipalGraphData.index_eq_of_four_lt_of_lt {C : Type u} [Category.{v} 
     (hENO : ENOCyclotomic.{u, v, w} C)
     (D : PrincipalGraphData.{u, v, w} C) (hgt : 4 < D.index) (hlt : D.index < 4 + 10 / 33) :
     D.index = 3 + 2 * Real.cos (2 * Real.pi / 7) ∨ D.index = (5 + Real.sqrt 13) / 2 :=
-  eq_of_four_lt_of_conjugates_mem_Icc (D.index_isCyclotomicInt hENO) D.index_conjugates_bounds.2
-      hgt hlt
+  eq_of_four_lt_of_conjugates_mem_Icc (D.index_isCyclotomicInt hENO)
+      D.index_conjugates_bounds.right hgt hlt
 
 /-! ### Theorem 1.0.3: families of graphs that are not principal graphs
 
@@ -495,7 +508,7 @@ theorem not_isGraph_gamma1 (hENO : ENOCyclotomic.{u, v, w} C)
     (D : PrincipalGraphData.{u, v, w} C) (m : ℕ)
     (hnot : 7 + m ∉ ({7, 8, 10, 14} : Finset ℕ)) :
     ¬ D.IsGraph (extendGraph gamma1 0 m) := fun h =>
-  (sq_adjSpectralRadius_not_cyclotomic_gamma1 m hnot).2.1
+  (sq_adjSpectralRadius_not_cyclotomic_gamma1 m hnot).right.left
       (h.isCyclotomicInt_sq_adjSpectralRadius hENO)
 
 /-- **Corollary 10.1.10**, second family: for `n ∉ {6, 7, 8, 9, 11}`, the graph `Γ_{2,n}` is not
@@ -505,7 +518,7 @@ theorem not_isGraph_gamma2 (hENO : ENOCyclotomic.{u, v, w} C)
     (D : PrincipalGraphData.{u, v, w} C) (m : ℕ)
     (hnot : 6 + m ∉ ({6, 7, 8, 9, 11} : Finset ℕ)) :
     ¬ D.IsGraph (extendGraph gamma2 0 m) := fun h =>
-  (sq_adjSpectralRadius_not_cyclotomic_gamma2 m hnot).2.1
+  (sq_adjSpectralRadius_not_cyclotomic_gamma2 m hnot).right.left
       (h.isCyclotomicInt_sq_adjSpectralRadius hENO)
 
 /-- **Corollary 10.1.10**, third family: for `n ≠ 8`, the graph `Γ_{3,n}` is not the principal
@@ -514,7 +527,7 @@ Here `n = 8 + m` is the number of vertices of `extendGraph gamma3 0 m`. -/
 theorem not_isGraph_gamma3 (hENO : ENOCyclotomic.{u, v, w} C)
     (D : PrincipalGraphData.{u, v, w} C) (m : ℕ) (hnot : 8 + m ≠ 8) :
     ¬ D.IsGraph (extendGraph gamma3 0 m) := fun h =>
-  (sq_adjSpectralRadius_not_cyclotomic_gamma3 m hnot).2.1
+  (sq_adjSpectralRadius_not_cyclotomic_gamma3 m hnot).right.left
       (h.isCyclotomicInt_sq_adjSpectralRadius hENO)
 
 end ThreeFamilies

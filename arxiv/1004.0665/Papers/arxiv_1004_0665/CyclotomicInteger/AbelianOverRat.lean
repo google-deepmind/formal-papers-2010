@@ -83,7 +83,7 @@ theorem exists_mem_cyclotomic_of_isAbelianOverRat {α : ℂ} (hα : IsAbelianOve
   have hmin : minpoly ℚ (ψ ⟨α, hαE⟩) = minpoly ℚ α :=
     (minpoly.algHom_eq ψ ψ.injective ⟨α, hαE⟩).trans
       (minpoly.algHom_eq E.val E.val.injective ⟨α, hαE⟩).symm
-  exact ⟨n, Nat.pos_of_ne_zero hn, mem_cyclotomic_of_mem_rootSet (eCyc (φ ⟨α, hαE⟩)).2
+  exact ⟨n, Nat.pos_of_ne_zero hn, mem_cyclotomic_of_mem_rootSet (eCyc (φ ⟨α, hαE⟩)).property
     (hmin ▸ (isGaloisConjugate_iff_mem_rootSet halg).mp (IsGaloisConjugate.refl halg))⟩
 
 /-- The converse of Kronecker-Weber: every element of `ℚ(ζ_n)` (`n > 0`) generates a finite

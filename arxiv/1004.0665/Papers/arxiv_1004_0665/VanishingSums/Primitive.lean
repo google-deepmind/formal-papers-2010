@@ -68,10 +68,10 @@ private lemma isPrimitiveRoot_twelve_zmod : IsPrimitiveRoot (12 : ZMod 1471) 210
     intro l hl
     have h : ((12 ^ l : ℕ) : ZMod 1471) = ((1 : ℕ) : ZMod 1471) := by
       simpa using hl
-    exact (ZMod.natCast_eq_natCast_iff' _ _ _).1 h
+    exact (ZMod.natCast_eq_natCast_iff' _ _ _).mp h
   have hpow : (12 : ZMod 1471) ^ 210 = 1 := by
     have h : ((12 ^ 210 : ℕ) : ZMod 1471) = ((1 : ℕ) : ZMod 1471) :=
-      (ZMod.natCast_eq_natCast_iff' _ _ _).2 (by decide +kernel)
+      (ZMod.natCast_eq_natCast_iff' _ _ _).mpr (by decide +kernel)
     rw [Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one] at h
     exact h
   have hlt : ∀ l : ℕ, l < 210 → 0 < l → 12 ^ l % 1471 ≠ 1 := by decide +kernel
@@ -106,7 +106,7 @@ private lemma sum_zeta_pow_ne_zero_of_zmod {ι : Type*} (s : Finset ι) (e : ι 
 /-- All pairs (number of terms, sum) of subsums of a list of natural numbers. -/
 private def subsumData : List ℕ → List (ℕ × ℕ)
   | [] => [(0, 0)]
-  | x :: xs => subsumData xs ++ (subsumData xs).map fun p => (p.1 + 1, x + p.2)
+  | x :: xs => subsumData xs ++ (subsumData xs).map fun p => (p.fst + 1, x + p.snd)
 
 private lemma mem_subsumData {t l : List ℕ} (h : t.Sublist l) :
     (t.length, t.sum) ∈ subsumData l := by
@@ -114,22 +114,22 @@ private lemma mem_subsumData {t l : List ℕ} (h : t.Sublist l) :
   | slnil => simp [subsumData]
   | cons a _ ih => exact List.mem_append_left _ ih
   | cons_cons a _ ih =>
-    refine List.mem_append_right _ (List.mem_map.2 ⟨_, ih, ?_⟩)
+    refine List.mem_append_right _ (List.mem_map.mpr ⟨_, ih, ?_⟩)
     simp
 
 /-- The Boolean certificate: no nonempty proper subsum of $\sum_k 12^{l_k}$ vanishes modulo
 `1471`. -/
 private def subsumCertificate (l : List ℕ) : Bool :=
   (subsumData (l.map fun k => 12 ^ k % 1471)).all fun p =>
-    p.1 == 0 || p.1 == l.length || p.2 % 1471 != 0
+    p.fst == 0 || p.fst == l.length || p.snd % 1471 != 0
 
 /-- Soundness of `subsumCertificate`: a tuple of powers of $\zeta_{210}$ whose total sum vanishes
 and whose exponents pass the certificate is a minimal vanishing sum. -/
 private theorem isMinimalVanishingRootSum_zeta_pow {n : ℕ} (e : Fin n → ℕ)
     (hsum : ∑ i, zeta 210 ^ e i = 0) (hcert : subsumCertificate (List.ofFn e) = true) :
     rootsOfUnity.IsMinimalVanishingRootSum fun i => zeta 210 ^ e i := by
-  refine rootsOfUnity.isMinimalVanishingRootSum_iff.2
-    ⟨rootsOfUnity.isVanishingRootSum_iff.2 ⟨fun i => isRootOfUnity_iff_isOfFinOrder.1
+  refine rootsOfUnity.isMinimalVanishingRootSum_iff.mpr
+    ⟨rootsOfUnity.isVanishingRootSum_iff.mpr ⟨fun i => isRootOfUnity_iff_isOfFinOrder.mp
       (isRootOfUnity_zeta_pow 210 (by norm_num) _), hsum⟩, fun s hs hne => ?_⟩
   apply sum_zeta_pow_ne_zero_of_zmod
   set f : Fin n → ℕ := fun i => 12 ^ e i % 1471 with hf
@@ -149,8 +149,8 @@ private theorem isMinimalVanishingRootSum_zeta_pow {n : ℕ} (e : Fin n → ℕ)
   rw [subsumCertificate, List.all_eq_true] at hcert
   have hc := hcert _ hmem
   rw [List.length_map, hlen, hLsum] at hc
-  have hcard0 : s.card ≠ 0 := Finset.card_ne_zero.2 hs
-  have hcardn : s.card ≠ n := fun h => hne ((Finset.card_eq_iff_eq_univ s).1 (by simpa using h))
+  have hcard0 : s.card ≠ 0 := Finset.card_ne_zero.mpr hs
+  have hcardn : s.card ≠ n := fun h => hne ((Finset.card_eq_iff_eq_univ s).mp (by simpa using h))
   have hmod : (∑ i ∈ s, f i) % 1471 ≠ 0 := by
     simpa [hcard0, hcardn] using hc
   intro hz
@@ -158,7 +158,7 @@ private theorem isMinimalVanishingRootSum_zeta_pow {n : ℕ} (e : Fin n → ℕ)
   have hcast : ((∑ i ∈ s, f i : ℕ) : ZMod 1471) = 0 := by
     rw [← hz]
     simp [hf]
-  exact Nat.mod_eq_zero_of_dvd ((ZMod.natCast_eq_zero_iff _ _).1 hcast)
+  exact Nat.mod_eq_zero_of_dvd ((ZMod.natCast_eq_zero_iff _ _).mp hcast)
 
 /-! ### 2. Relations among powers of $\zeta_{210}$ -/
 
@@ -195,7 +195,7 @@ private lemma zeta_210_relations :
 
 private lemma vanishingSum2_eq_zeta_pow : vanishingSum2 =
     fun i => zeta 210 ^ (![0, 105] : Fin 2 → ℕ) i := by
-  have hN := zeta_210_relations.2.1
+  have hN := zeta_210_relations.right.left
   funext i
   fin_cases i <;>
     simp [vanishingSum2, hN]
@@ -456,10 +456,10 @@ equivalence (rotation by a root of unity and permutation of the terms) used in T
 theorem EqUpToRotPerm.isMinimalVanishingRootSum_iff {n m : ℕ} {ξ : Fin n → ℂ} {η : Fin m → ℂ}
     (h : EqUpToRotPerm ξ η) :
     rootsOfUnity.IsMinimalVanishingRootSum ξ ↔ rootsOfUnity.IsMinimalVanishingRootSum η := by
-  obtain ⟨ρ, σ, hρ, hσ⟩ := eqUpToRotPerm_iff.1 h
+  obtain ⟨ρ, σ, hρ, hσ⟩ := eqUpToRotPerm_iff.mp h
   have hcomp : η ∘ σ = fun i => ρ * ξ i := funext fun i => (hσ i).symm
   rw [← rootsOfUnity.isMinimalVanishingRootSum_comp_equiv_iff σ (ζ := η), hcomp,
-    rootsOfUnity.isMinimalVanishingRootSum_mul_left_iff (isRootOfUnity_iff_isOfFinOrder.1 hρ)]
+    rootsOfUnity.isMinimalVanishingRootSum_mul_left_iff (isRootOfUnity_iff_isOfFinOrder.mp hρ)]
 
 /-- **Theorem 4.1.2** (Conway–Jones, Poonen–Rubinstein), as a characterization: a tuple
 $\xi$ of even length $0 < n \le 10$ is a primitive vanishing sum of roots of unity if and only
@@ -480,16 +480,16 @@ theorem isMinimalVanishingRootSum_even_le_ten_iff {n : ℕ} {ξ : Fin n → ℂ}
       EqUpToRotPerm ξ vanishingSum10e ∨ EqUpToRotPerm ξ vanishingSum10f)) := by
   refine ⟨fun h => minimalVanishing_even_le_ten_classification h hn0 hn10 heven, ?_⟩
   rintro (⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h | h | h⟩ | ⟨-, h | h | h | h | h | h⟩)
-  · exact h.isMinimalVanishingRootSum_iff.2 isMinimalVanishingRootSum_vanishingSum2
-  · exact h.isMinimalVanishingRootSum_iff.2 isMinimalVanishingRootSum_vanishingSum6
-  · exact h.isMinimalVanishingRootSum_iff.2 isMinimalVanishingRootSum_vanishingSum8a
-  · exact h.isMinimalVanishingRootSum_iff.2 isMinimalVanishingRootSum_vanishingSum8b
-  · exact h.isMinimalVanishingRootSum_iff.2 isMinimalVanishingRootSum_vanishingSum8c
-  · exact h.isMinimalVanishingRootSum_iff.2 isMinimalVanishingRootSum_vanishingSum10a
-  · exact h.isMinimalVanishingRootSum_iff.2 isMinimalVanishingRootSum_vanishingSum10b
-  · exact h.isMinimalVanishingRootSum_iff.2 isMinimalVanishingRootSum_vanishingSum10c
-  · exact h.isMinimalVanishingRootSum_iff.2 isMinimalVanishingRootSum_vanishingSum10d
-  · exact h.isMinimalVanishingRootSum_iff.2 isMinimalVanishingRootSum_vanishingSum10e
-  · exact h.isMinimalVanishingRootSum_iff.2 isMinimalVanishingRootSum_vanishingSum10f
+  · exact h.isMinimalVanishingRootSum_iff.mpr isMinimalVanishingRootSum_vanishingSum2
+  · exact h.isMinimalVanishingRootSum_iff.mpr isMinimalVanishingRootSum_vanishingSum6
+  · exact h.isMinimalVanishingRootSum_iff.mpr isMinimalVanishingRootSum_vanishingSum8a
+  · exact h.isMinimalVanishingRootSum_iff.mpr isMinimalVanishingRootSum_vanishingSum8b
+  · exact h.isMinimalVanishingRootSum_iff.mpr isMinimalVanishingRootSum_vanishingSum8c
+  · exact h.isMinimalVanishingRootSum_iff.mpr isMinimalVanishingRootSum_vanishingSum10a
+  · exact h.isMinimalVanishingRootSum_iff.mpr isMinimalVanishingRootSum_vanishingSum10b
+  · exact h.isMinimalVanishingRootSum_iff.mpr isMinimalVanishingRootSum_vanishingSum10c
+  · exact h.isMinimalVanishingRootSum_iff.mpr isMinimalVanishingRootSum_vanishingSum10d
+  · exact h.isMinimalVanishingRootSum_iff.mpr isMinimalVanishingRootSum_vanishingSum10e
+  · exact h.isMinimalVanishingRootSum_iff.mpr isMinimalVanishingRootSum_vanishingSum10f
 
 end Papers.arxiv_1004_0665

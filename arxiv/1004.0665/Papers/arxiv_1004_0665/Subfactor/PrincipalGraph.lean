@@ -196,31 +196,31 @@ noncomputable def kerBipartiteEquivKerMulTranspose {ι κ : Type*} [Fintype ι] 
     [DecidableEq ι] [DecidableEq κ] (B : Matrix ι κ ℕ) {lam : ℂ} (hlam : lam ≠ 0) :
     LinearMap.ker ((bipartiteAdjacencyMatrixC B - lam • 1).mulVecLin) ≃ₗ[ℂ]
       LinearMap.ker ((((B * Bᵀ).map (Nat.cast : ℕ → ℂ)) - (lam ^ 2) • 1).mulVecLin) where
-  toFun w := ⟨fun i => w.1 (Sum.inl i), by
+  toFun w := ⟨fun i => w.val (Sum.inl i), by
     rw [LinearMap.mem_ker]
-    have hw := mulVec_eq_smul_of_mem_ker w.2
-    have htop : (B.map (Nat.cast : ℕ → ℂ)) *ᵥ (fun k => w.1 (Sum.inr k)) =
-        lam • (fun i => w.1 (Sum.inl i)) := funext fun i => by
+    have hw := mulVec_eq_smul_of_mem_ker w.property
+    have htop : (B.map (Nat.cast : ℕ → ℂ)) *ᵥ (fun k => w.val (Sum.inr k)) =
+        lam • (fun i => w.val (Sum.inl i)) := funext fun i => by
       simpa [bipartiteAdjacencyMatrixC, bipartiteAdjacencyMatrix, Matrix.mulVec, dotProduct,
         Fintype.sum_sum_type] using congrFun hw (Sum.inl i)
-    have hbot : (B.map (Nat.cast : ℕ → ℂ))ᵀ *ᵥ (fun i => w.1 (Sum.inl i)) =
-        lam • (fun k => w.1 (Sum.inr k)) := funext fun k => by
+    have hbot : (B.map (Nat.cast : ℕ → ℂ))ᵀ *ᵥ (fun i => w.val (Sum.inl i)) =
+        lam • (fun k => w.val (Sum.inr k)) := funext fun k => by
       simpa [bipartiteAdjacencyMatrixC, bipartiteAdjacencyMatrix, Matrix.mulVec, dotProduct,
         Fintype.sum_sum_type] using congrFun hw (Sum.inr k)
     simp only [Matrix.mulVecLin_apply, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec]
     rw [map_mul_transpose_nat, ← Matrix.mulVec_mulVec, hbot, Matrix.mulVec_smul, htop, smul_smul,
       sq, sub_self]⟩
-  invFun u := ⟨Sum.elim u.1 (lam⁻¹ • ((B.map (Nat.cast : ℕ → ℂ))ᵀ *ᵥ u.1)), by
+  invFun u := ⟨Sum.elim u.val (lam⁻¹ • ((B.map (Nat.cast : ℕ → ℂ))ᵀ *ᵥ u.val)), by
     rw [LinearMap.mem_ker]
-    have hu' : (B.map (Nat.cast : ℕ → ℂ)) *ᵥ ((B.map (Nat.cast : ℕ → ℂ))ᵀ *ᵥ u.1) =
-        (lam ^ 2) • u.1 := by
-      rw [Matrix.mulVec_mulVec, ← map_mul_transpose_nat]; exact mulVec_eq_smul_of_mem_ker u.2
+    have hu' : (B.map (Nat.cast : ℕ → ℂ)) *ᵥ ((B.map (Nat.cast : ℕ → ℂ))ᵀ *ᵥ u.val) =
+        (lam ^ 2) • u.val := by
+      rw [Matrix.mulVec_mulVec, ← map_mul_transpose_nat]; exact mulVec_eq_smul_of_mem_ker u.property
     simp only [Matrix.mulVecLin_apply, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec]
     rw [sub_eq_zero]; funext x
     cases x with
     | inl i =>
       have hmul : (B.map (Nat.cast : ℕ → ℂ)) *ᵥ
-          (lam⁻¹ • ((B.map (Nat.cast : ℕ → ℂ))ᵀ *ᵥ u.1)) = lam • u.1 := by
+          (lam⁻¹ • ((B.map (Nat.cast : ℕ → ℂ))ᵀ *ᵥ u.val)) = lam • u.val := by
         rw [Matrix.mulVec_smul, hu', smul_smul]; congr 1; rw [sq, inv_mul_cancel_left₀ hlam]
       simpa [bipartiteAdjacencyMatrixC, bipartiteAdjacencyMatrix, Matrix.mulVec, dotProduct,
         Fintype.sum_sum_type] using congrFun hmul i
@@ -228,12 +228,12 @@ noncomputable def kerBipartiteEquivKerMulTranspose {ι κ : Type*} [Fintype ι] 
       simp [bipartiteAdjacencyMatrixC, bipartiteAdjacencyMatrix, Matrix.mulVec, dotProduct,
         Fintype.sum_sum_type, mul_inv_cancel_left₀ hlam]⟩
   left_inv w := Subtype.ext <| funext fun x => by
-    have hw := mulVec_eq_smul_of_mem_ker w.2
+    have hw := mulVec_eq_smul_of_mem_ker w.property
     cases x with
     | inl i => rfl
     | inr k =>
-      have hk' : ((B.map (Nat.cast : ℕ → ℂ))ᵀ *ᵥ (fun i => w.1 (Sum.inl i))) k =
-          lam * w.1 (Sum.inr k) := by
+      have hk' : ((B.map (Nat.cast : ℕ → ℂ))ᵀ *ᵥ (fun i => w.val (Sum.inl i))) k =
+          lam * w.val (Sum.inr k) := by
         simpa [bipartiteAdjacencyMatrixC, bipartiteAdjacencyMatrix, Matrix.mulVec, dotProduct,
           Fintype.sum_sum_type] using congrFun hw (Sum.inr k)
       simp [hk', inv_mul_cancel_left₀ hlam]
@@ -284,7 +284,7 @@ theorem eq_four_cos_sq_of_conjugates_mem_Icc {α : ℝ} (hint : IsIntegral ℤ (
   have hα_alg : IsAlgebraic ℚ (α : ℂ) := hint.tower_top.isAlgebraic
   have hα0 : 0 ≤ α := by
     simpa using (hconj (α : ℂ)
-      ((isGaloisConjugate_iff_mem_rootSet hα_alg).mp (IsGaloisConjugate.refl hα_alg))).2.1
+      ((isGaloisConjugate_iff_mem_rootSet hα_alg).mp (IsGaloisConjugate.refl hα_alg))).right.left
   let lam : ℝ := Real.sqrt α
   have hlam0 : 0 ≤ lam := Real.sqrt_nonneg α
   have hlamsq : (lam : ℂ) ^ 2 = (α : ℂ) := by rw [← Complex.ofReal_pow, Real.sq_sqrt hα0]
@@ -299,10 +299,10 @@ theorem eq_four_cos_sq_of_conjugates_mem_Icc {α : ℝ} (hint : IsIntegral ℤ (
       Polynomial.mem_rootSet.mpr ⟨minpoly.ne_zero hα_alg.isIntegral, by
         rcases hdvd with ⟨q, hq⟩
         have := congrArg (Polynomial.aeval w) hq
-        simpa [Polynomial.aeval_comp, (Polynomial.mem_rootSet.mp hw).2] using this⟩
+        simpa [Polynomial.aeval_comp, (Polynomial.mem_rootSet.mp hw).right] using this⟩
     obtain ⟨him2, hre0, hre_le⟩ := hconj (w ^ 2) hw2_root
     have him_eq : 2 * w.re * w.im = 0 := by
-      have : (w ^ 2).im = 2 * w.re * w.im := by simp [sq, Complex.mul_im]; ring
+      have : (w ^ 2).im = 2 * w.re * w.im := by simp only [sq, mul_im]; ring
       linarith
     have hre_eq : (w ^ 2).re = w.re ^ 2 - w.im ^ 2 := by simp [sq, Complex.mul_re]
     have hw_im : w.im = 0 := by
@@ -316,7 +316,7 @@ theorem eq_four_cos_sq_of_conjugates_mem_Icc {α : ℝ} (hint : IsIntegral ℤ (
     have hsq_le : w.re ^ 2 ≤ lam ^ 2 := by rw [Real.sq_sqrt hα0]; rw [hw_im] at hre_eq; linarith
     simpa [abs_of_nonneg hlam0] using sq_le_sq.mp hsq_le
   have hlam_house : house (lam : ℂ) = lam := le_antisymm
-    ((house_le_iff hlam_alg).mpr fun w hw => (hlam_conj w hw).2) (by
+    ((house_le_iff hlam_alg).mpr fun w hw => (hlam_conj w hw).right) (by
       have h := self_norm_le_house hlam_alg
       rwa [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hlam0] at h)
   have hlam_le_two : house (lam : ℂ) ≤ 2 := by
@@ -325,11 +325,12 @@ theorem eq_four_cos_sq_of_conjugates_mem_Icc {α : ℝ} (hint : IsIntegral ℤ (
       rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
     linarith [Real.sqrt_le_sqrt hle]
   rcases house_le_two_cases hlam_int
-      (isTotallyReal_iff.mpr ⟨hlam_alg, fun w hw => (hlam_conj w hw).1⟩) hlam_le_two with
+      (isTotallyReal_iff.mpr ⟨hlam_alg, fun w hw => (hlam_conj w hw).left⟩) hlam_le_two with
     h2 | ⟨n, hn2, hcos⟩
   · rw [hlam_house] at h2
     have hα4 : α = 4 := by nlinarith [Real.sq_sqrt hα0]
-    exact ⟨1, le_refl 1, by simp [hα4], by simp [hα4]; norm_num⟩
+    exact ⟨1, le_refl 1, by simp [hα4], by
+      simp only [hα4, Nat.cast_one, div_one, Real.cos_two_pi, mul_one]; norm_num⟩
   · rw [hlam_house] at hcos
     have hα_eq : α = 4 * Real.cos (Real.pi / n) ^ 2 := by
       have := congrArg (· ^ 2) hcos; rw [Real.sq_sqrt hα0] at this; linarith
@@ -422,7 +423,7 @@ theorem not_principalGraph_of_not_isAbelianOverRat_sq (hENO : ENOCyclotomic.{u, 
     (hmult : Module.finrank ℂ
       (LinearMap.ker ((bipartiteAdjacencyMatrixC D.biadj - lam • 1).mulVecLin)) = 1)
     (hnot : ¬ IsAbelianOverRat (lam ^ 2)) : False :=
-  hnot (PrincipalGraphData.isAbelianOverRat_sq_of_finrank_ker_eq_one hENO D lam hmult).1
+  hnot (PrincipalGraphData.isAbelianOverRat_sq_of_finrank_ker_eq_one hENO D lam hmult).left
 
 /-! ### The index and Lemma 3.0.9 -/
 
@@ -484,7 +485,7 @@ theorem PrincipalGraphData.index_conjugates_bounds
   have hzcp : MC.charpoly.IsRoot z := by
     rcases hdvd with ⟨q, hq⟩
     have hz0 : Polynomial.aeval z MQ.charpoly = 0 := by
-      rw [hq, map_mul, (Polynomial.mem_rootSet.mp hz).2, zero_mul]
+      rw [hq, map_mul, (Polynomial.mem_rootSet.mp hz).right, zero_mul]
     rwa [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map, hcpC] at hz0
   obtain ⟨v, hv_ne, hveig⟩ := exists_eigenvector_of_isRoot_charpoly MC hzcp
   have hnn := mul_transpose_eigenvalue_nonneg D.biadj hv_ne hveig
@@ -513,10 +514,10 @@ theorem PrincipalGraphData.index_conjugates_bounds
     rw [← hcoe] at hmem_sr
     exact (ENNReal.ofReal_le_ofReal_iff (TauCeti.frobeniusPerronDim_nonneg.{w} ℂ D.genObj)).mp
       hmem_sr
-  refine ⟨hnn.1, hnn.2, ?_⟩
+  refine ⟨hnn.left, hnn.right, ?_⟩
   have hnorm : ‖z‖ = z.re := by
-    conv_lhs => rw [show z = (z.re : ℂ) from Complex.ext rfl (by simpa using hnn.1)]
-    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hnn.2]
+    conv_lhs => rw [show z = (z.re : ℂ) from Complex.ext rfl (by simpa using hnn.left)]
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hnn.right]
   linarith
 
 /-- Under `ENOCyclotomic C`, the index of finite-depth subfactor data on `C` is a cyclotomic
@@ -532,7 +533,7 @@ theorem PrincipalGraphData.isAbelianOverRat_sq_of_sq_eq_index
     (hlam : lam ^ 2 = D.index) : IsAbelianOverRat ((lam : ℂ) ^ 2) := by
   rw [show ((lam : ℂ) ^ 2) = (D.index : ℂ) by exact_mod_cast hlam]
   exact ((isCyclotomicInt_iff_isIntegral_and_isAbelianOverRat _).mp
-    (D.index_isCyclotomicInt hENO)).2
+    (D.index_isCyclotomicInt hENO)).right
 
 /-- **Lemma 3.0.9.** If finite-depth subfactor data `D` has index at most `4`, then
 `D.index = 4 cos²(π/n) = 2 + 2 cos(2π/n)` for some integer `n ≥ 1`.
@@ -543,7 +544,8 @@ theorem PrincipalGraphData.index_eq_four_cos_sq_of_le_four
     (D : PrincipalGraphData.{u, v, w} C) (hle : D.index ≤ 4) :
     ∃ n : ℕ, 1 ≤ n ∧ D.index = 4 * Real.cos (Real.pi / n) ^ 2 ∧
       D.index = 2 + 2 * Real.cos (2 * Real.pi / n) :=
-  eq_four_cos_sq_of_conjugates_mem_Icc D.index_conjugates_bounds.1 D.index_conjugates_bounds.2 hle
+  eq_four_cos_sq_of_conjugates_mem_Icc D.index_conjugates_bounds.left
+    D.index_conjugates_bounds.right hle
 
 /-! ### The principal graph and the index -/
 
@@ -728,7 +730,10 @@ noncomputable def principalGraphDataIndexTwo :
     letI : DecidableEq (SimpleClasses (FDRep ℂ Unit)) := Classical.decEq _
     PrincipalGraphData.{1, 0, 0} (FDRep ℂ Unit) :=
   PrincipalGraphData.ofFDRepUnit (𝟙_ (FDRep ℂ Unit) ⊞ 𝟙_ (FDRep ℂ Unit)) (Fin 2) 1 2 (by simp)
-    (by simp [SplitK0.of_biprod, ← SplitK0.one_def, zsmul_eq_mul]; ring)
+    (by
+      simp only [SplitK0.of_biprod, ← SplitK0.one_def, Nat.cast_ofNat, zsmul_eq_mul,
+      Int.cast_ofNat, mul_one]
+      ring)
 
 /-- `principalGraphDataIndexTwo` has index `2 = 4 cos²(π/4)`. -/
 theorem principalGraphDataIndexTwo_index :
@@ -755,7 +760,10 @@ noncomputable def principalGraphDataIndexFour :
   PrincipalGraphData.ofFDRepUnit
     ((𝟙_ (FDRep ℂ Unit) ⊞ 𝟙_ (FDRep ℂ Unit)) ⊞ (𝟙_ (FDRep ℂ Unit) ⊞ 𝟙_ (FDRep ℂ Unit)))
     Unit 2 4 (by simp)
-    (by simp [SplitK0.of_biprod, ← SplitK0.one_def, zsmul_eq_mul]; ring)
+    (by
+      simp only [SplitK0.of_biprod, ← SplitK0.one_def, Nat.cast_ofNat, zsmul_eq_mul,
+      Int.cast_ofNat, mul_one]
+      ring)
 
 /-- `principalGraphDataIndexFour` has index `4 = 4 cos²(π/1)`. -/
 theorem principalGraphDataIndexFour_index :

@@ -91,8 +91,6 @@ namespace Papers.arxiv_1004_0665
 
 attribute [local instance] Complex.isCyclotomicExtension_cyclotomicIntermediateField
 
-private noncomputable abbrev cycHom := Complex.cyclotomicRingHom
-
 /-! ### The lattice `Λ_{a,b,N}` and Lemma 4.2.9 -/
 
 private lemma sq_of_abs {x c : ℝ} (hc : 0 ≤ c) (h : |x| ≤ c) : x ^ 2 ≤ c ^ 2 := by
@@ -770,7 +768,8 @@ private noncomputable abbrev c60 (x : ℝ) : ℝ := Real.cos (2 * π * x / 60)
 private noncomputable abbrev z60 : ℂ := zeta 60
 
 private lemma cycHom_z60 {L : ℕ} [NeZero L] (h60 : 60 ∣ L) (u : (ZMod L)ˣ) (a : ℤ) :
-    cycHom L u (z60 ^ a) = z60 ^ (((u : ZMod L).val : ℤ) * a) := cyclotomicRingHom_zeta_zpow_of_dvd
+    cyclotomicRingHom L u (z60 ^ a) = z60 ^ (((u : ZMod L).val : ℤ) * a) :=
+        cyclotomicRingHom_zeta_zpow_of_dvd
         (by norm_num) h60 u a
 
 private lemma z60_rels : z60 ^ 30 = -1 ∧
@@ -812,19 +811,20 @@ private lemma eta_inv : etaVal = z60 ^ (-5 : ℤ) + z60 ^ (-3 : ℤ) + z60 ^ (-5
     z60_red (n := 57) (by omega)]; linear_combination z60_rels.right.left
 
 private lemma cycHom_eta {L : ℕ} [NeZero L] (h60 : 60 ∣ L) (u : (ZMod L)ˣ) :
-    cycHom L u etaVal = ((c60 ((((u : ZMod L).val : ℤ) * 5 : ℤ) : ℝ) +
+    cyclotomicRingHom L u etaVal = ((c60 ((((u : ZMod L).val : ℤ) * 5 : ℤ) : ℝ) +
       c60 ((((u : ZMod L).val : ℤ) * 3 : ℤ) : ℝ) +
       c60 ((((u : ZMod L).val : ℤ) * 51 : ℤ) : ℝ) : ℝ) : ℂ) := by
   set v : ℤ := ((u : ZMod L).val : ℤ)
-  have h1 : cycHom L u etaVal = z60 ^ (v * 5) + z60 ^ (v * 3) + z60 ^ (v * 51) := by
+  have h1 : cyclotomicRingHom L u etaVal = z60 ^ (v * 5) + z60 ^ (v * 3) + z60 ^ (v * 51) := by
     conv_lhs => rw [show etaVal = z60 ^ (5 : ℤ) + z60 ^ (3 : ℤ) + z60 ^ (51 : ℤ) by
       rw [eta_z60]; rfl]
     simp only [map_add, cycHom_z60 h60]; rfl
-  have h2 : cycHom L u etaVal = z60 ^ (-(v * 5)) + z60 ^ (-(v * 3)) + z60 ^ (-(v * 51)) := by
+  have h2 : cyclotomicRingHom L u etaVal = z60 ^ (-(v * 5)) + z60 ^ (-(v * 3)) + z60 ^
+      (-(v * 51)) := by
     conv_lhs => rw [eta_inv]
     simp only [map_add, cycHom_z60 h60, mul_neg]; rfl
   apply mul_left_cancel₀ (two_ne_zero : (2 : ℂ) ≠ 0)
-  rw [show 2 * cycHom L u etaVal = (z60 ^ (v * 5) + z60 ^ (-(v * 5))) +
+  rw [show 2 * cyclotomicRingHom L u etaVal = (z60 ^ (v * 5) + z60 ^ (-(v * 5))) +
       (z60 ^ (v * 3) + z60 ^ (-(v * 3))) + (z60 ^ (v * 51) + z60 ^ (-(v * 51))) by
       linear_combination h1 + h2, z60, zeta_add_inv_eq_two_cos (by norm_num : 0 < 60),
     zeta_add_inv_eq_two_cos (by norm_num : 0 < 60), zeta_add_inv_eq_two_cos (by norm_num : 0 < 60)]
@@ -832,7 +832,7 @@ private lemma cycHom_eta {L : ℕ} [NeZero L] (h60 : 60 ∣ L) (u : (ZMod L)ˣ) 
 
 private lemma eta_cos : etaVal = ((c60 5 + c60 3 + c60 51 : ℝ) : ℂ) := by
   have h1 : ((1 : (ZMod 60)ˣ) : ZMod 60).val = 1 := rfl; have h := cycHom_eta (L := 60) dvd_rfl 1
-  have hfix : cycHom 60 1 etaVal = etaVal := by
+  have hfix : cyclotomicRingHom 60 1 etaVal = etaVal := by
     rw [eta_z60, ← zpow_natCast z60 5, ← zpow_natCast z60 3, ← zpow_natCast z60 51, map_add,
       map_add, cycHom_z60 dvd_rfl, cycHom_z60 dvd_rfl, cycHom_z60 dvd_rfl, h1]; simp
   rw [hfix, h1] at h; simpa only [Nat.cast_one, one_mul, Int.cast_ofNat] using h
@@ -880,7 +880,7 @@ private lemma abs_cos60 {a b : ℕ} (h : rel60 a b = true) : |c60 a| = |c60 b| :
       _ ≡ (b : ℤ) + 30 [ZMOD 60]))), abs_neg]
 
 private lemma house_eq_cycHom60 {α β : ℂ} (hα : IsCyclotomicInt α) (u : (ZMod 60)ˣ)
-    (hmap : cycHom 60 u α = β) : house β = house α :=
+    (hmap : cyclotomicRingHom 60 u α = β) : house β = house α :=
   hmap ▸ house_eq_of_isGaloisConjugate ((isGaloisConjugate_iff_mem_rootSet hα.isAlgebraic).mpr
     (cyclotomicRingHom_mem_rootSet u hα.isAlgebraic)).symm
 
@@ -933,7 +933,7 @@ private lemma house_z60 : house (z60 + z60 ^ (-1 : ℤ)) = 2 * Real.cos (2 * π 
   · obtain ⟨u, rfl⟩ := exists_cyclotomicRingHom_eq_of_mem_rootSet hmem hint.isAlgebraic hz; set v :
         ℕ := (u : ZMod 60).val
     have hv : Nat.gcd v 60 = 1 := (ZMod.val_coe_unit_coprime u).gcd_eq_one
-    rw [show cycHom 60 u (z60 + z60 ^ (-1 : ℤ)) = ((2 * c60 v : ℝ) : ℂ) by
+    rw [show cyclotomicRingHom 60 u (z60 + z60 ^ (-1 : ℤ)) = ((2 * c60 v : ℝ) : ℂ) by
         rw [show z60 + z60 ^ (-1 : ℤ) = z60 ^ (1 : ℤ) + z60 ^ (-1 : ℤ) by rw [zpow_one], map_add,
           cycHom_z60 dvd_rfl, cycHom_z60 dvd_rfl, mul_one, mul_neg_one, z60,
           zeta_add_inv_eq_two_cos (by norm_num : 0 < 60)]
@@ -972,7 +972,7 @@ private lemma eta_conj {N : ℕ} (hN : 1 ≤ N) (a k : ℤ) (hk : Int.gcd k (Nat
     (eta_int.add (cycRoot (hz.zpow a))).add (cycRoot (hz.zpow (-a)))
   set v : ℤ := ((u : ZMod L).val : ℤ); have hv60 := hu.of_dvd (Int.natCast_dvd_natCast.mpr h60L)
   have hvN := hu.of_dvd (Int.natCast_dvd_natCast.mpr hNL)
-  have hmap : cycHom L u (etaVal + zeta N ^ a + zeta N ^ (-a)) =
+  have hmap : cyclotomicRingHom L u (etaVal + zeta N ^ a + zeta N ^ (-a)) =
       ((c60 (k * 5 : ℤ) + c60 (k * 3 : ℤ) + c60 (k * 51 : ℤ) +
         2 * Real.cos (2 * π * ((k * a : ℤ) : ℝ) / N) : ℝ) : ℂ) := by
     rw [map_add, map_add, cycHom_eta h60L u, cyclotomicRingHom_zeta_zpow_of_dvd (by omega : 0 < N)
@@ -1022,7 +1022,7 @@ private lemma eta_special_cases {A r : ℕ} (hr_lt : r < A)
       fun c => by rw [z60, zeta_zpow_eq_of_modEq ((hu.mul_right (c : ℤ)).trans
         (show (v : ℤ) * (c : ℤ) ≡ ((v * c % 60 : ℕ) : ℤ) [ZMOD 60] by
           exact_mod_cast (Nat.mod_modEq (v * c) 60).symm)), zpow_natCast]
-    have hmap : cycHom 60 u etaVal = β := by
+    have hmap : cyclotomicRingHom 60 u etaVal = β := by
       rw [hβ, eta_z60, ← zpow_natCast z60 5, ← zpow_natCast z60 3, ← zpow_natCast z60 51,
         map_add, map_add, cycHom_z60 dvd_rfl, cycHom_z60 dvd_rfl, cycHom_z60 dvd_rfl,
         hzpow 5, hzpow 3, hzpow 51]

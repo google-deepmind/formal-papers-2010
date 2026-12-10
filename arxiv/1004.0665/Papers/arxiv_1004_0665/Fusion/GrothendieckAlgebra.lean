@@ -88,17 +88,18 @@ of the `μ`-eigenspace of `M` acting on `ℂ^d`. -/
 private noncomputable def kerMatrixLmulEquiv {d : ℕ} (M : Matrix (Fin d) (Fin d) ℂ) (μ : ℂ) :
     LinearMap.ker (Algebra.lmul ℂ (Matrix (Fin d) (Fin d) ℂ) M - μ • 1) ≃ₗ[ℂ]
       (Fin d → LinearMap.ker ((M - μ • (1 : Matrix (Fin d) (Fin d) ℂ)).mulVecLin)) where
-  toFun Y j := ⟨fun i => Y.1 i j, by
+  toFun Y j := ⟨fun i => Y.val i j, by
     rw [LinearMap.mem_ker]; ext i
-    have hY : M * Y.1 - μ • Y.1 = 0 := LinearMap.mem_ker.mp Y.2
+    have hY : M * Y.val - μ • Y.val = 0 := LinearMap.mem_ker.mp Y.property
     simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct, Matrix.sub_mulVec,
       Matrix.smul_mulVec, Matrix.one_mulVec] using congrFun (congrFun hY i) j⟩
-  invFun f := ⟨Matrix.of fun i j => (f j).1 i, by
+  invFun f := ⟨Matrix.of fun i j => (f j).val i, by
     rw [LinearMap.mem_ker]
-    change M * Matrix.of (fun i j => (f j).1 i) - μ • Matrix.of (fun i j => (f j).1 i) = 0
+    -- unfold `Algebra.lmul` and the pointwise action of `μ • 1`
+    change M * Matrix.of (fun i j => (f j).val i) - μ • Matrix.of (fun i j => (f j).val i) = 0
     ext i j
     simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct, Matrix.sub_mulVec,
-      Matrix.smul_mulVec, Matrix.one_mulVec] using congrFun (LinearMap.mem_ker.mp (f j).2) i⟩
+      Matrix.smul_mulVec, Matrix.one_mulVec] using congrFun (LinearMap.mem_ker.mp (f j).property) i⟩
   left_inv Y := by ext i j; rfl
   right_inv f := by ext j i; rfl
   map_add' _ _ := by ext j i; rfl
@@ -110,9 +111,9 @@ private noncomputable def kerPiLmulEquiv {k : ℕ} {B : Fin k → Type*}
     [∀ i, Ring (B i)] [∀ i, Algebra ℂ (B i)] (x : ∀ i, B i) (μ : ℂ) :
     LinearMap.ker (Algebra.lmul ℂ (∀ i, B i) x - μ • 1) ≃ₗ[ℂ]
       ∀ i, LinearMap.ker (Algebra.lmul ℂ (B i) (x i) - μ • 1) where
-  toFun Y i := ⟨Y.1 i, LinearMap.mem_ker.mpr (congrFun (LinearMap.mem_ker.mp Y.2) i)⟩
-  invFun f := ⟨fun i => (f i).1,
-    LinearMap.mem_ker.mpr (funext fun i => LinearMap.mem_ker.mp (f i).2)⟩
+  toFun Y i := ⟨Y.val i, LinearMap.mem_ker.mpr (congrFun (LinearMap.mem_ker.mp Y.property) i)⟩
+  invFun f := ⟨fun i => (f i).val,
+    LinearMap.mem_ker.mpr (funext fun i => LinearMap.mem_ker.mp (f i).property)⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -124,16 +125,16 @@ private noncomputable def kerAlgEquivLmulEquiv {A B : Type*} [Ring A] [Ring B]
     [Algebra ℂ A] [Algebra ℂ B] (e : A ≃ₐ[ℂ] B) (x : A) (μ : ℂ) :
     LinearMap.ker (Algebra.lmul ℂ A x - μ • 1) ≃ₗ[ℂ]
       LinearMap.ker (Algebra.lmul ℂ B (e x) - μ • 1) where
-  toFun y := ⟨e y.1, LinearMap.mem_ker.mpr <| by
-    have h1 : x * y.1 - μ • y.1 = 0 := LinearMap.mem_ker.mp y.2
+  toFun y := ⟨e y.val, LinearMap.mem_ker.mpr <| by
+    have h1 : x * y.val - μ • y.val = 0 := LinearMap.mem_ker.mp y.property
     simpa [map_sub, map_mul, map_smul] using congrArg e h1⟩
-  invFun z := ⟨e.symm z.1, LinearMap.mem_ker.mpr <| by
-    have h1 : e x * z.1 - μ • z.1 = 0 := LinearMap.mem_ker.mp z.2
+  invFun z := ⟨e.symm z.val, LinearMap.mem_ker.mpr <| by
+    have h1 : e x * z.val - μ • z.val = 0 := LinearMap.mem_ker.mp z.property
     simpa [map_sub, map_mul, map_smul] using congrArg e.symm h1⟩
-  left_inv y := Subtype.ext (e.symm_apply_apply y.1)
-  right_inv z := Subtype.ext (e.apply_symm_apply z.1)
+  left_inv y := Subtype.ext (e.symm_apply_apply y.val)
+  right_inv z := Subtype.ext (e.apply_symm_apply z.val)
   map_add' y₁ y₂ := Subtype.ext (map_add e y₁.1 y₂.1)
-  map_smul' c y := Subtype.ext (map_smul e c y.1)
+  map_smul' c y := Subtype.ext (map_smul e c y.val)
 
 /-- The multi-matrix algebra step in the proof of Lemma 3.0.7: in a finite-dimensional semisimple
 `ℂ`-algebra `A`, if the `μ`-eigenspace of left multiplication by `x : A` is one-dimensional, then
@@ -184,7 +185,8 @@ theorem exists_algHom_eq_of_finrank_ker_lmul_eq_one {A : Type*} [Ring A] [Algebr
     Module.nontrivial_of_finrank_pos (by rw [hker]; exact Nat.one_pos)
   obtain ⟨⟨v, hv⟩, hv0⟩ := exists_ne (0 : kerBlk i₀)
   have hv_ne : v zeroFin ≠ 0 := fun h0 => hv0 <| Subtype.ext <| funext fun j => by
-    change v j = 0; rw [huniq j, h0]
+    change v j = 0 -- unfold the coercion of `0 : kerBlk i₀` applied to `j`
+    rw [huniq j, h0]
   have hmul := congrFun (LinearMap.mem_ker.mp hv) zeroFin
   simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Matrix.sub_apply,
     Matrix.smul_apply, smul_eq_mul, Pi.zero_apply] at hmul
@@ -220,6 +222,7 @@ lemma finrank_ker_eq_one_of_rootMultiplicity_charpoly_eq_one {V : Type*} [AddCom
     have hmem : b.equivFun.symm v ∈ LinearMap.ker (f - μ • 1) := by
       rw [LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.smul_apply, sub_eq_zero]
       apply b.equivFun.injective
+      -- unfold the coercion of `b.equivFun` to a function
       change b.equivFun (f (b.equivFun.symm v)) = b.equivFun (μ • b.equivFun.symm v)
       have h1 : b.equivFun (f (b.equivFun.symm v)) = LinearMap.toMatrix b b f *ᵥ v := by
         rw [Module.Basis.equivFun_apply, ← LinearMap.toMatrix_mulVec_repr b b f]
@@ -228,7 +231,7 @@ lemma finrank_ker_eq_one_of_rootMultiplicity_charpoly_eq_one {V : Type*} [AddCom
           (congrFun (b.equivFun.apply_symm_apply v) i)
       rw [h1, map_smul, LinearEquiv.apply_symm_apply]; exact hveig
     have hne0 : (⟨b.equivFun.symm v, hmem⟩ : LinearMap.ker (f - μ • 1)) ≠ 0 := fun h0 => hv_ne <| by
-      have h1 := congrArg (fun x : LinearMap.ker (f - μ • 1) => b.equivFun x.1) h0
+      have h1 := congrArg (fun x : LinearMap.ker (f - μ • 1) => b.equivFun x.val) h0
       rwa [b.equivFun.apply_symm_apply, ZeroMemClass.coe_zero, map_zero] at h1
     have : Nontrivial (LinearMap.ker (f - μ • 1)) := ⟨⟨_, 0, hne0⟩⟩
     exact Module.finrank_pos
@@ -241,7 +244,7 @@ lemma finrank_ker_eq_one_of_rootMultiplicity_charpoly_eq_one {V : Type*} [AddCom
     have hmat : LinearMap.toMatrix bK bK (f.restrict hinv) = Matrix.diagonal (fun _ => μ) := by
       ext i j
       have hres : f.restrict hinv (bK j) = μ • bK j :=
-        Subtype.ext (sub_eq_zero.mp (LinearMap.mem_ker.mp (bK j).2))
+        Subtype.ext (sub_eq_zero.mp (LinearMap.mem_ker.mp (bK j).property))
       simp [LinearMap.toMatrix_apply, hres, Matrix.diagonal_apply, Finsupp.single_apply, eq_comm]
     have hcp : (f.restrict hinv).charpoly =
         (Polynomial.X - Polynomial.C μ) ^ Module.finrank ℂ K := by
@@ -309,6 +312,7 @@ private lemma leftMulComplex_simpleBasis_dual [Fintype (SimpleClasses C)]
         SplitK0.fusionMatrix_eq_transpose_leftMulMatrix (k := ℂ) (C := C) S]
     simpa [Matrix.transpose_transpose] using h4
   ext i j
+  -- unfold `leftMulComplex` (entrywise integer cast) and `Matrix.conjTranspose`
   change (((Algebra.leftMulMatrix (SplitK0.simpleBasis.{w} C)
       (SplitK0.simpleBasis C S.dual)) i j : ℤ) : ℂ) =
     star (((Algebra.leftMulMatrix (SplitK0.simpleBasis.{w} C)
@@ -357,6 +361,7 @@ noncomputable def complexGrothendieckAlgebra [Fintype (SimpleClasses C)]
         (fun _ _ _ _ hx hy => by rw [star_add]; exact Submodule.add_mem S₀ hx hy)
         (fun c _ _ hx => by rw [star_smul]; exact Submodule.smul_mem S₀ (star c) hx) ha
       rintro _ ⟨S, rfl⟩
+      -- `star` on matrices is the conjugate transpose
       change (leftMulComplex (C := C) (SplitK0.simpleBasis C S))ᴴ ∈ S₀
       rw [← leftMulComplex_simpleBasis_dual (C := C) S]
       exact Submodule.subset_span (Set.mem_range_self S.dual) }
@@ -377,13 +382,13 @@ private lemma isSemisimpleRing_complexGrothendieckAlgebra [Fintype (SimpleClasse
   let A := complexGrothendieckAlgebra (C := C)
   have : IsProperStar A := ⟨fun {a} ha => by
     apply Subtype.ext; ext i j
-    have h0 : ((a.1)ᴴ * a.1) j j = 0 := congrFun (congrFun (congrArg Subtype.val ha) j) j
+    have h0 : ((a.val)ᴴ * a.val) j j = 0 := congrFun (congrFun (congrArg Subtype.val ha) j) j
     have hre := congrArg Complex.re h0
     simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Complex.re_sum, RCLike.star_def,
       Complex.conj_mul', ← Complex.ofReal_pow, Complex.ofReal_re, Complex.zero_re] at hre
-    have hle := Finset.single_le_sum (f := fun k => ‖a.1 k j‖ ^ 2)
-      (fun k _ => sq_nonneg ‖a.1 k j‖) (Finset.mem_univ i)
-    exact norm_eq_zero.mp (sq_eq_zero_iff.mp (by linarith [sq_nonneg ‖a.1 i j‖]))⟩
+    have hle := Finset.single_le_sum (f := fun k => ‖a.val k j‖ ^ 2)
+      (fun k _ => sq_nonneg ‖a.val k j‖) (Finset.mem_univ i)
+    exact norm_eq_zero.mp (sq_eq_zero_iff.mp (by linarith [sq_nonneg ‖a.val i j‖]))⟩
   have : FiniteDimensional ℂ A := Submodule.finiteDimensional_of_le (le_top : A.toSubmodule ≤ ⊤)
   have : IsArtinianRing A := isArtinian_of_tower ℂ (inferInstance : IsArtinian ℂ A)
   exact TauCeti.isSemisimpleRing_of_isProperStar A
@@ -411,7 +416,7 @@ private noncomputable def vecEquivComplexGrothendieckAlgebra [Fintype (SimpleCla
       ⟨∑ S : SimpleClasses C, v S • leftMulComplex (C := C) (SplitK0.simpleBasis C S),
         Submodule.sum_mem _ fun S _ =>
           Submodule.smul_mem _ (v S) (Submodule.subset_span (Set.mem_range_self S))⟩
-    invFun := fun a U => a.1 U (SimpleClasses.classOf (𝟙_ C))
+    invFun := fun a U => a.val U (SimpleClasses.classOf (𝟙_ C))
     left_inv := fun v => funext fun U => leftMulComplex_mulVec_unit (C := C) v U
     right_inv := fun a => Subtype.ext <| by
       refine Submodule.span_induction (p := fun m _ =>
@@ -420,7 +425,7 @@ private noncomputable def vecEquivComplexGrothendieckAlgebra [Fintype (SimpleCla
         (fun _ _ _ _ hx hy => by
           simp only [Matrix.add_apply, add_smul, Finset.sum_add_distrib, hx, hy])
         (fun c _ _ hx => by
-          simp only [Matrix.smul_apply, smul_eq_mul, mul_smul, ← Finset.smul_sum, hx]) a.2
+          simp only [Matrix.smul_apply, smul_eq_mul, mul_smul, ← Finset.smul_sum, hx]) a.property
       rintro _ ⟨T, rfl⟩
       have h1 : ∀ S : SimpleClasses C,
           leftMulComplex (C := C) (SplitK0.simpleBasis C T) S (SimpleClasses.classOf (𝟙_ C)) =
@@ -435,8 +440,8 @@ private noncomputable def vecEquivComplexGrothendieckAlgebra [Fintype (SimpleCla
 with left multiplication by `leftMulComplex x` in the algebra. -/
 private lemma vecEquivComplexGrothendieckAlgebra_mulVec [Fintype (SimpleClasses C)]
     [DecidableEq (SimpleClasses C)] (x : SplitK0.{w} C) (v : SimpleClasses C → ℂ) :
-    (vecEquivComplexGrothendieckAlgebra (C := C) (leftMulComplex (C := C) x *ᵥ v)).1 =
-      leftMulComplex (C := C) x * (vecEquivComplexGrothendieckAlgebra (C := C) v).1 := by
+    (vecEquivComplexGrothendieckAlgebra (C := C) (leftMulComplex (C := C) x *ᵥ v)).val =
+      leftMulComplex (C := C) x * (vecEquivComplexGrothendieckAlgebra (C := C) v).val := by
   simp only [vecEquivComplexGrothendieckAlgebra, LinearEquiv.coe_mk, LinearMap.coe_mk,
     AddHom.coe_mk, Matrix.mul_sum, Matrix.mul_smul]
   have hstep : ∀ S : SimpleClasses C,
@@ -467,27 +472,27 @@ theorem exists_ringHom_eq_of_finrank_ker_leftMul_eq_one [Fintype (SimpleClasses 
   let eqA := vecEquivComplexGrothendieckAlgebra (C := C)
   let e : LinearMap.ker ((leftMulComplex (C := C) x - μ • 1).mulVecLin) ≃ₗ[ℂ]
       LinearMap.ker (Algebra.lmul ℂ A xA - μ • 1) :=
-    { toFun := fun v => ⟨eqA v.1, by
+    { toFun := fun v => ⟨eqA v.val, by
         rw [LinearMap.mem_ker]; apply Subtype.ext
-        have hv : leftMulComplex (C := C) x *ᵥ v.1 - μ • v.1 = 0 := by
+        have hv : leftMulComplex (C := C) x *ᵥ v.val - μ • v.val = 0 := by
           simpa [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec] using
-            LinearMap.mem_ker.mp v.2
-        have h0 := congrArg (fun w => (eqA w).1) hv
+            LinearMap.mem_ker.mp v.property
+        have h0 := congrArg (fun w => (eqA w).val) hv
         simp only [map_sub, map_smul, map_zero, AddSubgroupClass.coe_sub, SetLike.val_smul,
           ZeroMemClass.coe_zero] at h0
         rw [vecEquivComplexGrothendieckAlgebra_mulVec] at h0; simpa [xA] using h0⟩
-      invFun := fun a => ⟨eqA.symm a.1, by
+      invFun := fun a => ⟨eqA.symm a.val, by
         rw [LinearMap.mem_ker]; apply eqA.injective; apply Subtype.ext
-        have hmv := vecEquivComplexGrothendieckAlgebra_mulVec (C := C) x (eqA.symm a.1)
+        have hmv := vecEquivComplexGrothendieckAlgebra_mulVec (C := C) x (eqA.symm a.val)
         simp only [eqA, LinearEquiv.apply_symm_apply] at hmv
-        have ha' : leftMulComplex (C := C) x * a.1.1 - μ • a.1.1 = 0 :=
-          congrArg Subtype.val (LinearMap.mem_ker.mp a.2)
+        have ha' : leftMulComplex (C := C) x * a.val.val - μ • a.val.val = 0 :=
+          congrArg Subtype.val (LinearMap.mem_ker.mp a.property)
         simpa [eqA, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, map_sub, map_smul,
           hmv] using ha'⟩
-      left_inv := fun v => Subtype.ext (eqA.symm_apply_apply v.1)
-      right_inv := fun a => Subtype.ext (eqA.apply_symm_apply a.1)
+      left_inv := fun v => Subtype.ext (eqA.symm_apply_apply v.val)
+      right_inv := fun a => Subtype.ext (eqA.apply_symm_apply a.val)
       map_add' := fun v₁ v₂ => Subtype.ext (map_add _ v₁.1 v₂.1)
-      map_smul' := fun c v => Subtype.ext (map_smul _ c v.1) }
+      map_smul' := fun c v => Subtype.ext (map_smul _ c v.val) }
   obtain ⟨φ, hφ⟩ :=
     exists_algHom_eq_of_finrank_ker_lmul_eq_one xA μ (e.symm.finrank_eq.trans hmult)
   let ι : SplitK0.{w} C →+* A :=

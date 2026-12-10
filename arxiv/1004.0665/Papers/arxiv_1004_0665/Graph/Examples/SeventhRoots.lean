@@ -97,12 +97,13 @@ theorem le_two_mul_card_of_pow_dvd_extendCharpoly {V : Type*} [Fintype V] [Decid
     rwa [Multiset.map_map] at h
   rw [← Polynomial.count_roots, hroots, Multiset.count_map] at hk
   refine hk.trans (le_trans ?_ (card_eigenvalues_abs_gt_two_le Γ v m))
+  -- Unfold `Multiset.count` over `Finset.univ.val` as the cardinality of a filter.
   change (Finset.univ.filter fun i : Fin (Fintype.card (V ⊕ Fin m)) =>
     (x : ℂ) = ((extendGraph Γ v m).adjEigenvalues i : ℂ)).card ≤ _
   refine Finset.card_le_card fun i hi => ?_
   rw [Finset.mem_filter] at hi ⊢
-  have hxi : x = (extendGraph Γ v m).adjEigenvalues i := Complex.ofReal_injective hi.2
-  exact ⟨hi.1, hxi ▸ hx⟩
+  have hxi : x = (extendGraph Γ v m).adjEigenvalues i := Complex.ofReal_injective hi.right
+  exact ⟨hi.left, hxi ▸ hx⟩
 
 /-! ### The two polynomials of Lemma 10.1.5 -/
 
@@ -175,8 +176,8 @@ theorem le_two_mul_card_of_seventhRootsFactor_pow_dvd {V : Type*} [Fintype V] [D
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m : ℕ) {k : ℕ}
     (hdvd : seventhRootsFactor ^ k ∣ (extendCharpoly Γ v m).map (Int.castRingHom ℝ)) :
     k ≤ 2 * Fintype.card V :=
-  le_two_mul_card_of_pow_dvd_extendCharpoly Γ v m seventhRootsFactor_root.1
-    seventhRootsFactor_root.2 hdvd
+  le_two_mul_card_of_pow_dvd_extendCharpoly Γ v m seventhRootsFactor_root.left
+    seventhRootsFactor_root.right hdvd
 
 /-- **Lemma 10.1.5, second polynomial.** If the `k`-th power of
 $\prod_{i=1}^{8} (x^2 - 2 - \sigma_i \eta)$, with $\eta = 2\cos(\pi/30) + 2\cos(13\pi/30)$,
@@ -186,8 +187,8 @@ theorem le_two_mul_card_of_etaConjugatesFactor_pow_dvd {V : Type*} [Fintype V] [
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m : ℕ) {k : ℕ}
     (hdvd : etaConjugatesFactor ^ k ∣ (extendCharpoly Γ v m).map (Int.castRingHom ℝ)) :
     k ≤ 2 * Fintype.card V :=
-  le_two_mul_card_of_pow_dvd_extendCharpoly Γ v m etaConjugatesFactor_root.1
-    etaConjugatesFactor_root.2 hdvd
+  le_two_mul_card_of_pow_dvd_extendCharpoly Γ v m etaConjugatesFactor_root.left
+    etaConjugatesFactor_root.right hdvd
 
 /-! ### The integer form of the first polynomial -/
 
@@ -200,7 +201,7 @@ theorem sum_range_cos_two_pi_mul_div_eq_zero (n : ℕ) (hn : 2 ≤ n) :
   rw [← h2]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [← Complex.exp_nat_mul,
-    show (k : ℂ) * (2 * π * Complex.I / n) = ((2 * π * k / n : ℝ) : ℂ) * Complex.I by
+    show (k : ℂ) * (2 * π * Complex.I / n) = ((2 * π * k / n : ℝ) : ℂ) * Complex.I from by
       push_cast; ring,
     Complex.exp_ofReal_mul_I_re]
 
@@ -231,13 +232,13 @@ private lemma seventhRoots_symm :
   rw [e3, e5, e6] at hsum
   have hab := two_mul_cos_mul_cos (2 * π * 2 / 7) (2 * π * 1 / 7)
   rw [show (2 * π * 2 / 7 + 2 * π * 1 / 7 : ℝ) = 2 * π * 3 / 7 by ring,
-    show (2 * π * 2 / 7 - 2 * π * 1 / 7 : ℝ) = 2 * π * 1 / 7 by ring, e3] at hab
+    show (2 * π * 2 / 7 - 2 * π * 1 / 7 : ℝ) = 2 * π * 1 / 7 from by ring, e3] at hab
   have hac := two_mul_cos_mul_cos (2 * π * 4 / 7) (2 * π * 1 / 7)
   rw [show (2 * π * 4 / 7 + 2 * π * 1 / 7 : ℝ) = 2 * π * 5 / 7 by ring,
-    show (2 * π * 4 / 7 - 2 * π * 1 / 7 : ℝ) = 2 * π * 3 / 7 by ring, e3, e5] at hac
+    show (2 * π * 4 / 7 - 2 * π * 1 / 7 : ℝ) = 2 * π * 3 / 7 from by ring, e3, e5] at hac
   have hbc := two_mul_cos_mul_cos (2 * π * 4 / 7) (2 * π * 2 / 7)
   rw [show (2 * π * 4 / 7 + 2 * π * 2 / 7 : ℝ) = 2 * π * 6 / 7 by ring,
-    show (2 * π * 4 / 7 - 2 * π * 2 / 7 : ℝ) = 2 * π * 2 / 7 by ring, e6] at hbc
+    show (2 * π * 4 / 7 - 2 * π * 2 / 7 : ℝ) = 2 * π * 2 / 7 from by ring, e6] at hbc
   have haa := two_mul_cos_mul_cos (2 * π * 1 / 7) (2 * π * 1 / 7)
   rw [show (2 * π * 1 / 7 + 2 * π * 1 / 7 : ℝ) = 2 * π * 2 / 7 by ring, sub_self,
     Real.cos_zero] at haa

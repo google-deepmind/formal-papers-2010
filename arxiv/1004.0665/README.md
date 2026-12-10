@@ -28,12 +28,12 @@ rest on two inputs that are not formalized; see [Scope](#scope).
 
 | Paper statement | Lean declaration | Hypotheses beyond the paper's |
 | :--- | :--- | :--- |
-| Theorem 1.0.5 (small houses of real cyclotomic integers) | `house_classification_of_lt`, `house_mem_exceptionalSmallHouses`, `isGaloisConjugate_exceptional_of_house_lt` (`MainTheorem`) | none |
-| Theorem 1.0.6 = 11.0.1 (largest eigenvalue of `Γ_n`) | `isDynkinAD_or_adjSpectralRadius_sq_not_abelian` (`Graph/Heights`) | none |
-| Theorem 10.0.1 (some simple eigenvalue of `Γ_n`) | `isDynkinAD_or_exists_simple_eigenvalue_sq_not_abelian` (`Graph/Galois`) | none |
-| Theorem 1.0.1 (Frobenius–Perron dimensions in `(2, 76/33]`) | `frobeniusPerronDim_mem_exceptionalSmallHouses` (`Applications`) | `ENOCyclotomic C` |
-| Theorem 1.0.3 (`Γ_n` is not a principal graph) | `isDynkinAD_or_not_isGraph_extendGraph` (`Applications`) | `ENOCyclotomic C`; `PrincipalGraphData` in place of subfactors |
-| Theorem 1.0.8 (index in `(4, 4 + 10/33)`) | `PrincipalGraphData.index_eq_of_four_lt_of_lt` (`Applications`) | `ENOCyclotomic C`; `PrincipalGraphData` in place of subfactors |
+| Theorem 1.0.5 (small houses of real cyclotomic integers) | `house_classification_of_lt`, `house_mem_exceptionalSmallHouses`, `isGaloisConjugate_exceptional_of_house_lt` (in MainTheorem) | none |
+| Theorem 1.0.6 = 11.0.1 (largest eigenvalue of `Γ_n`) | `isDynkinAD_or_adjSpectralRadius_sq_not_abelian` (in Graph/Heights) | none |
+| Theorem 10.0.1 (some simple eigenvalue of `Γ_n`) | `isDynkinAD_or_exists_simple_eigenvalue_sq_not_abelian` (in Graph/Galois) | none |
+| Theorem 1.0.1 (Frobenius–Perron dimensions in `(2, 76/33]`) | `frobeniusPerronDim_mem_exceptionalSmallHouses` (in Applications) | `ENOCyclotomic C` |
+| Theorem 1.0.3 (`Γ_n` is not a principal graph) | `isDynkinAD_or_not_isGraph_extendGraph` (in Applications) | `ENOCyclotomic C`; `PrincipalGraphData` in place of subfactors |
+| Theorem 1.0.8 (index in `(4, 4 + 10/33)`) | `PrincipalGraphData.index_eq_of_four_lt_of_lt` (in Applications) | `ENOCyclotomic C`; `PrincipalGraphData` in place of subfactors |
 
 ## Scope
 
