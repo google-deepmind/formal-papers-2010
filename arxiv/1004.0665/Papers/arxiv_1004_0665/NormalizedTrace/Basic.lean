@@ -48,6 +48,8 @@ reality conditions on the coefficients, and the formulas expressing `normTrace �
   of `ℂ` extending the automorphism `ζ_n ↦ ζ_n ^ u` of `ℚ(ζ_n)`.
 * `nzFin`, `freqFin`: the support of a tuple `Fin p → ℂ`, and the number of indices at which it
   takes a given value.
+* `unitsCrtEquiv`: the Chinese remainder isomorphism `(ZMod (p * M))ˣ ≃* (ZMod p)ˣ × (ZMod M)ˣ`
+  for a prime `p ∤ M`.
 
 ## Main results
 
@@ -56,12 +58,13 @@ reality conditions on the coefficients, and the formulas expressing `normTrace �
 * `cyclotomicRingHom_eq_of_dvd`, `cyclotomicRingHom_mul_apply`, `cyclotomicRingHom_comm_star`:
   restriction, composition and compatibility with complex conjugation of the automorphisms
   `cHom N u` on `ℚ(ζ_N)`.
-* `exists_cyclotomic_decomp_case2`, `cyclotomic_decomp_unique`, `cyclotomic_decomp_real_odd`,
+* `exists_cyclotomic_decomp_of_prime_pow_dvd`, `cyclotomic_decomp_unique`,
+  `cyclotomic_decomp_real_odd`,
   `cyclotomic_decomp_real_two`: the expansion of Section 5.2 exists, is unique, and for real `β`
   satisfies `star (α i) = α (-i)` (with the stated modification at `i = 2 ^ (m - 2)` when
   `p = 2`).
 * `normTrace_sum_mul_pow_of_sq_dvd`: **Lemma 5.2.1**, `normTrace β = ∑ i, normTrace (α i)` when
-  `p ^ 2 ∣ N`. The general form is `normTrace_sum_case2_general`.
+  `p ^ 2 ∣ N`. The general form is `normTrace_sum_mul_zpow_of_primeFactors_dvd`.
 * `exists_cyclotomic_decomp_coprime`, `cyclotomic_decomp_coprime_unique`,
   `cyclotomic_decomp_coprime_real`: when `p ∤ M` the expansion exists, is unique up to adding a
   common constant to all coefficients, and for real `β` there is `λ ∈ ℚ(ζ_M)` with
@@ -622,7 +625,7 @@ theorem cyclotomic_decomp_unique {q M : ℕ} (hq : 0 < q) (hM : 0 < M)
 /-- General form of **Lemma 5.2.1**: if every prime factor of `q` divides `M`, `ζ ^ (q * M) = 1`,
 `ζ ^ M` is a primitive `q`-th root of unity, the elements of `S` are pairwise incongruent modulo
 `q`, and `α i ∈ ℚ(ζ_M)`, then `normTrace (∑ i ∈ S, α i * ζ ^ i) = ∑ i ∈ S, normTrace (α i)`. -/
-theorem normTrace_sum_case2_general {q M : ℕ} (hq : 0 < q) (hM : 0 < M)
+theorem normTrace_sum_mul_zpow_of_primeFactors_dvd {q M : ℕ} (hq : 0 < q) (hM : 0 < M)
     (hprime : ∀ r : ℕ, r.Prime → r ∣ q → r ∣ M)
     {ζ : ℂ} (hζN : ζ ^ (q * M) = 1) (hζprim : IsPrimitiveRoot (ζ ^ M) q)
     {S : Finset ℤ} (hS_inj : ∀ i ∈ S, ∀ j ∈ S, (q : ℤ) ∣ (i - j) → i = j)
@@ -689,7 +692,7 @@ theorem normTrace_sum_mul_pow_of_sq_dvd {p m M : ℕ} (hp : p.Prime) (hm : 2 ≤
     {α : ℤ → ℂ} (hα : ∀ i ∈ S, α i ∈ cyclotomicIntermediateField M) :
     normTrace (∑ i ∈ S, α i * ζ ^ i) = ∑ i ∈ S, normTrace (α i) := by
   obtain ⟨hprime, hζN, hζprim⟩ := case2_setup hp hm hpM hp2M hζ
-  exact normTrace_sum_case2_general (pow_pos hp.pos _) hM hprime hζN hζprim hS_inj hα
+  exact normTrace_sum_mul_zpow_of_primeFactors_dvd (pow_pos hp.pos _) hM hprime hζN hζprim hS_inj hα
 
 /-- A one-step variant of **Lemma 5.2.1**: if the prime `p` divides `M` and `α i ∈ ℚ(ζ_M)`,
 then `normTrace (∑ i : Fin p, α i * ζ_{pM} ^ i) = ∑ i, normTrace (α i)`. -/
@@ -703,7 +706,7 @@ theorem normTrace_sum_mul_zeta_pow_of_dvd {p M : ℕ} (hp : p.Prime) (hM : 0 < M
       (sum_congr rfl fun a _ => by rw [finExt_val, zpow_natCast]),
     ← (sum_finCastSet (fun i => normTrace (finExt α i))).trans
       (sum_congr rfl fun a _ => by rw [finExt_val])]
-  exact normTrace_sum_case2_general hp.pos hM
+  exact normTrace_sum_mul_zpow_of_primeFactors_dvd hp.pos hM
     (fun r hrp hrd => by rwa [(Nat.prime_dvd_prime_iff_eq hrp hp).mp hrd])
     (zeta_pow_self (p * M)) hζprim (finCastSet_inj p)
     fun i hi => by rcases mem_image.mp hi with ⟨a, _, rfl⟩; rw [finExt_val]; exact hα a
@@ -795,7 +798,8 @@ theorem exists_cyclotomic_decomp_step {p M : ℕ} (hp : p.Prime) (hM : 0 < M)
 `N = p ^ (m - 1) * M`, `ζ` a primitive `p ^ m`-th root of unity and `S` a set of integers meeting
 every residue class modulo `p ^ (m - 1)`, every algebraic integer `β ∈ ℚ(ζ_N)` is
 `∑ i ∈ S, α i * ζ ^ i` with each `α i` an algebraic integer in `ℚ(ζ_M)`. -/
-theorem exists_cyclotomic_decomp_case2 {p m M : ℕ} (hp : p.Prime) (hm : 2 ≤ m) (hM : 0 < M)
+theorem exists_cyclotomic_decomp_of_prime_pow_dvd {p m M : ℕ} (hp : p.Prime) (hm : 2 ≤ m)
+    (hM : 0 < M)
     (hpM : p ∣ M) (hp2M : ¬ p ^ 2 ∣ M) {ζ : ℂ} (hζ : IsPrimitiveRoot ζ (p ^ m))
     {S : Finset ℤ} (hS_rep : ∀ k : ℤ, ∃ i ∈ S, ((p ^ (m - 1) : ℕ) : ℤ) ∣ (k - i))
     {β : ℂ} (hint : IsIntegral ℤ β) (hmem : β ∈ cyclotomicIntermediateField (p ^ (m - 1) * M)) :
@@ -902,24 +906,24 @@ theorem exists_cyclotomic_decomp_coprime {p M : ℕ} (hp : p.Prime) (hM : 0 < M)
   exact exists_fin_decomp_of_zeta_factor hp hM (by simp [pow_mul, hζ.pow_eq_one]) hwM hfac hint hmem
 
 /-- The Chinese remainder isomorphism `(ZMod (p * M))ˣ ≃* (ZMod p)ˣ × (ZMod M)ˣ` for a prime
-`p ∤ M`. (The public `unitsCrtEquiv` of `NormalizedTrace/PrimePower.lean` has the same
-definition.) -/
-private noncomputable def units_crt_equiv {p M : ℕ} (hp : p.Prime) (hndvd : ¬ p ∣ M) :
+`p ∤ M`. -/
+@[expose] noncomputable def unitsCrtEquiv {p M : ℕ} (hp : p.Prime) (hndvd : ¬ p ∣ M) :
     (ZMod (p * M))ˣ ≃* (ZMod p)ˣ × (ZMod M)ˣ :=
   (Units.mapEquiv (ZMod.chineseRemainder (hp.coprime_iff_not_dvd.mpr hndvd)).toMulEquiv).trans
     MulEquiv.prodUnits
 
 /-- The automorphism of `ℚ(ζ_{pM})` with components `(k, v)` sends `∑ i, α i * ζ ^ i` to
 `∑ i, cHom M v (α i) * ζ ^ (k * i)`. -/
-private lemma crt_hom_apply_sum {p M : ℕ} [NeZero p] [NeZero M] [NeZero (p * M)] (hp : p.Prime)
+lemma crt_cyclotomicRingHom_apply_sum {p M : ℕ} [NeZero p] [NeZero M] [NeZero (p * M)]
+    (hp : p.Prime)
     (hndvd : ¬ p ∣ M) {ζ : ℂ} (hζ : IsPrimitiveRoot ζ p) {α : Fin p → ℂ} (hα : ∀ i, α i ∈ CF M)
     (k : (ZMod p)ˣ) (v : (ZMod M)ˣ) :
-    cHom (p * M) ((units_crt_equiv hp hndvd).symm (k, v)) (∑ i : Fin p, α i * ζ ^ (i : ℕ)) =
+    cHom (p * M) ((unitsCrtEquiv hp hndvd).symm (k, v)) (∑ i : Fin p, α i * ζ ^ (i : ℕ)) =
       ∑ i : Fin p, cHom M v (α i) * ζ ^ ((k : ZMod p).val * (i : ℕ)) := by
-  set u := (units_crt_equiv hp hndvd).symm (k, v)
+  set u := (unitsCrtEquiv hp hndvd).symm (k, v)
   have hap : ZMod.chineseRemainder (hp.coprime_iff_not_dvd.mpr hndvd) (u : ZMod (p * M)) =
       ((k : ZMod p), (v : ZMod M)) := by
-    have h := (units_crt_equiv hp hndvd).apply_symm_apply (k, v)
+    have h := (unitsCrtEquiv hp hndvd).apply_symm_apply (k, v)
     exact Prod.ext (congrArg (fun x => (x.fst : ZMod p)) h) (congrArg (fun x => (x.snd : ZMod M)) h)
   rw [← ZMod.natCast_zmod_val (u : ZMod (p * M)), map_natCast] at hap; rw [map_sum]
   exact sum_congr rfl fun i _ => by
@@ -952,7 +956,7 @@ theorem cyclotomic_decomp_coprime_unique {p M : ℕ} (hp : p.Prime) (hM : 0 < M)
     let k : (ZMod p)ˣ := ZMod.unitOfCoprime t.val ((hp.coprime_iff_not_dvd.mpr
       (Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero ht0) t.isLt)).symm)
     have h0 : ∑ i : Fin p, cHom M 1 (d i) * ζ ^ ((k : ZMod p).val * (i : ℕ)) = 0 :=
-      (crt_hom_apply_sum hp hndvd hζ hd_mem k 1).symm.trans (by rw [hd_sum, map_zero])
+      (crt_cyclotomicRingHom_apply_sum hp hndvd hζ hd_mem k 1).symm.trans (by rw [hd_sum, map_zero])
     rw [← h0, ← show (k : ZMod p).val = t.val by
         simp only [k, ZMod.coe_unitOfCoprime]; exact ZMod.val_natCast_of_lt t.isLt]
     exact sum_congr rfl fun i _ => by rw [cyclotomicRingHom_one_apply (hd_mem i)]
@@ -983,7 +987,7 @@ theorem cassels_eq_one_symm {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hndvd : ¬ 
     mul_mem (cyclotomicIntermediateField_le_of_dvd hNpos.ne' (dvd_mul_left M p) (hα i))
       (pow_mem (mem_cyclotomicIntermediateField_of_pow_eq_one (by rw [pow_mul, hζ.pow_eq_one,
         one_pow])) _)
-  let e := units_crt_equiv hp hndvd
+  let e := unitsCrtEquiv hp hndvd
   rw [normTrace_eq_avg_cyclotomic hβ_mem, show (Fintype.card (ZMod (p * M))ˣ : ℝ) =
       ((p - 1 : ℕ) : ℝ) * (Fintype.card (ZMod M)ˣ : ℝ) by
       rw [show Fintype.card (ZMod (p * M))ˣ = Fintype.card (ZMod p)ˣ * Fintype.card (ZMod M)ˣ by
@@ -1027,7 +1031,7 @@ theorem cassels_eq_one_symm {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hndvd : ¬ 
         ‖∑ i : Fin p, cHom M v (α i) * ζ ^ ((k : ZMod p).val * (i : ℕ))‖ ^ 2 by
       rw [sum_comm, ← Fintype.sum_prod_type']
       exact (Fintype.sum_bijective e.symm e.symm.bijective _ _ fun ⟨k, v⟩ => by
-        rw [crt_hom_apply_sum hp hndvd hζ hα k v]).symm]
+        rw [crt_cyclotomicRingHom_apply_sum hp hndvd hζ hα k v]).symm]
   simp_rw [hinner]; rw [← sum_div, sum_comm, show (∑ i : Fin p, ∑ v : (ZMod M)ˣ, ∑ j : Fin p,
         ‖cHom M v (α i) - cHom M v (α j)‖ ^ 2) =
       ∑ i : Fin p, ∑ j : Fin p, ∑ v : (ZMod M)ˣ, ‖cHom M v (α i - α j)‖ ^ 2 from

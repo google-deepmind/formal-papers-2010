@@ -44,7 +44,7 @@ the paper is `extendGraph gamma_i 0 m` with `n = |Γ_i| + m`, where `|Γ_i| = 7,
 * `c1_allowed_orders`, `c2_allowed_orders`, `c3_allowed_orders`: a root of unity `u` with
   `u ^ k * C_i(u) = C_i^rev(u)` has order in `{1, 2, 3, 4, 8}`, `{1, 2, 3, 4, 6}`,
   `{1, 2, 3, 4, 6, 8}` for `i = 1, 2, 3`.
-* `gamma1_cyc_ord`, `gamma2_cyc_ord`, `gamma3_cyc_ord`: for every `m`, an eigenvalue `z` of
+* `gamma1_sq_root_eq`, `gamma2_sq_root_eq`, `gamma3_sq_root_eq`: for every `m`, an eigenvalue `z` of
   `Γ_{i,n}` with `z ^ 2 = 2 + ζ + ζ⁻¹`, `ζ` a root of unity, has `z ^ 2 ∈ {0, 1, 2, 3, 4}` or
   `z ^ 2 = 2 ± √2`.
 * `gamma1_Q_inits` (and `gamma2_`, `gamma3_`): the characteristic polynomials for `m ≤ 3`.
@@ -1332,7 +1332,7 @@ private lemma sq_values_of_order_in {u : ℂ} (hu : IsRootOfUnity u)
 /-- For every `m`, a root `z` of the characteristic polynomial of `extendGraph gamma1 0 m` with
 `z ^ 2 = 2 + ζ + ζ⁻¹` for a root of unity `ζ` satisfies `z ^ 2 ∈ {0, 1, 2, 3, 4}` or
 `(z ^ 2) ^ 2 - 4 * z ^ 2 + 2 = 0`. -/
-theorem gamma1_cyc_ord (m : ℕ) (z : ℂ) (hz : Polynomial.aeval z (extendCharpoly gamma1 0 m) = 0)
+theorem gamma1_sq_root_eq (m : ℕ) (z : ℂ) (hz : Polynomial.aeval z (extendCharpoly gamma1 0 m) = 0)
     (hcyc : ∃ ζ : ℂ, IsRootOfUnity ζ ∧ z ^ 2 = 2 + ζ + ζ⁻¹) :
     z ^ 2 = 0 ∨ z ^ 2 = 1 ∨ z ^ 2 = 2 ∨ z ^ 2 = 3 ∨ z ^ 2 = 4 ∨
       (z ^ 2) ^ 2 - 4 * (z ^ 2) + 2 = 0 := by
@@ -1392,7 +1392,7 @@ theorem gamma1_cyc_ord (m : ℕ) (z : ℂ) (hz : Polynomial.aeval z (extendCharp
 /-- For every `m`, a root `z` of the characteristic polynomial of `extendGraph gamma2 0 m` with
 `z ^ 2 = 2 + ζ + ζ⁻¹` for a root of unity `ζ` satisfies `z ^ 2 ∈ {0, 1, 2, 3, 4}` or
 `(z ^ 2) ^ 2 - 4 * z ^ 2 + 2 = 0`. -/
-theorem gamma2_cyc_ord (m : ℕ) (z : ℂ) (hz : Polynomial.aeval z (extendCharpoly gamma2 0 m) = 0)
+theorem gamma2_sq_root_eq (m : ℕ) (z : ℂ) (hz : Polynomial.aeval z (extendCharpoly gamma2 0 m) = 0)
     (hcyc : ∃ ζ : ℂ, IsRootOfUnity ζ ∧ z ^ 2 = 2 + ζ + ζ⁻¹) :
     z ^ 2 = 0 ∨ z ^ 2 = 1 ∨ z ^ 2 = 2 ∨ z ^ 2 = 3 ∨ z ^ 2 = 4 ∨
       (z ^ 2) ^ 2 - 4 * (z ^ 2) + 2 = 0 := by
@@ -1444,7 +1444,7 @@ theorem gamma2_cyc_ord (m : ℕ) (z : ℂ) (hz : Polynomial.aeval z (extendCharp
 /-- For every `m`, a root `z` of the characteristic polynomial of `extendGraph gamma3 0 m` with
 `z ^ 2 = 2 + ζ + ζ⁻¹` for a root of unity `ζ` satisfies `z ^ 2 ∈ {0, 1, 2, 3, 4}` or
 `(z ^ 2) ^ 2 - 4 * z ^ 2 + 2 = 0`. -/
-theorem gamma3_cyc_ord (m : ℕ) (z : ℂ) (hz : Polynomial.aeval z (extendCharpoly gamma3 0 m) = 0)
+theorem gamma3_sq_root_eq (m : ℕ) (z : ℂ) (hz : Polynomial.aeval z (extendCharpoly gamma3 0 m) = 0)
     (hcyc : ∃ ζ : ℂ, IsRootOfUnity ζ ∧ z ^ 2 = 2 + ζ + ζ⁻¹) :
     z ^ 2 = 0 ∨ z ^ 2 = 1 ∨ z ^ 2 = 2 ∨ z ^ 2 = 3 ∨ z ^ 2 = 4 ∨
       (z ^ 2) ^ 2 - 4 * (z ^ 2) + 2 = 0 := by

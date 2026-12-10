@@ -75,7 +75,7 @@ rest on two inputs that are not formalized; see [Scope](#scope).
 | **§2** Definitions 2.0.1–2.0.2, Example 2.0.4 | `CyclotomicInteger/Basic`, `CyclotomicInteger/Kronecker`, `CyclotomicInteger/AbelianOverRat`, `CyclotomicInteger/PrimeDecomposition` | `IsCyclotomicInt`, `numRoots`, `house`, `normTrace`, `house_le_two_cases`, `IsAbelianOverRat` |
 | **§3** Theorem 3.0.6, Lemmas 3.0.7–3.0.9 | `Fusion/GrothendieckAlgebra`, `Fusion/Dimension`, `Subfactor/PrincipalGraph` | `ENOCyclotomic`, `PrincipalGraphData`, `PrincipalGraphData.isAbelianOverRat_sq_of_finrank_ker_eq_one`, `frobeniusPerronDim_eq_two_or_two_cos_of_le_two`, `PrincipalGraphData.index_eq_four_cos_sq_of_le_four`, `PrincipalGraphData.IsGraph.index_eq` |
 | **§4.1** Theorems 4.1.1–4.1.2, Lemma 4.1.3 | `VanishingSums/Minimal`, `VanishingSums/Classification`, `VanishingSums/Primitive`, `VanishingSums/RealSums`, `VanishingSums/RealTenTerm`, `VanishingSums/RealFiveRoots` | `conway_jones_finite`, `minimalVanishing_even_le_ten_classification`, `isMinimalVanishingRootSum_even_le_ten_iff`, `real_numRoots_le_five_cases` |
-| **§4.2** Lemmas 4.2.2–4.2.9, Theorems 4.2.6, 4.2.10, Corollary 4.2.12 | `SmallSums/Estimates`, `SmallSums/Lattice`, `SmallSums/Houses`, `SmallSums/FiniteCheck`, `SmallSums/Survivors`, `SmallSums/Classification` | `jacobsthal_sq_le_div_eleven`, `jacobsthal_le_two_fifths_sub_one`, `house_etaVal_add_classification`, `fourZeta_classification`, `four_cos_lt_cos_add_cos_of_sq_add_sq_lt`, `four_cos_le_house_of_short_coprime_vector`, `real_numRoots_le_five_classification`, `conjFourExceptions_or_le_house` |
+| **§4.2** Lemmas 4.2.2–4.2.9, Theorems 4.2.6, 4.2.10, Corollary 4.2.12 | `SmallSums/Estimates`, `SmallSums/Lattice`, `SmallSums/Houses`, `SmallSums/FiniteCheck`, `SmallSums/Survivors`, `SmallSums/Classification` | `jacobsthal_sq_le_div_eleven`, `jacobsthal_le_two_fifths_sub_one`, `house_eta3_add_classification`, `fourZeta_classification`, `four_cos_lt_cos_add_cos_of_sq_add_sq_lt`, `four_cos_le_house_of_short_coprime_vector`, `real_numRoots_le_five_classification`, `conjFourExceptions_or_le_house` |
 | **§5** Theorem 5.0.13, Lemmas 5.1.1, 5.1.3, 5.1.4, 5.2.1 | `NormalizedTrace/Basic`, `NormalizedTrace/Cassels`, `NormalizedTrace/PrimePower` | `normTrace_lt_of_house_lt`, `three_halves_le_normTrace_of_two_le_numRoots`, `two_le_normTrace_of_three_le_numRoots`, `normTrace_sum_mul_pow_of_sq_dvd`, `prime_pow_conductor_eq_four` |
 | **§6** Lemmas 6.0.1, 6.4.1, 6.4.2, cases `X = 1, …, ≥ 7` | `NormalizedTrace/Basic`, `NormalizedTrace/Cassels`, `NormalizedTrace/SquarefreeSmall`, `NormalizedTrace/SquarefreeFiveSix`, `NormalizedTrace/ConductorBound` | `cassels_eq_one`, `cassels_eq_two`, `shift_properties_of_star_eq_neg_add`, `sum_sub_const_mul_pow_primitiveRoot`, `exists_decomp_card_support_le_of_thirteen_le`, `squarefree_prime_ge_11`, `conductor_dvd_420_or_isGaloisConjugate`, `conductor_dvd_420_or_house_eq` |
 | **§7** Lemmas 7.0.1–7.0.9, Corollaries 7.0.2, 7.0.4, 7.0.10 | `Cyclotomic84/Field7`, `Cyclotomic84/Field21`, `Cyclotomic84/Field84`, `Cyclotomic84/Real` | `field7_classification_of_normTrace_le_four`, `field21_classification_of_normTrace_lt`, `field21_eq_of_normTrace_lt_nine_fourths`, `field21_normTrace_of_numRoots_eq_two`, `field84_classification_of_normTrace_lt`, `field84_normTrace_ge_or_numRoots_le_five`, `field84_real_classification_of_house_lt` |
@@ -102,7 +102,7 @@ printed statement is refuted, the Lean declaration is named.
 
 2. **Two printed 8-term sums in Theorem 4.1.2.** The second and third 8-term sums of 30th roots
    of unity contain the cancelling pairs `ζ₆⁵ + ζ₃₀¹⁰ = 0` and `ζ₆ + ζ₃₀²⁰ = 0`, so they are not
-   minimal (`printed_vanishingSum8b_not_minimal`, `printed_vanishingSum8c_not_minimal`). The
+   minimal (`printed_second_eight_term_sum_not_minimal`, `printed_third_eight_term_sum_not_minimal`). The
    intended sums are `(ζ₆ + ζ₆⁵)(1 + ζ₅ + ζ₅²) + ζ₅³ + ζ₅⁴` and
    `(ζ₆ + ζ₆⁵)(1 + ζ₅ + ζ₅³) + ζ₅² + ζ₅⁴` (`vanishingSum8b`, `vanishingSum8c`). With these,
    `isMinimalVanishingRootSum_even_le_ten_iff` proves both directions of the classification.
@@ -133,7 +133,7 @@ printed statement is refuted, the Lean declaration is named.
 
 5. **Theorem 5.0.13 omits `(1 + √5)/√2`.** This number lies in `ℚ(ζ₄₀)`, has `numRoots = 4`
    (`numRoots_exc4`) and house about `2.288 < 76/33`, and is not in `ℚ(ζ₄₂₀)`
-   (`exc4_counterexample_literal_firstbound`). In Section 5.4 the case is discharged by
+   (`exc4_counterexample_printed_conductor_bound`). In Section 5.4 the case is discharged by
    Corollary 4.2.12 without being added to the statement. `conductor_dvd_420_or_house_eq`
    includes it; Theorem 1.0.5 already lists it.
 

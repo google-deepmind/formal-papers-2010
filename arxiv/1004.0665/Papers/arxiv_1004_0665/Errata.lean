@@ -230,12 +230,12 @@ theorem not_forall_numRoots_le_two_or_le_house_or_isGaloisConjugate_ten :
   · exact not_isGaloisConjugate_neg_exc3_of_one_le one_le_exc2 h1
   · exact not_isGaloisConjugate_neg_exc3_of_one_le one_le_exc3 h1
   · exact not_isGaloisConjugate_neg_exc3_of_one_le one_lt_exc4.le h1
-  · exact key _ exc5_ge_76_div_33 h1
-  · exact key _ exc6_ge_76_div_33 h1
-  · exact key _ exc7_ge_76_div_33 h1
-  · exact key _ exc8_ge_76_div_33 h1
-  · exact key _ exc9_ge_76_div_33 h1
-  · exact key _ exc10_ge_76_div_33 h1
+  · exact key _ seventy_six_div_thirty_three_le_exc5 h1
+  · exact key _ seventy_six_div_thirty_three_le_exc6 h1
+  · exact key _ seventy_six_div_thirty_three_le_exc7 h1
+  · exact key _ seventy_six_div_thirty_three_le_exc8 h1
+  · exact key _ seventy_six_div_thirty_three_le_exc9 h1
+  · exact key _ seventy_six_div_thirty_three_le_exc10 h1
 
 /-! ### 3. Theorem 4.2.6: the positive conjugate -/
 
@@ -372,7 +372,7 @@ expression `ζ₄₀ + ζ₄₀⁻¹ + ζ₄₀⁹ + ζ₄₀⁻⁹`; the lower 
 `𝒩 = 3` are excluded by the conjugate `-(1 + √5)/√2` and by the house of
 `ζ₁₂ + ζ₂₀ + ζ₂₀¹⁷`. -/
 theorem numRoots_exc4 : numRoots (exc4 : ℂ) = 4 := by
-  obtain ⟨hci, htr, hhouse, h3, -, -⟩ := exc4_counterexample_literal_firstbound
+  obtain ⟨hci, htr, hhouse, h3, -, -⟩ := exc4_counterexample_printed_conductor_bound
   have hpos : 1 < exc4 := one_lt_exc4
   have h4 : numRoots (exc4 : ℂ) ≤ 4 := by
     have hz1 := isRootOfUnity_zeta_pow 40 (by norm_num) 1
@@ -421,7 +421,7 @@ theorem numRoots_exc4 : numRoots (exc4 : ℂ) = 4 := by
     have h2 : ‖((exc7 : ℝ) : ℂ)‖ ≤ house ((exc7 : ℝ) : ℂ) :=
       self_norm_le_house (eta3_eq_exc7 ▸ hconj.isAlgebraic_right)
     rw [Complex.norm_real, Real.norm_eq_abs] at h2
-    linarith [exc7_ge_76_div_33, le_abs_self exc7]
+    linarith [seventy_six_div_thirty_three_le_exc7, le_abs_self exc7]
   · omega
   · omega
 

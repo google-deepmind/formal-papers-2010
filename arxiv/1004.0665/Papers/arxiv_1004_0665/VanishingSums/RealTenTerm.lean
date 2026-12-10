@@ -203,7 +203,7 @@ lemma isGaloisConjugate_eta3_add_symm {γ ω : ℂ} (hγ : IsGaloisConjugate γ 
 
 /-- If the numbers `ρ * ξ i` and `-(ρ * (ξ i)⁻¹)`, `i : Fin 5`, are the terms of
 `vanishingSum10a`, then `-ρ² = 1`. -/
-private lemma rsr10_vanishingSum10a_neg_rho_sq_eq_one {ξ : Fin 5 → ℂ}
+private lemma tenTerm_vanishingSum10a_neg_rho_sq_eq_one {ξ : Fin 5 → ℂ}
     (hξ : ∀ i, IsRootOfUnity (ξ i))
     {ρ : ℂ} (hρ : IsRootOfUnity ρ)
     (hm : (Finset.univ.val.map fun i => ρ * ξ i) +
@@ -270,7 +270,7 @@ private lemma rsr10_vanishingSum10a_neg_rho_sq_eq_one {ξ : Fin 5 → ℂ}
 
 /-- Two sums of five powers of `ζ_N` are Galois conjugate if multiplying the exponents of the first
 by a unit `u` modulo `N` gives the exponents of the second. -/
-private lemma rsr10_zeta_five_conj {N : ℕ} (hN : 0 < N) [NeZero N]
+private lemma tenTerm_zeta_five_conj {N : ℕ} (hN : 0 < N) [NeZero N]
     (e0 e1 e2 e3 e4 t0 t1 t2 t3 t4 u : ℕ) (hcop : Nat.Coprime u N)
     (hm_eq : ([u * e0 % N, u * e1 % N, u * e2 % N, u * e3 % N, u * e4 % N] : Multiset ℕ) =
       ↑([t0, t1, t2, t3, t4] : List ℕ)) :
@@ -293,7 +293,7 @@ private lemma rsr10_zeta_five_conj {N : ℕ} (hN : 0 < N) [NeZero N]
   simpa only [Multiset.map_coe, List.map_cons, List.map_nil, Multiset.sum_coe,
     List.sum_cons, List.sum_nil, add_zero, add_assoc] using hsum
 
-private lemma rsr10_vanishingSum10a_b34_true (b0 b1 b2 : Bool) :
+private lemma tenTerm_vanishingSum10a_b34_true (b0 b1 b2 : Bool) :
     IsGaloisConjugate (zeta 140 ^ ((35 + if b0 then 20 else 120) % 140) +
       zeta 140 ^ ((35 + if b1 then 40 else 100) % 140) +
       zeta 140 ^ ((35 + if b2 then 60 else 80) % 140) +
@@ -333,13 +333,13 @@ private lemma rsr10_vanishingSum10a_b34_true (b0 b1 b2 : Bool) :
         zeta 140 ^ ((35 + if c2 then 60 else 80) % 140) +
         zeta 140 ^ 133 + zeta 140 ^ 21) gamma10a2 := fun c1 c2 => by
     rw [hg1, hg2]; cases c1 <;> cases c2
-    · exact Or.inl (rsr10_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 121
+    · exact Or.inl (tenTerm_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 121
         (by decide) (by decide))
-    · exact Or.inl (rsr10_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 101
+    · exact Or.inl (tenTerm_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 101
         (by decide) (by decide))
-    · exact Or.inr (rsr10_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 1
+    · exact Or.inr (tenTerm_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 1
         (by decide) (by decide))
-    · exact Or.inl (rsr10_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 1
+    · exact Or.inl (tenTerm_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 1
         (by decide) (by decide))
   cases b0
   · have hconj : IsGaloisConjugate
@@ -352,7 +352,7 @@ private lemma rsr10_vanishingSum10a_b34_true (b0 b1 b2 : Bool) :
           zeta 140 ^ ((35 + if !b2 then 60 else 80) % 140) +
           zeta 140 ^ 133 + zeta 140 ^ 21) := by
       cases b1 <;> cases b2 <;>
-        exact rsr10_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 41 (by decide) (by decide)
+        exact tenTerm_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 41 (by decide) (by decide)
     rcases h4 (!b1) (!b2) with h | h
     · exact Or.inl (hconj.trans h)
     · exact Or.inr (hconj.trans h)
@@ -360,7 +360,7 @@ private lemma rsr10_vanishingSum10a_b34_true (b0 b1 b2 : Bool) :
 
 /-- Each of the numbers `ζ₄ (ζ₇^{±1} + ζ₇^{±2} + ζ₇^{±3} + ζ₁₀^{±3} + ζ₁₀^{±1})` is Galois conjugate
 to `gamma10a1` or to `gamma10a2`. -/
-private lemma rsr10_vanishingSum10a_sign_choices (b0 b1 b2 b3 b4 : Bool) :
+private lemma tenTerm_vanishingSum10a_sign_choices (b0 b1 b2 b3 b4 : Bool) :
     IsGaloisConjugate (zeta 4 * ((if b0 then zeta 7 else zeta 7 ^ 6) +
       (if b1 then zeta 7 ^ 2 else zeta 7 ^ 5) + (if b2 then zeta 7 ^ 3 else zeta 7 ^ 4) +
       (if b3 then zeta 10 ^ 7 else zeta 10 ^ 3) + (if b4 then zeta 10 ^ 9 else zeta 10)))
@@ -407,7 +407,7 @@ private lemma rsr10_vanishingSum10a_sign_choices (b0 b1 b2 b3 b4 : Bool) :
           zeta 140 ^ ((35 + if b1 then 40 else 100) % 140) +
           zeta 140 ^ ((35 + if b2 then 60 else 80) % 140) + zeta 140 ^ 133 + zeta 140 ^ 21) := by
     intro u hcop hu28 a3 a4 ha
-    refine rsr10_zeta_five_conj (by norm_num) _ _ _ a3 a4 _ _ _ 133 21 u hcop ?_
+    refine tenTerm_zeta_five_conj (by norm_num) _ _ _ a3 a4 _ _ _ 133 21 u hcop ?_
     have he0 : ((35 + if b0 then 20 else 120) % 140) % 5 = 0 := by cases b0 <;> decide
     have he1 : ((35 + if b1 then 40 else 100) % 140) % 5 = 0 := by cases b1 <;> decide
     have he2 : ((35 + if b2 then 60 else 80) % 140) % 5 = 0 := by cases b2 <;> decide
@@ -431,7 +431,7 @@ private lemma rsr10_vanishingSum10a_sign_choices (b0 b1 b2 b3 b4 : Bool) :
     · exact hconj_z5 113 (by decide) (by decide) _ _ (by decide)
     · exact hconj_z5 57 (by decide) (by decide) _ _ (by decide)
     · exact hconj_z5 1 (by decide) (by decide) _ _ (by decide)
-  rcases rsr10_vanishingSum10a_b34_true b0 b1 b2 with h | h
+  rcases tenTerm_vanishingSum10a_b34_true b0 b1 b2 with h | h
   · exact Or.inl (hconj.trans h)
   · exact Or.inr (hconj.trans h)
 
@@ -454,7 +454,7 @@ lemma real_case_vanishingSum10a {ξ : Fin 5 → ℂ} (hξ : ∀ i, IsRootOfUnity
          zeta 10, zeta 10 ^ 3, zeta 10 ^ 7, zeta 10 ^ 9] : List ℂ) := by
     rw [hfin10, vanishingSum10a_eq]; simp
   rw [hS_list] at hm
-  have hc1 : -(ρ ^ 2) = 1 := rsr10_vanishingSum10a_neg_rho_sq_eq_one hξ hρ hm
+  have hc1 : -(ρ ^ 2) = 1 := tenTerm_vanishingSum10a_neg_rho_sq_eq_one hξ hρ hm
   let pairs : Fin 5 → ℂ × ℂ :=
     ![(zeta 7, zeta 7 ^ 6), (zeta 7 ^ 2, zeta 7 ^ 5), (zeta 7 ^ 3, zeta 7 ^ 4),
       (zeta 10 ^ 7, zeta 10 ^ 3), (zeta 10 ^ 9, zeta 10)]
@@ -502,9 +502,9 @@ lemma real_case_vanishingSum10a {ξ : Fin 5 → ℂ} (hξ : ∀ i, IsRootOfUnity
     (if s 3 then zeta 10 ^ 7 else zeta 10 ^ 3) + (if s 4 then zeta 10 ^ 9 else zeta 10)) at hβ_eq
   rw [hβ_eq]
   rcases inv_eq_pm_zeta4 hc1 with hρ4 | hρ4
-  · rw [hρ4]; exact rsr10_vanishingSum10a_sign_choices (s 0) (s 1) (s 2) (s 3) (s 4)
+  · rw [hρ4]; exact tenTerm_vanishingSum10a_sign_choices (s 0) (s 1) (s 2) (s 3) (s 4)
   · rw [hρ4, neg_mul]
-    rcases rsr10_vanishingSum10a_sign_choices (s 0) (s 1) (s 2) (s 3) (s 4) with h | h
+    rcases tenTerm_vanishingSum10a_sign_choices (s 0) (s 1) (s 2) (s 3) (s 4) with h | h
     · exact Or.inl ((isGaloisConjugate_neg h).trans isGaloisConjugate_gamma10a1_neg.symm)
     · exact Or.inr ((isGaloisConjugate_neg h).trans isGaloisConjugate_gamma10a2_neg.symm)
 
@@ -512,7 +512,7 @@ lemma real_case_vanishingSum10a {ξ : Fin 5 → ℂ} (hξ : ∀ i, IsRootOfUnity
 
 /-- A pairing with a seven-coset split can be rotated by a power of `ζ₇` so that the set `D'` of
 doubled residues has three elements summing to `0` in `Fin 7`. -/
-private lemma rsr10_sevenSplit_shift {ξ : Fin 5 → ℂ} {D : Finset (Fin 7)} {ρ : ℂ}
+private lemma tenTerm_sevenSplit_shift {ξ : Fin 5 → ℂ} {D : Finset (Fin 7)} {ρ : ℂ}
     (hρ : IsRootOfUnity ρ)
     (hm : (Finset.univ.val.map fun i => ρ * ξ i) +
           (Finset.univ.val.map fun i => -(ρ * (ξ i)⁻¹)) =
@@ -579,7 +579,7 @@ private lemma rsr10_sevenSplit_shift {ξ : Fin 5 → ℂ} {D : Finset (Fin 7)} {
 
 /-- If the numbers `ρ' * ξ i` and `-(ρ' * (ξ i)⁻¹)`, `i : Fin 5`, are the terms of a seven-coset
 split whose three doubled residues sum to `0`, then `-ρ'² = 1`. -/
-private lemma rsr10_sevenSplit_neg_rho_sq_eq_one {ξ : Fin 5 → ℂ} (hξ : ∀ i, IsRootOfUnity (ξ i))
+private lemma tenTerm_sevenSplit_neg_rho_sq_eq_one {ξ : Fin 5 → ℂ} (hξ : ∀ i, IsRootOfUnity (ξ i))
     {D' : Finset (Fin 7)} {ρ' : ℂ} (hρ' : IsRootOfUnity ρ')
     (hD'3 : D'.card = 3) (hD'_sum : ∑ a ∈ D', a = 0)
     (hm' : (Finset.univ.val.map fun i => ρ' * ξ i) +
@@ -652,7 +652,7 @@ private lemma rsr10_sevenSplit_neg_rho_sq_eq_one {ξ : Fin 5 → ℂ} (hξ : ∀
   rw [h84, one_mul, h85] at h1; exact h1
 
 /-- The terms of a seven-coset split are pairwise distinct. -/
-private lemma rsr10_sevenSplit_nodup (D' : Finset (Fin 7)) :
+private lemma tenTerm_sevenSplit_nodup (D' : Finset (Fin 7)) :
     ((D'.val.map fun a => zeta 7 ^ a.val * zeta 6) +
      (D'.val.map fun a => zeta 7 ^ a.val * zeta 6 ^ 5) +
      ((Finset.univ \ D').val.map fun a => zeta 7 ^ a.val)).Nodup := by
@@ -712,7 +712,7 @@ private lemma rsr10_sevenSplit_nodup (D' : Finset (Fin 7)) :
   exact Multiset.Nodup.map_on (fun a ha b hb heq =>
     (isPrimitiveRoot_zeta (by norm_num : 0 < 42)).pow_inj (hE_lt a ha) (hE_lt b hb) heq) hE_nodup
 
-private lemma rsr10_zeta6_add_pow_five : zeta 6 + zeta 6 ^ 5 = 1 := by
+private lemma tenTerm_zeta6_add_pow_five : zeta 6 + zeta 6 ^ 5 = 1 := by
   have h3 : 1 + zeta 3 + zeta 3 ^ 2 = 0 := by
     have h1 : (zeta 3 - 1) * (1 + zeta 3 + zeta 3 ^ 2) = zeta 3 ^ 3 - 1 := by ring
     rw [zeta_pow_self, sub_self] at h1
@@ -735,7 +735,7 @@ private lemma rsr10_zeta6_add_pow_five : zeta 6 + zeta 6 ^ 5 = 1 := by
       _ = -(zeta 3) := by rw [← hm1, ← h36]; ring
   rw [hz6_5, hz6_1]; linear_combination -h3
 
-private lemma rsr10_sevenSplit_canon {a b y : ℕ}
+private lemma tenTerm_sevenSplit_canon {a b y : ℕ}
     (haby : (a = 2 ∧ b = 3 ∧ y = 1) ∨ (a = 1 ∧ b = 3 ∧ y = 2) ∨ (a = 1 ∧ b = 2 ∧ y = 3))
     (c0 c1 : Bool) :
     IsGaloisConjugate (zeta 4 * ((if c0 then zeta 7 ^ a else zeta 7 ^ (7 - a)) +
@@ -771,13 +771,13 @@ private lemma rsr10_sevenSplit_canon {a b y : ℕ}
       cases c0 <;> cases c1 <;>
         simp only [↓reduceIte, Bool.false_eq_true, hz6, hz7, ← pow_mul, zeta_mul_zeta_pow]
     rw [hsimp]; cases c0 <;> cases c1
-    · exact Or.inr (rsr10_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 23
+    · exact Or.inr (tenTerm_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 23
         (by decide) (by decide))
-    · exact Or.inl (rsr10_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 59
+    · exact Or.inl (tenTerm_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 59
         (by decide) (by decide))
-    · exact Or.inl (rsr10_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 11
+    · exact Or.inl (tenTerm_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 11
         (by decide) (by decide))
-    · exact Or.inr (rsr10_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 47
+    · exact Or.inr (tenTerm_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 47
         (by decide) (by decide))
   · have hsimp : zeta 4 * ((if c0 then zeta 7 ^ 1 else zeta 7 ^ 6) +
         (if c1 then zeta 7 ^ 3 else zeta 7 ^ 4) + zeta 6 ^ 5 +
@@ -789,13 +789,13 @@ private lemma rsr10_sevenSplit_canon {a b y : ℕ}
       cases c0 <;> cases c1 <;>
         simp only [↓reduceIte, Bool.false_eq_true, hz6, hz7, ← pow_mul, zeta_mul_zeta_pow]
     rw [hsimp]; cases c0 <;> cases c1
-    · exact Or.inr (rsr10_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 83
+    · exact Or.inr (tenTerm_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 83
         (by decide) (by decide))
-    · exact Or.inl (rsr10_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 47
+    · exact Or.inl (tenTerm_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 47
         (by decide) (by decide))
-    · exact Or.inl (rsr10_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 23
+    · exact Or.inl (tenTerm_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 23
         (by decide) (by decide))
-    · exact Or.inr (rsr10_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 71
+    · exact Or.inr (tenTerm_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 71
         (by decide) (by decide))
   · have hsimp : zeta 4 * ((if c0 then zeta 7 ^ 1 else zeta 7 ^ 6) +
         (if c1 then zeta 7 ^ 2 else zeta 7 ^ 5) + zeta 6 ^ 5 +
@@ -807,16 +807,16 @@ private lemma rsr10_sevenSplit_canon {a b y : ℕ}
       cases c0 <;> cases c1 <;>
         simp only [↓reduceIte, Bool.false_eq_true, hz6, hz7, ← pow_mul, zeta_mul_zeta_pow]
     rw [hsimp]; cases c0 <;> cases c1
-    · exact Or.inl (rsr10_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 83
+    · exact Or.inl (tenTerm_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 83
         (by decide) (by decide))
-    · exact Or.inr (rsr10_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 11
+    · exact Or.inr (tenTerm_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 11
         (by decide) (by decide))
-    · exact Or.inr (rsr10_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 59
+    · exact Or.inr (tenTerm_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 59
         (by decide) (by decide))
-    · exact Or.inl (rsr10_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 71
+    · exact Or.inl (tenTerm_zeta_five_conj (by norm_num) _ _ _ _ _ _ _ _ _ _ 71
         (by decide) (by decide))
 
-private lemma rsr10_sevenSplit_star_branch {ξ : Fin 5 → ℂ} (hξ : ∀ i, IsRootOfUnity (ξ i))
+private lemma tenTerm_sevenSplit_star_branch {ξ : Fin 5 → ℂ} (hξ : ∀ i, IsRootOfUnity (ξ i))
     {ρ' : ℂ} (hc1 : -(ρ' ^ 2) = 1) {a b y : ℕ}
     (haby : (a = 2 ∧ b = 3 ∧ y = 1) ∨ (a = 1 ∧ b = 3 ∧ y = 2) ∨ (a = 1 ∧ b = 2 ∧ y = 3))
     {b0 b1 : Bool}
@@ -837,7 +837,7 @@ private lemma rsr10_sevenSplit_star_branch {ξ : Fin 5 → ℂ} (hξ : ∀ i, Is
       rwa [h2] at h1
     exact (isGaloisConjugate_iff_mem_rootSet hz).mpr hmem
   have halg_β : IsAlgebraic ℚ (∑ i : Fin 5, ξ i) :=
-    (isCyclotomicInt_finset_sum Finset.univ fun i _ =>
+    (IsCyclotomicInt.sum Finset.univ fun i _ =>
       IsCyclotomicInt.of_isRootOfUnity (hξ i)).isAlgebraic
   have hstar_eq : star (∑ i : Fin 5, ξ i) =
       -(ρ'⁻¹) * ((if !b0 then zeta 7 ^ a else zeta 7 ^ (7 - a)) +
@@ -881,15 +881,15 @@ private lemma rsr10_sevenSplit_star_branch {ξ : Fin 5 → ℂ} (hξ : ∀ i, Is
     rw [hstar_eq]
     rcases inv_eq_pm_zeta4 hc1 with h4 | h4
     · rw [h4, neg_mul]
-      rcases rsr10_sevenSplit_canon haby (!b0) (!b1) with h | h
+      rcases tenTerm_sevenSplit_canon haby (!b0) (!b1) with h | h
       · exact Or.inl ((isGaloisConjugate_neg h).trans isGaloisConjugate_gamma8d_neg.symm)
       · exact Or.inr ((isGaloisConjugate_neg h).trans isGaloisConjugate_gamma8e_neg.symm)
-    · rw [h4, neg_neg]; exact rsr10_sevenSplit_canon haby (!b0) (!b1)
+    · rw [h4, neg_neg]; exact tenTerm_sevenSplit_canon haby (!b0) (!b1)
   rcases hstep with h | h
   · exact Or.inl ((hstar_conj _ halg_β).trans h)
   · exact Or.inr ((hstar_conj _ halg_β).trans h)
 
-private lemma rsr10_numRoots_le_four_of_eq (x : ℂ) {r0 r1 r2 r3 : ℂ}
+private lemma tenTerm_numRoots_le_four_of_eq (x : ℂ) {r0 r1 r2 r3 : ℂ}
     (h0 : IsRootOfUnity r0) (h1 : IsRootOfUnity r1) (h2 : IsRootOfUnity r2) (h3 : IsRootOfUnity r3)
     (heq : x = r0 + r1 + r2 + r3) : numRoots x ≤ 4 :=
   numRoots_le_of_sum ![r0, r1, r2, r3]
@@ -901,7 +901,7 @@ private lemma rsr10_numRoots_le_four_of_eq (x : ℂ) {r0 r1 r2 r3 : ℂ}
       · exact h3)
     (by rw [Fin.sum_univ_four]; exact heq.symm)
 
-private lemma rsr10_zeta7_full_sum :
+private lemma tenTerm_zeta7_full_sum :
     1 + zeta 7 + zeta 7 ^ 2 + zeta 7 ^ 3 + zeta 7 ^ 4 + zeta 7 ^ 5 + zeta 7 ^ 6 = 0 := by
   have h1 : (zeta 7 - 1) * (1 + zeta 7 + zeta 7 ^ 2 + zeta 7 ^ 3 + zeta 7 ^ 4 +
       zeta 7 ^ 5 + zeta 7 ^ 6) = zeta 7 ^ 7 - 1 := by ring
@@ -912,7 +912,7 @@ private lemma rsr10_zeta7_full_sum :
     norm_num at hdvd
   exact (mul_eq_zero.mp h1).resolve_left (sub_ne_zero.mpr hne)
 
-private lemma rsr10_sevenSplit_handle {ξ : Fin 5 → ℂ} (hξ : ∀ i, IsRootOfUnity (ξ i))
+private lemma tenTerm_sevenSplit_handle {ξ : Fin 5 → ℂ} (hξ : ∀ i, IsRootOfUnity (ξ i))
     (hnum : numRoots (∑ i, ξ i) = 5) {ρ' : ℂ} (hρ' : IsRootOfUnity ρ') (hc1 : -(ρ' ^ 2) = 1)
     {a b y : ℕ}
     (haby : (a = 2 ∧ b = 3 ∧ y = 1) ∨ (a = 1 ∧ b = 3 ∧ y = 2) ∨ (a = 1 ∧ b = 2 ∧ y = 3))
@@ -952,11 +952,11 @@ private lemma rsr10_sevenSplit_handle {ξ : Fin 5 → ℂ} (hξ : ∀ i, IsRootO
   have hβ_eq : ∑ i : Fin 5, ξ i =
       ρ'⁻¹ * ∑ j : Fin 5, if s j then (pairs j).fst else (pairs j).snd := by
     rw [← hs, ← Finset.mul_sum, ← mul_assoc, inv_mul_cancel₀ hρ'.ne_zero, one_mul]
-  have hz6_add : zeta 6 + zeta 6 ^ 5 = 1 := rsr10_zeta6_add_pow_five
+  have hz6_add : zeta 6 + zeta 6 ^ 5 = 1 := tenTerm_zeta6_add_pow_five
   have hz7_sum : 1 + zeta 7 ^ y + zeta 7 ^ (7 - y) + zeta 7 ^ a + zeta 7 ^ (7 - a) +
       zeta 7 ^ b + zeta 7 ^ (7 - b) = 0 := by
     rcases haby with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
-      linear_combination rsr10_zeta7_full_sum
+      linear_combination tenTerm_zeta7_full_sum
   conv_rhs at hβ_eq => rw [Fin.sum_univ_five]
   -- Evaluate `pairs` at indices `0..4`.
   change ∑ i : Fin 5, ξ i = ρ'⁻¹ * ((if s 0 then zeta 7 ^ a else zeta 7 ^ (7 - a)) +
@@ -984,7 +984,7 @@ private lemma rsr10_sevenSplit_handle {ξ : Fin 5 → ℂ} (hξ : ∀ i, IsRootO
   cases b3 <;> cases b4
   · cases b2
     · exfalso
-      have hle4 := rsr10_numRoots_le_four_of_eq (∑ i, ξ i) (hρ'inv.mul (hu.mul h6))
+      have hle4 := tenTerm_numRoots_le_four_of_eq (∑ i, ξ i) (hρ'inv.mul (hu.mul h6))
         (hρ'inv.mul (hv.mul h6)) (hρ'inv.mul (hu'.mul h65)).neg (hρ'inv.mul (hv'.mul h65)).neg (by
           rw [hβ_eq]; simp only [Bool.false_eq_true, ↓reduceIte]
           -- Fold local abbreviations `u` and `v`.
@@ -992,10 +992,10 @@ private lemma rsr10_sevenSplit_handle {ξ : Fin 5 → ℂ} (hξ : ∀ i, IsRootO
               zeta 7 ^ y * zeta 6 ^ 5) = _
           linear_combination ρ'⁻¹ * zeta 6 ^ 5 * huv_sum - ρ'⁻¹ * (u + v) * hz6_add)
       omega
-    · exact rsr10_sevenSplit_star_branch hξ hc1 haby (b0 := b0) (b1 := b1) (by
+    · exact tenTerm_sevenSplit_star_branch hξ hc1 haby (b0 := b0) (b1 := b1) (by
         rw [hβ_eq]; simp only [↓reduceIte, Bool.false_eq_true])
   · exfalso
-    have hle4 := rsr10_numRoots_le_four_of_eq (∑ i, ξ i) (hρ'inv.mul hu) (hρ'inv.mul hv)
+    have hle4 := tenTerm_numRoots_le_four_of_eq (∑ i, ξ i) (hρ'inv.mul hu) (hρ'inv.mul hv)
       (hρ'inv.mul hb2r) (hρ'inv.mul (h7r (7 - y))) (by
         rw [hβ_eq]; simp only [↓reduceIte, Bool.false_eq_true]
         -- Fold local abbreviations `u` and `v`.
@@ -1004,7 +1004,7 @@ private lemma rsr10_sevenSplit_handle {ξ : Fin 5 → ℂ} (hξ : ∀ i, IsRootO
         linear_combination ρ'⁻¹ * zeta 7 ^ (7 - y) * hz6_add)
     omega
   · exfalso
-    have hle4 := rsr10_numRoots_le_four_of_eq (∑ i, ξ i) (hρ'inv.mul hu) (hρ'inv.mul hv)
+    have hle4 := tenTerm_numRoots_le_four_of_eq (∑ i, ξ i) (hρ'inv.mul hu) (hρ'inv.mul hv)
       (hρ'inv.mul hb2r) (hρ'inv.mul (h7r y)) (by
         rw [hβ_eq]; simp only [↓reduceIte, Bool.false_eq_true]
         -- Fold local abbreviations `u` and `v`.
@@ -1015,13 +1015,13 @@ private lemma rsr10_sevenSplit_handle {ξ : Fin 5 → ℂ} (hξ : ∀ i, IsRootO
   · cases b2
     · rw [hβ_eq]; simp only [↓reduceIte, Bool.false_eq_true]
       rcases inv_eq_pm_zeta4 hc1 with h4 | h4
-      · rw [h4]; exact rsr10_sevenSplit_canon haby b0 b1
+      · rw [h4]; exact tenTerm_sevenSplit_canon haby b0 b1
       · rw [h4, neg_mul]
-        rcases rsr10_sevenSplit_canon haby b0 b1 with h | h
+        rcases tenTerm_sevenSplit_canon haby b0 b1 with h | h
         · exact Or.inl ((isGaloisConjugate_neg h).trans isGaloisConjugate_gamma8d_neg.symm)
         · exact Or.inr ((isGaloisConjugate_neg h).trans isGaloisConjugate_gamma8e_neg.symm)
     · exfalso
-      have hle4 := rsr10_numRoots_le_four_of_eq (∑ i, ξ i) (hρ'inv.mul (hu.mul h65))
+      have hle4 := tenTerm_numRoots_le_four_of_eq (∑ i, ξ i) (hρ'inv.mul (hu.mul h65))
         (hρ'inv.mul (hv.mul h65)) (hρ'inv.mul (hu'.mul h6)).neg (hρ'inv.mul (hv'.mul h6)).neg (by
           rw [hβ_eq]; simp only [↓reduceIte]
           -- Fold local abbreviations `u` and `v`.
@@ -1042,9 +1042,9 @@ lemma real_case_sevenCosetSplit {ξ : Fin 5 → ℂ} (hξ : ∀ i, IsRootOfUnity
           (D.val.map fun a => zeta 7 ^ a.val * zeta 6 ^ 5) +
           ((Finset.univ \ D).val.map fun a => zeta 7 ^ a.val)) :
     IsGaloisConjugate (∑ i, ξ i) gamma8d ∨ IsGaloisConjugate (∑ i, ξ i) gamma8e := by
-  obtain ⟨D', ρ', hρ', hD'3, hD'_sum, hm'⟩ := rsr10_sevenSplit_shift hρ hm
-  have hc1 : -(ρ' ^ 2) = 1 := rsr10_sevenSplit_neg_rho_sq_eq_one hξ hρ' hD'3 hD'_sum hm'
-  have hS_nodup := rsr10_sevenSplit_nodup D'
+  obtain ⟨D', ρ', hρ', hD'3, hD'_sum, hm'⟩ := tenTerm_sevenSplit_shift hρ hm
+  have hc1 : -(ρ' ^ 2) = 1 := tenTerm_sevenSplit_neg_rho_sq_eq_one hξ hρ' hD'3 hD'_sum hm'
+  have hS_nodup := tenTerm_sevenSplit_nodup D'
   have h0_mem : (0 : Fin 7) ∈ D' := by
     by_contra h0
     have h1S : (1 : ℂ) ∈ (D'.val.map fun a => zeta 7 ^ a.val * zeta 6) +
@@ -1081,7 +1081,7 @@ lemma real_case_sevenCosetSplit {ξ : Fin 5 → ℂ} (hξ : ∀ i, IsRootOfUnity
         pow_zero, one_mul, Fin.val_one, Fin.val_two]
       ext z; simp only [Multiset.count_add, Multiset.coe_count, List.count_cons, List.count_nil]
       norm_num; ring
-    exact rsr10_sevenSplit_handle hξ hnum hρ' hc1 (Or.inl ⟨rfl, rfl, rfl⟩)
+    exact tenTerm_sevenSplit_handle hξ hnum hρ' hc1 (Or.inl ⟨rfl, rfl, rfl⟩)
       (hm'.trans hlist) (hlist ▸ hS_nodup)
   · have hlist : (D'.val.map fun a => zeta 7 ^ a.val * zeta 6) +
         (D'.val.map fun a => zeta 7 ^ a.val * zeta 6 ^ 5) +
@@ -1097,7 +1097,7 @@ lemma real_case_sevenCosetSplit {ξ : Fin 5 → ℂ} (hξ : ∀ i, IsRootOfUnity
         pow_zero, one_mul, Fin.val_one, Fin.val_two]
       ext z; simp only [Multiset.count_add, Multiset.coe_count, List.count_cons, List.count_nil]
       norm_num; ring
-    exact rsr10_sevenSplit_handle hξ hnum hρ' hc1 (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))
+    exact tenTerm_sevenSplit_handle hξ hnum hρ' hc1 (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))
       (hm'.trans hlist) (hlist ▸ hS_nodup)
   · have hlist : (D'.val.map fun a => zeta 7 ^ a.val * zeta 6) +
         (D'.val.map fun a => zeta 7 ^ a.val * zeta 6 ^ 5) +
@@ -1113,7 +1113,7 @@ lemma real_case_sevenCosetSplit {ξ : Fin 5 → ℂ} (hξ : ∀ i, IsRootOfUnity
         pow_zero, one_mul, Fin.val_one, Fin.val_two]
       ext z; simp only [Multiset.count_add, Multiset.coe_count, List.count_cons, List.count_nil]
       norm_num; ring
-    exact rsr10_sevenSplit_handle hξ hnum hρ' hc1 (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩))
+    exact tenTerm_sevenSplit_handle hξ hnum hρ' hc1 (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩))
       (hm'.trans hlist) (hlist ▸ hS_nodup)
 
 end Papers.arxiv_1004_0665

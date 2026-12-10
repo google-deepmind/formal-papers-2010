@@ -446,7 +446,7 @@ theorem classification_of_normTrace_lt_nine_fourths {β : ℂ} (hβ : IsCyclotom
           ω * β = zeta 3 ^ s - (zeta 5 ^ i.val + zeta 5 ^ j.val))) := by
   by_cases hnum3 : 3 ≤ numRoots β
   · -- Reduce to `β' = ξ * β ∈ ℚ(ζ_{105})`
-    obtain ⟨ξ, hξ, hmem105⟩ := exists_rot_mem_cyclotomic_105_of_normTrace_lt hβ hnum3 hM
+    obtain ⟨ξ, hξ, hmem105⟩ := exists_rootOfUnity_mul_mem_cyclotomic_105_of_normTrace_lt hβ hnum3 hM
     set β' : ℂ := ξ * β
     have hβ' : IsCyclotomicInt β' := (IsCyclotomicInt.of_isRootOfUnity hξ).mul hβ
     have hM' : normTrace β' < 9 / 4 := by rwa [normTrace_mul_rootOfUnity hβ hξ]
@@ -583,7 +583,7 @@ private lemma exists_cyclotomicRingHom_zeta_eq {ζ : ℂ} (hζ : IsRootOfUnity �
   rw [Complex.cyclotomicRingHom_apply_of_pow_eq_one u (zeta_pow_self n)]
   have huval : (u : ZMod n).val = k % n := by
     simp only [u, ZMod.coe_unitOfCoprime, ZMod.val_natCast]
-  rw [huval, ← zeta_pow_mod_field n k, hkz]
+  rw [huval, ← zeta_pow_mod n k, hkz]
 
 /-- Any `ζ + ζ⁻¹` with `ζ` a root of unity is Galois conjugate to `2 cos(2π / n)` for `n > 0`. -/
 private lemma exists_galoisConjugate_two_cos_of_add_inv {ζ : ℂ} (hζ : IsRootOfUnity ζ) :

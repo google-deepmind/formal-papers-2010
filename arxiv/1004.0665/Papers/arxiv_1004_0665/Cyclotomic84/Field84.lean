@@ -71,7 +71,7 @@ private lemma cyclotomicIntermediateField_42_eq_21 :
       simpa using neg_mem (Complex.mem_cyclotomicIntermediateField_of_pow_eq_one hneg)
   · exact Complex.cyclotomicIntermediateField_le_of_dvd (by norm_num) ⟨2, by norm_num⟩
 
-private lemma zeta84_pow_42_eq_neg_one : zeta 84 ^ 42 = -1 := by
+lemma zeta84_pow_42_eq_neg_one : zeta 84 ^ 42 = -1 := by
   have hsq : (zeta 84 ^ 42) ^ 2 = 1 := by
     rw [← pow_mul]; exact zeta_pow_self 84
   rcases sq_eq_one_iff.mp hsq with h1 | hm1
@@ -93,15 +93,15 @@ private lemma zeta4_sq_eq_neg_one : zeta 4 ^ 2 = -1 := by
 private lemma exists_zeta84_of_pm_zeta4_zeta21 {ε : ℂ} (hε : ε = 1 ∨ ε = -1)
     (a : Fin 4) (b : Fin 21) :
     ∃ r : Fin 84, ε * zeta 4 ^ a.val * zeta 21 ^ b.val = zeta 84 ^ r.val := by
-  have h4 : zeta 4 = zeta 84 ^ 21 := (zeta_mul_pow_left_field (by norm_num) (by norm_num)).symm
-  have h21 : zeta 21 = zeta 84 ^ 4 := (zeta_mul_pow_left_field (by norm_num) (by norm_num)).symm
+  have h4 : zeta 4 = zeta 84 ^ 21 := (zeta_mul_pow_left (by norm_num) (by norm_num)).symm
+  have h21 : zeta 21 = zeta 84 ^ 4 := (zeta_mul_pow_left (by norm_num) (by norm_num)).symm
   have hεp : ∃ e : ℕ, ε = zeta 84 ^ e := by
     rcases hε with rfl | rfl
     · exact ⟨0, by simp⟩
     · exact ⟨42, zeta84_pow_42_eq_neg_one.symm⟩
   obtain ⟨e, rfl⟩ := hεp
   refine ⟨⟨(e + 21 * a.val + 4 * b.val) % 84, Nat.mod_lt _ (by norm_num)⟩, ?_⟩
-  rw [h4, h21, ← pow_mul, ← pow_mul, ← pow_add, ← pow_add, zeta_pow_mod_field]
+  rw [h4, h21, ← pow_mul, ← pow_mul, ← pow_add, ← pow_add, zeta_pow_mod]
 
 /-- Every algebraic integer `α` of `ℚ(ζ₈₄)` can be written as `α = γ + δ * ζ₄` with `γ`, `δ`
 algebraic integers of `ℚ(ζ₂₁)`, and then `normTrace α = normTrace γ + normTrace δ`. -/
@@ -118,10 +118,10 @@ theorem exists_decomp_84 {α : ℂ} (hint : IsIntegral ℤ α)
       hmem84
   have hz84 : zeta 84 = zeta 42 ^ 32 * zeta 4 := by
     have h42 : zeta 42 = zeta 84 ^ 2 :=
-      (zeta_mul_pow_left_field (by norm_num) (by norm_num)).symm
+      (zeta_mul_pow_left (by norm_num) (by norm_num)).symm
     have h4 : zeta 4 = zeta 84 ^ 21 :=
-      (zeta_mul_pow_left_field (by norm_num) (by norm_num)).symm
-    rw [h42, h4, ← pow_mul, ← pow_add, zeta_pow_mod_field]
+      (zeta_mul_pow_left (by norm_num) (by norm_num)).symm
+    rw [h42, h4, ← pow_mul, ← pow_add, zeta_pow_mod]
     norm_num
   set γ : ℂ := c 0
   set δ : ℂ := c 1 * zeta 42 ^ 32

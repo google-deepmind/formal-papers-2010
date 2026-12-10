@@ -1409,7 +1409,7 @@ theorem extendRecipPoly_map_complex {V : Type*} [Fintype V] [DecidableEq V]
   exact hinf ((P - Q).roots.toFinset.finite_toSet.subset hsub_roots)
 
 /-- `graphPolyA Γ v` is monic of degree `2 * |V|`: its `2 * |V|`-th coefficient is `1`. -/
-theorem graphPolyA_coeff_top {V : Type*} [Fintype V] [DecidableEq V]
+theorem graphPolyA_coeff_two_mul_card {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) :
     (graphPolyA Γ v).coeff (2 * Fintype.card V) = 1 := by
   have hF0_monic : ((extendRecipPoly Γ v 0).map (Int.castRingHom ℂ)).Monic ∧

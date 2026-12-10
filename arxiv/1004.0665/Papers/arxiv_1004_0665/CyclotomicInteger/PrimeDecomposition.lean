@@ -17,6 +17,7 @@ module
 
 public import Papers.arxiv_1004_0665.CyclotomicInteger.Basic
 public import Papers.arxiv_1004_0665.CyclotomicInteger.Kronecker
+public import Papers.arxiv_1004_0665.NormalizedTrace.Cassels
 
 import Mathlib.Data.ZMod.QuotientRing
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
@@ -30,8 +31,8 @@ as `β = ∑ r, α r * ζ ^ r` with coefficients `α r` that are algebraic integ
 `normTrace β` is computed from the coefficients. Calegari, Morrison, Snyder (arXiv:1004.0665v2)
 use these expansions throughout Sections 5 to 9: the case `p ∣ M` is the "second case" of
 Section 5.2, and the case `p ∤ M` is the "first case" of Section 6. From them this file derives
-Cassels' Lemma 2 (Lemma 5.1.3 of the paper) and two statements about cyclotomic integers with
-`normTrace β < 9/4` that are used in Sections 9 and 10.
+two statements about cyclotomic integers with `normTrace β < 9/4` that are used in Sections 9
+and 10.
 
 ## Main results
 
@@ -42,10 +43,10 @@ Cassels' Lemma 2 (Lemma 5.1.3 of the paper) and two statements about cyclotomic 
   Section 6.4, which is Equation 3.9 of Cassels).
 * `three_halves_le_normTrace_of_not_rootOfUnity`: a nonzero cyclotomic integer `α` that is not a
   root of unity has `3 / 2 ≤ normTrace α` (Lemma 5.1.3, Cassels' Lemma 2).
-* `exists_rot_mem_cyclotomic_105_of_normTrace_lt`: a cyclotomic integer `β` with
+* `exists_rootOfUnity_mul_mem_cyclotomic_105_of_normTrace_lt`: a cyclotomic integer `β` with
   `numRoots β ≥ 3` and `normTrace β < 9 / 4` has a root-of-unity multiple in `ℚ(ζ_105)` (the
   conductor reduction in the proof of Theorem 9.0.1).
-* `real_cyclotomic_normTrace_ge_nine_fourths_or_deg_le`: a real cyclotomic integer `β` is of the
+* `nine_fourths_le_normTrace_or_card_conjFinset_le_of_real`: a real cyclotomic integer `β` is of the
   form `ζ + ζ⁻¹` with `ζ` a root of unity, or has `9 / 4 ≤ normTrace β`, or has at most `48`
   conjugates and `2 < house β`. This is a weaker replacement for Corollary 9.0.3 that suffices
   for the proof of Theorem 10.0.1.
@@ -60,8 +61,9 @@ Cassels' Lemma 2 (Lemma 5.1.3 of the paper) and two statements about cyclotomic 
 * For `p ∤ M` the expansion is not unique. The identity in `exists_decomp_prime_coprime` sums over
   all ordered pairs of the `p` coefficients, zero or not; separating the zero coefficients gives
   the paper's form `(p - 1) ℳ(β) = (p - X) ∑ ℳ(α_i) + ∑_{i < j} ℳ(α_i - α_j)`.
-* The paper quotes Lemma 5.1.3 from Cassels. Here it is proved from the two decompositions,
-  applied to a root-of-unity multiple of `α` lying in `ℚ(ζ_N)` with `N` minimal.
+* `three_halves_le_normTrace_of_not_rootOfUnity` restates
+  `three_halves_le_normTrace_of_two_le_numRoots` from `NormalizedTrace/Cassels.lean`, where
+  Lemma 5.1.3 is proved.
 
 ## References
 
@@ -304,16 +306,6 @@ private lemma exists_intPoly_eq_of_isCyclotomicInt {N : ℕ} (hN : 0 < N) {β : 
     simp [ζK, zsmul_eq_mul]
   · intro i _ hi; rw [Polynomial.notMem_support_iff.mp hi]; simp
 
-/-- `ζ_{ab} ^ a = ζ_b`. -/
-private lemma zeta_mul_pow_left {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
-    zeta (a * b) ^ a = zeta b := by
-  have hab : a * b ≠ 0 := (Nat.mul_pos ha hb).ne'
-  rw [zeta_def_of_ne_zero hab, zeta_def_of_ne_zero hb.ne', ← Complex.exp_nat_mul]
-  congr 1
-  push_cast
-  have haC : (a : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr ha.ne'
-  field_simp
-
 /-- `σ_u ζ_N = ζ_N ^ u` for `u : (ℤ/Nℤ)ˣ`. -/
 private lemma cyclotomicRingHom_zeta {N : ℕ} [NeZero N] (u : (ZMod N)ˣ) :
     Complex.cyclotomicRingHom N u (zeta N) = zeta N ^ u.val.val := by
@@ -373,7 +365,8 @@ private lemma cyclotomicRingHom_agree_of_dvd {M N : ℕ} [NeZero M] [NeZero N] (
 
 /-- The identity `normTrace β = ∑ r, normTrace (α r)` of Lemma 5.2.1 for a given expansion
 `β = ∑ r : Fin p, α r * ζ_{pM} ^ r` with `α r ∈ ℚ(ζ_M)` and `p ∣ M`. -/
-private lemma gcb_normTrace_eq_sum_of_dvd {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hdvd : p ∣ M)
+private lemma minConductor_normTrace_eq_sum_of_dvd {p M : ℕ} (hp : p.Prime) (hM : 0 < M)
+    (hdvd : p ∣ M)
     {β : ℂ} (hmem : β ∈ Complex.cyclotomicIntermediateField (p * M))
     {α : Fin p → ℂ} (hα_mem : ∀ r, α r ∈ Complex.cyclotomicIntermediateField M)
     (hβ_eq : β = ∑ r : Fin p, α r * zeta (p * M) ^ r.val) :
@@ -515,11 +508,11 @@ theorem exists_decomp_prime_dvd {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hdvd : 
     have hdiv : p * (i / p) + r.val = i := by rw [← hmod]; exact Nat.div_add_mod i p
     rw [← zeta_mul_pow_left hp.pos hM, mul_assoc, ← pow_mul, ← pow_add, hdiv]
   exact ⟨α, hα_good, hβ_eq,
-    gcb_normTrace_eq_sum_of_dvd hp hM hdvd hmem (fun r => (hα_good r).right) hβ_eq⟩
+    minConductor_normTrace_eq_sum_of_dvd hp hM hdvd hmem (fun r => (hα_good r).right) hβ_eq⟩
 
 /-- The identity `2 * (p - 1) * normTrace β = ∑ r, ∑ s, normTrace (α r - α s)` for a given
 expansion `β = ∑ r : Fin p, α r * ζ_p ^ r` with `α r ∈ ℚ(ζ_M)` and `p ∤ M`. -/
-private lemma gcb_normTrace_eq_double_sum_of_coprime {p M : ℕ} (hp : p.Prime) (hM : 0 < M)
+private lemma minConductor_normTrace_eq_double_sum_of_coprime {p M : ℕ} (hp : p.Prime) (hM : 0 < M)
     (hcop : Nat.Coprime p M) {β : ℂ} (hmem : β ∈ Complex.cyclotomicIntermediateField (p * M))
     {α : Fin p → ℂ} (hα_mem : ∀ r, α r ∈ Complex.cyclotomicIntermediateField M)
     (hβ_eq : β = ∑ r : Fin p, α r * zeta p ^ r.val) :
@@ -667,7 +660,8 @@ theorem exists_decomp_prime_coprime {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hco
     rw [← hdiv, zpow_add₀ (zeta_ne_zero p), zpow_mul, zpow_natCast, zeta_pow_self, one_zpow,
       one_mul, zpow_natCast]
   exact ⟨α, hα_good, hβ_eq,
-    gcb_normTrace_eq_double_sum_of_coprime hp hM hcop hmem (fun r => (hα_good r).right) hβ_eq⟩
+    minConductor_normTrace_eq_double_sum_of_coprime hp hM hcop hmem (fun r => (hα_good r).right)
+        hβ_eq⟩
 
 /-! ### Cassels' Lemma 2 and the conductor bound for `normTrace β < 9/4` -/
 
@@ -784,7 +778,7 @@ private lemma cyclotomicIntermediateField_two_mul_odd {M : ℕ} (hM : 0 < M) (ho
   · exact Complex.cyclotomicIntermediateField_le_of_dvd h2M.ne' (dvd_mul_left M 2)
 
 /-- The `p`-th roots of unity sum to zero: `∑ r : Fin p, ζ_p ^ r = 0`. -/
-private lemma gcb_sum_zeta_prime_eq_zero {p : ℕ} (hp : p.Prime) :
+private lemma minConductor_sum_zeta_prime_eq_zero {p : ℕ} (hp : p.Prime) :
     ∑ r : Fin p, zeta p ^ r.val = 0 := by
   have h := sum_zeta_prime_pow hp (k := 1)
   have hnd : ¬ ((p : ℤ) ∣ 1) := fun hd => by
@@ -794,7 +788,7 @@ private lemma gcb_sum_zeta_prime_eq_zero {p : ℕ} (hp : p.Prime) :
 
 /-- If `N` is minimal such that some root-of-unity multiple of `α` lies in `ℚ(ζ_N)`, and
 `4 ∤ N`, then `N` is odd. -/
-private lemma gcb_not_two_dvd_min_conductor {N : ℕ} {α ξ : ℂ} (hξ : IsRootOfUnity ξ)
+private lemma minConductor_not_two_dvd_min_conductor {N : ℕ} {α ξ : ℂ} (hξ : IsRootOfUnity ξ)
     (hmem : ξ * α ∈ Complex.cyclotomicIntermediateField N)
     (hNmin : ∀ N' < N, ¬ (0 < N' ∧ ∃ ξ' : ℂ, IsRootOfUnity ξ' ∧
       ξ' * α ∈ Complex.cyclotomicIntermediateField N'))
@@ -814,10 +808,11 @@ private lemma gcb_not_two_dvd_min_conductor {N : ℕ} {α ξ : ℂ} (hξ : IsRoo
   exact hNmin M hM_lt ⟨hM_pos, ξ, hξ, hmem2⟩
 
 open Classical in
-/-- With `N` minimal as in `gcb_not_two_dvd_min_conductor` and `M < N`, an expansion
+/-- With `N` minimal as in `minConductor_not_two_dvd_min_conductor` and `M < N`, an expansion
 `ξ * α = ∑ r, γ r * ζ_{pM} ^ r` over `ℚ(ζ_M)` of a nonzero `ξ * α` has at least two nonzero
 coefficients. -/
-private lemma gcb_two_le_support_dvd {N p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hM_lt : M < N)
+private lemma minConductor_two_le_support_dvd {N p M : ℕ} (hp : p.Prime) (hM : 0 < M)
+    (hM_lt : M < N)
     {α ξ : ℂ} (hξ : IsRootOfUnity ξ) (hβ_ne : ξ * α ≠ 0)
     (hNmin : ∀ N' < N, ¬ (0 < N' ∧ ∃ ξ' : ℂ, IsRootOfUnity ξ' ∧
       ξ' * α ∈ Complex.cyclotomicIntermediateField N'))
@@ -852,7 +847,7 @@ private lemma gcb_two_le_support_dvd {N p M : ℕ} (hp : p.Prime) (hM : 0 < M) (
 open Classical in
 /-- With `N` minimal and `M < N`, in an expansion `ξ * α = ∑ r, γ r * ζ_p ^ r` over `ℚ(ζ_M)` one
 may subtract any `c ∈ ℚ(ζ_M)` from all coefficients, and at least two `γ r` differ from `c`. -/
-private lemma gcb_two_le_shift_support_coprime {N p M : ℕ} (hp : p.Prime) (hM : 0 < M)
+private lemma minConductor_two_le_shift_support_coprime {N p M : ℕ} (hp : p.Prime) (hM : 0 < M)
     (hM_lt : M < N) {α ξ c : ℂ} (hξ : IsRootOfUnity ξ) (hβ_ne : ξ * α ≠ 0)
     (hNmin : ∀ N' < N, ¬ (0 < N' ∧ ∃ ξ' : ℂ, IsRootOfUnity ξ' ∧
       ξ' * α ∈ Complex.cyclotomicIntermediateField N'))
@@ -866,7 +861,7 @@ private lemma gcb_two_le_shift_support_coprime {N p M : ℕ} (hp : p.Prime) (hM 
     have h1 : ∑ r : Fin p, (γ r - c) * zeta p ^ r.val =
         (∑ r : Fin p, γ r * zeta p ^ r.val) - c * ∑ r : Fin p, zeta p ^ r.val := by
       simp_rw [sub_mul, Finset.sum_sub_distrib, Finset.mul_sum]
-    rw [h1, gcb_sum_zeta_prime_eq_zero hp, mul_zero, sub_zero]
+    rw [h1, minConductor_sum_zeta_prime_eq_zero hp, mul_zero, sub_zero]
   refine ⟨hβ_shift, ?_⟩
   set S := Finset.univ.filter (fun r : Fin p => γ r ≠ c)
   by_contra hlt2
@@ -893,223 +888,22 @@ private lemma gcb_two_le_shift_support_coprime {N p M : ℕ} (hp : p.Prime) (hM 
         exact Finset.notMem_empty r (hSne ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ _, hne⟩)
       rw [heq, sub_self, zero_mul])
 
-/-- Cassels' Lemma 2 for rational integers: an integer `β ∉ {0, 1, -1}` has `normTrace β ≥ 3/2`. -/
-private lemma gcb_three_halves_of_conductor_one {β : ℂ} (hβ_int : IsIntegral ℤ β)
-    (hβ_ne : β ≠ 0) (hβ_nr : ¬ IsRootOfUnity β)
-    (hmemQ : β ∈ Complex.cyclotomicIntermediateField 1) : (3 / 2 : ℝ) ≤ normTrace β := by
-  have : NeZero (1 : ℕ) := ⟨one_ne_zero⟩
-  obtain ⟨f, hf⟩ := exists_intPoly_eq_of_isCyclotomicInt one_pos hβ_int hmemQ
-  have hzeta1 : zeta 1 = 1 := by
-    rw [zeta_def_of_ne_zero one_ne_zero]; simp [Complex.exp_two_pi_mul_I]
-  obtain ⟨k, hk⟩ : ∃ k : ℤ, β = (k : ℂ) := ⟨∑ i ∈ f.support, f.coeff i, by rw [hf]; simp [hzeta1]⟩
-  have hk0 : k ≠ 0 := fun h => hβ_ne (by simp [hk, h])
-  have hk1 : k ≠ 1 := fun h => hβ_nr (by rw [hk, h]; simp [isRootOfUnity_one])
-  have hkm1 : k ≠ -1 := fun h => hβ_nr (by rw [hk, h]; simp [isRootOfUnity_neg_one])
-  have hk2 : (2 : ℝ) ≤ |(k : ℝ)| := by
-    have : (2 : ℤ) ≤ |k| := by
-      rcases le_or_gt 0 k with h | h
-      · rw [abs_of_nonneg h]; omega
-      · rw [abs_of_neg h]; omega
-    exact_mod_cast this
-  rw [normTrace_eq_avg_cyclotomic hmemQ]
-  have hcard1 : Fintype.card (ZMod 1)ˣ = 1 := by rw [ZMod.card_units_eq_totient]; decide
-  have hsum1 : ∑ u : (ZMod 1)ˣ, ‖Complex.cyclotomicRingHom 1 u β‖ ^ 2 = ‖β‖ ^ 2 := by
-    rw [Finset.sum_eq_single (1 : (ZMod 1)ˣ)]
-    · simp [hk]
-    · intro u _ hu; exact absurd (Subsingleton.elim u 1) hu
-    · intro h; exact absurd (Finset.mem_univ _) h
-  rw [hsum1, hcard1, Nat.cast_one, div_one, hk, Complex.norm_intCast]; nlinarith
-
 open Classical in
-/-- The case `p = 3` of Cassels' Lemma 2 for an expansion `ξ * α = ∑ r, (γ r - c) * ζ_3 ^ r` over
-`ℚ(ζ_M)`, `M < N`, in which some coefficient `γ r` equals `c` and at least two differ from `c`. -/
-private lemma gcb_three_halves_prime_three {N p M : ℕ} (hp : p.Prime) (hp3 : p = 3)
-    (hM_pos : 0 < M) (hM_lt : M < N) {α ξ c : ℂ} (hξ : IsRootOfUnity ξ)
-    (hNmin : ∀ N' < N, ¬ (0 < N' ∧ ∃ ξ' : ℂ, IsRootOfUnity ξ' ∧
-      ξ' * α ∈ Complex.cyclotomicIntermediateField N'))
-    {γ : Fin p → ℂ}
-    (hγ_good : ∀ r, IsIntegral ℤ (γ r) ∧ γ r ∈ Complex.cyclotomicIntermediateField M)
-    (hβ_shift : ξ * α = ∑ r : Fin p, (γ r - c) * zeta p ^ r.val)
-    (hM_sum : 2 * ((p : ℝ) - 1) * normTrace (ξ * α) =
-      ∑ r : Fin p, ∑ s : Fin p, normTrace (γ r - γ s))
-    (hm1 : 1 ≤ (Finset.univ.filter (fun r : Fin p => γ r = c)).card)
-    (hS2 : 2 ≤ (Finset.univ.filter (fun r : Fin p => γ r ≠ c)).card) :
-    (3 / 2 : ℝ) ≤ normTrace (ξ * α) := by
-  set S := Finset.univ.filter (fun r : Fin p => γ r ≠ c)
-  have hSm : S.card + (Finset.univ.filter (fun r : Fin p => γ r = c)).card = p := by
-    simpa [S, add_comm] using Finset.card_filter_add_card_filter_not
-      (s := (Finset.univ : Finset (Fin p))) (p := fun r : Fin p => γ r = c)
-  have hm_eq : (Finset.univ.filter (fun r : Fin p => γ r = c)).card = 1 := by omega
-  obtain ⟨r₁, r₂, hr₁₂, hS_pair⟩ := Finset.card_eq_two.mp (by omega : S.card = 2)
-  have hr₁_ne : γ r₁ ≠ c := (Finset.mem_filter.mp (by rw [hS_pair]; simp : r₁ ∈ S)).right
-  have hr₂_ne : γ r₂ ≠ c := (Finset.mem_filter.mp (by rw [hS_pair]; simp : r₂ ∈ S)).right
-  obtain ⟨r₃, hr₃⟩ := Finset.card_pos.mp hm1
-  have hr₃_eq : γ r₃ = c := (Finset.mem_filter.mp hr₃).right
-  have hγ_ne : γ r₁ ≠ γ r₂ := by
-    intro heq
-    have hr₃_notS : r₃ ∉ S := by simp [S, hr₃_eq]
-    have hr₃1 : r₃ ≠ r₁ := fun h => hr₃_notS (hS_pair.symm ▸ h ▸ Finset.mem_insert_self _ _)
-    have hr₃2 : r₃ ≠ r₂ := fun h =>
-      hr₃_notS (hS_pair.symm ▸ h ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
-    have h3sum : zeta p ^ r₁.val + zeta p ^ r₂.val + zeta p ^ r₃.val = 0 := by
-      have huniv : Finset.univ = ({r₁, r₂, r₃} : Finset (Fin p)) := by
-        symm; apply Finset.eq_of_subset_of_card_le (Finset.subset_univ _)
-        rw [Finset.card_univ, Fintype.card_fin,
-          Finset.card_insert_of_notMem (by simp [hr₁₂, hr₃1.symm]),
-          Finset.card_insert_of_notMem (by simp [hr₃2.symm]), Finset.card_singleton]; omega
-      rw [← gcb_sum_zeta_prime_eq_zero hp, huniv,
-        Finset.sum_insert (by simp [hr₁₂, hr₃1.symm]),
-        Finset.sum_insert (by simp [hr₃2.symm]), Finset.sum_singleton]; ring
-    have hβ_single : ξ * α = -(γ r₁ - c) * zeta p ^ r₃.val := by
-      have hsub_s : ∑ r : Fin p, (γ r - c) * zeta p ^ r.val = ∑ r ∈ S, (γ r - c) * zeta p ^ r.val :=
-        (Finset.sum_subset (Finset.subset_univ S) fun r _ hr => by
-          have : γ r = c := by simpa [S] using hr
-          rw [this, sub_self, zero_mul]).symm
-      rw [hβ_shift, hsub_s, hS_pair, Finset.sum_pair hr₁₂, ← heq]
-      linear_combination (γ r₁ - c) * h3sum
-    have hrot : (-(zeta p ^ r₃.val))⁻¹ * ξ * α ∈ Complex.cyclotomicIntermediateField M := by
-      have h1 : (-(zeta p ^ r₃.val))⁻¹ * (ξ * α) = γ r₁ - c := by
-        rw [hβ_single, show -(γ r₁ - c) * zeta p ^ r₃.val = (-(zeta p ^ r₃.val)) * (γ r₁ - c)
-          by ring, inv_mul_cancel_left₀ (neg_ne_zero.mpr (pow_ne_zero _ (zeta_ne_zero _)))]
-      rw [mul_assoc, h1]
-      exact Subalgebra.sub_mem _ (hγ_good r₁).right (hr₃_eq ▸ (hγ_good r₃).right)
-    exact hNmin M hM_lt ⟨hM_pos, (-(zeta p ^ r₃.val))⁻¹ * ξ,
-      (((isRootOfUnity_zeta hp.pos).pow _).neg).inv.mul hξ, hrot⟩
-  have hdistinct : ∀ r s : Fin p, r ≠ s → γ r ≠ γ s := by
-    have huniv : ∀ r : Fin p, r = r₁ ∨ r = r₂ ∨ r = r₃ := fun r => by
-      by_cases hrS : r ∈ S
-      · rw [hS_pair, Finset.mem_insert, Finset.mem_singleton] at hrS
-        rcases hrS with rfl | rfl
-        · exact Or.inl rfl
-        · exact Or.inr (Or.inl rfl)
-      · have hrc : γ r = c := by simpa [S] using hrS
-        exact Or.inr (Or.inr (Finset.card_le_one.mp hm_eq.le r
-          (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hrc⟩) r₃ hr₃))
-    intro r s hrs
-    rcases huniv r with rfl | rfl | rfl <;> rcases huniv s with rfl | rfl | rfl
-    · exact absurd rfl hrs
-    · exact hγ_ne
-    · rw [hr₃_eq]; exact hr₁_ne
-    · exact hγ_ne.symm
-    · exact absurd rfl hrs
-    · rw [hr₃_eq]; exact hr₂_ne
-    · rw [hr₃_eq]; exact hr₁_ne.symm
-    · rw [hr₃_eq]; exact hr₂_ne.symm
-    · exact absurd rfl hrs
-  have hrow : ∀ r : Fin p, (2 : ℝ) ≤ ∑ s : Fin p, normTrace (γ r - γ s) := fun r =>
-    calc (2 : ℝ) = ((Finset.univ.erase r).card : ℝ) := by
-          rw [Finset.card_erase_of_mem (Finset.mem_univ r), Finset.card_univ, Fintype.card_fin]
-          exact_mod_cast (by omega : 2 = p - 1)
-      _ = ∑ _s ∈ Finset.univ.erase r, (1 : ℝ) := by simp
-      _ ≤ ∑ s ∈ Finset.univ.erase r, normTrace (γ r - γ s) :=
-          Finset.sum_le_sum fun s hs => one_le_normTrace_of_ne_zero
-            ((hγ_good r).left.sub (hγ_good s).left)
-            (sub_ne_zero.mpr (hdistinct r s (Finset.mem_erase.mp hs).left.symm))
-      _ ≤ ∑ s : Fin p, normTrace (γ r - γ s) :=
-          Finset.sum_le_univ_sum_of_nonneg (fun s => normTrace_nonneg _)
-  have hge6 : (6 : ℝ) ≤ ∑ r : Fin p, ∑ s : Fin p, normTrace (γ r - γ s) :=
-    calc (6 : ℝ) = ∑ _r : Fin p, (2 : ℝ) := by
-          rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, hp3]; norm_num
-      _ ≤ ∑ r : Fin p, ∑ s : Fin p, normTrace (γ r - γ s) := Finset.sum_le_sum fun r _ => hrow r
-  have hp3R : (p : ℝ) = 3 := by exact_mod_cast hp3
-  rw [hp3R] at hM_sum; linarith
-
 /-- **Lemma 5.1.3** (Cassels' Lemma 2). Every nonzero cyclotomic integer `α` that is not a root
 of unity satisfies `3 / 2 ≤ normTrace α`. The paper's hypothesis `numRoots α ≥ 2` is equivalent
 to `α ≠ 0` and `α` not a root of unity, by `numRoots_eq_zero_iff` and `numRoots_eq_one_iff`. -/
 theorem three_halves_le_normTrace_of_not_rootOfUnity {α : ℂ} (hα : IsCyclotomicInt α)
     (hne : α ≠ 0) (hnr : ¬ IsRootOfUnity α) : (3 / 2 : ℝ) ≤ normTrace α := by
-  classical
-  have hex : ∃ N : ℕ, 0 < N ∧ ∃ ξ : ℂ, IsRootOfUnity ξ ∧
-      ξ * α ∈ Complex.cyclotomicIntermediateField N := by
-    obtain ⟨N, hN, hmem⟩ := hα.exists_mem_cyclotomic
-    exact ⟨N, hN, 1, isRootOfUnity_one, by simpa using hmem⟩
-  let N := Nat.find hex
-  obtain ⟨hNpos, ξ, hξ, hmem⟩ := Nat.find_spec hex
-  have hNmin : ∀ N' < N, ¬ (0 < N' ∧ ∃ ξ' : ℂ, IsRootOfUnity ξ' ∧
-      ξ' * α ∈ Complex.cyclotomicIntermediateField N') := fun N' hlt => Nat.find_min hex hlt
-  set β := ξ * α
-  have hβ_cyc : IsCyclotomicInt β := (IsCyclotomicInt.of_isRootOfUnity hξ).mul hα
-  have hβ_ne : β ≠ 0 := mul_ne_zero hξ.ne_zero hne
-  have hβ_nr : ¬ IsRootOfUnity β := fun h =>
-    hnr (by simpa [β, inv_mul_cancel_left₀ hξ.ne_zero] using hξ.inv.mul h)
-  rw [← normTrace_mul_rootOfUnity hα hξ]
-  by_cases hN1 : N = 1
-  · exact gcb_three_halves_of_conductor_one hβ_cyc.isIntegral hβ_ne hβ_nr (hN1 ▸ hmem)
-  have hN2 : 2 ≤ N := by omega
-  by_cases hsq : ∃ p : ℕ, p.Prime ∧ p * p ∣ N
-  · obtain ⟨p, hp, k, hk⟩ := hsq
-    set M := p * k
-    have hN_eq : N = p * M := by dsimp [M]; rw [hk]; ring
-    have hM_pos : 0 < M := Nat.pos_of_ne_zero (fun h => by rw [h, mul_zero] at hN_eq; omega)
-    have hM_lt : M < N := by rw [hN_eq]; exact lt_mul_of_one_lt_left hM_pos hp.one_lt
-    obtain ⟨γ, hγ_good, hβ_sum, hM_sum⟩ :=
-      exists_decomp_prime_dvd hp hM_pos (dvd_mul_right p k) hβ_cyc.isIntegral (hN_eq ▸ hmem)
-    set S := Finset.univ.filter (fun r : Fin p => γ r ≠ 0)
-    have hS2 : 2 ≤ S.card := gcb_two_le_support_dvd hp hM_pos hM_lt hξ hβ_ne hNmin
-      (fun r => (hγ_good r).right) hβ_sum
-    rw [hM_sum]
-    have hge2 : (2 : ℝ) ≤ ∑ r : Fin p, normTrace (γ r) :=
-      calc (2 : ℝ) ≤ (S.card : ℝ) := by exact_mod_cast hS2
-        _ = ∑ _r ∈ S, (1 : ℝ) := by simp
-        _ ≤ ∑ r ∈ S, normTrace (γ r) := Finset.sum_le_sum fun r hr =>
-            one_le_normTrace_of_ne_zero (hγ_good r).left (Finset.mem_filter.mp hr).right
-        _ ≤ ∑ r : Fin p, normTrace (γ r) :=
-            Finset.sum_le_univ_sum_of_nonneg (fun r => normTrace_nonneg _)
-    linarith
-  · have h2ndvd : ¬ 2 ∣ N :=
-      gcb_not_two_dvd_min_conductor hξ hmem hNmin (fun h => hsq ⟨2, Nat.prime_two, h⟩)
-    obtain ⟨p, hp, M, hNM⟩ := Nat.exists_prime_and_dvd (by omega : N ≠ 1)
-    have hM_pos : 0 < M := Nat.pos_of_ne_zero (fun h => by rw [h, mul_zero] at hNM; omega)
-    have hM_lt : M < N := by rw [hNM]; exact lt_mul_of_one_lt_left hM_pos hp.one_lt
-    have hcop : Nat.Coprime p M := hp.coprime_iff_not_dvd.mpr fun hd =>
-      hsq ⟨p, hp, by rw [hNM]; exact mul_dvd_mul_left p hd⟩
-    obtain ⟨γ, hγ_good, hβ_sum, hM_sum⟩ :=
-      exists_decomp_prime_coprime hp hM_pos hcop hβ_cyc.isIntegral (hNM ▸ hmem)
-    obtain ⟨c, hm1, hbound1, hbound2⟩ := double_sum_normTrace_ge_mul_sub_max_freq hp.pos γ
-      (fun r => isCyclotomicInt_iff.mpr ⟨(hγ_good r).left, M, hM_pos, (hγ_good r).right⟩)
-    set m := (Finset.univ.filter (fun r : Fin p => γ r = c)).card
-    set S := Finset.univ.filter (fun r : Fin p => γ r ≠ c)
-    have hSm : S.card + m = p := by
-      simpa [S, m, add_comm] using Finset.card_filter_add_card_filter_not
-        (s := (Finset.univ : Finset (Fin p))) (p := fun r : Fin p => γ r = c)
-    have hc_good : IsIntegral ℤ c ∧ c ∈ Complex.cyclotomicIntermediateField M := by
-      obtain ⟨r₁, hr₁⟩ := Finset.card_pos.mp hm1
-      rw [← (Finset.mem_filter.mp hr₁).right]; exact hγ_good r₁
-    obtain ⟨hβ_shift, hS2⟩ := gcb_two_le_shift_support_coprime hp hM_pos hM_lt hξ hβ_ne hNmin
-      (fun r => (hγ_good r).right) hc_good.right hβ_sum
-    by_cases hp3 : p = 3
-    · exact gcb_three_halves_prime_three hp hp3 hM_pos hM_lt hξ hNmin hγ_good hβ_shift
-        hM_sum hm1 hS2
-    · have hp5 : 5 ≤ p := by
-        have hp2 : p ≠ 2 := fun h => h2ndvd (h ▸ ⟨M, hNM⟩)
-        have hp4 : p ≠ 4 := fun h => by subst h; exact absurd hp (by decide)
-        have := hp.two_le; omega
-      by_cases hmid : 2 * m ≤ p - 1
-      · have hcast : (2 : ℝ) * (m : ℝ) ≤ (p : ℝ) - 1 := by
-          have h1 : (2 * m + 1 : ℝ) ≤ (p : ℝ) := by exact_mod_cast (by omega : 2 * m + 1 ≤ p)
-          linarith
-        have hp5R : (5 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp5
-        nlinarith
-      · have hSsum : (S.card : ℝ) ≤ ∑ r ∈ S, normTrace (γ r - c) :=
-          calc (S.card : ℝ) = ∑ _r ∈ S, (1 : ℝ) := by simp
-            _ ≤ ∑ r ∈ S, normTrace (γ r - c) := Finset.sum_le_sum fun r hr =>
-                one_le_normTrace_of_ne_zero ((hγ_good r).left.sub hc_good.left)
-                  (sub_ne_zero.mpr (Finset.mem_filter.mp hr).right)
-        have hprod : 2 * (p - 2) ≤ S.card * m := by
-          have hS_le : S.card ≤ p - 2 := by omega
-          rw [show m = p - S.card by omega]
-          zify [show 2 ≤ p by omega, show S.card ≤ p by omega] at hS2 hS_le ⊢; nlinarith
-        have hprodR : (2 : ℝ) * ((p : ℝ) - 2) ≤ (S.card : ℝ) * (m : ℝ) := by
-          have h1 : ((2 * (p - 2) : ℕ) : ℝ) ≤ ((S.card * m : ℕ) : ℝ) := by exact_mod_cast hprod
-          rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_sub (by omega : 2 ≤ p)] at h1; simpa using h1
-        have hp5R : (5 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp5
-        have hm0 : (0 : ℝ) ≤ (m : ℝ) := Nat.cast_nonneg m
-        nlinarith
+  refine three_halves_le_normTrace_of_two_le_numRoots hα ?_
+  by_contra hlt
+  have hcases : numRoots α = 0 ∨ numRoots α = 1 := by omega
+  rcases hcases with h0 | h1
+  · exact hne ((numRoots_eq_zero_iff hα).mp h0)
+  · exact hnr ((numRoots_eq_one_iff hα).mp h1)
 
 /-- If `numRoots (ξ * β) ≥ 3`, `normTrace (ξ * β) < 9 / 4` and `N` is minimal with
 `ξ * β ∈ ℚ(ζ_N)` among root-of-unity multiples of `β`, then `N` is squarefree. -/
-private lemma gcb_squarefree_of_normTrace_lt {N : ℕ} (hNpos : 0 < N) {β ξ : ℂ}
+private lemma minConductor_squarefree_of_normTrace_lt {N : ℕ} (hNpos : 0 < N) {β ξ : ℂ}
     (hξ : IsRootOfUnity ξ) (hγ_cyc : IsCyclotomicInt (ξ * β)) (hγ_num : 3 ≤ numRoots (ξ * β))
     (hγ_M : normTrace (ξ * β) < 9 / 4) (hmem : ξ * β ∈ Complex.cyclotomicIntermediateField N)
     (hNmin : ∀ N' < N, ¬ (0 < N' ∧ ∃ ξ' : ℂ, IsRootOfUnity ξ' ∧
@@ -1125,7 +919,7 @@ private lemma gcb_squarefree_of_normTrace_lt {N : ℕ} (hNpos : 0 < N) {β ξ : 
   obtain ⟨α, hα_good, hγ_sum, hM_sum⟩ :=
     exists_decomp_prime_dvd hp hM_pos (dvd_mul_right p k) hγ_cyc.isIntegral (hN_eq ▸ hmem)
   set S := Finset.univ.filter (fun r : Fin p => α r ≠ 0)
-  have hS2 : 2 ≤ S.card := gcb_two_le_support_dvd hp hM_pos hM_lt hξ hγ_ne hNmin
+  have hS2 : 2 ≤ S.card := minConductor_two_le_support_dvd hp hM_pos hM_lt hξ hγ_ne hNmin
     (fun r => (hα_good r).right) hγ_sum
   by_cases hS3 : 3 ≤ S.card
   · have hge3 : (3 : ℝ) ≤ ∑ r : Fin p, normTrace (α r) :=
@@ -1167,8 +961,9 @@ private lemma gcb_squarefree_of_normTrace_lt {N : ℕ} (hNpos : 0 < N) {β ξ : 
     · have h1 := one_le_normTrace_of_ne_zero (hα_good r₁).left hr₁_ne
       have h2 := three_halves_le_normTrace_of_not_rootOfUnity hα₂_cyc hr₂_ne hnr2; linarith
 
-/-- Under the hypotheses of `gcb_squarefree_of_normTrace_lt`, no prime `p ≥ 11` divides `N`. -/
-private lemma gcb_no_prime_ge_11_of_normTrace_lt {N : ℕ} (hNpos : 0 < N) {β ξ : ℂ}
+/-- Under the hypotheses of `minConductor_squarefree_of_normTrace_lt`, no prime `p ≥ 11` divides
+`N`. -/
+private lemma minConductor_no_prime_ge_11_of_normTrace_lt {N : ℕ} (hNpos : 0 < N) {β ξ : ℂ}
     (hξ : IsRootOfUnity ξ) (hγ_cyc : IsCyclotomicInt (ξ * β)) (hγ_num : 3 ≤ numRoots (ξ * β))
     (hγ_M : normTrace (ξ * β) < 9 / 4) (hmem : ξ * β ∈ Complex.cyclotomicIntermediateField N)
     (hNmin : ∀ N' < N, ¬ (0 < N' ∧ ∃ ξ' : ℂ, IsRootOfUnity ξ' ∧
@@ -1194,7 +989,7 @@ private lemma gcb_no_prime_ge_11_of_normTrace_lt {N : ℕ} (hNpos : 0 < N) {β �
   have hc_good : IsIntegral ℤ c ∧ c ∈ Complex.cyclotomicIntermediateField M := by
     obtain ⟨r₁, hr₁⟩ := Finset.card_pos.mp hm1
     rw [← (Finset.mem_filter.mp hr₁).right]; exact hα_good r₁
-  obtain ⟨hγ_shift, hS2⟩ := gcb_two_le_shift_support_coprime hp hM_pos hM_lt hξ hγ_ne hNmin
+  obtain ⟨hγ_shift, hS2⟩ := minConductor_two_le_shift_support_coprime hp hM_pos hM_lt hξ hγ_ne hNmin
     (fun r => (hα_good r).right) hc_good.right hγ_sum
   have hp11R : (11 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp11
   by_cases hmid : 2 * m ≤ p - 1
@@ -1261,7 +1056,7 @@ private lemma gcb_no_prime_ge_11_of_normTrace_lt {N : ℕ} (hNpos : 0 < N) {β �
 root-of-unity multiple lying in `ℚ(ζ_105)`. This is the conductor reduction in the proof of
 Theorem 9.0.1: if `ξ * β ∈ ℚ(ζ_N)` with `N` minimal, then `N` is odd, squarefree, and has no
 prime factor `p ≥ 11`. -/
-theorem exists_rot_mem_cyclotomic_105_of_normTrace_lt {β : ℂ} (hβ : IsCyclotomicInt β)
+theorem exists_rootOfUnity_mul_mem_cyclotomic_105_of_normTrace_lt {β : ℂ} (hβ : IsCyclotomicInt β)
     (hnum : 3 ≤ numRoots β) (hM : normTrace β < 9 / 4) :
     ∃ ξ : ℂ, IsRootOfUnity ξ ∧ ξ * β ∈ Complex.cyclotomicIntermediateField 105 := by
   classical
@@ -1276,11 +1071,11 @@ theorem exists_rot_mem_cyclotomic_105_of_normTrace_lt {β : ℂ} (hβ : IsCyclot
   have hγ_cyc : IsCyclotomicInt (ξ * β) := (IsCyclotomicInt.of_isRootOfUnity hξ).mul hβ
   have hγ_num : 3 ≤ numRoots (ξ * β) := by rwa [numRoots_mul_rootOfUnity hβ hξ]
   have hγ_M : normTrace (ξ * β) < 9 / 4 := by rwa [normTrace_mul_rootOfUnity hβ hξ]
-  have hsqfree := gcb_squarefree_of_normTrace_lt hNpos hξ hγ_cyc hγ_num hγ_M hmem hNmin
+  have hsqfree := minConductor_squarefree_of_normTrace_lt hNpos hξ hγ_cyc hγ_num hγ_M hmem hNmin
   have h2ndvd : ¬ 2 ∣ N :=
-    gcb_not_two_dvd_min_conductor hξ hmem hNmin (hsqfree 2 Nat.prime_two)
+    minConductor_not_two_dvd_min_conductor hξ hmem hNmin (hsqfree 2 Nat.prime_two)
   have hno_big :=
-    gcb_no_prime_ge_11_of_normTrace_lt hNpos hξ hγ_cyc hγ_num hγ_M hmem hNmin hsqfree
+    minConductor_no_prime_ge_11_of_normTrace_lt hNpos hξ hγ_cyc hγ_num hγ_M hmem hNmin hsqfree
   have hN_dvd : N ∣ 105 := by
     have hpf : ∀ p ∈ N.primeFactors, p ∈ ({3, 5, 7} : Finset ℕ) := by
       intro p hp
@@ -1369,7 +1164,7 @@ private lemma card_conjFinset_le_totient_div_two {N : ℕ} [NeZero N] (hN : 2 < 
 This is weaker than Corollary 9.0.3, which identifies the exceptions in case 3 up to sign and
 conjugacy as `1 + 2 cos(2π/7)` and `ζ_12 + ζ_20 + ζ_20 ^ 17`; the degree bound is what the proof
 of Theorem 10.0.1 uses. -/
-theorem real_cyclotomic_normTrace_ge_nine_fourths_or_deg_le {β : ℂ}
+theorem nine_fourths_le_normTrace_or_card_conjFinset_le_of_real {β : ℂ}
     (hβ : IsCyclotomicInt β) (hreal : β.im = 0) :
     (∃ ζ : ℂ, IsRootOfUnity ζ ∧ β = ζ + ζ⁻¹) ∨
     (9 / 4 : ℝ) ≤ normTrace β ∨
@@ -1389,7 +1184,7 @@ theorem real_cyclotomic_normTrace_ge_nine_fourths_or_deg_le {β : ℂ}
     have hle2 : numRoots β ≤ 2 := by omega
     have := (house_le_numRoots hβ).trans (by exact_mod_cast hle2 : (numRoots β : ℝ) ≤ 2)
     linarith
-  obtain ⟨ξ, hξ, hmem105⟩ := exists_rot_mem_cyclotomic_105_of_normTrace_lt hβ hnum3 hM
+  obtain ⟨ξ, hξ, hmem105⟩ := exists_rootOfUnity_mul_mem_cyclotomic_105_of_normTrace_lt hβ hnum3 hM
   have hstar_β : star β = β := by rw [Complex.star_def]; exact Complex.conj_eq_iff_im.mpr hreal
   have hβ2_eq : β ^ 2 = (ξ * β) * star (ξ * β) := by
     rw [star_mul, hstar_β, hξ.star_eq_inv]

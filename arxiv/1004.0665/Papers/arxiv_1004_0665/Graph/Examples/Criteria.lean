@@ -57,7 +57,7 @@ unity), the factor `S` is the "Salem factor" of Remark 10.1.7 (as a polynomial i
 
 In the paper the exceptional values of Corollary 9.0.3 are excluded as soon as the Salem factor
 has degree larger than `7`. Here the coarser sufficient condition `48 < S.natDegree` is used,
-matching `real_cyclotomic_normTrace_ge_nine_fourths_or_deg_le`.
+matching `nine_fourths_le_normTrace_or_card_conjFinset_le_of_real`.
 -/
 
 public section
@@ -1150,7 +1150,7 @@ theorem bipartite_salem_large_deg_not_isCyclotomicInt {W : Type*} [Fintype W] [D
     rw [card_conjFinset hβ_alg, hmin_β,
       Polynomial.natDegree_map_eq_of_injective Int.cast_injective, hS2_deg]
   have hnt_ge : (9 / 4 : ℝ) ≤ normTrace β := by
-    rcases real_cyclotomic_normTrace_ge_nine_fourths_or_deg_le hβ_cyc hβ_real with
+    rcases nine_fourths_le_normTrace_or_card_conjFinset_le_of_real hβ_cyc hβ_real with
       ⟨ζ, hζ, hβ_eq⟩ | hge | ⟨hle48, -⟩
     · exfalso; exact hSnocyc ((ρ : ℂ) ^ 2) hS_ρ ⟨ζ, hζ, by linear_combination hβ_eq⟩
     · exact hge

@@ -415,16 +415,6 @@ theorem PrincipalGraphData.isAbelianOverRat_sq_of_rootMultiplicity_eq_one
       (bipartiteAdjacencyMatrixC D.biadj).mulVecLin - lam • 1 := by ext v i; simp
   rwa [heq]
 
-/-- Contrapositive of Lemma 3.0.7: assuming `ENOCyclotomic C`, the bipartite adjacency matrix of
-finite-depth subfactor data `D` on `C` has no eigenvalue `lam` with one-dimensional eigenspace
-for which `ℚ(lam ^ 2)` is not abelian. -/
-theorem not_principalGraph_of_not_isAbelianOverRat_sq (hENO : ENOCyclotomic.{u, v, w} C)
-    (D : PrincipalGraphData.{u, v, w} C) (lam : ℂ)
-    (hmult : Module.finrank ℂ
-      (LinearMap.ker ((bipartiteAdjacencyMatrixC D.biadj - lam • 1).mulVecLin)) = 1)
-    (hnot : ¬ IsAbelianOverRat (lam ^ 2)) : False :=
-  hnot (PrincipalGraphData.isAbelianOverRat_sq_of_finrank_ker_eq_one hENO D lam hmult).left
-
 /-! ### The index and Lemma 3.0.9 -/
 
 /-- The index of `D` is an algebraic integer, and every Galois conjugate of it is a nonnegative

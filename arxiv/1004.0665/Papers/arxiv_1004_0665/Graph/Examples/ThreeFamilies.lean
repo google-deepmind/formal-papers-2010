@@ -1231,7 +1231,7 @@ theorem sq_adjSpectralRadius_not_cyclotomic_gamma1 (m : ℕ)
         ({(((extendGraph gamma1 0 m).adjSpectralRadius : ℂ) ^ 2)} : Set ℂ)) := by
   by_cases hlarge : 110 ≤ m
   · refine bipartite_extend_large_m_not_isCyclotomicInt gamma1 gamma1_connected gamma1_isBipartite
-      0 gamma1_del_spectralRadius_le_two (Cmax := 12) (by omega) (gamma1_cyc_ord m)
+      0 gamma1_del_spectralRadius_le_two (Cmax := 12) (by omega) (gamma1_sq_root_eq m)
       (gamma1_mult_bound (by omega)) (by simp only [Fintype.card_fin]; omega) ?_
     rw [graphK_gamma1]
     have hcard : Fintype.card (Fin 7) = 7 := Fintype.card_fin 7
@@ -1255,16 +1255,16 @@ theorem sq_adjSpectralRadius_not_cyclotomic_gamma1 (m : ℕ)
       by_cases h1 : k < 21
       · obtain ⟨p, hp⟩ := mem_of_checkConsecK (k := k) cover_henselEven1A (by omega) h1
         exact apply_batch_sound gamma1 0 gamma1_connected gamma1_isBipartite
-          gamma1_del_spectralRadius_le_two gamma1_cyc_ord 0 q10Coeffs q12Coeffs hq0 hq2 1
+          gamma1_del_spectralRadius_le_two gamma1_sq_root_eq 0 q10Coeffs q12Coeffs hq0 hq2 1
           henselEven1A henselEven1A_valid (hpr_all _ (by decide)) hp
       · by_cases h2 : k < 41
         · obtain ⟨p, hp⟩ := mem_of_checkConsecK (k := k) cover_henselEven1B (by omega) h2
           exact apply_batch_sound gamma1 0 gamma1_connected gamma1_isBipartite
-            gamma1_del_spectralRadius_le_two gamma1_cyc_ord 0 q10Coeffs q12Coeffs hq0 hq2 21
+            gamma1_del_spectralRadius_le_two gamma1_sq_root_eq 0 q10Coeffs q12Coeffs hq0 hq2 21
             henselEven1B henselEven1B_valid (hpr_all _ (by decide)) hp
         · obtain ⟨p, hp⟩ := mem_of_checkConsecK (k := k) cover_henselEven1C (by omega) (by omega)
           exact apply_batch_sound gamma1 0 gamma1_connected gamma1_isBipartite
-            gamma1_del_spectralRadius_le_two gamma1_cyc_ord 0 q10Coeffs q12Coeffs hq0 hq2 41
+            gamma1_del_spectralRadius_le_two gamma1_sq_root_eq 0 q10Coeffs q12Coeffs hq0 hq2 41
             henselEven1C henselEven1C_valid (hpr_all _ (by decide)) hp
     · have hk_eq : 2 * k + 1 = 1 + 2 * k := by omega
       rw [hk_eq]
@@ -1277,16 +1277,16 @@ theorem sq_adjSpectralRadius_not_cyclotomic_gamma1 (m : ℕ)
         obtain ⟨⟨k', p⟩, hp, hk'⟩ := hex
         have : k' = k := beq_iff_eq.mp hk'; subst this
         exact apply_batch_sound gamma1 0 gamma1_connected gamma1_isBipartite
-          gamma1_del_spectralRadius_le_two gamma1_cyc_ord 1 q11Coeffs q13Coeffs hq1 hq3 2
+          gamma1_del_spectralRadius_le_two gamma1_sq_root_eq 1 q11Coeffs q13Coeffs hq1 hq3 2
           henselOdd1A henselOdd1A_valid (hpr_all _ (by decide)) hp
       · by_cases h2 : k < 43
         · obtain ⟨p, hp⟩ := mem_of_checkConsecK (k := k) cover_henselOdd1B (by omega) h2
           exact apply_batch_sound gamma1 0 gamma1_connected gamma1_isBipartite
-            gamma1_del_spectralRadius_le_two gamma1_cyc_ord 1 q11Coeffs q13Coeffs hq1 hq3 23
+            gamma1_del_spectralRadius_le_two gamma1_sq_root_eq 1 q11Coeffs q13Coeffs hq1 hq3 23
             henselOdd1B henselOdd1B_valid (hpr_all _ (by decide)) hp
         · obtain ⟨p, hp⟩ := mem_of_checkConsecK (k := k) cover_henselOdd1C (by omega) (by omega)
           exact apply_batch_sound gamma1 0 gamma1_connected gamma1_isBipartite
-            gamma1_del_spectralRadius_le_two gamma1_cyc_ord 1 q11Coeffs q13Coeffs hq1 hq3 43
+            gamma1_del_spectralRadius_le_two gamma1_sq_root_eq 1 q11Coeffs q13Coeffs hq1 hq3 43
             henselOdd1C henselOdd1C_valid (hpr_all _ (by decide)) hp
 
 /-- **Corollary 10.1.10 for `Γ_{2,n}`** (number-theoretic part). Let `n = 6 + m` with `m : ℕ`
@@ -1305,7 +1305,7 @@ theorem sq_adjSpectralRadius_not_cyclotomic_gamma2 (m : ℕ)
         ({(((extendGraph gamma2 0 m).adjSpectralRadius : ℂ) ^ 2)} : Set ℂ)) := by
   by_cases hlarge : 101 ≤ m
   · refine bipartite_extend_large_m_not_isCyclotomicInt gamma2 gamma2_connected gamma2_isBipartite
-      0 gamma2_del_spectralRadius_le_two (Cmax := 9) (by omega) (gamma2_cyc_ord m)
+      0 gamma2_del_spectralRadius_le_two (Cmax := 9) (by omega) (gamma2_sq_root_eq m)
       (gamma2_mult_bound (by omega)) (by simp only [Fintype.card_fin]; omega) ?_
     rw [graphK_gamma2]
     have hcard : Fintype.card (Fin 6) = 6 := Fintype.card_fin 6
@@ -1329,32 +1329,32 @@ theorem sq_adjSpectralRadius_not_cyclotomic_gamma2 (m : ℕ)
       by_cases h1 : k < 22
       · obtain ⟨p, hp⟩ := mem_of_checkConsecK (k := k) cover_henselEven2A (by omega) h1
         exact apply_batch_sound gamma2 0 gamma2_connected gamma2_isBipartite
-          gamma2_del_spectralRadius_le_two gamma2_cyc_ord 0 q20Coeffs q22Coeffs hq0 hq2 2
+          gamma2_del_spectralRadius_le_two gamma2_sq_root_eq 0 q20Coeffs q22Coeffs hq0 hq2 2
           henselEven2A henselEven2A_valid (hpr_all _ (by decide)) hp
       · by_cases h2 : k < 42
         · obtain ⟨p, hp⟩ := mem_of_checkConsecK (k := k) cover_henselEven2B (by omega) h2
           exact apply_batch_sound gamma2 0 gamma2_connected gamma2_isBipartite
-            gamma2_del_spectralRadius_le_two gamma2_cyc_ord 0 q20Coeffs q22Coeffs hq0 hq2 22
+            gamma2_del_spectralRadius_le_two gamma2_sq_root_eq 0 q20Coeffs q22Coeffs hq0 hq2 22
             henselEven2B henselEven2B_valid (hpr_all _ (by decide)) hp
         · obtain ⟨p, hp⟩ := mem_of_checkConsecK (k := k) cover_henselEven2C (by omega) (by omega)
           exact apply_batch_sound gamma2 0 gamma2_connected gamma2_isBipartite
-            gamma2_del_spectralRadius_le_two gamma2_cyc_ord 0 q20Coeffs q22Coeffs hq0 hq2 42
+            gamma2_del_spectralRadius_le_two gamma2_sq_root_eq 0 q20Coeffs q22Coeffs hq0 hq2 42
             henselEven2C henselEven2C_valid (hpr_all _ (by decide)) hp
     · have hk_eq : 2 * k + 1 = 1 + 2 * k := by omega
       rw [hk_eq]
       by_cases h1 : k < 23
       · obtain ⟨p, hp⟩ := mem_of_checkConsecK (k := k) cover_henselOdd2A (by omega) h1
         exact apply_batch_sound gamma2 0 gamma2_connected gamma2_isBipartite
-          gamma2_del_spectralRadius_le_two gamma2_cyc_ord 1 q21Coeffs q23Coeffs hq1 hq3 3
+          gamma2_del_spectralRadius_le_two gamma2_sq_root_eq 1 q21Coeffs q23Coeffs hq1 hq3 3
           henselOdd2A henselOdd2A_valid (hpr_all _ (by decide)) hp
       · by_cases h2 : k < 43
         · obtain ⟨p, hp⟩ := mem_of_checkConsecK (k := k) cover_henselOdd2B (by omega) h2
           exact apply_batch_sound gamma2 0 gamma2_connected gamma2_isBipartite
-            gamma2_del_spectralRadius_le_two gamma2_cyc_ord 1 q21Coeffs q23Coeffs hq1 hq3 23
+            gamma2_del_spectralRadius_le_two gamma2_sq_root_eq 1 q21Coeffs q23Coeffs hq1 hq3 23
             henselOdd2B henselOdd2B_valid (hpr_all _ (by decide)) hp
         · obtain ⟨p, hp⟩ := mem_of_checkConsecK (k := k) cover_henselOdd2C (by omega) (by omega)
           exact apply_batch_sound gamma2 0 gamma2_connected gamma2_isBipartite
-            gamma2_del_spectralRadius_le_two gamma2_cyc_ord 1 q21Coeffs q23Coeffs hq1 hq3 43
+            gamma2_del_spectralRadius_le_two gamma2_sq_root_eq 1 q21Coeffs q23Coeffs hq1 hq3 43
             henselOdd2C henselOdd2C_valid (hpr_all _ (by decide)) hp
 
 /-- **Corollary 10.1.10 for `Γ_{3,n}`** (number-theoretic part). Let `n = 8 + m` with `m : ℕ`,
@@ -1371,7 +1371,7 @@ theorem sq_adjSpectralRadius_not_cyclotomic_gamma3 (m : ℕ) (hnot : 8 + m ≠ 8
         ({(((extendGraph gamma3 0 m).adjSpectralRadius : ℂ) ^ 2)} : Set ℂ)) := by
   by_cases hlarge : 142 ≤ m
   · refine bipartite_extend_large_m_not_isCyclotomicInt gamma3 gamma3_connected gamma3_isBipartite
-      0 gamma3_del_spectralRadius_le_two (Cmax := 13) (by omega) (gamma3_cyc_ord m)
+      0 gamma3_del_spectralRadius_le_two (Cmax := 13) (by omega) (gamma3_sq_root_eq m)
       (gamma3_mult_bound (by omega)) (by simp only [Fintype.card_fin]; omega) ?_
     rw [graphK_gamma3]
     have hcard : Fintype.card (Fin 8) = 8 := Fintype.card_fin 8
@@ -1392,42 +1392,42 @@ theorem sq_adjSpectralRadius_not_cyclotomic_gamma3 (m : ℕ) (hnot : 8 + m ≠ 8
       by_cases h1 : k < 21
       · obtain ⟨p, hp⟩ := mem_of_checkConsecK (k := k) cover_henselEven3A (by omega) h1
         exact apply_batch_sound gamma3 0 gamma3_connected gamma3_isBipartite
-          gamma3_del_spectralRadius_le_two gamma3_cyc_ord 0 q30Coeffs q32Coeffs hq0 hq2 1
+          gamma3_del_spectralRadius_le_two gamma3_sq_root_eq 0 q30Coeffs q32Coeffs hq0 hq2 1
           henselEven3A henselEven3A_valid (hpr_all _ (by decide)) hp
       · by_cases h2 : k < 41
         · obtain ⟨p, hp⟩ := mem_of_checkConsecK (k := k) cover_henselEven3B (by omega) h2
           exact apply_batch_sound gamma3 0 gamma3_connected gamma3_isBipartite
-            gamma3_del_spectralRadius_le_two gamma3_cyc_ord 0 q30Coeffs q32Coeffs hq0 hq2 21
+            gamma3_del_spectralRadius_le_two gamma3_sq_root_eq 0 q30Coeffs q32Coeffs hq0 hq2 21
             henselEven3B henselEven3B_valid (hpr_all _ (by decide)) hp
         · by_cases h3 : k < 61
           · obtain ⟨p, hp⟩ := mem_of_checkConsecK (k := k) cover_henselEven3C (by omega) h3
             exact apply_batch_sound gamma3 0 gamma3_connected gamma3_isBipartite
-              gamma3_del_spectralRadius_le_two gamma3_cyc_ord 0 q30Coeffs q32Coeffs hq0 hq2 41
+              gamma3_del_spectralRadius_le_two gamma3_sq_root_eq 0 q30Coeffs q32Coeffs hq0 hq2 41
               henselEven3C henselEven3C_valid (hpr_all _ (by decide)) hp
           · obtain ⟨p, hp⟩ := mem_of_checkConsecK (k := k) cover_henselEven3D (by omega) (by omega)
             exact apply_batch_sound gamma3 0 gamma3_connected gamma3_isBipartite
-              gamma3_del_spectralRadius_le_two gamma3_cyc_ord 0 q30Coeffs q32Coeffs hq0 hq2 61
+              gamma3_del_spectralRadius_le_two gamma3_sq_root_eq 0 q30Coeffs q32Coeffs hq0 hq2 61
               henselEven3D henselEven3D_valid (hpr_all _ (by decide)) hp
     · have hk_eq : 2 * k + 1 = 1 + 2 * k := by omega
       rw [hk_eq]
       by_cases h1 : k < 20
       · obtain ⟨p, hp⟩ := mem_of_checkConsecK (k := k) cover_henselOdd3A (by omega) h1
         exact apply_batch_sound gamma3 0 gamma3_connected gamma3_isBipartite
-          gamma3_del_spectralRadius_le_two gamma3_cyc_ord 1 q31Coeffs q33Coeffs hq1 hq3 0
+          gamma3_del_spectralRadius_le_two gamma3_sq_root_eq 1 q31Coeffs q33Coeffs hq1 hq3 0
           henselOdd3A henselOdd3A_valid (hpr_all _ (by decide)) hp
       · by_cases h2 : k < 40
         · obtain ⟨p, hp⟩ := mem_of_checkConsecK (k := k) cover_henselOdd3B (by omega) h2
           exact apply_batch_sound gamma3 0 gamma3_connected gamma3_isBipartite
-            gamma3_del_spectralRadius_le_two gamma3_cyc_ord 1 q31Coeffs q33Coeffs hq1 hq3 20
+            gamma3_del_spectralRadius_le_two gamma3_sq_root_eq 1 q31Coeffs q33Coeffs hq1 hq3 20
             henselOdd3B henselOdd3B_valid (hpr_all _ (by decide)) hp
         · by_cases h3 : k < 60
           · obtain ⟨p, hp⟩ := mem_of_checkConsecK (k := k) cover_henselOdd3C (by omega) h3
             exact apply_batch_sound gamma3 0 gamma3_connected gamma3_isBipartite
-              gamma3_del_spectralRadius_le_two gamma3_cyc_ord 1 q31Coeffs q33Coeffs hq1 hq3 40
+              gamma3_del_spectralRadius_le_two gamma3_sq_root_eq 1 q31Coeffs q33Coeffs hq1 hq3 40
               henselOdd3C henselOdd3C_valid (hpr_all _ (by decide)) hp
           · obtain ⟨p, hp⟩ := mem_of_checkConsecK (k := k) cover_henselOdd3D (by omega) (by omega)
             exact apply_batch_sound gamma3 0 gamma3_connected gamma3_isBipartite
-              gamma3_del_spectralRadius_le_two gamma3_cyc_ord 1 q31Coeffs q33Coeffs hq1 hq3 60
+              gamma3_del_spectralRadius_le_two gamma3_sq_root_eq 1 q31Coeffs q33Coeffs hq1 hq3 60
               henselOdd3D henselOdd3D_valid (hpr_all _ (by decide)) hp
 
 /-- **Corollary 10.1.10** (number-theoretic part), for all three families at once. For every

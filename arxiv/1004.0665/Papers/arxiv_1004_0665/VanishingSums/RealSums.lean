@@ -128,7 +128,7 @@ lemma gamma10a2_def : gamma10a2 =
     zeta 4 * (zeta 7 + zeta 7 ^ 2 + zeta 7 ^ 4 - zeta 5 - zeta 5 ^ 2) := by rfl
 
 /-- A finite sum of cyclotomic integers is a cyclotomic integer. -/
-lemma isCyclotomicInt_finset_sum {ι : Type*} (s : Finset ι) {f : ι → ℂ}
+lemma IsCyclotomicInt.sum {ι : Type*} (s : Finset ι) {f : ι → ℂ}
     (hf : ∀ i ∈ s, IsCyclotomicInt (f i)) : IsCyclotomicInt (∑ i ∈ s, f i) := by
   classical
   induction s using Finset.induction_on with
@@ -532,7 +532,7 @@ lemma numRoots_le_of_sum {β : ℂ} {m : ℕ} (f : Fin m → ℂ)
 
 /-- If the numbers `ρ * ξ i` and `-(ρ * (ξ i)⁻¹)`, `i : Fin 3`, are the terms of `vanishingSum6`,
 then `-ρ² = 1`. -/
-private lemma rsr_vanishingSum6_neg_sq_eq_one {ξ : Fin 3 → ℂ} (hξ : ∀ i, IsRootOfUnity (ξ i))
+private lemma realSum_vanishingSum6_neg_sq_eq_one {ξ : Fin 3 → ℂ} (hξ : ∀ i, IsRootOfUnity (ξ i))
     {ρ : ℂ} (hρ : IsRootOfUnity ρ)
     (hm : (Finset.univ.val.map fun i => ρ * ξ i) +
           (Finset.univ.val.map fun i => -(ρ * (ξ i)⁻¹)) =
@@ -587,7 +587,7 @@ private lemma rsr_vanishingSum6_neg_sq_eq_one {ξ : Fin 3 → ℂ} (hξ : ∀ i,
   · exact h5_to_1' _ (by rw [← pow_mul, mul_comm, pow_mul, zeta_pow_self, one_pow]) h
 
 /-- Each of the eight numbers `ζ₄ (ζ₆^{±1} + ζ₅^{±1} + ζ₅^{±2})` is Galois conjugate to `eta3`. -/
-private lemma rsr_vanishingSum6_sign_choices_conj (b0 b1 b2 : Bool) :
+private lemma realSum_vanishingSum6_sign_choices_conj (b0 b1 b2 : Bool) :
     IsGaloisConjugate (zeta 4 * ((if b0 then zeta 6 else zeta 6 ^ 5) +
       (if b1 then zeta 5 else zeta 5 ^ 4) + (if b2 then zeta 5 ^ 2 else zeta 5 ^ 3))) eta3 := by
   have hz4 : zeta 4 = zeta 60 ^ 15 :=
@@ -654,7 +654,7 @@ lemma real_case_vanishingSum6 {ξ : Fin 3 → ℂ} (hξ : ∀ i, IsRootOfUnity (
       ↑([zeta 6, zeta 6 ^ 5, zeta 5, zeta 5 ^ 2, zeta 5 ^ 3, zeta 5 ^ 4] : List ℂ) := by
     rw [hfin6, vanishingSum6_eq]; simp
   rw [hS_list] at hm
-  have hc1 : -(ρ ^ 2) = 1 := rsr_vanishingSum6_neg_sq_eq_one hξ hρ hm
+  have hc1 : -(ρ ^ 2) = 1 := realSum_vanishingSum6_neg_sq_eq_one hξ hρ hm
   let pairs : Fin 3 → ℂ × ℂ :=
     ![(zeta 6, zeta 6 ^ 5), (zeta 5, zeta 5 ^ 4), (zeta 5 ^ 2, zeta 5 ^ 3)]
   have hprod : ∀ j : Fin 3, (pairs j).fst * (pairs j).snd = 1 := by
@@ -697,14 +697,14 @@ lemma real_case_vanishingSum6 {ξ : Fin 3 → ℂ} (hξ : ∀ i, IsRootOfUnity (
   change IsGaloisConjugate (ρ⁻¹ * ((if s 0 then zeta 6 else zeta 6 ^ 5) +
     (if s 1 then zeta 5 else zeta 5 ^ 4) + (if s 2 then zeta 5 ^ 2 else zeta 5 ^ 3))) eta3
   rcases inv_eq_pm_zeta4 hc1 with hρ4 | hρ4
-  · rw [hρ4]; exact rsr_vanishingSum6_sign_choices_conj (s 0) (s 1) (s 2)
+  · rw [hρ4]; exact realSum_vanishingSum6_sign_choices_conj (s 0) (s 1) (s 2)
   · rw [hρ4, neg_mul]
-    exact (isGaloisConjugate_neg (rsr_vanishingSum6_sign_choices_conj (s 0) (s 1) (s 2))).trans
+    exact (isGaloisConjugate_neg (realSum_vanishingSum6_sign_choices_conj (s 0) (s 1) (s 2))).trans
       isGaloisConjugate_eta3_neg.symm
 
 /-- If the numbers `ρ * ξ i` and `-(ρ * (ξ i)⁻¹)`, `i : Fin 4`, are the terms of `vanishingSum8a`,
 then `-ρ² = 1`. -/
-private lemma rsr_vanishingSum8a_neg_sq_eq_one {ξ : Fin 4 → ℂ} (hξ : ∀ i, IsRootOfUnity (ξ i))
+private lemma realSum_vanishingSum8a_neg_sq_eq_one {ξ : Fin 4 → ℂ} (hξ : ∀ i, IsRootOfUnity (ξ i))
     {ρ : ℂ} (hρ : IsRootOfUnity ρ)
     (hm : (Finset.univ.val.map fun i => ρ * ξ i) +
           (Finset.univ.val.map fun i => -(ρ * (ξ i)⁻¹)) =
@@ -763,7 +763,7 @@ private lemma rsr_vanishingSum8a_neg_sq_eq_one {ξ : Fin 4 → ℂ} (hξ : ∀ i
 
 /-- Two sums of four powers of `ζ₈₄` are Galois conjugate if multiplying the exponents of the first
 by a unit `u` modulo `84` gives the exponents of the second. -/
-private lemma rsr_zeta84_four_sum_conj (e0 e1 e2 e3 t0 t1 t2 t3 u : ℕ) (hcop : Nat.Coprime u 84)
+private lemma realSum_zeta84_four_sum_conj (e0 e1 e2 e3 t0 t1 t2 t3 u : ℕ) (hcop : Nat.Coprime u 84)
     (hm_eq : ([u * e0 % 84, u * e1 % 84, u * e2 % 84, u * e3 % 84] : Multiset ℕ) =
       ↑([t0, t1, t2, t3] : List ℕ)) :
     IsGaloisConjugate (zeta 84 ^ e0 + zeta 84 ^ e1 + zeta 84 ^ e2 + zeta 84 ^ e3)
@@ -785,7 +785,7 @@ private lemma rsr_zeta84_four_sum_conj (e0 e1 e2 e3 t0 t1 t2 t3 u : ℕ) (hcop :
 
 /-- Each of the sixteen numbers `ζ₄ (ζ₆^{±1} + ζ₇^{±1} + ζ₇^{±2} + ζ₇^{±3})` is Galois conjugate to
 `gamma7a` or to `gamma7b`. -/
-private lemma rsr_vanishingSum8a_sign_choices_conj (b0 b1 b2 b3 : Bool) :
+private lemma realSum_vanishingSum8a_sign_choices_conj (b0 b1 b2 b3 : Bool) :
     IsGaloisConjugate (zeta 4 * ((if b0 then zeta 6 else zeta 6 ^ 5) +
       (if b1 then zeta 7 else zeta 7 ^ 6) + (if b2 then zeta 7 ^ 2 else zeta 7 ^ 5) +
       (if b3 then zeta 7 ^ 3 else zeta 7 ^ 4))) gamma7a ∨
@@ -818,10 +818,10 @@ private lemma rsr_vanishingSum8a_sign_choices_conj (b0 b1 b2 b3 : Bool) :
     intro b2 b3
     rw [h7a_84, h7b_84]
     cases b2 <;> cases b3
-    · left; exact rsr_zeta84_four_sum_conj _ _ _ _ _ _ _ _ 79 (by decide) (by decide)
-    · left; exact rsr_zeta84_four_sum_conj _ _ _ _ _ _ _ _ 31 (by decide) (by decide)
-    · right; exact rsr_zeta84_four_sum_conj _ _ _ _ _ _ _ _ 43 (by decide) (by decide)
-    · left; exact rsr_zeta84_four_sum_conj _ _ _ _ _ _ _ _ 43 (by decide) (by decide)
+    · left; exact realSum_zeta84_four_sum_conj _ _ _ _ _ _ _ _ 79 (by decide) (by decide)
+    · left; exact realSum_zeta84_four_sum_conj _ _ _ _ _ _ _ _ 31 (by decide) (by decide)
+    · right; exact realSum_zeta84_four_sum_conj _ _ _ _ _ _ _ _ 43 (by decide) (by decide)
+    · left; exact realSum_zeta84_four_sum_conj _ _ _ _ _ _ _ _ 43 (by decide) (by decide)
   have hsimp : zeta 4 * ((if b0 then zeta 6 else zeta 6 ^ 5) +
       (if b1 then zeta 7 else zeta 7 ^ 6) + (if b2 then zeta 7 ^ 2 else zeta 7 ^ 5) +
       (if b3 then zeta 7 ^ 3 else zeta 7 ^ 4)) =
@@ -853,7 +853,7 @@ private lemma rsr_vanishingSum8a_sign_choices_conj (b0 b1 b2 b3 : Bool) :
             zeta 84 ^ ((21 + if !b2' then 24 else 60) % 84) +
             zeta 84 ^ ((21 + if !b3' then 36 else 48) % 84)) := by
         cases b2' <;> cases b3' <;>
-          exact rsr_zeta84_four_sum_conj _ _ _ _ _ _ _ _ 13 (by decide) (by decide)
+          exact realSum_zeta84_four_sum_conj _ _ _ _ _ _ _ _ 13 (by decide) (by decide)
       rcases h4 (!b2') (!b3') with h | h
       · exact Or.inl (hconj.trans h)
       · exact Or.inr (hconj.trans h)
@@ -869,7 +869,7 @@ private lemma rsr_vanishingSum8a_sign_choices_conj (b0 b1 b2 b3 : Bool) :
           zeta 84 ^ ((21 + if b2 then 24 else 60) % 84) +
           zeta 84 ^ ((21 + if b3 then 36 else 48) % 84)) := by
       cases b1 <;> cases b2 <;> cases b3 <;>
-        exact rsr_zeta84_four_sum_conj _ _ _ _ _ _ _ _ 29 (by decide) (by decide)
+        exact realSum_zeta84_four_sum_conj _ _ _ _ _ _ _ _ 29 (by decide) (by decide)
     rcases hstep1 b1 b2 b3 with h | h
     · exact Or.inl (hconj.trans h)
     · exact Or.inr (hconj.trans h)
@@ -891,7 +891,7 @@ lemma real_case_vanishingSum8a {ξ : Fin 4 → ℂ} (hξ : ∀ i, IsRootOfUnity 
          zeta 7 ^ 4, zeta 7 ^ 5, zeta 7 ^ 6] : List ℂ) := by
     rw [hfin8, vanishingSum8a_eq]; simp
   rw [hS_list] at hm
-  have hc1 : -(ρ ^ 2) = 1 := rsr_vanishingSum8a_neg_sq_eq_one hξ hρ hm
+  have hc1 : -(ρ ^ 2) = 1 := realSum_vanishingSum8a_neg_sq_eq_one hξ hρ hm
   let pairs : Fin 4 → ℂ × ℂ :=
     ![(zeta 6, zeta 6 ^ 5), (zeta 7, zeta 7 ^ 6), (zeta 7 ^ 2, zeta 7 ^ 5),
       (zeta 7 ^ 3, zeta 7 ^ 4)]
@@ -943,13 +943,13 @@ lemma real_case_vanishingSum8a {ξ : Fin 4 → ℂ} (hξ : ∀ i, IsRootOfUnity 
     (if s 1 then zeta 7 else zeta 7 ^ 6) + (if s 2 then zeta 7 ^ 2 else zeta 7 ^ 5) +
     (if s 3 then zeta 7 ^ 3 else zeta 7 ^ 4))) gamma7b
   rcases inv_eq_pm_zeta4 hc1 with hρ4 | hρ4
-  · rw [hρ4]; exact rsr_vanishingSum8a_sign_choices_conj (s 0) (s 1) (s 2) (s 3)
+  · rw [hρ4]; exact realSum_vanishingSum8a_sign_choices_conj (s 0) (s 1) (s 2) (s 3)
   · rw [hρ4, neg_mul]
-    rcases rsr_vanishingSum8a_sign_choices_conj (s 0) (s 1) (s 2) (s 3) with h | h
+    rcases realSum_vanishingSum8a_sign_choices_conj (s 0) (s 1) (s 2) (s 3) with h | h
     · exact Or.inl ((isGaloisConjugate_neg h).trans isGaloisConjugate_gamma7a_neg.symm)
     · exact Or.inr ((isGaloisConjugate_neg h).trans isGaloisConjugate_gamma7b_neg.symm)
 
-private lemma rsr_zeta6_add_pow_five : zeta 6 + zeta 6 ^ 5 = 1 := by
+private lemma realSum_zeta6_add_pow_five : zeta 6 + zeta 6 ^ 5 = 1 := by
   have h3 : 1 + zeta 3 + zeta 3 ^ 2 = 0 := by
     have h1 : (zeta 3 - 1) * (1 + zeta 3 + zeta 3 ^ 2) = zeta 3 ^ 3 - 1 := by ring
     rw [zeta_pow_self, sub_self] at h1
@@ -974,7 +974,7 @@ private lemma rsr_zeta6_add_pow_five : zeta 6 + zeta 6 ^ 5 = 1 := by
       _ = -(zeta 3) := by rw [← hm1, ← h36]; ring
   rw [hz6_5, hz6_1]; linear_combination -h3
 
-private lemma rsr_zeta5_sum_zero :
+private lemma realSum_zeta5_sum_zero :
     1 + zeta 5 + zeta 5 ^ 2 + zeta 5 ^ 3 + zeta 5 ^ 4 = 0 := by
   have h1 : (zeta 5 - 1) * (1 + zeta 5 + zeta 5 ^ 2 + zeta 5 ^ 3 + zeta 5 ^ 4) =
       zeta 5 ^ 5 - 1 := by ring
@@ -986,7 +986,7 @@ private lemma rsr_zeta5_sum_zero :
     norm_num at hdvd
   exact (mul_eq_zero.mp h1).resolve_left (sub_ne_zero.mpr hne)
 
-private lemma rsr_fiveCosetSplit_shift_D {ξ : Fin 4 → ℂ} {D : Finset (Fin 5)} {ρ : ℂ}
+private lemma realSum_fiveCosetSplit_shift_D {ξ : Fin 4 → ℂ} {D : Finset (Fin 5)} {ρ : ℂ}
     (hρ : IsRootOfUnity ρ)
     (hm : (Finset.univ.val.map fun i => ρ * ξ i) +
           (Finset.univ.val.map fun i => -(ρ * (ξ i)⁻¹)) =
@@ -1070,7 +1070,7 @@ private lemma rsr_fiveCosetSplit_shift_D {ξ : Fin 4 → ℂ} {D : Finset (Fin 5
     exact htri a b d hab had hbd hD'_sum
   exact ⟨ρ', D', hρ', hD'_cases, hm'⟩
 
-private lemma rsr_fiveCosetSplit_neg_sq_eq_one {ξ : Fin 4 → ℂ} (hξ : ∀ i, IsRootOfUnity (ξ i))
+private lemma realSum_fiveCosetSplit_neg_sq_eq_one {ξ : Fin 4 → ℂ} (hξ : ∀ i, IsRootOfUnity (ξ i))
     {ρ' : ℂ} (hρ' : IsRootOfUnity ρ') {a x : ℕ} (hax : (a = 2 ∧ x = 1) ∨ (a = 1 ∧ x = 2))
     (hmS : (Finset.univ.val.map fun i => ρ' * ξ i) +
       (Finset.univ.val.map fun i => -(ρ' * (ξ i)⁻¹)) =
@@ -1161,7 +1161,7 @@ private lemma rsr_fiveCosetSplit_neg_sq_eq_one {ξ : Fin 4 → ℂ} (hξ : ∀ i
       · rw [mul_pow, h5, one_mul, hz6_25]; exact hz6_ne
     exact h5_ne _ (Multiset.mem_coe.mp hmem) h5_eq
 
-private lemma rsr_fiveCosetSplit_pairing_choice {ξ : Fin 4 → ℂ} (hξ : ∀ i, IsRootOfUnity (ξ i))
+private lemma realSum_fiveCosetSplit_pairing_choice {ξ : Fin 4 → ℂ} (hξ : ∀ i, IsRootOfUnity (ξ i))
     {ρ' : ℂ} (hρ' : IsRootOfUnity ρ') (hc1 : -(ρ' ^ 2) = 1)
     {a x : ℕ} (hax : (a = 2 ∧ x = 1) ∨ (a = 1 ∧ x = 2))
     (hmS : (Finset.univ.val.map fun i => ρ' * ξ i) +
@@ -1239,7 +1239,7 @@ private lemma rsr_fiveCosetSplit_pairing_choice {ξ : Fin 4 → ℂ} (hξ : ∀ 
   rw [hβ_eq, Fin.sum_univ_four]
   rfl
 
-private lemma rsr_fiveCosetSplit_collapse3 {β ρ'inv u : ℂ} (hnum : numRoots β = 4)
+private lemma realSum_fiveCosetSplit_collapse3 {β ρ'inv u : ℂ} (hnum : numRoots β = 4)
     (hρ'inv : IsRootOfUnity ρ'inv) (hu : IsRootOfUnity u) (b1 : Bool) (k : ℕ)
     (hcol : β = ρ'inv * u + ρ'inv * (if b1 then zeta 6 else zeta 6 ^ 5) +
       ρ'inv * zeta 5 ^ k) : False := by
@@ -1256,7 +1256,7 @@ private lemma rsr_fiveCosetSplit_collapse3 {β ρ'inv u : ℂ} (hnum : numRoots 
       (by rw [Fin.sum_univ_three]; exact hcol.symm)
   omega
 
-private lemma rsr_fiveCosetSplit_resolve_signs {β ρ' : ℂ} (hnum : numRoots β = 4)
+private lemma realSum_fiveCosetSplit_resolve_signs {β ρ' : ℂ} (hnum : numRoots β = 4)
     (hρ' : IsRootOfUnity ρ') (hc1 : -(ρ' ^ 2) = 1)
     {a x : ℕ} (hax : (a = 2 ∧ x = 1) ∨ (a = 1 ∧ x = 2)) (b0 b1 b2 b3 : Bool)
     (hβ_eq : β = ρ'⁻¹ * ((if b0 then zeta 5 ^ a else zeta 5 ^ (5 - a)) +
@@ -1265,9 +1265,9 @@ private lemma rsr_fiveCosetSplit_resolve_signs {β ρ' : ℂ} (hnum : numRoots �
       (if b3 then zeta 5 ^ (5 - x) * zeta 6 else zeta 5 ^ x * zeta 6 ^ 5))) :
     ∃ (ω₁ ω₂ : ℂ), IsRootOfUnity ω₁ ∧ IsRootOfUnity ω₂ ∧
       β = ω₁ + ω₁⁻¹ + ω₂ + ω₂⁻¹ := by
-  have hz6_add : zeta 6 + zeta 6 ^ 5 = 1 := rsr_zeta6_add_pow_five
+  have hz6_add : zeta 6 + zeta 6 ^ 5 = 1 := realSum_zeta6_add_pow_five
   have hz5_sum : 1 + zeta 5 ^ x + zeta 5 ^ (5 - x) + zeta 5 ^ a + zeta 5 ^ (5 - a) = 0 := by
-    rcases hax with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> linear_combination rsr_zeta5_sum_zero
+    rcases hax with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> linear_combination realSum_zeta5_sum_zero
   have hρ'inv : IsRootOfUnity ρ'⁻¹ := hρ'.inv
   let u : ℂ := if b0 then zeta 5 ^ a else zeta 5 ^ (5 - a)
   let u' : ℂ := if b0 then zeta 5 ^ (5 - a) else zeta 5 ^ a
@@ -1328,14 +1328,14 @@ private lemma rsr_fiveCosetSplit_resolve_signs {β ρ' : ℂ} (hnum : numRoots �
       change ρ'⁻¹ * (u + (if b1 then zeta 6 else zeta 6 ^ 5) +
           zeta 5 ^ (5 - x) * zeta 6 ^ 5 + zeta 5 ^ (5 - x) * zeta 6) = _
       linear_combination ρ'⁻¹ * zeta 5 ^ (5 - x) * hz6_add)
-      (rsr_fiveCosetSplit_collapse3 hnum hρ'inv hu_root b1 (5 - x))
+      (realSum_fiveCosetSplit_collapse3 hnum hρ'inv hu_root b1 (5 - x))
   · exact absurd (by
       rw [hβ_eq]; simp only [↓reduceIte, Bool.false_eq_true]
       -- fold the `if b0` term as `u`
       change ρ'⁻¹ * (u + (if b1 then zeta 6 else zeta 6 ^ 5) +
           zeta 5 ^ x * zeta 6 + zeta 5 ^ x * zeta 6 ^ 5) = _
       linear_combination ρ'⁻¹ * zeta 5 ^ x * hz6_add)
-      (rsr_fiveCosetSplit_collapse3 hnum hρ'inv hu_root b1 x)
+      (realSum_fiveCosetSplit_collapse3 hnum hρ'inv hu_root b1 x)
   · cases b1
     · refine ⟨ρ'⁻¹ * zeta 6 ^ 5, ρ'⁻¹ * (u * zeta 6 ^ 5),
         hρ'inv.mul (isRootOfUnity_zeta_pow 6 (by norm_num) 5),
@@ -1384,7 +1384,7 @@ lemma real_case_fiveCosetSplit {ξ : Fin 4 → ℂ} (hξ : ∀ i, IsRootOfUnity 
           ((Finset.univ \ D).val.map fun a => zeta 5 ^ a.val)) :
     ∃ (ω₁ ω₂ : ℂ), IsRootOfUnity ω₁ ∧ IsRootOfUnity ω₂ ∧
       ∑ i, ξ i = ω₁ + ω₁⁻¹ + ω₂ + ω₂⁻¹ := by
-  obtain ⟨ρ', D', hρ', hD'_cases, hm'⟩ := rsr_fiveCosetSplit_shift_D hρ hm
+  obtain ⟨ρ', D', hρ', hD'_cases, hm'⟩ := realSum_fiveCosetSplit_shift_D hρ hm
   have hhandle : ∀ (a x : ℕ), (a = 2 ∧ x = 1) ∨ (a = 1 ∧ x = 2) →
       (Finset.univ.val.map fun i => ρ' * ξ i) +
       (Finset.univ.val.map fun i => -(ρ' * (ξ i)⁻¹)) =
@@ -1394,9 +1394,9 @@ lemma real_case_fiveCosetSplit {ξ : Fin 4 → ℂ} (hξ : ∀ i, IsRootOfUnity 
       ∃ (ω₁ ω₂ : ℂ), IsRootOfUnity ω₁ ∧ IsRootOfUnity ω₂ ∧
         ∑ i, ξ i = ω₁ + ω₁⁻¹ + ω₂ + ω₂⁻¹ := by
     intro a x hax hmS
-    have hc1 := rsr_fiveCosetSplit_neg_sq_eq_one hξ hρ' hax hmS
-    obtain ⟨b0, b1, b2, b3, hβ_eq⟩ := rsr_fiveCosetSplit_pairing_choice hξ hρ' hc1 hax hmS
-    exact rsr_fiveCosetSplit_resolve_signs hnum hρ' hc1 hax b0 b1 b2 b3 hβ_eq
+    have hc1 := realSum_fiveCosetSplit_neg_sq_eq_one hξ hρ' hax hmS
+    obtain ⟨b0, b1, b2, b3, hβ_eq⟩ := realSum_fiveCosetSplit_pairing_choice hξ hρ' hc1 hax hmS
+    exact realSum_fiveCosetSplit_resolve_signs hnum hρ' hc1 hax b0 b1 b2 b3 hβ_eq
   rcases hD'_cases with hD1 | hD2
   · apply hhandle 2 1 (Or.inl ⟨rfl, rfl⟩)
     rw [hD1] at hm'

@@ -39,7 +39,7 @@ first brought to normal form over `ℚ(ζ_N)` (`exists_reduced_pair_of_two_roots
 (`finite_four_term_or_survivor`, `finite_five_term_or_survivor`, `survivors4_classified`,
 `survivors5_classified`). The sums `±(1 + ω + ω⁻¹)` are handled by
 `one_add_rootOfUnity_add_inv_classification`, the sums `η + ω + ω⁻¹` by Lemma 4.2.5
-(`house_etaVal_add_classification`), and the other exceptional orbits of Lemma 4.1.3 by the house
+(`house_eta3_add_classification`), and the other exceptional orbits of Lemma 4.1.3 by the house
 bounds of `Papers.arxiv_1004_0665.SmallSums.Houses`.
 
 ## Main results
@@ -341,7 +341,7 @@ theorem real_numRoots_le_five_classification {β : ℂ} (hβ : IsCyclotomicInt �
     · right; left; rw [house_eq_of_isGaloisConjugate h1e]; exact house_one_add_eta3_gt.le
     · right; left; rw [house_eq_of_isGaloisConjugate hm1e]; exact house_neg_one_add_eta3_gt.le
   · rcases h8 with ⟨ω, hω, hconj⟩ | h1 | h2 | h3 | h4 | h5d | h5e | h10a | h10b
-    · -- `η + ω + ω⁻¹`: apply Lemma 4.2.5 (`house_etaVal_add_classification`)
+    · -- `η + ω + ω⁻¹`: apply Lemma 4.2.5 (`house_eta3_add_classification`)
       rcases isRootOfUnity_iff.mp hω with ⟨m, hm_pos, hm_pow⟩
       have : NeZero m := ⟨hm_pos.ne'⟩
       obtain ⟨k, _, hk⟩ := (isPrimitiveRoot_zeta hm_pos).eq_pow_of_pow_eq_one hm_pow
@@ -362,11 +362,10 @@ theorem real_numRoots_le_five_classification {β : ℂ} (hβ : IsCyclotomicInt �
         have := zeta_eq_zeta_mul_pow (d := N) (k := g) hN_pos hg_pos
         rw [hm_eq] at this
         exact this.symm
-      have hη_eq : eta3 = etaVal := by rw [eta3_def, etaVal_def]
-      have hsum_eq : eta3 + ω + ω⁻¹ = etaVal + zeta N ^ (a : ℤ) + zeta N ^ (-(a : ℤ)) := by
-        rw [hη_eq, hω_eq, zpow_neg]
+      have hsum_eq : eta3 + ω + ω⁻¹ = eta3 + zeta N ^ (a : ℤ) + zeta N ^ (-(a : ℤ)) := by
+        rw [hω_eq, zpow_neg]
       rw [hsum_eq] at hconj
-      rcases house_etaVal_add_classification hN_pos (a : ℤ) haN with hcos60 | ⟨hconj_eta, _⟩ | hge
+      rcases house_eta3_add_classification hN_pos (a : ℤ) haN with hcos60 | ⟨hconj_eta, _⟩ | hge
       · exfalso
         have hhouse_lt2 : house β ≤ 2 := by
           rw [house_eq_of_isGaloisConjugate hconj, hcos60]
@@ -381,7 +380,7 @@ theorem real_numRoots_le_five_classification {β : ℂ} (hβ : IsCyclotomicInt �
         omega
       · right; right; rw [conjTenExceptions_iff]
         right; right; right; right; right; right; left; left
-        rw [← eta3_eq_exc7, hη_eq]
+        rw [← eta3_eq_exc7]
         exact hconj.trans hconj_eta
       · right; left; rw [house_eq_of_isGaloisConjugate hconj]; exact hge
     · right; left; rw [house_eq_of_isGaloisConjugate h1]; exact house_one_add_gamma7a_gt.le

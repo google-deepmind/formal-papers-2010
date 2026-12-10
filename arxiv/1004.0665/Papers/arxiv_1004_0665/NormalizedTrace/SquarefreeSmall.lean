@@ -48,7 +48,7 @@ used in Sections 6.6 and 6.7.
 * `cassels_ordered_pair_bound`: the form of Equation (1) of Section 6.4 used in the case
   analysis, `(p - X) * S + D ≤ (p - 1) * normTrace β` when `S ≤ ∑ i, normTrace (α i)` and there
   are at least `2 * D` ordered pairs of distinct nonzero coefficients.
-* `squarefree_conductor_X2`, `squarefree_conductor_X3`, `squarefree_conductor_X4`: the cases
+* `exactlyDivides_X2`, `exactlyDivides_X3`, `exactlyDivides_X4`: the cases
   `X = 2`, `X = 3`, `X = 4` are impossible for `p ≥ 11`.
 
 ## Implementation notes
@@ -1116,7 +1116,7 @@ private lemma exists_unit_mul_val_eq {p : ℕ} [NeZero p] (hp : p.Prime) {i₀ :
 `house β < 76 / 33`, where the `α i` are algebraic integers in `ℚ(ζ_M)` with
 `star (α i) = α (-i)`. Then it is impossible that exactly two `α i` are nonzero. (The paper
 treats `p ≥ 7`.) -/
-lemma squarefree_conductor_X2 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M)
+lemma exactlyDivides_X2 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M)
     (hndvd : ¬ p ∣ M)
     {β : ℂ} (hβ : IsCyclotomicInt β) (hnum : 6 ≤ numRoots β) (hhouse : house β < 76 / 33)
     {α : Fin p → ℂ} (hα : ∀ i, IsIntegral ℤ (α i) ∧ α i ∈ Complex.cyclotomicIntermediateField M)
@@ -1163,12 +1163,12 @@ lemma squarefree_conductor_X2 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM :
     have h1 : numRoots (a * zeta p ^ (i₀ : ℕ)) = numRoots a := by
       rw [mul_comm]; exact numRoots_mul_rootOfUnity ha_ci (hζroot.pow _)
     have h2 : numRoots (star a * zeta p ^ ((-i₀ : Fin p) : ℕ)) = numRoots a := by
-      rw [mul_comm, numRoots_mul_rootOfUnity ha_ci.star_conj (hζroot.pow _), numRoots_star ha_ci]
+      rw [mul_comm, numRoots_mul_rootOfUnity ha_ci.star (hζroot.pow _), numRoots_star ha_ci]
     have hle : numRoots β ≤ numRoots (a * zeta p ^ (i₀ : ℕ)) +
         numRoots (star a * zeta p ^ ((-i₀ : Fin p) : ℕ)) := by
       rw [hβpair]
       exact numRoots_add_le (ha_ci.mul (.of_isRootOfUnity (hζroot.pow _)))
-        (ha_ci.star_conj.mul (.of_isRootOfUnity (hζroot.pow _)))
+        (ha_ci.star.mul (.of_isRootOfUnity (hζroot.pow _)))
     omega
   have hMa : 2 ≤ normTrace a := two_le_normTrace_of_three_le_numRoots ha_ci ha_num
   obtain ⟨v, hv⟩ := exists_cyclotomicRingHom_norm_sq_ge_normTrace (hα i₀).right
@@ -1224,7 +1224,7 @@ lemma squarefree_conductor_X2 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM :
 
 /-- If `star (α i) = α (-i)` and exactly three `α i` are nonzero, the support is `{0, i₀, -i₀}`
 with `i₀ ≠ 0`. -/
-private lemma squarefree_conductor_X3_support {p : ℕ} [NeZero p] (hp : p.Prime) (hp2 : p ≠ 2)
+private lemma exactlyDivides_X3_support {p : ℕ} [NeZero p] (hp : p.Prime) (hp2 : p ≠ 2)
     {α : Fin p → ℂ} (hstar : ∀ i, star (α i) = α (-i))
     (hX : (Finset.univ.filter (fun i => α i ≠ 0)).card = 3) :
     ∃ i₀ : Fin p, i₀ ≠ 0 ∧ i₀ ≠ -i₀ ∧ -i₀ ≠ 0 ∧ α i₀ ≠ 0 ∧ α 0 ≠ 0 ∧
@@ -1258,7 +1258,7 @@ private lemma squarefree_conductor_X3_support {p : ℕ} [NeZero p] (hp : p.Prime
 `β = ∑ i : Fin p, α i * ζ_p ^ i` be a cyclotomic integer with `house β < 76 / 33`, where the `α i`
 are algebraic integers in `ℚ(ζ_M)` with `star (α i) = α (-i)`. Then it is impossible that exactly
 three `α i` are nonzero. -/
-lemma squarefree_conductor_X3 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M)
+lemma exactlyDivides_X3 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M)
     (hndvd : ¬ p ∣ M)
     {β : ℂ} (hβ : IsCyclotomicInt β) (hhouse : house β < 76 / 33)
     {α : Fin p → ℂ} (hα : ∀ i, IsIntegral ℤ (α i) ∧ α i ∈ Complex.cyclotomicIntermediateField M)
@@ -1269,7 +1269,7 @@ lemma squarefree_conductor_X3 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM :
   have : NeZero M := ⟨hM.ne'⟩
   have : NeZero (p * M) := ⟨(mul_pos hp.pos hM).ne'⟩
   obtain ⟨i₀, hi₀_ne0, hne_pm, hne_n0, hane, hgne, hSnz⟩ :=
-    squarefree_conductor_X3_support hp (by omega) hstar hX
+    exactlyDivides_X3_support hp (by omega) hstar hX
   set a := α i₀
   set g := α 0
   have hg_star : star g = g := by simpa using hstar 0
@@ -1364,7 +1364,7 @@ lemma squarefree_conductor_X3 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM :
 `β = ∑ i : Fin p, α i * ζ_p ^ i` satisfy `6 ≤ numRoots β` and `normTrace β < 23 / 6`, where the
 `α i` are algebraic integers in `ℚ(ζ_M)` with `star (α i) = α (-i)`. Then it is impossible that
 exactly four `α i` are nonzero. -/
-lemma squarefree_conductor_X4 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M)
+lemma exactlyDivides_X4 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M)
     (hndvd : ¬ p ∣ M)
     {β : ℂ} (hnum : 6 ≤ numRoots β) (hMlt : normTrace β < 23 / 6)
     {α : Fin p → ℂ} (hα : ∀ i, IsIntegral ℤ (α i) ∧ α i ∈ Complex.cyclotomicIntermediateField M)

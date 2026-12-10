@@ -188,28 +188,11 @@ lemma cHom_preserves_numRoots {N : ℕ} [NeZero N] (hN : 0 < N) (u : (ZMod N)ˣ)
   exact numRoots_map_ringEquiv (isCyclotomicInt_iff.mpr ⟨hint, N, hN, hmem⟩)
     (Complex.cyclotomicRingEquiv N u)
 
-/-- If `α` is Galois conjugate to `β`, then `-α` is Galois conjugate to `-β`. -/
-lemma isGaloisConjugate_neg_local {α β : ℂ} (h : IsGaloisConjugate α β) :
-    IsGaloisConjugate (-α) (-β) := by
-  obtain ⟨hα0, hmp⟩ := isGaloisConjugate_iff.mp h
-  have hα : IsAlgebraic ℚ (-α) := hα0.neg
-  refine isGaloisConjugate_iff.mpr ⟨hα, ?_⟩
-  have hmem : -β ∈ (minpoly ℚ (-α)).rootSet ℂ := by
-    rw [mem_rootSet_of_ne (minpoly.ne_zero hα.isIntegral)]
-    have hcomp : Polynomial.aeval α ((minpoly ℚ (-α)).comp (-Polynomial.X)) = 0 := by
-      rw [Polynomial.aeval_comp, Polynomial.aeval_neg, Polynomial.aeval_X, minpoly.aeval]
-    have hdvd : minpoly ℚ α ∣ (minpoly ℚ (-α)).comp (-Polynomial.X) := minpoly.dvd ℚ α hcomp
-    rw [hmp] at hdvd
-    have h0 : Polynomial.aeval β ((minpoly ℚ (-α)).comp (-Polynomial.X)) = 0 :=
-      Polynomial.aeval_eq_zero_of_dvd_aeval_eq_zero hdvd (minpoly.aeval ℚ β)
-    simpa [Polynomial.aeval_comp] using h0
-  exact (isGaloisConjugate_iff.mp ((isGaloisConjugate_iff_mem_rootSet hα).mpr hmem)).right
-
 /-- `ConjFourExceptions` is invariant under Galois conjugation. -/
 lemma conjFourExceptions_of_isGaloisConjugate {α β : ℂ} (h : IsGaloisConjugate α β)
     (he : ConjFourExceptions β) : ConjFourExceptions α := by
   rw [conjFourExceptions_iff] at he ⊢
-  have hneg := isGaloisConjugate_neg_local h
+  have hneg := isGaloisConjugate_neg h
   rcases he with (h1 | h1) | (h1 | h1) | (h1 | h1) | (h1 | h1)
   · exact Or.inl (Or.inl (h.trans h1))
   · exact Or.inl (Or.inr (hneg.trans h1))
@@ -236,9 +219,6 @@ lemma exists_unit_mul_eq_gcd_84 (a : Fin 84) :
   refine ⟨ZMod.unitOfCoprime n hnc, ?_⟩
   rw [ZMod.coe_unitOfCoprime, ZMod.val_natCast, Nat.mod_eq_of_lt hnlt]
   exact beq_iff_eq.mp hn_eq
-
-lemma zeta84_pow_42_cases : zeta 84 ^ 42 = -1 := by
-  have := neg_one_eq_zeta_even 42 (by norm_num); simpa using this.symm
 
 lemma zeta5_sum_zero : 1 + zeta 5 + zeta 5 ^ 2 + zeta 5 ^ 3 + zeta 5 ^ 4 = 0 := by
   have h := sum_zeta_prime_eq_zero (by decide : Nat.Prime 5)
@@ -716,14 +696,14 @@ private lemma unit_circle_sum_unique {a b w : ℂ} (ha : ‖a‖ = 1) (hb : ‖b
 
 private lemma field84_zeta84_14_add_70 : zeta 84 ^ 14 + zeta 84 ^ 70 = 1 := by
   have h14 : zeta 84 ^ 14 = zeta 6 := by
-    simpa using (zeta_mul_pow_left_field (a := 14) (b := 6) (by norm_num) (by norm_num))
+    simpa using (zeta_mul_pow_left (a := 14) (b := 6) (by norm_num) (by norm_num))
   have h70 : zeta 84 ^ 70 = zeta 6 ^ 5 := by
     rw [show (70 : ℕ) = 14 * 5 by norm_num, pow_mul, h14]
   rw [h14, h70]
   have h3 : zeta 6 ^ 3 = -1 := by
     have := neg_one_eq_zeta_even 3 (by norm_num); simpa using this.symm
   have h2' : zeta 6 ^ 2 = zeta 3 := by
-    simpa using (zeta_mul_pow_left_field (a := 2) (b := 3) (by norm_num) (by norm_num))
+    simpa using (zeta_mul_pow_left (a := 2) (b := 3) (by norm_num) (by norm_num))
   have hz6_ne : zeta 6 + 1 ≠ 0 := by
     intro h0
     have hneg : zeta 6 = -1 := eq_neg_of_add_eq_zero_left h0
@@ -1051,7 +1031,7 @@ theorem exists_symm_zeta84_of_real_numRoots_le_two_mem_84 {γ : ℂ} (hint : IsI
     · exfalso; exact hne (by rw [ha1, hb1]; ring)
     · exfalso; exact hne (by rw [ha1, hb1]; ring)
     · refine ⟨⟨42, by norm_num⟩, ?_⟩
-      rw [ha1, hb1, zeta84_pow_42_cases, star_neg, star_one]
+      rw [ha1, hb1, zeta84_pow_42_eq_neg_one, star_neg, star_one]
   · exact ⟨a, by rw [hab]⟩
 
 private lemma exists_int_three_mul_normTrace_7 {w : ℂ} (hint : IsIntegral ℤ w)

@@ -574,7 +574,7 @@ private lemma cos_two_pi_div_11_add_four_gt :
   have h4 : (0.4115 : ℝ) < Real.cos (4 * Real.pi / 11) := by
     rw [show 4 * Real.pi / 11 = 2 * (2 * Real.pi / 11) by ring, Real.cos_two_mul]
     nlinarith
-  linarith [four_cos_two_pi_div_seven_lt]
+  linarith [four_cos_two_pi_div_seven_lt_five_halves]
 
 /-! ### The 25 triples of `survivors4` -/
 
@@ -614,7 +614,7 @@ private lemma survivors4_classified_part1a {N a b : ℕ}
     rw [h0, h1, Real.cos_zero] at hle
     have habs : 2 * Real.cos (2 * Real.pi / 5) + 2 * 1 ≤
         |2 * Real.cos (2 * Real.pi / 5) + 2 * 1| := le_abs_self _
-    linarith [cos_two_pi_div_five_gt, four_cos_two_pi_div_seven_lt]
+    linarith [cos_two_pi_div_five_gt, four_cos_two_pi_div_seven_lt_five_halves]
   · -- `(5, 1, 2)`: `ζ_5 + ζ_5^4 + ζ_5^2 + ζ_5^3 = -1`, `numRoots ≤ 1 < 4`
     exfalso
     have hi1 : (zeta 5 ^ 1)⁻¹ = zeta 5 ^ 4 :=
@@ -717,7 +717,7 @@ private lemma survivors4_classified_part1b {N a b : ℕ}
       rw [this, Real.cos_pi]
     rw [ha, hb] at hle
     have habs := neg_le_abs (2 * -Real.cos (2 * Real.pi / 5) + 2 * (-1))
-    linarith [cos_two_pi_div_five_gt, four_cos_two_pi_div_seven_lt]
+    linarith [cos_two_pi_div_five_gt, four_cos_two_pi_div_seven_lt_five_halves]
   · -- `(11, 1, 2)`: witness `k = 1`
     left
     have hle := cos_sum_four_le_house (N := 11) (a := 1) (b := 2) (k := 1) (by norm_num) (by decide)
@@ -762,7 +762,7 @@ private lemma survivors4_classified_part1b {N a b : ℕ}
       exact sin_gt_of_bounds (lo := 0.362) (hi := 0.363) (by positivity) (by linarith)
         (by linarith) (by linarith) (by norm_num)
     have habs := neg_le_abs (2 * -Real.cos (5 * Real.pi / 13) + 2 * -Real.cos (Real.pi / 13))
-    linarith [four_cos_two_pi_div_seven_lt]
+    linarith [four_cos_two_pi_div_seven_lt_five_halves]
   · -- `(14, 1, 3)`: literally `exc3`
     right; rw [conjTenExceptions_iff]; right; right; left; left
     rw [← exc3_eq_zeta14_1_3]
@@ -815,7 +815,7 @@ private lemma survivors4_classified_part2a {N a b : ℕ}
       exact sin_gt_of_bounds (lo := 0.392) (hi := 0.393) (by positivity) (by linarith)
         (by linarith) (by linarith) (by norm_num)
     have habs := neg_le_abs (2 * -Real.cos (Real.pi / 8) + 2 * -Real.cos (3 * Real.pi / 8))
-    linarith [four_cos_two_pi_div_seven_lt]
+    linarith [four_cos_two_pi_div_seven_lt_five_halves]
   · -- `(16, 1, 5)`: witness `k = 11` gives `-2 cos(3π/8) - 2 cos(π/8) < -2.61`
     left
     have hle := cos_sum_four_le_house (N := 16) (a := 1) (b := 5) (k := 11)
@@ -837,7 +837,7 @@ private lemma survivors4_classified_part2a {N a b : ℕ}
       exact sin_gt_of_bounds (lo := 0.392) (hi := 0.393) (by positivity) (by linarith)
         (by linarith) (by linarith) (by norm_num)
     have habs := neg_le_abs (2 * -Real.cos (3 * Real.pi / 8) + 2 * -Real.cos (Real.pi / 8))
-    linarith [four_cos_two_pi_div_seven_lt]
+    linarith [four_cos_two_pi_div_seven_lt_five_halves]
   · -- `(22, 1, 5)`: witness `k = 15` gives `-(2 cos(4π/11) + 2 cos(2π/11))`
     left
     have hle := cos_sum_four_le_house (N := 22) (a := 1) (b := 5) (k := 15)
@@ -916,7 +916,7 @@ private lemma survivors4_classified_part2b {N a b : ℕ}
       exact sin_gt_of_bounds (lo := 0.362) (hi := 0.363) (by positivity) (by linarith)
         (by linarith) (by linarith) (by norm_num)
     have habs := le_abs_self (2 * Real.cos (Real.pi / 13) + 2 * Real.cos (5 * Real.pi / 13))
-    linarith [four_cos_two_pi_div_seven_lt]
+    linarith [four_cos_two_pi_div_seven_lt_five_halves]
   · -- `(40, 1, 9)`: literally `exc4`
     right; rw [conjTenExceptions_iff]; right; right; right; left; left
     rw [← exc4_eq_zeta40]
@@ -947,7 +947,7 @@ private lemma survivors4_classified_part2b {N a b : ℕ}
       exact sin_gt_of_bounds (lo := 0.336) (hi := 0.337) (by positivity) (by linarith)
         (by linarith) (by linarith) (by norm_num)
     have habs := le_abs_self (2 * Real.cos (3 * Real.pi / 28) + 2 * Real.cos (11 * Real.pi / 28))
-    linarith [four_cos_two_pi_div_seven_lt]
+    linarith [four_cos_two_pi_div_seven_lt_five_halves]
   · -- `(60, 1, 13)`: literally `exc7`
     right; rw [conjTenExceptions_iff]; right; right; right; right; right; right; left; left
     have heq : zeta 60 ^ 1 + (zeta 60 ^ 1)⁻¹ + zeta 60 ^ 13 + (zeta 60 ^ 13)⁻¹ = (exc7 : ℂ) := by
@@ -1014,7 +1014,7 @@ private lemma survivors4_classified_part2c {N a b : ℕ}
       exact sin_gt_of_bounds (lo := 0.436) (hi := 0.437) (by positivity) (by linarith)
         (by linarith) (by linarith) (by norm_num)
     have habs := neg_le_abs (2 * -Real.cos (13 * Real.pi / 36) + 2 * -Real.cos (5 * Real.pi / 36))
-    linarith [four_cos_two_pi_div_seven_lt]
+    linarith [four_cos_two_pi_div_seven_lt_five_halves]
   · -- `(84, 1, 25)`: conjugate at `k = 13` to `exc10`
     right; rw [conjTenExceptions_iff];
     right; right; right; right; right; right; right; right; right; left
@@ -1254,7 +1254,7 @@ private lemma survivors5_classified_part2 {N a b : ℕ}
         (by linarith) (by linarith) (by norm_num)
     have hc2 : (0.59 : ℝ) < Real.cos (2 * Real.pi / 7) := by nlinarith [hcos_lb (2 * Real.pi / 7)]
     have habs := le_abs_self (1 + 2 * Real.cos (3 * Real.pi / 7) + 2 * Real.cos (2 * Real.pi / 7))
-    linarith [four_cos_two_pi_div_seven_lt]
+    linarith [four_cos_two_pi_div_seven_lt_five_halves]
 
 private lemma survivors5_classified_part3 {N a b : ℕ}
     (hmem : (N, a, b) ∈ [(30, 1, 12), (35, 5, 7), (35, 5, 14), (70, 1, 29)])
@@ -1299,7 +1299,7 @@ private lemma survivors5_classified_part3 {N a b : ℕ}
     rw [ha, hb] at hle
     have hc7 : (0.59 : ℝ) < Real.cos (2 * Real.pi / 7) := by nlinarith [hcos_lb (2 * Real.pi / 7)]
     have habs := le_abs_self (1 + 2 * Real.cos (2 * Real.pi / 7) + 2 * Real.cos (2 * Real.pi / 5))
-    linarith [cos_two_pi_div_five_gt, four_cos_two_pi_div_seven_lt]
+    linarith [cos_two_pi_div_five_gt, four_cos_two_pi_div_seven_lt_five_halves]
   · -- `(35, 5, 14)`: witness `k = 8` gives `1 + 2 cos(2π/7) + 2 cos(2π/5) > 2.7`
     left
     have hle := cos_sum_five_le_house (N := 35) (a := 5) (b := 14) (k := 8)
@@ -1310,7 +1310,7 @@ private lemma survivors5_classified_part3 {N a b : ℕ}
     rw [ha, hb] at hle
     have hc7 : (0.59 : ℝ) < Real.cos (2 * Real.pi / 7) := by nlinarith [hcos_lb (2 * Real.pi / 7)]
     have habs := le_abs_self (1 + 2 * Real.cos (2 * Real.pi / 7) + 2 * Real.cos (2 * Real.pi / 5))
-    linarith [cos_two_pi_div_five_gt, four_cos_two_pi_div_seven_lt]
+    linarith [cos_two_pi_div_five_gt, four_cos_two_pi_div_seven_lt_five_halves]
   · -- `(70, 1, 29)`: witness `k = 17` gives `1 + 2 cos(17π/35) + 2 cos(3π/35) > 2.9`
     left
     have hle := cos_sum_five_le_house (N := 70) (a := 1) (b := 29) (k := 17)
@@ -1325,7 +1325,7 @@ private lemma survivors5_classified_part3 {N a b : ℕ}
     have hc2 : (0.95 : ℝ) < Real.cos (3 * Real.pi / 35) := by nlinarith [hcos_lb (3 * Real.pi / 35)]
     have habs :=
       le_abs_self (1 + 2 * Real.cos (17 * Real.pi / 35) + 2 * Real.cos (3 * Real.pi / 35))
-    linarith [four_cos_two_pi_div_seven_lt]
+    linarith [four_cos_two_pi_div_seven_lt_five_halves]
 
 /-- The five term survivors in the proof of Theorem 4.2.10: if `(N, a, b) ∈ survivors5` and
 `β = 1 + ζ_N^a + ζ_N^{-a} + ζ_N^b + ζ_N^{-b}` has `numRoots β = 5`, then `4 cos(2π/7) ≤ house β`

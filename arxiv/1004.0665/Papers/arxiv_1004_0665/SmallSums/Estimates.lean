@@ -23,6 +23,7 @@ import PaperLib.NumberTheory.Jacobsthal.UpperBound
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Data.Int.GCD
 
@@ -363,22 +364,13 @@ private lemma nonneg_of_deriv {f f' : ℝ → ℝ} (h0 : f 0 = 0)
     (fun s hs => by rw [interior_Ici] at hs; rw [(hd s).deriv]; exact hpos s (le_of_lt hs))
   linarith [hmono (Set.mem_Ici.mpr le_rfl) hx hx]
 
-/-- The Taylor lower bound `1 - x² / 2 ≤ cos x`, valid for all real `x`. -/
-lemma cos_ge_one_sub_sq_div_two (x : ℝ) : 1 - x ^ 2 / 2 ≤ Real.cos x := by
-  have h := nonneg_of_deriv (f := fun s => Real.cos s - (1 - s ^ 2 / 2))
-    (f' := fun s => s - Real.sin s) (by simp) (fun s => by
-      convert (Real.hasDerivAt_cos s).fun_sub
-        ((hasDerivAt_const s (1 : ℝ)).fun_sub ((hasDerivAt_pow 2 s).div_const 2)) using 1; ring)
-    (fun s hs => by linarith [Real.sin_le hs]) (abs_nonneg x)
-  rw [Real.cos_abs, sq_abs] at h; linarith
-
 /-- The Taylor lower bound `x - x³ / 6 ≤ sin x` for `x ≥ 0`. -/
 lemma sin_ge_sub_cube_div_six {x : ℝ} (hx : 0 ≤ x) : x - x ^ 3 / 6 ≤ Real.sin x := by
   linarith [nonneg_of_deriv (f := fun s => Real.sin s - (s - s ^ 3 / 6))
     (f' := fun s => Real.cos s - (1 - s ^ 2 / 2)) (by simp) (fun s => by
       convert (Real.hasDerivAt_sin s).fun_sub
         ((hasDerivAt_id' s).fun_sub ((hasDerivAt_pow 3 s).div_const 6)) using 1; ring)
-    (fun s _ => by linarith [cos_ge_one_sub_sq_div_two s]) hx]
+    (fun s _ => by linarith [Real.one_sub_sq_div_two_le_cos (x := s)]) hx]
 
 private lemma cos_ub (x : ℝ) : Real.cos x ≤ 1 - x ^ 2 / 2 + x ^ 4 / 24 := by
   have h := nonneg_of_deriv (f := fun s => (1 - s ^ 2 / 2 + s ^ 4 / 24) - Real.cos s)

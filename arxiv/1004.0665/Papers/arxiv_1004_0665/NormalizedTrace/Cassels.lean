@@ -566,7 +566,7 @@ theorem normTrace_mul_deg_mem_int {β : ℂ} (hβ : IsCyclotomicInt β) :
   have hS_mem : S ∈ K := sum_mem fun z hz =>
     mul_mem (hconj_mem z hz) (star_mem_cyclotomicIntermediateField (hconj_mem z hz))
   have hS_int : IsIntegral ℤ S := IsIntegral.sum _ fun z hz => (hconj_int z hz).mul
-    (IsCyclotomicInt.star_conj
+    (IsCyclotomicInt.star
         (isCyclotomicInt_of_mem_cyclotomicField hn ⟨hconj_int z hz, hconj_mem z hz⟩)).isIntegral
   have : FiniteDimensional ℚ K := IsCyclotomicExtension.finiteDimensional {n} ℚ K
   have : IsGalois ℚ K := IsCyclotomicExtension.isGalois {n} ℚ K

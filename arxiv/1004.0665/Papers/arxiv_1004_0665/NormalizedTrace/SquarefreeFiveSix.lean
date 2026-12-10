@@ -29,9 +29,9 @@ integers, fusion categories, and subfactors* (arXiv:1004.0665v2), in the setting
 
 ## Main results
 
-* `squarefree_conductor_X5`: **Section 6.6**. The case `X = 5` is impossible when
+* `exactlyDivides_X5`: **Section 6.6**. The case `X = 5` is impossible when
   `6 ≤ numRoots β`, `house β < 76 / 33` and `normTrace β < 23 / 6`.
-* `squarefree_conductor_X6_lam0`: **Section 6.7**. If `X = 6`, `house β < 76 / 33` and
+* `exactlyDivides_X6_lam0`: **Section 6.7**. If `X = 6`, `house β < 76 / 33` and
   `normTrace β < 23 / 6`, then `p = 13` and `β` or `-β` is Galois conjugate to `(1 + √13) / 2`.
 * `sum_normTrace_sub_eq_two_mul_lt`: the double sum of `normTrace (α i - α j)` over the support
   is twice the sum over pairs `i < j`.
@@ -170,7 +170,7 @@ lemma sum_normTrace_sub_eq_two_mul_lt {p M : ℕ} (hM : 0 < M) {α : Fin p → �
 
 /-- Section 6.6.2: in the case `X = 5` with support `{0, ±j₁, ±j₂}`, it is impossible that
 `2 ≤ numRoots (α j₁)` (that is, that `α j₁` is not a root of unity). -/
-private lemma squarefree_conductor_X5_caseA {p M : ℕ} [NeZero p] (hp : p.Prime) (hp11 : 11 ≤ p)
+private lemma exactlyDivides_X5_caseA {p M : ℕ} [NeZero p] (hp : p.Prime) (hp11 : 11 ≤ p)
     (hM : 0 < M)
     (hndvd : ¬ p ∣ M) {β : ℂ} (hMlt : normTrace β < 23 / 6) {α : Fin p → ℂ}
     (hα : ∀ i, IsIntegral ℤ (α i) ∧ α i ∈ Complex.cyclotomicIntermediateField M)
@@ -280,7 +280,7 @@ private lemma squarefree_conductor_X5_caseA {p M : ℕ} [NeZero p] (hp : p.Prime
 
 /-- Section 6.6.1 at `p = 11`: the case `X = 5` is impossible when the four coefficients
 `α (±i₁)`, `α (±i₂)` are one and the same real root of unity and `normTrace (α 0) ≥ 3 / 2`. -/
-private lemma squarefree_conductor_X5_p11_all_eq {M : ℕ} (hM : 0 < M) (hndvd : ¬ 11 ∣ M) {β : ℂ}
+private lemma exactlyDivides_X5_p11_all_eq {M : ℕ} (hM : 0 < M) (hndvd : ¬ 11 ∣ M) {β : ℂ}
     (hβ : IsCyclotomicInt β) (hhouse : house β < 76 / 33) {α : Fin 11 → ℂ}
     (hα : ∀ i, IsIntegral ℤ (α i) ∧ α i ∈ Complex.cyclotomicIntermediateField M)
     (hβsum : β = ∑ i : Fin 11, α i * zeta 11 ^ (i : ℕ))
@@ -374,7 +374,7 @@ private lemma squarefree_conductor_X5_p11_all_eq {M : ℕ} (hM : 0 < M) (hndvd :
 /-- Section 6.6.1 at `p = 11`: the case `X = 5` is impossible when the four coefficients
 `α (±i₁)`, `α (±i₂)` are not all equal and all differ from `α 0` (there are then at least `16`
 ordered pairs of distinct coefficients). -/
-private lemma squarefree_conductor_X5_p11_not_all_eq {M : ℕ} (hM : 0 < M) (hndvd : ¬ 11 ∣ M) {β : ℂ}
+private lemma exactlyDivides_X5_p11_not_all_eq {M : ℕ} (hM : 0 < M) (hndvd : ¬ 11 ∣ M) {β : ℂ}
     (hMlt : normTrace β < 23 / 6) {α : Fin 11 → ℂ}
     (hα : ∀ i, IsIntegral ℤ (α i) ∧ α i ∈ Complex.cyclotomicIntermediateField M)
     (hβsum : β = ∑ i : Fin 11, α i * zeta 11 ^ (i : ℕ))
@@ -462,7 +462,7 @@ private lemma squarefree_conductor_X5_p11_not_all_eq {M : ℕ} (hM : 0 < M) (hnd
 `house β < 76 / 33` and `normTrace β < 23 / 6`, where the `α i` are algebraic integers in
 `ℚ(ζ_M)` with `star (α i) = α (-i)`. Then it is impossible that exactly five `α i` are
 nonzero. -/
-lemma squarefree_conductor_X5 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M)
+lemma exactlyDivides_X5 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M)
     (hndvd : ¬ p ∣ M)
     {β : ℂ} (hβ : IsCyclotomicInt β) (hnum : 6 ≤ numRoots β) (hhouse : house β < 76 / 33)
     (hMlt : normTrace β < 23 / 6) {α : Fin p → ℂ}
@@ -497,13 +497,13 @@ lemma squarefree_conductor_X5 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM :
       numRoots_star (hci i₁), numRoots_star (hci i₂)] at h5
     omega
   by_cases hnum1 : 2 ≤ numRoots (α i₁)
-  · exact squarefree_conductor_X5_caseA hp hp11 hM hndvd hMlt hα hβsum hstar hX hi₁0 hi₂0 h1pm h2pm
+  · exact exactlyDivides_X5_caseA hp hp11 hM hndvd hMlt hα hβsum hstar hX hi₁0 hi₂0 h1pm h2pm
         h12 h12n
       hSnz' hnum1
   by_cases hnum2 : 2 ≤ numRoots (α i₂)
   · have hSnz_sw : nzFin α = {0, i₂, -i₂, i₁, -i₁} := by
       rw [hSnz']; ext x; simp [or_comm, or_left_comm, or_assoc]
-    exact squarefree_conductor_X5_caseA hp hp11 hM hndvd hMlt hα hβsum hstar hX hi₂0 hi₁0 h2pm h1pm
+    exact exactlyDivides_X5_caseA hp hp11 hM hndvd hMlt hα hβsum hstar hX hi₂0 hi₁0 h2pm h1pm
         h12.symm
       (fun h => h12n (by rw [← neg_neg i₁, ← h])) hSnz_sw hnum2
   have hnum0 : 2 ≤ numRoots (α 0) := by rcases hsome2 with h | h | h <;> tauto
@@ -550,9 +550,9 @@ lemma squarefree_conductor_X5 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM :
       · exact absurd hp (by decide)
     subst hp_eq11
     by_cases hall : star (α i₁) = α i₁ ∧ α i₂ = α i₁ ∧ star (α i₂) = α i₁
-    · exact squarefree_conductor_X5_p11_all_eq hM hndvd hβ hhouse hα hβsum hstar hi₁0 hi₂0 h12 h12n
+    · exact exactlyDivides_X5_p11_all_eq hM hndvd hβ hhouse hα hβsum hstar hi₁0 hi₂0 h12 h12n
         hsum5 hM0 h1root hall
-    · exact squarefree_conductor_X5_p11_not_all_eq hM hndvd hMlt hα hβsum hstar hX hi₁0 hi₂0 h1pm
+    · exact exactlyDivides_X5_p11_not_all_eq hM hndvd hMlt hα hβsum hstar hX hi₁0 hi₂0 h1pm
           h2pm
         h12 h12n hSnz' (by linarith) h0_sep hall
 
@@ -560,7 +560,7 @@ lemma squarefree_conductor_X5 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM :
 
 /-- Section 6.7.2: in the case `X = 6` with support `{±i₁, ±i₂, ±i₃}`, it is impossible that some
 coefficient has `numRoots ≥ 2` (that is, is not a root of unity). -/
-private lemma squarefree_conductor_X6_lam0_subcase_big {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p)
+private lemma exactlyDivides_X6_lam0_subcase_big {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p)
     (hM : 0 < M)
     (hndvd : ¬ p ∣ M) {β : ℂ} (hMlt : normTrace β < 23 / 6) {α : Fin p → ℂ}
     (hα : ∀ i, IsIntegral ℤ (α i) ∧ α i ∈ Complex.cyclotomicIntermediateField M)
@@ -663,7 +663,7 @@ private lemma squarefree_conductor_X6_lam0_subcase_big {p M : ℕ} (hp : p.Prime
 /-- Section 6.7.1, non-real coefficients: in the case `X = 6` with
 `∑ i, normTrace (α i) ≥ 6`, it is impossible that some coefficient is not real (by Equation (2),
 `cassels_eq_two`). -/
-private lemma squarefree_conductor_X6_lam0_nonreal {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p)
+private lemma exactlyDivides_X6_lam0_nonreal {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p)
     (hM : 0 < M)
     (hndvd : ¬ p ∣ M) {β : ℂ} (hMlt : normTrace β < 23 / 6) {α : Fin p → ℂ}
     (hα : ∀ i, IsIntegral ℤ (α i) ∧ α i ∈ Complex.cyclotomicIntermediateField M)
@@ -750,7 +750,7 @@ private lemma squarefree_conductor_X6_lam0_nonreal {p M : ℕ} (hp : p.Prime) (h
 /-- Section 6.7.1 at `p = 11`, all six coefficients equal to the same sign: then `β = ±S₆` for a
 sum `S₆` of three pairs `ζ ^ i + ζ ^ (-i)`, and passing to the complementary two pairs gives
 `house β ≥ 235 / 100 > 76 / 33`. -/
-private lemma squarefree_conductor_X6_lam0_p11_alleq {β : ℂ} (hβ : IsCyclotomicInt β)
+private lemma exactlyDivides_X6_lam0_p11_alleq {β : ℂ} (hβ : IsCyclotomicInt β)
     (hhouse : house β < 76 / 33) {α : Fin 11 → ℂ} (hstar : ∀ i, star (α i) = α (-i))
     (hX : (Finset.univ.filter (fun i => α i ≠ 0)).card = 6)
     {i₁ i₂ i₃ : Fin 11} (hi₁0 : i₁ ≠ 0) (hi₂0 : i₂ ≠ 0) (hi₃0 : i₃ ≠ 0)
@@ -842,7 +842,7 @@ private lemma squarefree_conductor_X6_lam0_p11_alleq {β : ℂ} (hβ : IsCycloto
 
 /-- Section 6.7.1, all six coefficients equal to the same sign `±1`: then `p = 13` and `β` or
 `-β` is Galois conjugate to `(1 + √13) / 2`. -/
-private lemma squarefree_conductor_X6_lam0_alleq {p M : ℕ} [NeZero p] (hp : p.Prime) (hp11 : 11 ≤ p)
+private lemma exactlyDivides_X6_lam0_alleq {p M : ℕ} [NeZero p] (hp : p.Prime) (hp11 : 11 ≤ p)
     (hM : 0 < M)
     (hndvd : ¬ p ∣ M) {β : ℂ} (hβ : IsCyclotomicInt β) (hhouse : house β < 76 / 33)
     (hMlt : normTrace β < 23 / 6) {α : Fin p → ℂ}
@@ -898,7 +898,7 @@ private lemma squarefree_conductor_X6_lam0_alleq {p M : ℕ} [NeZero p] (hp : p.
     · left; rw [hβ_eq, h1, one_mul]
     · right; rw [hβ_eq, hm1]; ring
   rcases hp_cases with rfl | rfl
-  · exact False.elim (squarefree_conductor_X6_lam0_p11_alleq hβ hhouse hstar hX hi₁0 hi₂0 hi₃0
+  · exact False.elim (exactlyDivides_X6_lam0_p11_alleq hβ hhouse hstar hX hi₁0 hi₂0 hi₃0
         hSnz' hsum6
       hβ_pm)
   · set S₆ := (zeta 13 ^ (i₁ : ℕ) + zeta 13 ^ ((-i₁ : Fin 13) : ℕ)) +
@@ -919,7 +919,7 @@ private lemma squarefree_conductor_X6_lam0_alleq {p M : ℕ} [NeZero p] (hp : p.
 /-- Section 6.7.1, coefficients `±1` of both signs: the eight pairs of coefficients of opposite
 sign each contribute `normTrace (±2) = 4` to Equation (1), contradicting
 `normTrace β < 23 / 6`. -/
-private lemma squarefree_conductor_X6_lam0_mixed_pm {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p)
+private lemma exactlyDivides_X6_lam0_mixed_pm {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p)
     (hM : 0 < M)
     (hndvd : ¬ p ∣ M) {β : ℂ} (hMlt : normTrace β < 23 / 6) {α : Fin p → ℂ}
     (hα : ∀ i, IsIntegral ℤ (α i) ∧ α i ∈ Complex.cyclotomicIntermediateField M)
@@ -1045,7 +1045,7 @@ private lemma squarefree_conductor_X6_lam0_mixed_pm {p M : ℕ} (hp : p.Prime) (
 `normTrace β < 23 / 6`, where the `α i` are algebraic integers in `ℚ(ζ_M)` with
 `star (α i) = α (-i)`. If exactly six `α i` are nonzero, then `p = 13` and `β` or `-β` is Galois
 conjugate to `(1 + √13) / 2`. -/
-lemma squarefree_conductor_X6_lam0 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M)
+lemma exactlyDivides_X6_lam0 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M)
     (hndvd : ¬ p ∣ M) {β : ℂ} (hβ : IsCyclotomicInt β) (hhouse : house β < 76 / 33)
     (hMlt : normTrace β < 23 / 6) {α : Fin p → ℂ}
     (hα : ∀ i, IsIntegral ℤ (α i) ∧ α i ∈ Complex.cyclotomicIntermediateField M)
@@ -1079,7 +1079,7 @@ lemma squarefree_conductor_X6_lam0 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) 
     rw [hsum6, ← hstar i₁, ← hstar i₂, ← hstar i₃,
       normTrace_star (hci i₁), normTrace_star (hci i₂), normTrace_star (hci i₃)]; ring
   by_cases hbig : 2 ≤ numRoots (α i₁) ∨ 2 ≤ numRoots (α i₂) ∨ 2 ≤ numRoots (α i₃)
-  · exact False.elim (squarefree_conductor_X6_lam0_subcase_big hp hp11 hM hndvd hMlt hα hβsum hstar
+  · exact False.elim (exactlyDivides_X6_lam0_subcase_big hp hp11 hM hndvd hMlt hα hβsum hstar
         hX
       h1pm h2pm h3pm hSnz' hsum6 hbig)
   push Not at hbig
@@ -1099,7 +1099,7 @@ lemma squarefree_conductor_X6_lam0 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) 
       normTrace_rootOfUnity (hroot i₃ (by simp))]
     norm_num
   by_cases hnonreal : star (α i₁) ≠ α i₁ ∨ star (α i₂) ≠ α i₂ ∨ star (α i₃) ≠ α i₃
-  · exact False.elim (squarefree_conductor_X6_lam0_nonreal hp hp11 hM hndvd hMlt hα hβsum hstar hX
+  · exact False.elim (exactlyDivides_X6_lam0_nonreal hp hp11 hM hndvd hMlt hα hβsum hstar hX
         hSnz'
       hSM6 hnonreal)
   push Not at hnonreal
@@ -1115,10 +1115,10 @@ lemma squarefree_conductor_X6_lam0 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) 
         _ = 1 := mul_inv_cancel₀ hr.ne_zero
     exact sq_eq_one_iff.mp (by rw [sq]; exact hsq)
   by_cases halleq : α i₁ = α i₂ ∧ α i₁ = α i₃
-  · exact squarefree_conductor_X6_lam0_alleq hp hp11 hM hndvd hβ hhouse hMlt hα hβsum hstar hX
+  · exact exactlyDivides_X6_lam0_alleq hp hp11 hM hndvd hβ hhouse hMlt hα hβsum hstar hX
       hi₁0 hi₂0 hi₃0 h12 h12n h13 h13n h23 h23n hSnz' hsum6 hSM6 hnonreal (hpm i₁ (by simp))
       halleq
-  · exact False.elim (squarefree_conductor_X6_lam0_mixed_pm hp hp11 hM hndvd hMlt hα hβsum hstar hX
+  · exact False.elim (exactlyDivides_X6_lam0_mixed_pm hp hp11 hM hndvd hMlt hα hβsum hstar hX
         hSnz'
       hsum6 hSM6 hnonreal hpm halleq)
 

@@ -113,26 +113,6 @@ lemma normTrace_int (a : ℤ) : normTrace (a : ℂ) = (a : ℝ) ^ 2 := by
   have huniv : (Finset.univ : Finset (ZMod 1)ˣ) = {1} := by decide
   rw [huniv, Finset.sum_singleton, map_intCast, Complex.norm_intCast, sq_abs]
 
-/-- `ζ_{ab} ^ a = ζ_b`. -/
-lemma zeta_mul_pow_left_field {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
-    zeta (a * b) ^ a = zeta b := by
-  have hab : a * b ≠ 0 := (Nat.mul_pos ha hb).ne'
-  rw [zeta_def_of_ne_zero hab, zeta_def_of_ne_zero hb.ne', ← Complex.exp_nat_mul]
-  congr 1
-  push_cast
-  have haC : (a : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr ha.ne'
-  field_simp
-
-/-- Exponents of `ζ_N` may be reduced modulo `N`. -/
-lemma zeta_pow_mod_field (N k : ℕ) :
-    zeta N ^ k = zeta N ^ (k % N) := by
-  have hdiv := Nat.div_add_mod k N
-  conv_lhs => rw [← hdiv, pow_add, pow_mul, zeta_pow_self N, one_pow, one_mul]
-
-lemma zeta_pow_add_fin {N : ℕ} (a b : Fin N) :
-    zeta N ^ a.val * zeta N ^ b.val = zeta N ^ (a + b).val := by
-  rw [← pow_add, zeta_pow_mod_field, Fin.val_add]
-
 lemma zeta_pow_neg_fin {N : ℕ} [NeZero N] (a : Fin N) :
     zeta N ^ (-a).val * zeta N ^ a.val = 1 := by
   rw [zeta_pow_add_fin, neg_add_cancel, Fin.val_zero, pow_zero]

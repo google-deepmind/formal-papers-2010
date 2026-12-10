@@ -109,7 +109,7 @@ private lemma final_reduction_X3_lam0_eq_large_div {γ : ℂ} {v : (ZMod 84)ˣ} 
     rw [← cHom_preserves_numRoots (by norm_num : 0 < 420) (crtUnit420 1 v) hβi hβm, hβ', h]
     have h14 : zeta 84 ^ (14 % 84) + zeta 84 ^ neg84 (14 % 84) = 1 := by
       have h14' : zeta 84 ^ 14 = zeta 6 := by
-        simpa using (zeta_mul_pow_left_field (a := 14) (b := 6) (by norm_num) (by norm_num))
+        simpa using (zeta_mul_pow_left (a := 14) (b := 6) (by norm_num) (by norm_num))
       have h70 : zeta 84 ^ 70 = zeta 6 ^ 5 := by
         rw [show (70 : ℕ) = 14 * 5 by norm_num, pow_mul, h14']
       have hn14 : neg84 14 = 70 := by decide
@@ -117,7 +117,7 @@ private lemma final_reduction_X3_lam0_eq_large_div {γ : ℂ} {v : (ZMod 84)ˣ} 
       have h3 : zeta 6 ^ 3 = -1 := by
         have := neg_one_eq_zeta_even 3 (by norm_num); simpa using this.symm
       have h2' : zeta 6 ^ 2 = zeta 3 := by
-        simpa using (zeta_mul_pow_left_field (a := 2) (b := 3) (by norm_num) (by norm_num))
+        simpa using (zeta_mul_pow_left (a := 2) (b := 3) (by norm_num) (by norm_num))
       have hz6_ne : zeta 6 + 1 ≠ 0 := by
         intro h0
         have hneg : zeta 6 = -1 := eq_neg_of_add_eq_zero_left h0
@@ -141,7 +141,7 @@ private lemma final_reduction_X3_lam0_eq_large_div {γ : ℂ} {v : (ZMod 84)ˣ} 
       have hn21 : neg84 21 = 63 := by decide
       rw [show (21 : ℕ) % 84 = 21 by norm_num, hn21]
       calc zeta 84 ^ 21 + zeta 84 ^ 63 = zeta 84 ^ 21 * (1 + zeta 84 ^ 42) := by ring
-        _ = 0 := by rw [zeta84_pow_42_cases]; ring
+        _ = 0 := by rw [zeta84_pow_42_eq_neg_one]; ring
     have h0 : γ = 0 := by
       have := congr_arg (Complex.cyclotomicRingHom 84 v⁻¹) hγ'
       rw [map_zero, ← cyclotomicRingHom_mul_apply v⁻¹ v hγm, inv_mul_cancel,
@@ -152,7 +152,7 @@ private lemma final_reduction_X3_lam0_eq_large_div {γ : ℂ} {v : (ZMod 84)ˣ} 
     rw [← cHom_preserves_numRoots (by norm_num : 0 < 420) (crtUnit420 1 v) hβi hβm, hβ', h]
     have h28 : zeta 84 ^ (28 % 84) + zeta 84 ^ neg84 (28 % 84) = -1 := by
       have h28' : zeta 84 ^ 28 = zeta 3 := by
-        simpa using (zeta_mul_pow_left_field (a := 28) (b := 3) (by norm_num) (by norm_num))
+        simpa using (zeta_mul_pow_left (a := 28) (b := 3) (by norm_num) (by norm_num))
       have h56 : zeta 84 ^ 56 = zeta 3 ^ 2 := by
         rw [show (56 : ℕ) = 28 * 2 by norm_num, pow_mul, h28']
       have hn28 : neg84 28 = 56 := by decide
@@ -169,7 +169,7 @@ private lemma final_reduction_X3_lam0_eq_large_div {γ : ℂ} {v : (ZMod 84)ˣ} 
     have hγ' : Complex.cyclotomicRingHom 84 v γ = -2 := by
       rw [hγ'_form, h]
       have hn42 : neg84 42 = 42 := by decide
-      rw [show (42 : ℕ) % 84 = 42 by norm_num, hn42, zeta84_pow_42_cases]; ring
+      rw [show (42 : ℕ) % 84 = 42 by norm_num, hn42, zeta84_pow_42_eq_neg_one]; ring
     have hho2 : house γ = 2 := by
       rw [← cHom_preserves_house v (hγi.tower_top.isAlgebraic), hγ', house_neg_two]
     linarith
@@ -743,14 +743,14 @@ private lemma sec83_exc1_card_conjFinset_eq_four {γ : ℂ} (hγi : IsIntegral �
           ← isGaloisConjugate_iff_mem_rootSet hγci.isAlgebraic.neg] at hz
         rw [mem_conjFinset_iff hγci.isAlgebraic,
           ← isGaloisConjugate_iff_mem_rootSet hγci.isAlgebraic]
-        simpa using isGaloisConjugate_neg_local hz
+        simpa using isGaloisConjugate_neg hz
       · intro z hz
         refine ⟨-z, ?_, neg_neg z⟩
         rw [mem_conjFinset_iff hγci.isAlgebraic,
           ← isGaloisConjugate_iff_mem_rootSet hγci.isAlgebraic] at hz
         rw [mem_conjFinset_iff hγci.isAlgebraic.neg,
           ← isGaloisConjugate_iff_mem_rootSet hγci.isAlgebraic.neg]
-        exact isGaloisConjugate_neg_local hz
+        exact isGaloisConjugate_neg hz
   have hdvd_γ : minpoly ℚ γ ∣ P := by
     rcases h1 with hc | hc
     · rwa [(isGaloisConjugate_iff.mp hc).right]
@@ -988,7 +988,7 @@ private lemma sec83_exc3_unique_large_conj {γ : ℂ} (hγi : IsIntegral ℤ γ)
         ((mem_conjFinset_iff hγci.isAlgebraic).mp hm)
     · apply hneg_e3_not_root
       rw [← hmin_e3, ← (isGaloisConjugate_iff.mp hc).right]
-      have h1 := isGaloisConjugate_neg_local
+      have h1 := isGaloisConjugate_neg
         ((isGaloisConjugate_iff_mem_rootSet hγci.isAlgebraic).mpr
           ((mem_conjFinset_iff hγci.isAlgebraic).mp hp))
       exact (mem_rootSet_of_ne (minpoly.ne_zero hγi.tower_top.neg)).mp h1.mem_rootSet
@@ -996,7 +996,7 @@ private lemma sec83_exc3_unique_large_conj {γ : ℂ} (hγi : IsIntegral ℤ γ)
     rcases h3 with hc | hc
     · left; exact (mem_conjFinset_iff hγci.isAlgebraic).mpr hc.mem_rootSet
     · right
-      have h1 := isGaloisConjugate_neg_local hc
+      have h1 := isGaloisConjugate_neg hc
       rw [neg_neg] at h1
       exact (mem_conjFinset_iff hγci.isAlgebraic).mpr h1.mem_rootSet
   have hroot_dich : ∀ z ∈ conjFinset γ,
@@ -1020,7 +1020,7 @@ private lemma sec83_exc3_unique_large_conj {γ : ℂ} (hγi : IsIntegral ℤ γ)
       · right
         have hneg_z : -z ∈ (minpoly ℚ (-γ)).rootSet ℂ := by
           rw [← isGaloisConjugate_iff_mem_rootSet hγci.isAlgebraic.neg]
-          exact isGaloisConjugate_neg_local
+          exact isGaloisConjugate_neg
             ((isGaloisConjugate_iff_mem_rootSet hγci.isAlgebraic).mpr
               ((mem_conjFinset_iff hγci.isAlgebraic).mp hz))
         have h0 : Polynomial.aeval (-z) P3 = 0 := by
@@ -1103,14 +1103,14 @@ private lemma sec83_gamma_ge3_exc3_false {γ α : ℂ} (hγi : IsIntegral ℤ γ
           ← isGaloisConjugate_iff_mem_rootSet hγci.isAlgebraic] at hz
         rw [mem_conjFinset_iff hγci.isAlgebraic.neg,
           ← isGaloisConjugate_iff_mem_rootSet hγci.isAlgebraic.neg]
-        exact isGaloisConjugate_neg_local hz
+        exact isGaloisConjugate_neg hz
       · intro z hz
         refine ⟨-z, ?_, neg_neg z⟩
         rw [mem_conjFinset_iff hγci.isAlgebraic.neg,
           ← isGaloisConjugate_iff_mem_rootSet hγci.isAlgebraic.neg] at hz
         rw [mem_conjFinset_iff hγci.isAlgebraic,
           ← isGaloisConjugate_iff_mem_rootSet hγci.isAlgebraic]
-        simpa using isGaloisConjugate_neg_local hz
+        simpa using isGaloisConjugate_neg hz
   have hfib8 : ∀ z ∈ conjFinset γ,
       (Finset.univ.filter
         (fun u : (ZMod 84)ˣ => Complex.cyclotomicRingHom 84 u γ = z)).card = 8 := by

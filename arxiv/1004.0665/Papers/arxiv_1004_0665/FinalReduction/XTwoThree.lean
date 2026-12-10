@@ -377,12 +377,12 @@ theorem final_reduction_X2 {α : ℂ} (hαi : IsIntegral ℤ α)
         rw [mul_comm]
         exact numRoots_mul_rootOfUnity hαci (isRootOfUnity_zeta (N := 5) (by norm_num))
       have h2 : numRoots (star α * zeta 5 ^ 4) = numRoots α := by
-        rw [mul_comm, numRoots_mul_rootOfUnity hαci.star_conj
+        rw [mul_comm, numRoots_mul_rootOfUnity hαci.star
           (isRootOfUnity_zeta_pow 5 (by norm_num) 4), numRoots_star hαci]
       have hadd := numRoots_add_le
         (hαci.mul (IsCyclotomicInt.of_isRootOfUnity
           (isRootOfUnity_zeta (N := 5) (by norm_num))))
-        (hαci.star_conj.mul (IsCyclotomicInt.of_isRootOfUnity
+        (hαci.star.mul (IsCyclotomicInt.of_isRootOfUnity
           (isRootOfUnity_zeta_pow 5 (by norm_num) 4)))
       dsimp only [β]
       omega

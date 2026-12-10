@@ -487,7 +487,7 @@ theorem IzumiXuInput.simples_and_fusion_rules (h : IzumiXuInput IX) :
           · right; right; have hsq := congr_arg Complex.re hU2
             simp only [ofReal_re, add_re, re_ofNat] at hsq
             simp only [d2]; rw [← hsq, Real.sqrt_sq (fpPos U).le]
-      refine ostrik_decom_case2_not_closed
+      refine not_exists_sq_eq_int_combination_sqrt
         ⟨∑ U : SC IX, if fpDim U = 1 then (fc S₁ S₁ U : ℤ) else 0,
          ∑ U : SC IX, if fpDim U ≠ 1 ∧ fpDim U = d1 then (fc S₁ S₁ U : ℤ) else 0,
          ∑ U : SC IX, if fpDim U ≠ 1 ∧ fpDim U ≠ d1 then (fc S₁ S₁ U : ℤ) else 0, ?_⟩

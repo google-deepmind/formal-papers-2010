@@ -67,6 +67,8 @@ of `(ℤ/nℤ)ˣ`.
 * `isTotallyReal_of_mem_cyclotomic_of_im_zero`: a real element of `ℚ(ζ_n)` is totally real.
 * `numRoots_mul_rootOfUnity`, `house_mul_rootOfUnity`, `normTrace_mul_rootOfUnity`: the three
   invariants of a cyclotomic integer do not change under multiplication by a root of unity.
+* `zeta_pow_mod`, `zeta_eq_zeta_mul_pow`, `zeta_mul_pow_left`, `zeta_zpow_eq_pow`: arithmetic of
+  powers of `zeta N`: reduction of exponents modulo `N` and change of the order `N`.
 
 ## Implementation notes
 
@@ -198,7 +200,7 @@ lemma IsRootOfUnity.inv {z : ℂ} (hz : IsRootOfUnity z) : IsRootOfUnity z⁻¹ 
   rcases hz with ⟨n, hn, hpow⟩
   exact ⟨n, hn, by rw [inv_pow, hpow, inv_one]⟩
 
-lemma IsRootOfUnity.star_conj {z : ℂ} (hz : IsRootOfUnity z) : IsRootOfUnity (star z) := by
+protected lemma IsRootOfUnity.star {z : ℂ} (hz : IsRootOfUnity z) : IsRootOfUnity (star z) := by
   rw [hz.star_eq_inv]; exact hz.inv
 
 lemma IsRootOfUnity.pow {z : ℂ} (hz : IsRootOfUnity z) (k : ℕ) : IsRootOfUnity (z ^ k) := by
@@ -392,11 +394,11 @@ lemma IsCyclotomicInt.mul {α β : ℂ} (hα : IsCyclotomicInt α) (hβ : IsCycl
     (Complex.cyclotomicIntermediateField_le_of_dvd (Nat.mul_pos hm hn).ne' (dvd_mul_left n m) hnb)
 
 /-- The complex conjugate of a cyclotomic integer is a cyclotomic integer. -/
-lemma IsCyclotomicInt.star_conj {β : ℂ} (hβ : IsCyclotomicInt β) :
+protected lemma IsCyclotomicInt.star {β : ℂ} (hβ : IsCyclotomicInt β) :
     IsCyclotomicInt (star β) := by
   obtain ⟨k, f, hf, rfl⟩ := (isCyclotomicInt_iff_exists_sum_rootsOfUnity β).mp hβ
   exact isCyclotomicInt_of_eq_sum_rootsOfUnity (fun i => star (f i))
-    (fun i => (hf i).star_conj) (map_sum (starRingEnd ℂ) _ _)
+    (fun i => (hf i).star) (map_sum (starRingEnd ℂ) _ _)
 
 /-! ### The number of roots of unity needed to write `β` -/
 
@@ -491,11 +493,11 @@ lemma numRoots_star {β : ℂ} (hβ : IsCyclotomicInt β) : numRoots (star β) =
   have hle : ∀ {x : ℂ}, IsCyclotomicInt x → numRoots (star x) ≤ numRoots x := by
     intro x hx
     obtain ⟨f, hf, hsum⟩ := numRoots_mem_of_isCyclotomicInt hx
-    refine numRoots_le_of_eq_sum (fun i => star (f i)) (fun i => (hf i).star_conj) ?_
+    refine numRoots_le_of_eq_sum (fun i => star (f i)) (fun i => (hf i).star) ?_
     rw [← star_sum]
     exact congr_arg star hsum
   apply le_antisymm (hle hβ)
-  simpa [star_star] using hle hβ.star_conj
+  simpa [star_star] using hle hβ.star
 
 /-- `numRoots` of a cyclotomic integer is invariant under every ring automorphism of `ℂ`. -/
 lemma numRoots_map_ringEquiv {β : ℂ} (hβ : IsCyclotomicInt β) (σ : ℂ ≃+* ℂ) :
@@ -1238,5 +1240,73 @@ lemma house_neg_two : house (-2 : ℂ) = 2 := by
   have h2 : IsCyclotomicInt (2 : ℂ) := by
     simpa [one_add_one_eq_two] using IsCyclotomicInt.one.add IsCyclotomicInt.one
   rw [house_neg h2, house_two]
+
+/-! ### Arithmetic of powers of `zeta N` -/
+
+/-- Exponents of `zeta N` may be reduced modulo `N`. -/
+lemma zeta_pow_mod (N : ℕ) (k : ℕ) : zeta N ^ k = zeta N ^ (k % N) := by
+  by_cases hN : N = 0
+  · subst hN; simp
+  · conv_lhs => rw [← Nat.mod_add_div k N]
+    rw [pow_add, pow_mul, zeta_pow_self, one_pow, mul_one]
+
+/-- `ζ_d = ζ_{dk} ^ k`. -/
+lemma zeta_eq_zeta_mul_pow {d k : ℕ} (hd : 0 < d) (hk : 0 < k) :
+    zeta d = zeta (d * k) ^ k := by
+  rw [zeta_def_of_ne_zero hd.ne', zeta_def_of_ne_zero (Nat.mul_pos hd hk).ne',
+    ← Complex.exp_nat_mul]
+  congr 1
+  have hk0 : (k : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hk.ne'
+  push_cast
+  field_simp [hk0]
+
+/-- `ζ_d ^ a = ζ_{dk} ^ (k * a)`. -/
+lemma zeta_pow_eq_zeta_mul {d k a : ℕ} (hd : 0 < d) (hk : 0 < k) :
+    zeta d ^ a = zeta (d * k) ^ (k * a) := by
+  rw [zeta_eq_zeta_mul_pow hd hk, ← pow_mul]
+
+/-- Product of two powers of `zeta N`, with the exponent reduced modulo `N`. -/
+lemma zeta_mul_zeta_pow {N a b : ℕ} :
+    zeta N ^ a * zeta N ^ b = zeta N ^ ((a + b) % N) := by
+  rw [← pow_add, zeta_pow_mod]
+
+/-- `-1 = ζ_{2m} ^ m`. -/
+lemma neg_one_eq_zeta_even (m : ℕ) (hm : 0 < m) : (-1 : ℂ) = zeta (2 * m) ^ m := by
+  rw [zeta_def_of_ne_zero (by omega), ← Complex.exp_nat_mul]
+  have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
+  have hexp : (m : ℂ) * (2 * Real.pi * Complex.I / ((2 * m : ℕ) : ℂ)) = Real.pi * Complex.I := by
+    push_cast; field_simp [hm0]
+  rw [hexp, Complex.exp_pi_mul_I]
+
+/-- An integer power of `zeta N` as a natural power with exponent in `[0, N)`. -/
+lemma zeta_zpow_eq_pow {N : ℕ} (hN : 0 < N) (z : ℤ) :
+    zeta N ^ z = zeta N ^ (z % (N : ℤ)).toNat := by
+  have hdiv : z % (N : ℤ) + (N : ℤ) * (z / (N : ℤ)) = z := Int.emod_add_mul_ediv z (N : ℤ)
+  have hnn : 0 ≤ z % (N : ℤ) := Int.emod_nonneg z (Int.natCast_ne_zero.mpr hN.ne')
+  have h1 : zeta N ^ z = zeta N ^ (z % (N : ℤ)) * (zeta N ^ (N : ℤ)) ^ (z / (N : ℤ)) := by
+    rw [← zpow_mul, ← zpow_add₀ (zeta_ne_zero N), hdiv]
+  rw [zpow_natCast, zeta_pow_self, one_zpow, mul_one] at h1
+  rw [h1, ← zpow_natCast, Int.toNat_of_nonneg hnn]
+
+lemma isRootOfUnity_zeta_pow (N : ℕ) (hN : 0 < N) (a : ℕ) : IsRootOfUnity (zeta N ^ a) :=
+  (isRootOfUnity_zeta hN).pow a
+
+lemma isRootOfUnity_zeta_zpow (N : ℕ) (hN : 0 < N) (z : ℤ) : IsRootOfUnity (zeta N ^ z) := by
+  rw [zeta_zpow_eq_pow hN]; exact isRootOfUnity_zeta_pow N hN _
+
+/-- `ζ_{ab} ^ a = ζ_b`. -/
+lemma zeta_mul_pow_left {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
+    zeta (a * b) ^ a = zeta b := by
+  have hab : a * b ≠ 0 := (Nat.mul_pos ha hb).ne'
+  rw [zeta_def_of_ne_zero hab, zeta_def_of_ne_zero hb.ne', ← Complex.exp_nat_mul]
+  congr 1
+  push_cast
+  have haC : (a : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr ha.ne'
+  field_simp
+
+/-- Product of two powers of `zeta N` with exponents in `Fin N`. -/
+lemma zeta_pow_add_fin {N : ℕ} (a b : Fin N) :
+    zeta N ^ a.val * zeta N ^ b.val = zeta N ^ (a + b).val := by
+  rw [← pow_add, zeta_pow_mod, Fin.val_add]
 
 end Papers.arxiv_1004_0665

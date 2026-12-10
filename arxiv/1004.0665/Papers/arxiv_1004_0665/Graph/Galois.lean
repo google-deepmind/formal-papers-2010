@@ -42,7 +42,7 @@ each of size bounded independently of `m`:
 * eigenvalues of the form `ζ + ζ⁻¹` with `ζ` a root of unity, bounded using
   `mann_cyclotomic_root_order_bound`;
 * the remaining eigenvalues `λ` with `normTrace (λ ^ 2 - 2) < 9 / 4`. By a weak form of
-  Corollary 9.0.3 (`real_cyclotomic_normTrace_ge_nine_fourths_or_deg_le`) such a `λ ^ 2 - 2` has
+  Corollary 9.0.3 (`nine_fourths_le_normTrace_or_card_conjFinset_le_of_real`) such a `λ ^ 2 - 2` has
   at most `48` conjugates, one of which is `μ ^ 2 - 2` for an eigenvalue `μ` with `|μ| > 2`, so
   there are at most `192 * |V|` of them. This counting argument takes the place of Lemma 10.1.5,
   which bounds the number of times two explicit polynomials can divide `P_n`; that lemma is not
@@ -245,7 +245,7 @@ private lemma rootMultiplicity_extendRecipPoly_le_of_ge {V : Type*} [Fintype V] 
   intro D A B
   have hAne : A ≠ 0 := by
     intro h0
-    have := graphPolyA_coeff_top Γ v
+    have := graphPolyA_coeff_two_mul_card Γ v
     rw [show graphPolyA Γ v = A from rfl, h0, Polynomial.coeff_zero] at this
     exact zero_ne_one this
   obtain ⟨N_rep, hN_rep⟩ := exists_unitCircle_rootMultiplicity_le hAne (natDegree_graphPolyA_le Γ v)
@@ -708,7 +708,7 @@ private lemma gg_badCyc_mem_roots {V : Type*} [Fintype V] [DecidableEq V]
   set L := polyL1Norm A
   set M_ord := (2 * D).factorial * primorial (2 * L)
   have hAdeg : A.natDegree ≤ D := natDegree_graphPolyA_le Γ v
-  have hAlead : A.coeff D ≠ 0 := by rw [graphPolyA_coeff_top]; exact one_ne_zero
+  have hAlead : A.coeff D ≠ 0 := by rw [graphPolyA_coeff_two_mul_card]; exact one_ne_zero
   have hAne : A ≠ 0 := fun h0 => hAlead (by rw [h0, Polynomial.coeff_zero])
   have hAℂ_ne : A.map (Int.castRingHom ℂ) ≠ 0 := by
     intro h0; apply hAne; ext k
@@ -869,7 +869,7 @@ private lemma gg_badCyc_card_le {V : Type*} [Fintype V] [DecidableEq V]
 
 /-- Assume `λ ^ 2` is a cyclotomic integer for every simple eigenvalue `λ`. Suppose `λ_i` is a
 simple eigenvalue, not of the form `ζ + ζ⁻¹`, with `normTrace (λ_i ^ 2 - 2) < 9 / 4`. Then, by
-`real_cyclotomic_normTrace_ge_nine_fourths_or_deg_le` (a weak form of Corollary 9.0.3),
+`nine_fourths_le_normTrace_or_card_conjFinset_le_of_real` (a weak form of Corollary 9.0.3),
 `λ_i ^ 2 - 2` has at most `48` conjugates, and one of them is `λ_j ^ 2 - 2` for an eigenvalue
 with `|λ_j| > 2`. -/
 private lemma gg_badLow_exists_big {V : Type*} [Fintype V] [DecidableEq V]
@@ -907,7 +907,7 @@ private lemma gg_badLow_exists_big {V : Type*} [Fintype V] [DecidableEq V]
   have hβ_real : (((eigs i : ℂ) ^ 2 - 2)).im = 0 := by
     rw [show ((eigs i : ℂ) ^ 2 - 2) = (((eigs i ^ 2 - 2 : ℝ) : ℂ)) by push_cast; rfl]
     exact Complex.ofReal_im _
-  rcases real_cyclotomic_normTrace_ge_nine_fourths_or_deg_le hβ_cyc hβ_real with
+  rcases nine_fourths_le_normTrace_or_card_conjFinset_le_of_real hβ_cyc hβ_real with
     ⟨ω, hω, hω_eq⟩ | hge94 | ⟨hdeg48, hhouse⟩
   · exact absurd (isRootOfUnity_of_sq_sub_two_eq hω hω_eq) hnot_cyc
   · linarith
@@ -1360,7 +1360,7 @@ theorem isDynkinAD_or_exists_simple_eigenvalue_sq_not_abelian {V : Type*} [Finty
   set D : ℕ := 2 * Fintype.card V
   set A : ℤ[X] := graphPolyA Γ v
   have hAdeg : A.natDegree ≤ D := natDegree_graphPolyA_le Γ v
-  have hAlead : A.coeff D ≠ 0 := by rw [graphPolyA_coeff_top]; exact one_ne_zero
+  have hAlead : A.coeff D ≠ 0 := by rw [graphPolyA_coeff_two_mul_card]; exact one_ne_zero
   have hAne : A ≠ 0 := fun h0 => hAlead (by rw [h0, Polynomial.coeff_zero])
   set B : ℚ[X] := EuclideanDomain.gcd (A.map (Int.castRingHom ℚ))
     ((polyRev D A).map (Int.castRingHom ℚ))

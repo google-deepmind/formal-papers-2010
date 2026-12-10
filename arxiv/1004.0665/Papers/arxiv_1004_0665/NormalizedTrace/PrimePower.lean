@@ -37,22 +37,17 @@ divides `N`.
 It also collects facts about the field `ℚ(ζ_420)` needed for Theorem 5.0.13, including the
 observation that `(1 + √5) / √2` does not lie in it.
 
-## Main definitions
-
-* `unitsCrtEquiv`: the Chinese remainder isomorphism `(ZMod (p * M))ˣ ≃* (ZMod p)ˣ × (ZMod M)ˣ`
-  for a prime `p ∤ M`.
-
 ## Main results
 
 * `mem_cyclotomic_of_isGaloisConjugate`, `cyclotomicIntermediateField_two_mul_le`: `ℚ(ζ_N)` is
   closed under Galois conjugation, and `ℚ(ζ_{2M}) = ℚ(ζ_M)` for odd `M`.
-* `crt_cyclotomicRingHom_apply_sum`, `crt_cyclotomicRingHom_apply_left_right`: the action of the
-  automorphism of `ℚ(ζ_{pM})` with components `(k, v)` on `ℚ(ζ_p)`, on `ℚ(ζ_M)`, and on
-  expansions `∑ i, α i * ζ ^ i`.
+* `crt_cyclotomicRingHom_apply_left_right`: the automorphism of `ℚ(ζ_{pM})` with components
+  `(k, v)` under `unitsCrtEquiv` restricts to the automorphisms `v` of `ℚ(ζ_M)` and `k` of
+  `ℚ(ζ_p)`.
 * `exc1_mem_CF420`, `exc2_mem_CF420`, `exc3_mem_CF420`, `exc4_not_mem_CF420`: of the four
   exceptional numbers `(√3 + √7) / 2`, `√5`, `1 + 2 cos (2π / 7)`, `(1 + √5) / √2`, the first
   three lie in `ℚ(ζ_420)` and the last does not.
-* `exc4_counterexample_literal_firstbound`: `(1 + √5) / √2` satisfies the hypotheses of
+* `exc4_counterexample_printed_conductor_bound`: `(1 + √5) / √2` satisfies the hypotheses of
   Theorem 5.0.13 as printed but neither of its conclusions.
 * `prime_pow_conductor_eq_four`: Sections 5.3 to 5.6. If `β` is a totally real cyclotomic integer
   with `6 ≤ numRoots β` and `normTrace β < 23 / 6`, and `N` is the least `N` with `β ∈ ℚ(ζ_N)`,
@@ -109,42 +104,6 @@ lemma cyclotomicIntermediateField_two_mul_le {M : ℕ} (hM : 0 < M) (hodd : Odd 
       rw [neg_pow, hodd.neg_one_pow, h1]; ring
     have hmem : -z ∈ CF M := Complex.mem_cyclotomicIntermediateField_of_pow_eq_one hneg
     simpa using (CF M).neg_mem hmem
-
-/-- The Chinese remainder isomorphism `(ZMod (p * M))ˣ ≃* (ZMod p)ˣ × (ZMod M)ˣ` for a prime `p`
-not dividing `M`. -/
-noncomputable def unitsCrtEquiv {p M : ℕ} (hp : p.Prime) (hndvd : ¬ p ∣ M) :
-    (ZMod (p * M))ˣ ≃* (ZMod p)ˣ × (ZMod M)ˣ :=
-  (Units.mapEquiv (ZMod.chineseRemainder (hp.coprime_iff_not_dvd.mpr hndvd)).toMulEquiv).trans
-    MulEquiv.prodUnits
-
-/-- For a prime `p ∤ M`, the automorphism of `ℚ(ζ_{pM})` with components `(k, v)` under
-`unitsCrtEquiv` sends `∑ i : Fin p, α i * ζ ^ i`, where `α i ∈ ℚ(ζ_M)` and `ζ` is a primitive
-`p`-th root of unity, to `∑ i, cHom M v (α i) * ζ ^ (k * i)`. -/
-lemma crt_cyclotomicRingHom_apply_sum {p M : ℕ} [NeZero p] [NeZero M] [NeZero (p * M)]
-    (hp : p.Prime) (hndvd : ¬ p ∣ M) {ζ : ℂ} (hζ : IsPrimitiveRoot ζ p) {α : Fin p → ℂ}
-    (hα : ∀ i, α i ∈ Complex.cyclotomicIntermediateField M)
-    (k : (ZMod p)ˣ) (v : (ZMod M)ˣ) :
-    Complex.cyclotomicRingHom (p * M) ((unitsCrtEquiv hp hndvd).symm (k, v))
-      (∑ i : Fin p, α i * ζ ^ (i : ℕ)) =
-      ∑ i : Fin p, Complex.cyclotomicRingHom M v (α i) * ζ ^ ((k : ZMod p).val * (i : ℕ)) := by
-  set u := (unitsCrtEquiv hp hndvd).symm (k, v)
-  have hap : ZMod.chineseRemainder (hp.coprime_iff_not_dvd.mpr hndvd) (u : ZMod (p * M)) =
-      ((k : ZMod p), (v : ZMod M)) := by
-    have h := (unitsCrtEquiv hp hndvd).apply_symm_apply (k, v)
-    exact Prod.ext (congrArg (fun x => (x.fst : ZMod p)) h)
-      (congrArg (fun x => (x.snd : ZMod M)) h)
-  rw [← ZMod.natCast_zmod_val (u : ZMod (p * M)), map_natCast] at hap
-  rw [map_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [map_mul, map_pow,
-    cyclotomicRingHom_eq_of_dvd (dvd_mul_left M p) u v
-      ((ZMod.natCast_eq_natCast_iff ..).mp (by
-        simpa [ZMod.natCast_zmod_val] using congrArg Prod.snd hap)) (hα i),
-    cyclotomicRingHom_eq_of_dvd (dvd_mul_right p M) u k
-      ((ZMod.natCast_eq_natCast_iff ..).mp (by
-        simpa [ZMod.natCast_zmod_val] using congrArg Prod.fst hap))
-      (Complex.mem_cyclotomicIntermediateField_of_pow_eq_one hζ.pow_eq_one),
-    Complex.cyclotomicRingHom_apply_of_pow_eq_one k hζ.pow_eq_one, ← pow_mul]
 
 /-- For a prime `p ∤ M`, the automorphism of `ℚ(ζ_{pM})` with components `(k, v)` under
 `unitsCrtEquiv` restricts to `cHom M v` on `ℚ(ζ_M)` and to `cHom p k` on `ℚ(ζ_p)`. -/
@@ -394,7 +353,7 @@ lemma exc4_not_mem_CF420 : (exc4 : ℂ) ∉ Complex.cyclotomicIntermediateField 
 cyclotomic integer with `house exc4 < 76 / 33` and `3 ≤ numRoots exc4`, but
 `house exc4 ≠ (1 + √13) / 2` and `exc4 ∉ ℚ(ζ_420)` (it lies in `ℚ(ζ_40)`). The repaired statement
 `conductor_dvd_420_or_house_eq` adds `house β = (1 + √5) / √2` as a third alternative. -/
-theorem exc4_counterexample_literal_firstbound :
+theorem exc4_counterexample_printed_conductor_bound :
     IsCyclotomicInt (exc4 : ℂ) ∧ IsTotallyReal (exc4 : ℂ) ∧
     house (exc4 : ℂ) < 76 / 33 ∧ 3 ≤ numRoots (exc4 : ℂ) ∧
     house (exc4 : ℂ) ≠ (1 + Real.sqrt 13) / 2 ∧
@@ -484,11 +443,11 @@ private lemma case2_X2_contradiction {β a ζ : ℂ} {i : ℤ}
   · have h1 : numRoots (a * ζ ^ i) = numRoots a := by
       rw [mul_comm]; exact numRoots_mul_rootOfUnity ha (hζ.zpow i)
     have h2' : numRoots (star a * ζ ^ (-i)) = numRoots a := by
-      rw [mul_comm, numRoots_mul_rootOfUnity ha.star_conj (hζ.zpow (-i)), numRoots_star ha]
+      rw [mul_comm, numRoots_mul_rootOfUnity ha.star (hζ.zpow (-i)), numRoots_star ha]
     have hle : numRoots β ≤ numRoots (a * ζ ^ i) + numRoots (star a * ζ ^ (-i)) := by
       rw [hβ]
       exact numRoots_add_le (ha.mul (.of_isRootOfUnity (hζ.zpow i)))
-        (ha.star_conj.mul (.of_isRootOfUnity (hζ.zpow (-i))))
+        (ha.star.mul (.of_isRootOfUnity (hζ.zpow (-i))))
     omega
   · have h3 : 3 ≤ numRoots a := by omega
     have hMa : 2 ≤ normTrace a := two_le_normTrace_of_three_le_numRoots ha h3
@@ -515,12 +474,12 @@ private lemma case2_X3_contradiction {β a g ζ : ℂ} {i j : ℤ}
     · have h1 : numRoots (a * ζ ^ i) = numRoots a := by
         rw [mul_comm]; exact numRoots_mul_rootOfUnity ha (hζ.zpow i)
       have h2 : numRoots (star a * ζ ^ (-i)) = numRoots a := by
-        rw [mul_comm, numRoots_mul_rootOfUnity ha.star_conj (hζ.zpow (-i)), numRoots_star ha]
+        rw [mul_comm, numRoots_mul_rootOfUnity ha.star (hζ.zpow (-i)), numRoots_star ha]
       have h3 : numRoots (g * ζ ^ j) = numRoots g := by
         rw [mul_comm]; exact numRoots_mul_rootOfUnity hg (hζ.zpow j)
       have hci1 : IsCyclotomicInt (a * ζ ^ i) := ha.mul (.of_isRootOfUnity (hζ.zpow i))
       have hci2 : IsCyclotomicInt (star a * ζ ^ (-i)) :=
-        ha.star_conj.mul (.of_isRootOfUnity (hζ.zpow (-i)))
+        ha.star.mul (.of_isRootOfUnity (hζ.zpow (-i)))
       have hci3 : IsCyclotomicInt (g * ζ ^ j) := hg.mul (.of_isRootOfUnity (hζ.zpow j))
       have hle : numRoots β ≤ numRoots (a * ζ ^ i) + numRoots (star a * ζ ^ (-i)) +
           numRoots (g * ζ ^ j) := by
@@ -659,7 +618,8 @@ private lemma prime_pow_conductor_p2_lt_three {β : ℂ} {N k M : ℕ}
     · exact ⟨r, Finset.mem_Icc.mpr ⟨by omega, hle⟩, ⟨x / ((2 ^ (k - 1) : ℕ) : ℤ), by omega⟩⟩
     · exact ⟨r - ((2 ^ (k - 1) : ℕ) : ℤ), Finset.mem_Icc.mpr ⟨by omega, by omega⟩,
         ⟨x / ((2 ^ (k - 1) : ℕ) : ℤ) + 1, by ring_nf; omega⟩⟩
-  obtain ⟨α, hα, hβsum⟩ := exists_cyclotomic_decomp_case2 Nat.prime_two hk2 hM_pos hpM hp2M hζprim
+  obtain ⟨α, hα, hβsum⟩ := exists_cyclotomic_decomp_of_prime_pow_dvd Nat.prime_two hk2 hM_pos hpM
+      hp2M hζprim
     hS_rep hβ.isIntegral (hqM.symm ▸ hN_mem)
   have hreal_sum : (∑ i ∈ S, α i * ζ ^ i).im = 0 := hβsum ▸ hreal.im_eq_zero
   have htwo := cyclotomic_decomp_real_two hk2 hM_pos hpM (by simpa using hp2M) hζprim
@@ -768,7 +728,8 @@ private lemma prime_pow_conductor_odd_false {β : ℂ} {N p k M : ℕ}
     · exact ⟨r, Finset.mem_Icc.mpr ⟨by omega, hle⟩, ⟨x / ((p ^ (k - 1) : ℕ) : ℤ), by omega⟩⟩
     · exact ⟨r - ((p ^ (k - 1) : ℕ) : ℤ), Finset.mem_Icc.mpr ⟨by omega, by omega⟩,
         ⟨x / ((p ^ (k - 1) : ℕ) : ℤ) + 1, by ring_nf; omega⟩⟩
-  obtain ⟨α, hα, hβsum⟩ := exists_cyclotomic_decomp_case2 hp hk2 hM_pos hpM hp2M hζprim hS_rep
+  obtain ⟨α, hα, hβsum⟩ := exists_cyclotomic_decomp_of_prime_pow_dvd hp hk2 hM_pos hpM hp2M hζprim
+      hS_rep
     hβ.isIntegral (hqM.symm ▸ hN_mem)
   have hreal_sum : (∑ i ∈ S, α i * ζ ^ i).im = 0 := hβsum ▸ hreal.im_eq_zero
   have hstar := cyclotomic_decomp_real_odd hp hk2 hM_pos hpM hp2M hζprim hS_symm hS_inj

@@ -43,7 +43,8 @@ of unity and permutation of the terms.
 * `minimalVanishing_even_le_ten_cosetSplit`: the same classification with the 8-term and 10-term
   families expressed through `IsFiveCosetSplit` and `IsSevenCosetSplit`; this is the form used in
   the proof of Lemma 4.1.3.
-* `printed_vanishingSum8b_not_minimal`, `printed_vanishingSum8c_not_minimal`: the second and
+* `printed_second_eight_term_sum_not_minimal`, `printed_third_eight_term_sum_not_minimal`: the
+  second and
   third 8-term sums as printed in the paper are not minimal.
 * `fiveCosetSplit_translate`, `sevenCosetSplit_translate`: rotating a coset split by a power of
   `ζ₅`, respectively `ζ₇`, translates the set of doubled residues.
@@ -72,52 +73,7 @@ open Complex
 
 namespace Papers.arxiv_1004_0665
 
-/-! ### Arithmetic of powers of `zeta N` -/
-
-/-- Exponents of `zeta N` may be reduced modulo `N`. -/
-lemma zeta_pow_mod (N : ℕ) (k : ℕ) : zeta N ^ k = zeta N ^ (k % N) := by
-  by_cases hN : N = 0
-  · subst hN; simp
-  · conv_lhs => rw [← Nat.mod_add_div k N]
-    rw [pow_add, pow_mul, zeta_pow_self, one_pow, mul_one]
-
-/-- `ζ_d = ζ_{dk} ^ k`. -/
-lemma zeta_eq_zeta_mul_pow {d k : ℕ} (hd : 0 < d) (hk : 0 < k) :
-    zeta d = zeta (d * k) ^ k := by
-  rw [zeta_def_of_ne_zero hd.ne', zeta_def_of_ne_zero (Nat.mul_pos hd hk).ne',
-    ← Complex.exp_nat_mul]
-  congr 1
-  have hk0 : (k : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hk.ne'
-  push_cast
-  field_simp [hk0]
-
-/-- `ζ_d ^ a = ζ_{dk} ^ (k * a)`. -/
-lemma zeta_pow_eq_zeta_mul {d k a : ℕ} (hd : 0 < d) (hk : 0 < k) :
-    zeta d ^ a = zeta (d * k) ^ (k * a) := by
-  rw [zeta_eq_zeta_mul_pow hd hk, ← pow_mul]
-
-/-- Product of two powers of `zeta N`, with the exponent reduced modulo `N`. -/
-lemma zeta_mul_zeta_pow {N a b : ℕ} :
-    zeta N ^ a * zeta N ^ b = zeta N ^ ((a + b) % N) := by
-  rw [← pow_add, zeta_pow_mod]
-
-/-- `-1 = ζ_{2m} ^ m`. -/
-lemma neg_one_eq_zeta_even (m : ℕ) (hm : 0 < m) : (-1 : ℂ) = zeta (2 * m) ^ m := by
-  rw [zeta_def_of_ne_zero (by omega), ← Complex.exp_nat_mul]
-  have hm0 : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
-  have hexp : (m : ℂ) * (2 * Real.pi * Complex.I / ((2 * m : ℕ) : ℂ)) = Real.pi * Complex.I := by
-    push_cast; field_simp [hm0]
-  rw [hexp, Complex.exp_pi_mul_I]
-
-/-- An integer power of `zeta N` as a natural power with exponent in `[0, N)`. -/
-lemma zeta_zpow_eq_pow {N : ℕ} (hN : 0 < N) (z : ℤ) :
-    zeta N ^ z = zeta N ^ (z % (N : ℤ)).toNat := by
-  have hdiv : z % (N : ℤ) + (N : ℤ) * (z / (N : ℤ)) = z := Int.emod_add_mul_ediv z (N : ℤ)
-  have hnn : 0 ≤ z % (N : ℤ) := Int.emod_nonneg z (Int.natCast_ne_zero.mpr hN.ne')
-  have h1 : zeta N ^ z = zeta N ^ (z % (N : ℤ)) * (zeta N ^ (N : ℤ)) ^ (z / (N : ℤ)) := by
-    rw [← zpow_mul, ← zpow_add₀ (zeta_ne_zero N), hdiv]
-  rw [zpow_natCast, zeta_pow_self, one_zpow, mul_one] at h1
-  rw [h1, ← zpow_natCast, Int.toNat_of_nonneg hnn]
+/-! ### The Galois action on powers of `zeta N` -/
 
 /-- The Galois automorphism of `ℚ(ζ_N)` attached to `u : (ZMod N)ˣ` sends `ζ_N ^ a` to
 `ζ_N ^ (u * a)`. -/
@@ -131,12 +87,6 @@ lemma cyclotomicRingHom_zeta_pow {N : ℕ} [NeZero N] (u : (ZMod N)ˣ) (a : ℕ)
     rw [Complex.cyclotomicRingHom_apply, Complex.cyclotomicRingEquiv_coe _ u ⟨zeta N, hmem⟩]
     exact congr_arg Subtype.val happ
   rw [map_pow, h1, ← pow_mul, zeta_pow_mod]
-
-lemma isRootOfUnity_zeta_pow (N : ℕ) (hN : 0 < N) (a : ℕ) : IsRootOfUnity (zeta N ^ a) :=
-  (isRootOfUnity_zeta hN).pow a
-
-lemma isRootOfUnity_zeta_zpow (N : ℕ) (hN : 0 < N) (z : ℤ) : IsRootOfUnity (zeta N ^ z) := by
-  rw [zeta_zpow_eq_pow hN]; exact isRootOfUnity_zeta_pow N hN _
 
 /-! ### The eleven sums of Theorem 4.1.2 -/
 
@@ -163,7 +113,8 @@ lemma vanishingSum8a_eq : vanishingSum8a =
 /-- The second 8-term sum of Theorem 4.1.2, in corrected form:
 `(ζ₆ + ζ₆⁵) + ζ₅ (ζ₆ + ζ₆⁵) + ζ₅² (ζ₆ + ζ₆⁵) + ζ₅³ + ζ₅⁴ = 0`, the five-coset split with doubled
 residues `D = {0, 1, 2}`. The 8-term sums of `30`th roots of unity printed in the paper are not
-minimal (`printed_vanishingSum8b_not_minimal`, `printed_vanishingSum8c_not_minimal`); this sum
+minimal (`printed_second_eight_term_sum_not_minimal`, `printed_third_eight_term_sum_not_minimal`);
+this sum
 and `vanishingSum8c` replace them. -/
 @[expose] noncomputable def vanishingSum8b : Fin 8 → ℂ :=
   ![zeta 6, zeta 6 ^ 5, zeta 5 * zeta 6, zeta 5 * zeta 6 ^ 5,
@@ -232,7 +183,7 @@ of Theorem 4.1.2. Up to rotation it is the seven-coset split with doubled residu
 /-- The second 8-term sum as printed in Theorem 4.1.2 of the paper,
 `ζ₆ + ζ₆⁵ + ζ₃₀⁴ + ζ₃₀¹⁰ + ζ₃₀¹¹ + ζ₃₀¹⁷ + ζ₃₀²³ + ζ₃₀²⁴`, is not a minimal vanishing sum: its
 terms `ζ₆⁵ = ζ₃₀²⁵` and `ζ₃₀¹⁰` already sum to zero. The corrected sum is `vanishingSum8b`. -/
-theorem printed_vanishingSum8b_not_minimal :
+theorem printed_second_eight_term_sum_not_minimal :
     ¬ rootsOfUnity.IsMinimalVanishingRootSum
       ![zeta 6, zeta 6 ^ 5, zeta 30 ^ 4, zeta 30 ^ 10, zeta 30 ^ 11, zeta 30 ^ 17,
         zeta 30 ^ 23, zeta 30 ^ 24] := by
@@ -258,7 +209,7 @@ theorem printed_vanishingSum8b_not_minimal :
 /-- The third 8-term sum as printed in Theorem 4.1.2 of the paper,
 `ζ₆ + ζ₆⁵ + ζ₃₀ + ζ₃₀² + ζ₃₀¹² + ζ₃₀¹³ + ζ₃₀¹⁹ + ζ₃₀²⁰`, is not a minimal vanishing sum: its
 terms `ζ₆ = ζ₃₀⁵` and `ζ₃₀²⁰` already sum to zero. The corrected sum is `vanishingSum8c`. -/
-theorem printed_vanishingSum8c_not_minimal :
+theorem printed_third_eight_term_sum_not_minimal :
     ¬ rootsOfUnity.IsMinimalVanishingRootSum
       ![zeta 6, zeta 6 ^ 5, zeta 30, zeta 30 ^ 2, zeta 30 ^ 12, zeta 30 ^ 13,
         zeta 30 ^ 19, zeta 30 ^ 20] := by

@@ -82,10 +82,10 @@ private lemma mem_21_of_mem_7 {x : ℂ} (hx : x ∈ Complex.cyclotomicIntermedia
 
 private lemma exists_zeta21_of_zeta3_zeta7 (a : Fin 3) (b : Fin 7) :
     ∃ r : Fin 21, zeta 3 ^ a.val * zeta 7 ^ b.val = zeta 21 ^ r.val := by
-  have h3 : zeta 3 = zeta 21 ^ 7 := (zeta_mul_pow_left_field (by norm_num) (by norm_num)).symm
-  have h7 : zeta 7 = zeta 21 ^ 3 := (zeta_mul_pow_left_field (by norm_num) (by norm_num)).symm
+  have h3 : zeta 3 = zeta 21 ^ 7 := (zeta_mul_pow_left (by norm_num) (by norm_num)).symm
+  have h7 : zeta 7 = zeta 21 ^ 3 := (zeta_mul_pow_left (by norm_num) (by norm_num)).symm
   refine ⟨⟨(7 * a.val + 3 * b.val) % 21, Nat.mod_lt _ (by norm_num)⟩, ?_⟩
-  rw [h3, h7, ← pow_mul, ← pow_mul, ← pow_add, zeta_pow_mod_field]
+  rw [h3, h7, ← pow_mul, ← pow_mul, ← pow_add, zeta_pow_mod]
 
 /-- For algebraic integers `γ`, `δ` of `ℚ(ζ₇)`,
 `2 * normTrace (γ + δ * ζ₃) = normTrace γ + normTrace δ + normTrace (γ - δ)`. This is the

@@ -32,9 +32,9 @@ public theorem states that every such `β` in an explicit finite family has `hou
 
 * `bigcomp2_house_gt`: the enumeration proving Lemma 8.6.1, with `α` and `γ` both sums of two
   84th roots of unity.
-* `case85_lam0_A_house_gt`: Section 8.6.4 with `γ = ζ₈₄^i` a root of unity and
+* `case86_A_house_gt`: Section 8.6.4 with `γ = ζ₈₄^i` a root of unity and
   `α = γ + ζ₈₄^j + ζ₈₄^k` or `α = γ̄ + ζ₈₄^j + ζ₈₄^k`.
-* `case85_lam0_B_house_gt`: Section 8.6.4 with `γ = ζ₈₄^i + ζ₈₄^j` and `α = γ + ζ₈₄^k` or
+* `case86_B_house_gt`: Section 8.6.4 with `γ = ζ₈₄^i + ζ₈₄^j` and `α = γ + ζ₈₄^k` or
   `α = γ̄ + ζ₈₄^k`.
 
 The names `case85_lam0_*` refer to Section 8.6, not Section 8.5.
@@ -317,7 +317,7 @@ theorem bigcomp2_house_gt (d : ℕ) (j k l : Fin 84) (hd : d ∣ 84) (hd0 : 0 < 
 
 /-! ### Section 8.6.4 with `γ` a root of unity -/
 
-/-- The check for `case85_lam0_A_house_gt` at `γ = ζ₈₄^i` and `α = ζ₈₄^ge + ζ₈₄^j + ζ₈₄^k`, where
+/-- The check for `case86_A_house_gt` at `γ = ζ₈₄^i` and `α = ζ₈₄^ge + ζ₈₄^j + ζ₈₄^k`, where
 `ge` is `i` or `neg84 i` according to `flip`, and `mgg = 24 * normTrace (γ - γ̄)`. It passes if a
 difference in Cassels' identity vanishes, if the identity forces `normTrace β ≥ 23 / 6`, or if
 `β` has a large conjugate. -/
@@ -574,7 +574,7 @@ private lemma finalReductionCheckB_lam0A_hasLargeConj (flip : Bool) (d : ℕ) (j
 `α = g + ζ₈₄^j + ζ₈₄^k` with `j ≤ k`, where `g = γ` if `flip = false` and `g = γ̄` if
 `flip = true`, and let `β = α ζ₅ + ᾱ ζ₅⁴ + γ ζ₅² + γ̄ ζ₅³`. If `γ` is not real, `α` is nonzero
 and not real, `α ∉ {γ, γ̄}` and `normTrace β < 23 / 6`, then `house β > 76 / 33`. -/
-theorem case85_lam0_A_house_gt (flip : Bool) (d : ℕ) (j k : Fin 84) (hd : d ∣ 84) (hd0 : 0 < d)
+theorem case86_A_house_gt (flip : Bool) (d : ℕ) (j k : Fin 84) (hd : d ∣ 84) (hd0 : 0 < d)
     (hjk : j.val ≤ k.val)
     (hγs : zeta 84 ^ (d % 84) ≠ star (zeta 84 ^ (d % 84)))
     (hα0 : (if flip then star (zeta 84 ^ (d % 84)) else zeta 84 ^ (d % 84)) +
@@ -684,7 +684,7 @@ theorem case85_lam0_A_house_gt (flip : Bool) (d : ℕ) (j k : Fin 84) (hd : d �
 
 /-! ### Section 8.6.4 with `γ` a sum of two roots of unity -/
 
-/-- The check for `case85_lam0_B_house_gt` at `γ = ζ₈₄^d + ζ₈₄^j`, over all
+/-- The check for `case86_B_house_gt` at `γ = ζ₈₄^d + ζ₈₄^j`, over all
 `α = g + ζ₈₄^k` with `g = γ` or `g = γ̄` according to `flip`. It passes if `gcd(j, 84) < d`, if
 `γ = 0`, if a difference in Cassels' identity vanishes, if the identity forces
 `normTrace β ≥ 23 / 6`, or if `β` has a large conjugate. -/
@@ -917,7 +917,7 @@ private lemma finalReductionCheckB_lam0B_hasLargeConj (flip : Bool) (d : ℕ) (j
 `flip = false` and `g = γ̄` if `flip = true`, and let `β = α ζ₅ + ᾱ ζ₅⁴ + γ ζ₅² + γ̄ ζ₅³`. If
 `α` and `γ` are nonzero and not real, `α ∉ {γ, γ̄}` and `normTrace β < 23 / 6`, then
 `house β > 76 / 33`. -/
-theorem case85_lam0_B_house_gt (flip : Bool) (d : ℕ) (j k : Fin 84) (hd : d ∣ 84) (hd0 : 0 < d)
+theorem case86_B_house_gt (flip : Bool) (d : ℕ) (j k : Fin 84) (hd : d ∣ 84) (hd0 : 0 < d)
     (hdj : d ≤ Nat.gcd j.val 84)
     (hγ0 : zeta 84 ^ (d % 84) + zeta 84 ^ j.val ≠ 0)
     (hγs : zeta 84 ^ (d % 84) + zeta 84 ^ j.val ≠ star (zeta 84 ^ (d % 84) + zeta 84 ^ j.val))

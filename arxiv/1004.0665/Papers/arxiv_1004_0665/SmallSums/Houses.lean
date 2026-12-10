@@ -16,6 +16,7 @@ module
 -/
 
 public import Papers.arxiv_1004_0665.VanishingSums.RealFiveRoots
+public import Papers.arxiv_1004_0665.SmallSums.Estimates
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.Real.Sqrt
@@ -173,28 +174,6 @@ lemma zeta_pow_add_inv {N : ℕ} (hN : 0 < N) (k : ℕ) :
   apply Complex.ext
   · rw [Complex.add_re, Complex.conj_re, Complex.ofReal_re, re_zeta_pow hN k]; ring
   · rw [Complex.add_im, Complex.conj_im, Complex.ofReal_im, add_neg_cancel]
-
-/-- The numerical bound `4 cos(2π/7) < 2.502`. -/
-lemma four_cos_two_pi_div_seven_lt : 4 * Real.cos (2 * Real.pi / 7) < 2.502 := by
-  have hpi : (3.1415 : ℝ) < Real.pi := Real.pi_gt_d4
-  have hpi_lt : Real.pi < 3.1416 := Real.pi_lt_d4
-  have hx0 : (0 : ℝ) ≤ Real.pi / 7 := by positivity
-  have hx1 : (Real.pi / 7 : ℝ) ≤ 1 := by linarith
-  have hb := Real.cos_bound (x := Real.pi / 7) (by rw [abs_of_nonneg hx0]; exact hx1)
-  rw [abs_le, abs_of_nonneg hx0] at hb
-  have hx_ge : (0.4487 : ℝ) < Real.pi / 7 := by linarith
-  have hx_le : (Real.pi / 7 : ℝ) < 0.4489 := by linarith
-  have hx2_ge : (0.4487 : ℝ) ^ 2 < (Real.pi / 7) ^ 2 := by nlinarith
-  have hx4_le : (Real.pi / 7) ^ 4 < (0.4489 : ℝ) ^ 4 := by
-    have h2 : (Real.pi / 7) ^ 2 < (0.4489 : ℝ) ^ 2 := by nlinarith
-    nlinarith [sq_nonneg (Real.pi / 7)]
-  have hcos_lt : Real.cos (Real.pi / 7) < 0.9015 := by linarith [hb.right]
-  have hcos_nonneg : 0 ≤ Real.cos (Real.pi / 7) :=
-    Real.cos_nonneg_of_mem_Icc ⟨by linarith, by linarith⟩
-  have hdup : Real.cos (2 * Real.pi / 7) = 2 * Real.cos (Real.pi / 7) ^ 2 - 1 := by
-    rw [show 2 * Real.pi / 7 = 2 * (Real.pi / 7) by ring, Real.cos_two_mul]
-  rw [hdup]
-  nlinarith
 
 /-- The threshold `76/33` of Corollary 4.2.12 is smaller than the threshold `4 cos(2π/7)` of
 Theorem 4.2.10. -/
@@ -464,7 +443,7 @@ lemma house_one_add_eta3_gt : 4 * Real.cos (2 * Real.pi / 7) < house (1 + eta3) 
   have hc1 : (0.8 : ℝ) < Real.cos (Real.pi / 6) := by nlinarith [hcos_lb (Real.pi / 6)]
   have hc2 : (0.9 : ℝ) < Real.cos (Real.pi / 10) := by nlinarith [hcos_lb (Real.pi / 10)]
   have hc3 : (0.5 : ℝ) < Real.cos (3 * Real.pi / 10) := by nlinarith [hcos_lb (3 * Real.pi / 10)]
-  linarith [four_cos_two_pi_div_seven_lt]
+  linarith [four_cos_two_pi_div_seven_lt_five_halves]
 
 /-- The house of `-(1 + η₃)`, with `η₃ = ζ₁₂ + ζ₂₀ + ζ₂₀¹⁷`, is larger than `4 cos(2π/7)`. -/
 lemma house_neg_one_add_eta3_gt : 4 * Real.cos (2 * Real.pi / 7) < house (-(1 + eta3)) := by
@@ -514,7 +493,7 @@ lemma house_gamma7a_gt : 4 * Real.cos (2 * Real.pi / 7) < house gamma7a := by
   have hc3 : (0.95 : ℝ) < Real.cos (Real.pi / 14) := by nlinarith [hcos_lb (Real.pi / 14)]
   have hc4 : (0 : ℝ) < Real.cos (5 * Real.pi / 14) :=
     Real.cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩
-  linarith [four_cos_two_pi_div_seven_lt]
+  linarith [four_cos_two_pi_div_seven_lt_five_halves]
 
 /-- The house of `1 + gamma7a` (Lemma 4.1.3, item (8b)) is larger than `4 cos(2π/7)`. -/
 lemma house_one_add_gamma7a_gt : 4 * Real.cos (2 * Real.pi / 7) < house (1 + gamma7a) := by
@@ -553,7 +532,7 @@ lemma house_one_add_gamma7a_gt : 4 * Real.cos (2 * Real.pi / 7) < house (1 + gam
   have hc3 : (0.9 : ℝ) < Real.cos (Real.pi / 14) := by nlinarith [hcos_lb (Real.pi / 14)]
   have hc4 : (0 : ℝ) < Real.cos (5 * Real.pi / 14) :=
     Real.cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩
-  linarith [four_cos_two_pi_div_seven_lt]
+  linarith [four_cos_two_pi_div_seven_lt_five_halves]
 
 /-- The house of `-(1 + gamma7a)` is larger than `4 cos(2π/7)`. -/
 lemma house_neg_one_add_gamma7a_gt : 4 * Real.cos (2 * Real.pi / 7) < house (-(1 + gamma7a)) := by
@@ -592,7 +571,7 @@ lemma house_one_add_gamma7b_gt : 4 * Real.cos (2 * Real.pi / 7) < house (1 + gam
     rw [Real.lt_sqrt (by norm_num)]; norm_num
   have hs7 : (2.6 : ℝ) < Real.sqrt 7 := by
     rw [Real.lt_sqrt (by norm_num)]; norm_num
-  linarith [four_cos_two_pi_div_seven_lt]
+  linarith [four_cos_two_pi_div_seven_lt_five_halves]
 
 /-- The house of `-(1 + gamma7b)` is larger than `4 cos(2π/7)`. -/
 lemma house_neg_one_add_gamma7b_gt : 4 * Real.cos (2 * Real.pi / 7) < house (-(1 + gamma7b)) := by
@@ -651,7 +630,7 @@ lemma house_gamma8d_gt : 4 * Real.cos (2 * Real.pi / 7) < house gamma8d := by
   have hc4 : (0.9 : ℝ) < Real.cos (Real.pi / 14) := by nlinarith [hcos_lb (Real.pi / 14)]
   have hc5 : (0 : ℝ) < Real.cos (13 * Real.pi / 42) :=
     Real.cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩
-  linarith [four_cos_two_pi_div_seven_lt]
+  linarith [four_cos_two_pi_div_seven_lt_five_halves]
 
 /-- The house of `ζ₈₄⁻⁹ + ζ₈₄⁻⁷ + ζ₈₄¹⁵ + ζ₈₄²⁵ + ζ₈₄⁷³` (Lemma 4.1.3, item (8e))
 is larger than `4 cos(2π/7)`. -/
@@ -722,7 +701,7 @@ lemma house_gamma8e_gt : 4 * Real.cos (2 * Real.pi / 7) < house gamma8e := by
     linarith [hb.right]
   have hc4 : (0.99 : ℝ) < Real.cos (Real.pi / 42) := by nlinarith [hcos_lb (Real.pi / 42)]
   have hc5 : (0.52 : ℝ) < Real.cos (13 * Real.pi / 42) := by nlinarith [hcos_lb (13 * Real.pi / 42)]
-  linarith [four_cos_two_pi_div_seven_lt]
+  linarith [four_cos_two_pi_div_seven_lt_five_halves]
 
 /-! ### Item (3) of Lemma 4.1.3: `β = ±(ω + ω⁻¹ + 1)` with `numRoots β = 3` -/
 
@@ -806,7 +785,7 @@ private lemma house_one_add_zeta_ge_of_ge_nine {N : ℕ} (hN9 : 9 ≤ N)
     rw [show 2 * Real.pi / 9 = 2 * (Real.pi / 9) by ring, Real.cos_two_mul]
   have hcos9_gt : (0.763 : ℝ) < Real.cos (2 * Real.pi / 9) := by
     rw [hdup9]; nlinarith
-  linarith [four_cos_two_pi_div_seven_lt]
+  linarith [four_cos_two_pi_div_seven_lt_five_halves]
 
 /-- If `ω` has order `2`, `3`, `4`, `5` or `6`, then `ω + ω⁻¹ + 1` is a sum of at most two roots
 of unity. -/
@@ -921,7 +900,7 @@ theorem one_add_rootOfUnity_add_inv_classification {β ω : ℂ} (hω : IsRootOf
     have h3alg : IsAlgebraic ℚ (3 : ℂ) := isAlgebraic_natCast 3
     have hle : ‖(3 : ℂ)‖ ≤ house (3 : ℂ) := self_norm_le_house h3alg
     norm_num at hle
-    linarith [four_cos_two_pi_div_seven_lt]
+    linarith [four_cos_two_pi_div_seven_lt_five_halves]
   by_cases hN7 : N = 7
   · right
     have hval : zeta 7 + (zeta 7)⁻¹ + 1 = (exc3 : ℂ) := by
@@ -957,7 +936,7 @@ theorem one_add_rootOfUnity_add_inv_classification {β ω : ℂ} (hω : IsRootOf
 /-! ### The bound `76/33` for `exc5`, ..., `exc10` and the deduction of Corollary 4.2.12 -/
 
 /-- `76/33 ≤ 1 + 2 cos(4π/13) + 2 cos(6π/13)`. -/
-lemma exc5_ge_76_div_33 : (76 / 33 : ℝ) ≤ exc5 := by
+lemma seventy_six_div_thirty_three_le_exc5 : (76 / 33 : ℝ) ≤ exc5 := by
   rw [exc5_def]
   have hpi_lt : Real.pi < 3.1416 := Real.pi_lt_d4
   have hpi_gt : (3.1415 : ℝ) < Real.pi := Real.pi_gt_d4
@@ -988,7 +967,7 @@ lemma exc5_ge_76_div_33 : (76 / 33 : ℝ) ≤ exc5 := by
   linarith
 
 /-- `76/33 ≤ 1 + 2 cos(2π/11) + 2 cos(6π/11)`. -/
-lemma exc6_ge_76_div_33 : (76 / 33 : ℝ) ≤ exc6 := by
+lemma seventy_six_div_thirty_three_le_exc6 : (76 / 33 : ℝ) ≤ exc6 := by
   rw [exc6_def]
   have hpi_lt : Real.pi < 3.1416 := Real.pi_lt_d4
   have hpi_gt : (3.1415 : ℝ) < Real.pi := Real.pi_gt_d4
@@ -1005,7 +984,7 @@ lemma exc6_ge_76_div_33 : (76 / 33 : ℝ) ≤ exc6 := by
   linarith
 
 /-- `76/33 ≤ 2 cos(π/30) + 2 cos(13π/30)`. -/
-lemma exc7_ge_76_div_33 : (76 / 33 : ℝ) ≤ exc7 := by
+lemma seventy_six_div_thirty_three_le_exc7 : (76 / 33 : ℝ) ≤ exc7 := by
   rw [exc7_def]
   have hpi_lt : Real.pi < 3.15 := Real.pi_lt_d2
   have hpi_gt : (3.14 : ℝ) < Real.pi := Real.pi_gt_d2
@@ -1030,19 +1009,19 @@ lemma exc7_ge_76_div_33 : (76 / 33 : ℝ) ≤ exc7 := by
   linarith
 
 /-- `76/33 ≤ 1 + √2`. -/
-lemma exc8_ge_76_div_33 : (76 / 33 : ℝ) ≤ exc8 := by
+lemma seventy_six_div_thirty_three_le_exc8 : (76 / 33 : ℝ) ≤ exc8 := by
   rw [exc8_def]
   have hs2 : (1.4 : ℝ) < Real.sqrt 2 := by rw [Real.lt_sqrt (by norm_num)]; norm_num
   linarith
 
 /-- `76/33 ≤ √6`. -/
-lemma exc9_ge_76_div_33 : (76 / 33 : ℝ) ≤ exc9 := by
+lemma seventy_six_div_thirty_three_le_exc9 : (76 / 33 : ℝ) ≤ exc9 := by
   rw [exc9_def]
   have hs6 : (2.4 : ℝ) < Real.sqrt 6 := by rw [Real.lt_sqrt (by norm_num)]; norm_num
   linarith
 
 /-- `76/33 ≤ 2 cos(11π/42) + 2 cos(13π/42)`. -/
-lemma exc10_ge_76_div_33 : (76 / 33 : ℝ) ≤ exc10 := by
+lemma seventy_six_div_thirty_three_le_exc10 : (76 / 33 : ℝ) ≤ exc10 := by
   rw [exc10_def]
   have hpi_lt : Real.pi < 3.1416 := Real.pi_lt_d4
   have hpi_gt : (3.1415 : ℝ) < Real.pi := Real.pi_gt_d4
@@ -1097,11 +1076,11 @@ lemma conjFourExceptions_or_le_house_of_cases {β : ℂ} (hβ : IsCyclotomicInt 
     · exact Or.inl (Or.inr (Or.inl h2))
     · exact Or.inl (Or.inr (Or.inr (Or.inl h3')))
     · exact Or.inl (Or.inr (Or.inr (Or.inr h4)))
-    · exact Or.inr (hge_of_conj exc5_ge_76_div_33 h5)
-    · exact Or.inr (hge_of_conj exc6_ge_76_div_33 h6)
-    · exact Or.inr (hge_of_conj exc7_ge_76_div_33 h7)
-    · exact Or.inr (hge_of_conj exc8_ge_76_div_33 h8)
-    · exact Or.inr (hge_of_conj exc9_ge_76_div_33 h9)
-    · exact Or.inr (hge_of_conj exc10_ge_76_div_33 h10)
+    · exact Or.inr (hge_of_conj seventy_six_div_thirty_three_le_exc5 h5)
+    · exact Or.inr (hge_of_conj seventy_six_div_thirty_three_le_exc6 h6)
+    · exact Or.inr (hge_of_conj seventy_six_div_thirty_three_le_exc7 h7)
+    · exact Or.inr (hge_of_conj seventy_six_div_thirty_three_le_exc8 h8)
+    · exact Or.inr (hge_of_conj seventy_six_div_thirty_three_le_exc9 h9)
+    · exact Or.inr (hge_of_conj seventy_six_div_thirty_three_le_exc10 h10)
 
 end Papers.arxiv_1004_0665

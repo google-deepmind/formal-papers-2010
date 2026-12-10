@@ -157,7 +157,7 @@ private lemma isCyclotomicInt_and_numRoots_le_three_of_conj_eta3 {z : ℂ}
       (by rw [Fin.sum_univ_three, hz_eq]; rfl)
 
 /-- If `α` is Galois conjugate to `1 + β`, then `α - 1` is Galois conjugate to `β`. -/
-private lemma lemma84_conj_sub_one_of_conj_one_add {α β : ℂ}
+private lemma fiveRoots_conj_sub_one_of_conj_one_add {α β : ℂ}
     (h : IsGaloisConjugate α (1 + β)) : IsGaloisConjugate (α - 1) β := by
   rcases isGaloisConjugate_iff.mp h with ⟨hα, hmp⟩
   have h1a : IsAlgebraic ℚ (α - 1) := hα.sub isAlgebraic_one
@@ -178,7 +178,7 @@ private lemma lemma84_conj_sub_one_of_conj_one_add {α β : ℂ}
 
 /-- Adding `ε ∈ {1, -1}` to a `RealFiveRootCases` element of smaller `numRoots` stays in
 `RealFiveRootCases` (when the new `numRoots` increases by 1 and is `≤ 5`). -/
-private lemma lemma84_step_add_pm_one {γ ε : ℂ} (hε : ε = 1 ∨ ε = -1)
+private lemma fiveRoots_step_add_pm_one {γ ε : ℂ} (hε : ε = 1 ∨ ε = -1)
     (hγ_cls : RealFiveRootCases γ) (hinc : numRoots (γ + ε) = numRoots γ + 1)
     (hle5 : numRoots (γ + ε) ≤ 5) :
     RealFiveRootCases (γ + ε) := by
@@ -253,14 +253,14 @@ private lemma lemma84_step_add_pm_one {γ ε : ℂ} (hε : ε = 1 ∨ ε = -1)
         exact isGaloisConjugate_one_add h1η
       · exfalso
         have hγm1 : IsGaloisConjugate (γ + (-1 : ℂ)) eta3 := by
-          rw [← sub_eq_add_neg]; exact lemma84_conj_sub_one_of_conj_one_add h1η
+          rw [← sub_eq_add_neg]; exact fiveRoots_conj_sub_one_of_conj_one_add h1η
         have hle3 := (isCyclotomicInt_and_numRoots_le_three_of_conj_eta3 hγm1).right
         omega
     · rcases hε with rfl | rfl
       · exfalso
         have hneg : IsGaloisConjugate (-γ) (1 + eta3) := by simpa using isGaloisConjugate_neg hm1η
         have hγp1 : IsGaloisConjugate (-(γ + 1)) eta3 := by
-          rw [show -(γ + 1) = -γ - 1 by ring]; exact lemma84_conj_sub_one_of_conj_one_add hneg
+          rw [show -(γ + 1) = -γ - 1 by ring]; exact fiveRoots_conj_sub_one_of_conj_one_add hneg
         obtain ⟨hci_n, hle3⟩ := isCyclotomicInt_and_numRoots_le_three_of_conj_eta3 hγp1
         have hci_gp1 : IsCyclotomicInt (γ + 1) := by simpa using hci_n.neg
         rw [numRoots_neg hci_gp1] at hle3
@@ -280,7 +280,7 @@ private lemma lemma84_step_add_pm_one {γ ε : ℂ} (hε : ε = 1 ∨ ε = -1)
 
 /-- Adding `ω + ω⁻¹` to a `RealFiveRootCases` element of `numRoots ≤ 3` stays in
 `RealFiveRootCases` (when `numRoots` increases by 2). -/
-private lemma lemma84_step_add_symm {γ ω : ℂ} (hω : IsRootOfUnity ω)
+private lemma fiveRoots_step_add_symm {γ ω : ℂ} (hω : IsRootOfUnity ω)
     (hγ_cls : RealFiveRootCases γ) (hinc : numRoots (γ + (ω + ω⁻¹)) = numRoots γ + 2)
     (hle5 : numRoots (γ + (ω + ω⁻¹)) ≤ 5) :
     RealFiveRootCases (γ + (ω + ω⁻¹)) := by
@@ -305,7 +305,7 @@ private lemma lemma84_step_add_symm {γ ω : ℂ} (hω : IsRootOfUnity ω)
   · omega
 
 /-- Sum over a part `P` vanishes when the `orderEmbOfFin` restriction of `v` is minimal. -/
-private lemma lemma84_finset_sum_zero_of_min {n : ℕ} {v : Fin n → ℂ} {P : Finset (Fin n)}
+private lemma fiveRoots_finset_sum_zero_of_min {n : ℕ} {v : Fin n → ℂ} {P : Finset (Fin n)}
     (hminP : rootsOfUnity.IsMinimalVanishingRootSum (fun j => v (P.orderEmbOfFin rfl j))) :
     ∑ x ∈ P, v x = 0 := by
   rw [← hminP.isVanishingRootSum.sum_eq_zero]
@@ -321,7 +321,7 @@ private lemma lemma84_finset_sum_zero_of_min {n : ℕ} {v : Fin n → ℂ} {P : 
 
 /-- `numRoots` of a finite sum of roots of unity over `S : Finset (Fin k)` is at most
 `S.card`. -/
-private lemma lemma84_numRoots_le_card_of_sum {k : ℕ} {S : Finset (Fin k)} {f : Fin k → ℂ}
+private lemma fiveRoots_numRoots_le_card_of_sum {k : ℕ} {S : Finset (Fin k)} {f : Fin k → ℂ}
     (hf : ∀ i, IsRootOfUnity (f i)) {z : ℂ} (hz : z = ∑ i ∈ S, f i) :
     numRoots z ≤ S.card := by
   let e := S.equivFin.symm
@@ -333,7 +333,7 @@ private lemma lemma84_numRoots_le_card_of_sum {k : ℕ} {S : Finset (Fin k)} {f 
 
 /-- `numRoots` of the sum of two finite sums of roots of unity is at most the sum of their
 cardinalities. -/
-private lemma lemma84_numRoots_le_card_add_of_sum {k : ℕ} {S T : Finset (Fin k)}
+private lemma fiveRoots_numRoots_le_card_add_of_sum {k : ℕ} {S T : Finset (Fin k)}
     {f g : Fin k → ℂ} (hf : ∀ i, IsRootOfUnity (f i)) (hg : ∀ i, IsRootOfUnity (g i))
     {z : ℂ} (hz : z = ∑ i ∈ S, f i + ∑ i ∈ T, g i) :
     numRoots z ≤ S.card + T.card := by
@@ -354,7 +354,7 @@ private lemma lemma84_numRoots_le_card_add_of_sum {k : ℕ} {S T : Finset (Fin k
 
 /-- Step A of Lemma 4.1.3: every minimal vanishing part `P` of `Fin.append ξ' (fun i => -(ξ' i)⁻¹)`
 has even cardinality when `β = ∑ ξ' i` is real with `numRoots β = k`. -/
-private lemma lemma84_part_even {k : ℕ} {β : ℂ} {ξ' : Fin k → ℂ}
+private lemma fiveRoots_part_even {k : ℕ} {β : ℂ} {ξ' : Fin k → ℂ}
     (hξ' : ∀ i, IsRootOfUnity (ξ' i)) (hreal : β.im = 0) (hk : numRoots β = k)
     (hβ_sum' : β = ∑ i : Fin k, ξ' i) {P : Finset (Fin (k + k))}
     (hminP : rootsOfUnity.IsMinimalVanishingRootSum
@@ -383,7 +383,7 @@ private lemma lemma84_part_even {k : ℕ} {β : ℂ} {ξ' : Fin k → ℂ}
       Finset.card_image_of_injective _ (Fin.castAdd_injective k k),
       Finset.card_image_of_injective _ (Fin.natAdd_injective k k)]
   have hP_sum0 : ∑ i ∈ A, ξ' i = ∑ i ∈ B, (ξ' i)⁻¹ := by
-    have hsumP := lemma84_finset_sum_zero_of_min hminP
+    have hsumP := fiveRoots_finset_sum_zero_of_min hminP
     rw [hP_eq, Finset.sum_union hdisj,
       Finset.sum_image (fun _ _ _ _ h => Fin.castAdd_injective k k h),
       Finset.sum_image (fun _ _ _ _ h => Fin.natAdd_injective k k h)] at hsumP
@@ -397,14 +397,14 @@ private lemma lemma84_part_even {k : ℕ} {β : ℂ} {ξ' : Fin k → ℂ}
           _ = ∑ i : Fin k, star (ξ' i) := by rw [hβ_sum', star_sum]
           _ = ∑ i : Fin k, (ξ' i)⁻¹ := Finset.sum_congr rfl fun i _ => (hξ' i).star_eq_inv
       rw [hstar, ← Finset.sum_sdiff (Finset.subset_univ B), hP_sum0]
-    have hle := lemma84_numRoots_le_card_add_of_sum (fun i => (hξ' i).inv) hξ' hβ_alt
+    have hle := fiveRoots_numRoots_le_card_add_of_sum (fun i => (hξ' i).inv) hξ' hβ_alt
     have hcard_sdiff : (Finset.univ \ B).card = k - B.card := by
       rw [Finset.card_sdiff_of_subset (Finset.subset_univ B), Finset.card_univ, Fintype.card_fin]
     have hBle : B.card ≤ k := by simpa using Finset.card_le_univ B
     omega
   · have hβ_alt : β = ∑ i ∈ Finset.univ \ A, ξ' i + ∑ i ∈ B, (ξ' i)⁻¹ := by
       rw [hβ_sum', ← Finset.sum_sdiff (Finset.subset_univ A), hP_sum0]
-    have hle := lemma84_numRoots_le_card_add_of_sum hξ' (fun i => (hξ' i).inv) hβ_alt
+    have hle := fiveRoots_numRoots_le_card_add_of_sum hξ' (fun i => (hξ' i).inv) hβ_alt
     have hcard_sdiff : (Finset.univ \ A).card = k - A.card := by
       rw [Finset.card_sdiff_of_subset (Finset.subset_univ A), Finset.card_univ, Fintype.card_fin]
     have hAle : A.card ≤ k := by simpa using Finset.card_le_univ A
@@ -412,7 +412,7 @@ private lemma lemma84_part_even {k : ℕ} {β : ℂ} {ξ' : Fin k → ℂ}
 
 /-- Step B cross-term induction step for Lemma 4.1.3: given `ξ' i + (-(ξ' j)⁻¹) = 0`,
 reduce `β` to a smaller sum of roots of unity and conclude `RealFiveRootCases β`. -/
-private lemma lemma84_step_cross {k : ℕ} {β : ℂ} {ξ' : Fin k → ℂ}
+private lemma fiveRoots_step_cross {k : ℕ} {β : ℂ} {ξ' : Fin k → ℂ}
     (hk_pos : 0 < k) (hk5 : k ≤ 5) (hreal : β.im = 0) (hk : numRoots β = k)
     (hξ' : ∀ i, IsRootOfUnity (ξ' i)) (hβ_sum' : β = ∑ i : Fin k, ξ' i)
     (ih : ∀ m < k, m ≤ 5 → ∀ γ : ℂ, IsCyclotomicInt γ → γ ≠ 0 → γ.im = 0 →
@@ -430,13 +430,13 @@ private lemma lemma84_step_cross {k : ℕ} {β : ℂ} {ξ' : Fin k → ℂ}
     have hβ_eq : β = γ + ξ' i := by
       rw [hβ_sum', ← Finset.add_sum_erase Finset.univ ξ' (Finset.mem_univ i), add_comm]
     have hγ_ci : IsCyclotomicInt γ :=
-      isCyclotomicInt_finset_sum _ fun t _ => IsCyclotomicInt.of_isRootOfUnity (hξ' t)
+      IsCyclotomicInt.sum _ fun t _ => IsCyclotomicInt.of_isRootOfUnity (hξ' t)
     have hγ_real : γ.im = 0 := by
       have hε_im : (ξ' i).im = 0 := by rcases hε with h | h <;> simp [h]
       have h1 := congr_arg Complex.im hβ_eq
       simp only [hreal, Complex.add_im, hε_im, add_zero] at h1; exact h1.symm
     have hγ_le : numRoots γ ≤ k - 1 := by
-      have h1 := lemma84_numRoots_le_card_of_sum hξ' (z := γ) rfl
+      have h1 := fiveRoots_numRoots_le_card_of_sum hξ' (z := γ) rfl
       rw [Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ, Fintype.card_fin] at h1
       exact h1
     have hγ_ge : k - 1 ≤ numRoots γ := by
@@ -453,7 +453,7 @@ private lemma lemma84_step_cross {k : ℕ} {β : ℂ} {ξ' : Fin k → ℂ}
     · have hγ_ne : γ ≠ 0 := by intro h0; rw [h0, numRoots_zero] at hγ_num; omega
       have hγ_cls := ih (k - 1) (by omega) (by omega) γ hγ_ci hγ_ne hγ_real hγ_num
       rw [hβ_eq]
-      exact lemma84_step_add_pm_one hε hγ_cls (by rw [← hβ_eq, hk, hγ_num]; omega)
+      exact fiveRoots_step_add_pm_one hε hγ_cls (by rw [← hβ_eq, hk, hγ_num]; omega)
         (by rw [← hβ_eq, hk]; exact hk5)
   · have hξj : ξ' j = (ξ' i)⁻¹ := by
       have h1 : ξ' i = (ξ' j)⁻¹ := by linear_combination hij
@@ -467,7 +467,7 @@ private lemma lemma84_step_cross {k : ℕ} {β : ℂ} {ξ' : Fin k → ℂ}
       have h2 := Finset.add_sum_erase (Finset.univ.erase i) ξ' hj_mem
       rw [hβ_sum', ← h1, ← h2, hξj]; dsimp only [γ, S2]; ring
     have hγ_ci : IsCyclotomicInt γ :=
-      isCyclotomicInt_finset_sum _ fun t _ => IsCyclotomicInt.of_isRootOfUnity (hξ' t)
+      IsCyclotomicInt.sum _ fun t _ => IsCyclotomicInt.of_isRootOfUnity (hξ' t)
     have hpair_real : (ξ' i + (ξ' i)⁻¹).im = 0 := by rw [← (hξ' i).star_eq_inv]; simp
     have hγ_real : γ.im = 0 := by
       have h1 := congr_arg Complex.im hβ_eq
@@ -476,7 +476,7 @@ private lemma lemma84_step_cross {k : ℕ} {β : ℂ} {ξ' : Fin k → ℂ}
       rw [Finset.card_erase_of_mem hj_mem, Finset.card_erase_of_mem (Finset.mem_univ i),
         Finset.card_univ, Fintype.card_fin]; omega
     have hγ_le : numRoots γ ≤ k - 2 := by
-      have h1 := lemma84_numRoots_le_card_of_sum hξ' (z := γ) rfl; omega
+      have h1 := fiveRoots_numRoots_le_card_of_sum hξ' (z := γ) rfl; omega
     have hγ_ge : k - 2 ≤ numRoots γ := by
       have hpair_ci : IsCyclotomicInt (ξ' i + (ξ' i)⁻¹) :=
         (IsCyclotomicInt.of_isRootOfUnity (hξ' i)).add
@@ -499,12 +499,12 @@ private lemma lemma84_step_cross {k : ℕ} {β : ℂ} {ξ' : Fin k → ℂ}
     · have hγ_ne : γ ≠ 0 := by intro h0; rw [h0, numRoots_zero] at hγ_num; omega
       have hγ_cls := ih (k - 2) (by omega) (by omega) γ hγ_ci hγ_ne hγ_real hγ_num
       rw [hβ_eq]
-      exact lemma84_step_add_symm (hξ' i) hγ_cls (by rw [← hβ_eq, hk, hγ_num]; omega)
+      exact fiveRoots_step_add_symm (hξ' i) hγ_cls (by rw [← hβ_eq, hk, hγ_num]; omega)
         (by rw [← hβ_eq, hk]; exact hk5)
 
 /-- Step C (minimality): if a partition of `Fin (k + k)` (`0 < k ≤ 5`) into minimal vanishing parts
 has all parts even and none of size `2`, then `v` itself is minimal. -/
-private lemma lemma84_minimal_of_no_pair {k : ℕ} {v : Fin (k + k) → ℂ}
+private lemma fiveRoots_minimal_of_no_pair {k : ℕ} {v : Fin (k + k) → ℂ}
     (hk_pos : 0 < k) (hk5 : k ≤ 5) {parts : Finset (Finset (Fin (k + k)))}
     (hparts_ne : ∀ P ∈ parts, P.Nonempty)
     (hparts_disj : (parts : Set (Finset (Fin (k + k)))).PairwiseDisjoint id)
@@ -556,7 +556,7 @@ private lemma lemma84_minimal_of_no_pair {k : ℕ} {v : Fin (k + k) → ℂ}
 
 /-- Step C (classification): when `v = Fin.append ξ' (fun i => -(ξ' i)⁻¹)` is a minimal vanishing
 sum of length `2k ≤ 10`, classify `β = ∑ ξ' i` via `minimalVanishing_even_le_ten_cosetSplit`. -/
-private lemma lemma84_step_minimal {k : ℕ} {β : ℂ} {ξ' : Fin k → ℂ}
+private lemma fiveRoots_step_minimal {k : ℕ} {β : ℂ} {ξ' : Fin k → ℂ}
     (hk_pos : 0 < k) (hk5 : k ≤ 5) (hk : numRoots β = k)
     (hξ' : ∀ i, IsRootOfUnity (ξ' i)) (hβ_sum' : β = ∑ i : Fin k, ξ' i)
     (hv_min : rootsOfUnity.IsMinimalVanishingRootSum (Fin.append ξ' (fun i => -(ξ' i)⁻¹))) :
@@ -705,12 +705,12 @@ theorem real_numRoots_le_five_cases {β : ℂ} (hβ : IsCyclotomicInt β) (hne :
     obtain ⟨parts, hparts_ne, hparts_disj, hparts_bi, hparts_min⟩ :=
       (rootsOfUnity.isVanishingRootSum_iff_exists_partition (ζ := v)).mp hv_van
     have hparts_even : ∀ P ∈ parts, Even P.card := fun P hP =>
-      lemma84_part_even hξ' hreal hk hβ_sum' (hparts_min P hP)
+      fiveRoots_part_even hξ' hreal hk hβ_sum' (hparts_min P hP)
     by_cases hex2 : ∃ P ∈ parts, P.card = 2
     · rcases hex2 with ⟨P, hP, hP2⟩
       obtain ⟨x, y, hxy, rfl⟩ := Finset.card_eq_two.mp hP2
       have hsum2 : v x + v y = 0 := by
-        have hsumP := lemma84_finset_sum_zero_of_min (hparts_min {x, y} hP)
+        have hsumP := fiveRoots_finset_sum_zero_of_min (hparts_min {x, y} hP)
         rwa [Finset.sum_pair hxy] at hsumP
       have hcancel : ∀ (i j : Fin k), i ≠ j → ξ' i + ξ' j = 0 → False := by
         intro i j hij h0
@@ -721,7 +721,7 @@ theorem real_numRoots_le_five_cases {β : ℂ} (hβ : IsCyclotomicInt β) (hne :
           have h1 := Finset.add_sum_erase Finset.univ ξ' (Finset.mem_univ i)
           have h2 := Finset.add_sum_erase (Finset.univ.erase i) ξ' hj_mem
           rw [hβ_sum', ← h1, ← h2]; dsimp only [S2]; linear_combination h0
-        have hle := lemma84_numRoots_le_card_of_sum hξ' hβ_alt
+        have hle := fiveRoots_numRoots_le_card_of_sum hξ' hβ_alt
         have hS2_card : S2.card = k - 2 := by
           rw [Finset.card_erase_of_mem hj_mem, Finset.card_erase_of_mem (Finset.mem_univ i),
             Finset.card_univ, Fintype.card_fin]; omega
@@ -737,10 +737,10 @@ theorem real_numRoots_le_five_cases {β : ℂ} (hβ : IsCyclotomicInt β) (hne :
         exact False.elim (hcancel i j (fun h => hxy' (congr_arg _ h)) h0)
       · intro _ h0
         simp only [v, Fin.append_left, Fin.append_right] at h0
-        exact lemma84_step_cross hk_pos hk5 hreal hk hξ' hβ_sum' ih h0
+        exact fiveRoots_step_cross hk_pos hk5 hreal hk hξ' hβ_sum' ih h0
       · intro _ h0
         simp only [v, Fin.append_left, Fin.append_right] at h0
-        exact lemma84_step_cross hk_pos hk5 hreal hk hξ' hβ_sum' ih (i := j) (j := i)
+        exact fiveRoots_step_cross hk_pos hk5 hreal hk hξ' hβ_sum' ih (i := j) (j := i)
           (by linear_combination h0)
       · intro hxy' h0
         simp only [v, Fin.append_right] at h0
@@ -751,9 +751,9 @@ theorem real_numRoots_le_five_cases {β : ℂ} (hβ : IsCyclotomicInt β) (hne :
           linear_combination -h1
         exact False.elim (hcancel i j (fun h => hxy' (congr_arg _ h)) hstar0)
     · push Not at hex2
-      have hv_min := lemma84_minimal_of_no_pair hk_pos hk5 hparts_ne hparts_disj hparts_bi
+      have hv_min := fiveRoots_minimal_of_no_pair hk_pos hk5 hparts_ne hparts_disj hparts_bi
         hparts_min hparts_even hex2
-      exact lemma84_step_minimal hk_pos hk5 hk hξ' hβ_sum' hv_min
+      exact fiveRoots_step_minimal hk_pos hk5 hk hξ' hβ_sum' hv_min
 
 /-! ### Realness and a lower bound for the house of `gamma10a1` and `gamma10a2` -/
 

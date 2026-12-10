@@ -1280,7 +1280,7 @@ theorem cassels_83_normTrace {γ α : ℂ} (hγi : IsIntegral ℤ γ)
     · exact ⟨hαi, hαm⟩
     · exact ⟨isIntegral_zero, zero_mem _⟩
     · exact ⟨isIntegral_zero, zero_mem _⟩
-    · exact ⟨hαci.star_conj.isIntegral, star_mem_cyclotomicIntermediateField hαm⟩
+    · exact ⟨hαci.star.isIntegral, star_mem_cyclotomicIntermediateField hαm⟩
   have hsum : ∑ k : Fin 5, f k * zeta 5 ^ (k : ℕ) = γ + α * zeta 5 + star α * zeta 5 ^ 4 := by
     rw [Fin.sum_univ_five]; simp [f]
   have heq := cassels_eq_one_lt (p := 5) (M := 84) (by decide) (by norm_num) (by norm_num)
@@ -1293,10 +1293,10 @@ theorem cassels_83_normTrace {γ α : ℂ} (hγi : IsIntegral ℤ γ)
   have h1 : normTrace (γ - α) = normTrace (α - γ) := by
     rw [show γ - α = -(α - γ) by ring, normTrace_neg (hαci.sub hγci)]
   have h2 : normTrace (γ - star α) = normTrace (α - γ) := by
-    rw [show γ - star α = -star (α - γ) by simp [hγr], normTrace_neg (hαci.sub hγci).star_conj,
+    rw [show γ - star α = -star (α - γ) by simp [hγr], normTrace_neg (hαci.sub hγci).star,
       normTrace_star (hαci.sub hγci)]
   have h3 : normTrace (-star α) = normTrace α := by
-    rw [normTrace_neg hαci.star_conj, normTrace_star hαci]
+    rw [normTrace_neg hαci.star, normTrace_star hαci]
   rw [h1, h2, h3, normTrace_zero] at heq
   linarith
 
@@ -1319,10 +1319,10 @@ theorem cassels_85_lam_ne_zero {α γ : ℂ} (hαi : IsIntegral ℤ α)
   intro lam θ
   have hαci : IsCyclotomicInt α := isCyclotomicInt_iff.mpr ⟨hαi, 84, by norm_num, hαm⟩
   have hγci : IsCyclotomicInt γ := isCyclotomicInt_iff.mpr ⟨hγi, 84, by norm_num, hγm⟩
-  have hlam_i : IsIntegral ℤ lam := hαi.sub hαci.star_conj.isIntegral
+  have hlam_i : IsIntegral ℤ lam := hαi.sub hαci.star.isIntegral
   have hlam_m : lam ∈ Complex.cyclotomicIntermediateField 84 :=
     sub_mem hαm (star_mem_cyclotomicIntermediateField hαm)
-  have hθ_i : IsIntegral ℤ θ := hγci.star_conj.isIntegral.add hlam_i
+  have hθ_i : IsIntegral ℤ θ := hγci.star.isIntegral.add hlam_i
   have hθ_m : θ ∈ Complex.cyclotomicIntermediateField 84 :=
     add_mem (star_mem_cyclotomicIntermediateField hγm) hlam_m
   let f : Fin 5 → ℂ := ![α, lam, θ, γ, 0]
@@ -1349,11 +1349,11 @@ theorem cassels_85_lam_ne_zero {α γ : ℂ} (hαi : IsIntegral ℤ α)
     rw [show α - θ = star (α - γ) by simp only [θ, lam, star_sub]; ring,
       normTrace_star (hαci.sub hγci)]
   have h3 : normTrace (lam - θ) = normTrace γ := by
-    rw [show lam - θ = -star γ by simp [θ], normTrace_neg hγci.star_conj, normTrace_star hγci]
+    rw [show lam - θ = -star γ by simp [θ], normTrace_neg hγci.star, normTrace_star hγci]
   have hθci : IsCyclotomicInt θ := isCyclotomicInt_iff.mpr ⟨hθ_i, 84, by norm_num, hθ_m⟩
   have h4 : normTrace (lam - γ) = normTrace θ := by
     rw [show lam - γ = -star θ by simp only [θ, lam, star_add, star_sub, star_star]; ring,
-      normTrace_neg hθci.star_conj, normTrace_star hθci]
+      normTrace_neg hθci.star, normTrace_star hθci]
   rw [h1, h2, h3, h4] at heq
   linarith
 
@@ -1376,8 +1376,8 @@ theorem cassels_85_lam_zero {α γ : ℂ} (hαi : IsIntegral ℤ α)
     · exact ⟨isIntegral_zero, zero_mem _⟩
     · exact ⟨hαi, hαm⟩
     · exact ⟨hγi, hγm⟩
-    · exact ⟨hγci.star_conj.isIntegral, star_mem_cyclotomicIntermediateField hγm⟩
-    · exact ⟨hαci.star_conj.isIntegral, star_mem_cyclotomicIntermediateField hαm⟩
+    · exact ⟨hγci.star.isIntegral, star_mem_cyclotomicIntermediateField hγm⟩
+    · exact ⟨hαci.star.isIntegral, star_mem_cyclotomicIntermediateField hαm⟩
   have hsum : ∑ k : Fin 5, f k * zeta 5 ^ (k : ℕ) =
       α * zeta 5 + star α * zeta 5 ^ 4 + γ * zeta 5 ^ 2 + star γ * zeta 5 ^ 3 := by
     rw [Fin.sum_univ_five]
@@ -1395,15 +1395,15 @@ theorem cassels_85_lam_zero {α γ : ℂ} (hαi : IsIntegral ℤ α)
   have h1 : normTrace (-α) = normTrace α := normTrace_neg hαci
   have h2 : normTrace (-γ) = normTrace γ := normTrace_neg hγci
   have h3 : normTrace (-star γ) = normTrace γ := by
-    rw [normTrace_neg hγci.star_conj, normTrace_star hγci]
+    rw [normTrace_neg hγci.star, normTrace_star hγci]
   have h4 : normTrace (-star α) = normTrace α := by
-    rw [normTrace_neg hαci.star_conj, normTrace_star hαci]
+    rw [normTrace_neg hαci.star, normTrace_star hαci]
   have h5' : normTrace (γ - star α) = normTrace (α - star γ) := by
     rw [show γ - star α = -star (α - star γ) by simp,
-      normTrace_neg (hαci.sub hγci.star_conj).star_conj,
-      normTrace_star (hαci.sub hγci.star_conj)]
+      normTrace_neg (hαci.sub hγci.star).star,
+      normTrace_star (hαci.sub hγci.star)]
   have h6 : normTrace (star γ - star α) = normTrace (α - γ) := by
-    rw [show star γ - star α = -star (α - γ) by simp, normTrace_neg (hαci.sub hγci).star_conj,
+    rw [show star γ - star α = -star (α - γ) by simp, normTrace_neg (hαci.sub hγci).star,
       normTrace_star (hαci.sub hγci)]
   rw [h1, h2, h3, h4, h5', h6] at heq
   linarith

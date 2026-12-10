@@ -556,14 +556,14 @@ theorem final_reduction_X4_lam_ne0 {α γ : ℂ} (hαi : IsIntegral ℤ α)
   · exact finalReduction_X4_lam_ne0_sigma3 hαi hαm hγi hγm hα0 hγ0 hlam0 hθ0 hαγ hθγ hlamθ hM hho
       fun h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 =>
         kill_bigcomp1 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 hbc1'.left
-          (by rw [numRoots_neg hθ_ci.star_conj, numRoots_star hθ_ci]; exact hbc1'.right) h12 h13
+          (by rw [numRoots_neg hθ_ci.star, numRoots_star hθ_ci]; exact hbc1'.right) h12 h13
   by_cases hc5b : numRoots γ = 1 ∧ numRoots (α - γ) ≤ 2
   · exact kill_case5b hαi hαm hγi hγm hα0 hlam0 hθ0 hαγ hθγ hlamγ hc5b.left hc5b.right hM hho
   by_cases hc5b' : numRoots θ = 1 ∧ numRoots α ≤ 2
   · exact finalReduction_X4_lam_ne0_sigma3 hαi hαm hγi hγm hα0 hγ0 hlam0 hθ0 hαγ hθγ hlamθ hM hho
       fun h1 h2 h3 h4 h5 _ h7 h8 h9 h10 h11 h12 h13 =>
         kill_case5b h1 h2 h3 h4 h5 h7 h8 h9 h10 h11
-          (by rw [numRoots_neg hθ_ci.star_conj, numRoots_star hθ_ci]; exact hc5b'.left)
+          (by rw [numRoots_neg hθ_ci.star, numRoots_star hθ_ci]; exact hc5b'.left)
           (by
             have heq : (α - γ) - -star θ = star α := by
               dsimp only [θ, lam]; rw [star_add, star_sub, star_star, star_star]; ring
@@ -770,14 +770,14 @@ private lemma kill_lam0_A (flip : Bool) {α γ : ℂ} (hαi : IsIntegral ℤ α)
   have hα'γ' : α' ≠ γ' := cHom_ne_of_ne_84 v hαm hγm hαγ
   have hα'γ's : α' ≠ star γ' := cHom_ne_star_84 v hαm hγm hαγs
   by_cases hjk : j1.val ≤ k1.val
-  · have hgt := case85_lam0_A_house_gt flip d j1 k1 hd_dvd hd_pos hjk
+  · have hgt := case86_A_house_gt flip d j1 k1 hd_dvd hd_pos hjk
       (hγ'_eq ▸ hγ's) (hα'_eq ▸ hα'0) (hα'_eq ▸ hα's)
       (hα'_eq ▸ hγ'_eq ▸ hα'γ') (hα'_eq ▸ hγ'_eq ▸ hα'γ's) (hα'_eq ▸ hγ'_eq ▸ hM')
     rw [← hα'_eq, ← hγ'_eq] at hgt; linarith
   · have hkj : k1.val ≤ j1.val := by omega
     have hα'_eq2 : α' = (if flip then star (zeta 84 ^ (d % 84)) else zeta 84 ^ (d % 84)) +
         zeta 84 ^ k1.val + zeta 84 ^ j1.val := by rw [hα'_eq]; ring
-    have hgt := case85_lam0_A_house_gt flip d k1 j1 hd_dvd hd_pos hkj
+    have hgt := case86_A_house_gt flip d k1 j1 hd_dvd hd_pos hkj
       (hγ'_eq ▸ hγ's) (hα'_eq2 ▸ hα'0) (hα'_eq2 ▸ hα's)
       (hα'_eq2 ▸ hγ'_eq ▸ hα'γ') (hα'_eq2 ▸ hγ'_eq ▸ hα'γ's) (hα'_eq2 ▸ hγ'_eq ▸ hM')
     rw [← hα'_eq2, ← hγ'_eq] at hgt; linarith
@@ -844,7 +844,7 @@ private lemma kill_lam0_B (flip : Bool) {α γ : ℂ} (hαi : IsIntegral ℤ α)
   have hγ's : γ' ≠ star γ' := cHom_ne_star_84 v hγm hγm hγs
   have hα'γ' : α' ≠ γ' := cHom_ne_of_ne_84 v hαm hγm hαγ
   have hα'γ's : α' ≠ star γ' := cHom_ne_star_84 v hαm hγm hαγs
-  have hgt := case85_lam0_B_house_gt flip d j1 k1 hd_dvd hd_pos hdj
+  have hgt := case86_B_house_gt flip d j1 k1 hd_dvd hd_pos hdj
     (hγ'_eq ▸ hγ'0) (hγ'_eq ▸ hγ's) (hα'_eq ▸ hα'0) (hα'_eq ▸ hα's)
     (hα'_eq ▸ hγ'_eq ▸ hα'γ') (hα'_eq ▸ hγ'_eq ▸ hα'γ's) (hα'_eq ▸ hγ'_eq ▸ hM')
   rw [← hα'_eq, ← hγ'_eq] at hgt; linarith
@@ -991,7 +991,7 @@ theorem final_reduction_X4_lam0 {α γ : ℂ} (hαi : IsIntegral ℤ α)
       have h1 : normTrace (star γ) = normTrace γ := normTrace_star hγci
       have h2 : normTrace (star γ - star (star γ)) = normTrace (γ - star γ) := by
         rw [star_star, show star γ - γ = -(γ - star γ) by ring,
-          normTrace_neg (hγci.sub hγci.star_conj)]
+          normTrace_neg (hγci.sub hγci.star)]
       linarith
     exact kill_bigcomp2 (isIntegral_star_local hγi) (star_mem_cyclotomicIntermediateField hγm)
       hαi hαm hγs0 hα0 hγs_ne hαs (Ne.symm hαγs) hγsαs

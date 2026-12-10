@@ -48,7 +48,8 @@ deduces Theorem 5.0.13.
 * Theorem 5.0.13 as printed has only the alternatives `house β = (1 + √13) / 2` and
   `β ∈ ℚ(ζ_420)`. This omits `(1 + √5) / √2 = ζ_40 + ζ_40⁻¹ + ζ_40 ^ 9 + ζ_40 ^ (-9)`, which
   satisfies the hypotheses but lies in `ℚ(ζ_40)` and not in `ℚ(ζ_420)`; see
-  `exc4_counterexample_literal_firstbound` in `NormalizedTrace/PrimePower.lean`. The number does
+  `exc4_counterexample_printed_conductor_bound` in `NormalizedTrace/PrimePower.lean`. The number
+  does
   appear in Corollary 4.2.12, on which the paper's proof relies when `numRoots β ≤ 5`. The
   theorems here add it as a third alternative.
 * The paper's hypothesis "`β` is real" is stated as `IsTotallyReal β`; for a cyclotomic integer
@@ -79,7 +80,7 @@ private lemma card_units_zmod11 : Fintype.card (ZMod 11)ˣ = 10 := by
 impossible that at least seven `α i` are nonzero, provided that `X ≤ (p - 1) / 2` if `p ≥ 13`
 (as Lemma 6.4.2 allows) and that, if `p = 11`, no value is taken by more than `11 - X` of the
 nonzero `α i` (as Lemma 6.4.1 allows). No assumption on `λ` is made. -/
-private lemma squarefree_conductor_X_ge7 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M)
+private lemma exactlyDivides_X_ge7 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M)
     (hndvd : ¬ p ∣ M) {β : ℂ} (hMlt : normTrace β < 23 / 6)
     {α : Fin p → ℂ} (hα : ∀ i, IsIntegral ℤ (α i) ∧ α i ∈ CF M)
     (hβsum : β = ∑ i : Fin p, α i * zeta p ^ (i : ℕ))
@@ -158,7 +159,7 @@ private lemma squarefree_conductor_X_ge7 {p M : ℕ} (hp : p.Prime) (hp11 : 11 �
 /-- Section 6.9: if `p = 11`, `star (α i) = α (-i) + λ` with `λ ≠ 0`, and `X = 6`, then
 `α 0 ≠ 0` and the set `T` of nonzero indices `i ≠ 0` with `α i ≠ 0` has five elements, contains
 exactly one of `i`, `-i` for each `i ≠ 0`, and `α i = -λ` for `i ∈ T`. -/
-private lemma firstBound_p11_support_partition {α : Fin 11 → ℂ} {lam : ℂ} (hlam_ne : lam ≠ 0)
+private lemma p11_support_partition {α : Fin 11 → ℂ} {lam : ℂ} (hlam_ne : lam ≠ 0)
     (hbal : ∀ i : Fin 11, star (α i) = α (-i) + lam) (hX : (nzFin α).card = 6) :
     (0 : Fin 11) ∈ nzFin α ∧
     Disjoint ((nzFin α).erase 0) (((nzFin α).erase 0).image (-·)) ∧
@@ -230,7 +231,7 @@ private lemma firstBound_p11_support_partition {α : Fin 11 → ℂ} {lam : ℂ}
 
 /-- Section 6.9: if `T` contains exactly one of `i`, `-i` for each nonzero `i : Fin 11`, then
 every Galois conjugate of `S = ∑ i ∈ T, ζ_11 ^ i` has real part `-1 / 2`. -/
-private lemma firstBound_p11_halfSum_re {T : Finset (Fin 11)}
+private lemma p11_halfSum_re {T : Finset (Fin 11)}
     (hT_disj : Disjoint T (T.image (-·)))
     (hT_union : T ∪ T.image (-·) = Finset.univ.erase (0 : Fin 11))
     (k : (ZMod 11)ˣ) : (cHom 11 k (∑ i ∈ T, zeta 11 ^ (i : ℕ))).re = -(1 / 2 : ℝ) := by
@@ -298,10 +299,10 @@ private lemma firstBound_p11_halfSum_re {T : Finset (Fin 11)}
     Complex.one_re] at hre
   linarith
 
-/-- Section 6.9: for `T` as in `firstBound_p11_halfSum_re`, some Galois conjugate of
+/-- Section 6.9: for `T` as in `p11_halfSum_re`, some Galois conjugate of
 `S = ∑ i ∈ T, ζ_11 ^ i` has `(Im S) ^ 2 ≥ 11 / 4` (the average of `|σ S| ^ 2` over the ten
 conjugates is `3`). -/
-private lemma firstBound_p11_halfSum_exists_im_sq {T : Finset (Fin 11)}
+private lemma p11_halfSum_exists_im_sq {T : Finset (Fin 11)}
     (hT_card : T.card = 5) (hT_disj : Disjoint T (T.image (-·)))
     (hT_union : T ∪ T.image (-·) = Finset.univ.erase (0 : Fin 11)) :
     ∃ k : (ZMod 11)ˣ, (11 / 4 : ℝ) ≤ (cHom 11 k (∑ i ∈ T, zeta 11 ^ (i : ℕ))).im ^ 2 := by
@@ -349,7 +350,7 @@ private lemma firstBound_p11_halfSum_exists_im_sq {T : Finset (Fin 11)}
       ∑ k : (ZMod 11)ˣ, ((1 / 4 : ℝ) + (cHom 11 k S).im ^ 2) := by
     refine Finset.sum_congr rfl fun k _ => ?_
     rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply,
-      firstBound_p11_halfSum_re hT_disj hT_union k]; ring
+      p11_halfSum_re hT_disj hT_union k]; ring
   rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, hcard, nsmul_eq_mul] at hpyth
   linarith
 
@@ -359,7 +360,7 @@ private lemma firstBound_p11_halfSum_exists_im_sq {T : Finset (Fin 11)}
 `star (α i) = α (-i) + λ` with `0 ≠ λ ∈ ℚ(ζ_M)`. Then it is impossible that exactly six `α i`
 are nonzero. Where the paper enumerates `2 ^ 5` cases, the proof here uses the half-sum
 `S = ∑ i ∈ T, ζ_11 ^ i`, whose conjugates have real part `-1 / 2` and mean square modulus `3`. -/
-private lemma squarefree_conductor_X6_p11_lam_ne {M : ℕ} (hM : 0 < M) (hndvd : ¬ 11 ∣ M)
+private lemma exactlyDivides_X6_p11_lam_ne {M : ℕ} (hM : 0 < M) (hndvd : ¬ 11 ∣ M)
     {β : ℂ} (hβ : IsCyclotomicInt β) (hhouse : house β < 76 / 33) (hMlt : normTrace β < 23 / 6)
     {α : Fin 11 → ℂ} (hα : ∀ i, IsIntegral ℤ (α i) ∧ α i ∈ CF M)
     (hβsum : β = ∑ i : Fin 11, α i * zeta 11 ^ (i : ℕ))
@@ -370,7 +371,7 @@ private lemma squarefree_conductor_X6_p11_lam_ne {M : ℕ} (hM : 0 < M) (hndvd :
   have : NeZero M := ⟨hM.ne'⟩
   have : NeZero (11 * M) := ⟨(mul_pos (by norm_num) hM).ne'⟩
   have hbal_lem := shift_properties_of_star_eq_neg_add hp11 (by norm_num) hbal
-  obtain ⟨h0in, hT_disj, hT_union, hα_T⟩ := firstBound_p11_support_partition hlam_ne hbal hX
+  obtain ⟨h0in, hT_disj, hT_union, hα_T⟩ := p11_support_partition hlam_ne hbal hX
   set T := (nzFin α).erase 0
   have hT_card : T.card = 5 := by rw [Finset.card_erase_of_mem h0in, hX]
   have h0_not_T : (0 : Fin 11) ∉ T := Finset.notMem_erase 0 _
@@ -408,7 +409,7 @@ private lemma squarefree_conductor_X6_p11_lam_ne {M : ℕ} (hM : 0 < M) (hndvd :
     rcases hbal_lem.right.right hlam_r with h | h <;> [right; left] <;> simp [μ, h]
   set S : ℂ := ∑ i ∈ T, zeta 11 ^ (i : ℕ)
   have hS_mem : S ∈ CF 11 := sum_mem fun _ _ => pow_mem zeta_mem_cyclotomicIntermediateField _
-  obtain ⟨k, hk_im⟩ := firstBound_p11_halfSum_exists_im_sq hT_card hT_disj hT_union
+  obtain ⟨k, hk_im⟩ := p11_halfSum_exists_im_sq hT_card hT_disj hT_union
   have ha0_M : 1 ≤ normTrace (α 0) :=
     one_le_normTrace_of_ne_zero (hα 0).left (Finset.mem_filter.mp h0in).right
   obtain ⟨v, hv⟩ := exists_cyclotomicRingHom_norm_sq_ge_normTrace (hα 0).right
@@ -555,7 +556,7 @@ theorem squarefree_prime_ge_11 {β : ℂ} {N p : ℕ} (hβ : IsCyclotomicInt β)
   have hbal_lem := shift_properties_of_star_eq_neg_add hp (by omega) hbal
   set X := (nzFin α).card
   by_cases hX7 : 7 ≤ X
-  · exact (squarefree_conductor_X_ge7 hp hp11 hM_pos hndvd hMlt hα hβsum hX7
+  · exact (exactlyDivides_X_ge7 hp hp11 hM_pos hndvd hMlt hα hβsum hX7
       ⟨fun h13 => (h13_prop h13).left, h11_prop⟩).elim
   · by_cases hlam0 : lam = 0
     · have hstar : ∀ i : Fin p, star (α i) = α (-i) := fun i => by simpa [hlam0] using hbal i
@@ -583,12 +584,12 @@ theorem squarefree_prime_ge_11 {β : ℂ} {N p : ℕ} (hβ : IsCyclotomicInt β)
           change ∑ i ∈ nzFin α, α i * zeta p ^ (i : ℕ) ∈ CF M
           rw [hi₀_eq, Finset.sum_singleton, hi₀0]; simpa using (hα 0).right
         exact hN_min M hM_pos hM_lt_N hβM
-      · exact (squarefree_conductor_X2 hp hp11 hM_pos hndvd hβ hnum hhouse hα hβsum hstar h2).elim
-      · exact (squarefree_conductor_X3 hp hp11 hM_pos hndvd hβ hhouse hα hβsum hstar h3).elim
-      · exact (squarefree_conductor_X4 hp hp11 hM_pos hndvd hnum hMlt hα hβsum hstar h4).elim
-      · exact (squarefree_conductor_X5 hp hp11 hM_pos hndvd hβ hnum hhouse hMlt hα hβsum hstar
+      · exact (exactlyDivides_X2 hp hp11 hM_pos hndvd hβ hnum hhouse hα hβsum hstar h2).elim
+      · exact (exactlyDivides_X3 hp hp11 hM_pos hndvd hβ hhouse hα hβsum hstar h3).elim
+      · exact (exactlyDivides_X4 hp hp11 hM_pos hndvd hnum hMlt hα hβsum hstar h4).elim
+      · exact (exactlyDivides_X5 hp hp11 hM_pos hndvd hβ hnum hhouse hMlt hα hβsum hstar
             h5).elim
-      · exact squarefree_conductor_X6_lam0 hp hp11 hM_pos hndvd hβ hhouse hMlt hα hβsum hstar h6
+      · exact exactlyDivides_X6_lam0 hp hp11 hM_pos hndvd hβ hhouse hMlt hα hβsum hstar h6
     · exfalso
       have hle_half : (p + 1) / 2 ≤ X := hbal_lem.right.left hlam0
       have hp_eq11 : p = 11 := by
@@ -598,7 +599,7 @@ theorem squarefree_prime_ge_11 {β : ℂ} {N p : ℕ} (hβ : IsCyclotomicInt β)
         · exact absurd hp (by decide)
       have hX6 : X = 6 := by omega
       subst hp_eq11
-      exact squarefree_conductor_X6_p11_lam_ne hM_pos hndvd hβ hhouse hMlt hα hβsum hlam_mem hlam0
+      exact exactlyDivides_X6_p11_lam_ne hM_pos hndvd hβ hhouse hMlt hα hβsum hlam_mem hlam0
           hbal hX6
 
 /-- **Theorem 5.0.13** in the range `6 ≤ numRoots β`. If `β` is a totally real cyclotomic integer
@@ -720,7 +721,7 @@ integer with `house β < 76 / 33` and `3 ≤ numRoots β`, then one of the follo
 3. `β ∈ ℚ(ζ_420)`.
 
 The theorem as printed omits alternative 2, which cannot be dropped: see
-`exc4_counterexample_literal_firstbound`. -/
+`exc4_counterexample_printed_conductor_bound`. -/
 theorem conductor_dvd_420_or_isGaloisConjugate {β : ℂ} (hβ : IsCyclotomicInt β)
     (hreal : IsTotallyReal β)
     (hhouse : house β < 76 / 33) (hnum : 3 ≤ numRoots β) :
@@ -744,7 +745,7 @@ theorem conductor_dvd_420_or_isGaloisConjugate {β : ℂ} (hβ : IsCyclotomicInt
 
 The theorem as printed has only the first and third alternatives. The second cannot be dropped:
 `(1 + √5) / √2` satisfies the hypotheses and lies in `ℚ(ζ_40)` but not in `ℚ(ζ_420)`; see
-`exc4_counterexample_literal_firstbound`. -/
+`exc4_counterexample_printed_conductor_bound`. -/
 theorem conductor_dvd_420_or_house_eq {β : ℂ} (hβ : IsCyclotomicInt β) (hreal : IsTotallyReal β)
     (hhouse : house β < 76 / 33) (hnum : 3 ≤ numRoots β) :
     house β = (1 + Real.sqrt 13) / 2 ∨

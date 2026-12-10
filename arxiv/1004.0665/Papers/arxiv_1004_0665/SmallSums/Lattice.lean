@@ -18,13 +18,11 @@ module
 public import Papers.arxiv_1004_0665.CyclotomicInteger.Basic
 public import PaperLib.NumberTheory.Jacobsthal.Basic
 public import Papers.arxiv_1004_0665.SmallSums.Estimates
+public import Papers.arxiv_1004_0665.VanishingSums.RealSums
 
-import PaperLib.NumberTheory.Jacobsthal.HajduSaradha
-import PaperLib.NumberTheory.Jacobsthal.UpperBound
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Sqrt
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Data.Int.GCD
 
 /-!
@@ -43,9 +41,9 @@ A one-dimensional version of the argument treats `η + ζ_N^a + ζ_N^{-a}` (Lemm
 
 * `latticeLambda a b N`: the lattice `Λ_{a,b,N} = {(x, y) ∈ ℤ² | x * a - y * b ≡ 0 mod N}`
   (Definition 4.2.8).
-* `IsCoprimeToN a b N p`: the vector `p` is congruent modulo `N` to `k • (b, a)` for some `k`
+* `IsCoprimeLatticeVector a b N p`: the vector `p` is congruent modulo `N` to `k • (b, a)` for some
+  `k`
   coprime to `N`.
-* `etaVal`: the number `η = ζ₁₂ + ζ₂₀ + ζ₂₀¹⁷`.
 
 ## Main results
 
@@ -58,7 +56,7 @@ A one-dimensional version of the argument treats `η + ζ_N^a + ζ_N^{-a}` (Lemm
   `|z| > 4 cos(2π/7)` and, in addition, `numRoots (1 + β) ≤ 2` or `|1 + z| > 4 cos(2π/7)`.
 * `fourZeta_classification`, `fourZeta_house_classification`: Theorem 4.2.6 with the three
   alternatives of the paper, item (3) being stated with `|z|`, respectively with `house β`.
-* `house_etaVal_add_classification`: Lemma 4.2.5, for `β = η + ζ_N^a + ζ_N^{-a}` with
+* `house_eta3_add_classification`: Lemma 4.2.5, for `β = η + ζ_N^a + ζ_N^{-a}` with
   `gcd(a, N) = 1`, either `house β = 2 cos(2π/60)`, or `β` is conjugate to `η`, or
   `4 cos(2π/7) ≤ house β`.
 
@@ -110,7 +108,7 @@ def latticeLambda (a b : ℤ) (N : ℕ) : Set (ℤ × ℤ) := { p | p.fst * a - 
 for some `k` coprime to `N`. Such a vector lies in `latticeLambda a b N`. When `gcd(a, b) = 1`
 this is the paper's condition that the image of `p` under the reduction map
 `Λ_{a,b,N} → ℤ/Nℤ` is a unit. -/
-def IsCoprimeToN (a b : ℤ) (N : ℕ) (p : ℤ × ℤ) : Prop :=
+def IsCoprimeLatticeVector (a b : ℤ) (N : ℕ) (p : ℤ × ℤ) : Prop :=
   ∃ k : ℕ, Nat.Coprime k N ∧ p.fst ≡ (k : ℤ) * b [ZMOD N] ∧ p.snd ≡ (k : ℤ) * a [ZMOD N]
 
 /-- The sum `β = ζ_N^a + ζ_N^{-a} + ζ_N^b + ζ_N^{-b}` studied in Section 4.2. -/
@@ -152,7 +150,7 @@ private lemma fourZeta_conj {N : ℕ} (hN : 0 < N) (a b k : ℤ) (hk : Int.gcd k
 inequality when `‖p‖² < (2/49) N²`. -/
 private lemma exists_conj_fourZeta_ge_of_short_coprime_vector {N : ℕ} (hN : 0 < N) {a b : ℤ}
     {p : ℤ × ℤ}
-    (hcop : IsCoprimeToN a b N p)
+    (hcop : IsCoprimeLatticeVector a b N p)
     (hle : (p.fst : ℝ) ^ 2 + (p.snd : ℝ) ^ 2 ≤ (2 / 49 : ℝ) * (N : ℝ) ^ 2) :
     ∃ z ∈ (minpoly ℚ (fourZeta N a b)).rootSet ℂ, z.im = 0 ∧ 4 * Real.cos (2 * π / 7) ≤ z.re ∧
       ((p.fst : ℝ) ^ 2 + (p.snd : ℝ) ^ 2 < (2 / 49 : ℝ) * (N : ℝ) ^ 2 →
@@ -172,11 +170,11 @@ private lemma exists_conj_fourZeta_ge_of_short_coprime_vector {N : ℕ} (hN : 0 
       simpa only [Complex.ofReal_re, hcos_eq] using h2 (by
         rw [div_pow, div_pow, ← add_div, div_lt_iff₀ (sq_pos_of_pos hN_pos)]; linarith)⟩
 
-/-- **Lemma 4.2.9.** If the vector `p` is coprime to `N` (see `IsCoprimeToN`) and
+/-- **Lemma 4.2.9.** If the vector `p` is coprime to `N` (see `IsCoprimeLatticeVector`) and
 `p.1² + p.2² ≤ (2/49) N²`, then `β = ζ_N^a + ζ_N^{-a} + ζ_N^b + ζ_N^{-b}` satisfies
 `4 cos(2π/7) ≤ house β`. -/
 theorem four_cos_le_house_of_short_coprime_vector {N : ℕ} (hN : 0 < N) {a b : ℤ} {p : ℤ × ℤ}
-    (hcop : IsCoprimeToN a b N p)
+    (hcop : IsCoprimeLatticeVector a b N p)
     (hle : (p.fst : ℝ) ^ 2 + (p.snd : ℝ) ^ 2 ≤ (2 / 49 : ℝ) * (N : ℝ) ^ 2) :
     4 * Real.cos (2 * π / 7) ≤ house (zeta N ^ a + zeta N ^ (-a) + zeta N ^ b + zeta N ^ (-b)) := by
   obtain ⟨z, hz, him, hge, _⟩ := exists_conj_fourZeta_ge_of_short_coprime_vector hN hcop hle
@@ -272,7 +270,8 @@ private lemma lattice_step_useful1 {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (
     dsimp only [latticeLambda, Set.mem_ofPred_eq]; rw [hμ]; simp only [u, v]
     exact Int.modEq_iff_dvd.mpr ⟨-q * (s₀ * a - t₀ * b), by ring⟩
   have hcop_iff : ∀ (c₁ c₂ : ℤ), Int.gcd c₁ N = 1 →
-      IsCoprimeToN a b N (c₁ * u.fst + c₂ * v.fst, c₁ * u.snd + c₂ * v.snd) := fun c₁ c₂ hc₁ => by
+      IsCoprimeLatticeVector a b N (c₁ * u.fst + c₂ * v.fst, c₁ * u.snd + c₂ * v.snd) := fun c₁ c₂
+          hc₁ => by
     have : NeZero N := ⟨by omega⟩; obtain ⟨uN, huN⟩ := exists_unit_val_modEq (L := N) hc₁
     exact ⟨(uN : ZMod N).val, ZMod.val_coe_unit_coprime uN,
       (Int.modEq_iff_dvd.mpr ⟨-(c₂ * s₀), by simp only [u, v]; ring⟩).trans (huN.symm.mul_right b),
@@ -483,7 +482,7 @@ private lemma case_0_5 {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (h390 : N ≠
       rw [hNR]; push_cast; field_simp [(by positivity : (m : ℝ) ≠ 0)]
     rw [hkb_mod5 k hk5, cN, cos_two_pi_mul_div_eq_of_modEq (by omega : 0 < N) (Int.modEq_iff_dvd.mpr
         ⟨q, by rw [ha', ← h5m]; linear_combination 5 * hq⟩ : k * a ≡ 5 [ZMOD N]), h5N]
-    have := cos_ge_one_sub_sq_div_two (2 * π / m); have hmR : (47 : ℝ) ≤ (m : ℝ) :=
+    have := Real.one_sub_sq_div_two_le_cos (x := 2 * π / m); have hmR : (47 : ℝ) ≤ (m : ℝ) :=
         by exact_mod_cast hm_pos
     have hpi_hi := Real.pi_lt_d4
     have : 2 * π / m < 0.14 := by rw [div_lt_iff₀ (by positivity)]; linarith
@@ -522,7 +521,7 @@ private lemma case_0_5 {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (h390 : N ≠
         abs_of_pos (by norm_num : (0 : ℝ) < 5)]
       linarith [show |(t : ℝ) + (c : ℝ) / 5| ≤ (Nat.jacobsthal M₀ : ℝ) / 2 by
         convert ht_dist using 2; ring]
-    have := cos_ge_one_sub_sq_div_two (2 * π * (x : ℝ) / N); have hpi_hi := Real.pi_lt_d4
+    have := Real.one_sub_sq_div_two_le_cos (x := 2 * π * (x : ℝ) / N); have hpi_hi := Real.pi_lt_d4
     have hNR : (231 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (show 231 ≤ N by omega)
     have hsq : (2 * π * (x : ℝ) / N) ^ 2 ≤ 25 * π ^ 2 / (11 * (N : ℝ)) := by
       have hx2 : (x : ℝ) ^ 2 ≤ 25 * (Nat.jacobsthal M₀ : ℝ) ^ 2 / 4 := by
@@ -591,7 +590,7 @@ private lemma small_vector_reduced {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (
       have hcos_b := two_cos_zeta (by omega : 0 < N) (x := k * b) (c := -2)
         (by rw [zpow_neg, zeta_zpow_mul_eq_neg_one (by omega) hm1 hk_cop]; norm_num)
       refine jac_neg_conj (by omega) hk_cop ?_; rw [hcos_a, cN, hcos_b]
-      have := cos_ge_one_sub_sq_div_two δ; have hpi_hi := Real.pi_lt_d4
+      have := Real.one_sub_sq_div_two_le_cos (x := δ); have hpi_hi := Real.pi_lt_d4
       have : δ ^ 2 ≤ (0.29 : ℝ) ^ 2 := sq_of_abs (by norm_num) (hδ.trans (by linarith))
       linarith [four_cos_two_pi_div_seven_lt_five_halves]
   rcases hcases with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
@@ -616,7 +615,7 @@ private lemma small_vector_reduced {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (
       refine Or.inr ⟨_, fourZeta_conj (by omega : 0 < N) a b k hk_cop, Complex.ofReal_im _, ?_,
         Or.inl ?_⟩
       · simp only [Complex.ofReal_re]; rw [hcos_a, cN, hcos_b]
-        have := cos_ge_one_sub_sq_div_two δ; have hpi_hi := Real.pi_lt_d4
+        have := Real.one_sub_sq_div_two_le_cos (x := δ); have hpi_hi := Real.pi_lt_d4
         have : δ ^ 2 ≤ (0.45 : ℝ) ^ 2 := sq_of_abs (by norm_num) (hδ.trans (by linarith))
         exact lt_of_lt_of_le (by linarith [four_cos_two_pi_div_seven_lt_five_halves]) (neg_le_abs _)
       · rw [show 1 + fourZeta N a b = zeta N ^ a + zeta N ^ (-a) by
@@ -687,7 +686,8 @@ private lemma small_vector_reduced {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (
           simp only [Complex.ofReal_neg, Complex.ofReal_mul, Complex.ofReal_ofNat])
       refine jac_neg_conj (by omega) hk_cop ?_; rw [hcos_a, hcos_b]; have hpi_hi := Real.pi_lt_d4
       have : δ ^ 2 ≤ (0.29 : ℝ) ^ 2 := sq_of_abs (by norm_num) (hδ.trans (by linarith))
-      linarith [cos_ge_one_sub_sq_div_two δ, cos_ge_one_sub_sq_div_two (2 * δ),
+      linarith [Real.one_sub_sq_div_two_le_cos (x := δ), Real.one_sub_sq_div_two_le_cos
+          (x := 2 * δ),
           four_cos_two_pi_div_seven_lt_five_halves]
 
 /-- **Theorem 4.2.6** (strengthened, absolute value form). Let `N > 230`, `N ≠ 330, 390`,
@@ -758,11 +758,6 @@ theorem fourZeta_house_classification {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330
 
 /-! ### The number `η` and Lemma 4.2.5 -/
 
-/-- The cyclotomic integer `η = ζ₁₂ + ζ₂₀ + ζ₂₀¹⁷ ≈ 2.40487` of Lemma 4.2.5. -/
-noncomputable def etaVal : ℂ := zeta 12 + zeta 20 + zeta 20 ^ 17
-
-lemma etaVal_def : etaVal = zeta 12 + zeta 20 + zeta 20 ^ 17 := by rfl
-
 private noncomputable abbrev c60 (x : ℝ) : ℝ := Real.cos (2 * π * x / 60)
 
 private noncomputable abbrev z60 : ℂ := zeta 60
@@ -792,17 +787,17 @@ private lemma z60_rels : z60 ^ 30 = -1 ∧
 private lemma z60_red {n : ℕ} (hn : 30 ≤ n) : z60 ^ n = -z60 ^ (n - 30) := by
   rw [← neg_one_mul, ← z60_rels.left, ← pow_add, Nat.add_sub_of_le hn]
 
-private lemma eta_z60 : etaVal = z60 ^ 5 + z60 ^ 3 + z60 ^ 51 := by
-  simp only [etaVal, z60, zeta_eq_zeta_pow_div (by norm_num : 0 < 12) (by norm_num : 0 < 60)
+private lemma eta_z60 : eta3 = z60 ^ 5 + z60 ^ 3 + z60 ^ 51 := by
+  simp only [eta3_def, z60, zeta_eq_zeta_pow_div (by norm_num : 0 < 12) (by norm_num : 0 < 60)
       (by norm_num),
     zeta_eq_zeta_pow_div (by norm_num : 0 < 20) (by norm_num : 0 < 60) (by norm_num)]; norm_num
         [← pow_mul]
 
-private lemma eta_int : IsCyclotomicInt etaVal := by
+private lemma eta_int : IsCyclotomicInt eta3 := by
   rw [eta_z60]; have hz := isRootOfUnity_zeta (by norm_num : 0 < 60)
   exact ((cycRoot (hz.pow 5)).add (cycRoot (hz.pow 3))).add (cycRoot (hz.pow 51))
 
-private lemma eta_inv : etaVal = z60 ^ (-5 : ℤ) + z60 ^ (-3 : ℤ) + z60 ^ (-51 : ℤ) := by
+private lemma eta_inv : eta3 = z60 ^ (-5 : ℤ) + z60 ^ (-3 : ℤ) + z60 ^ (-51 : ℤ) := by
   rw [eta_z60, zeta_zpow_eq_of_modEq (show (-5 : ℤ) ≡ (55 : ℕ) [ZMOD 60] by decide),
     zeta_zpow_eq_of_modEq (show (-3 : ℤ) ≡ (57 : ℕ) [ZMOD 60] by decide),
     zeta_zpow_eq_of_modEq (show (-51 : ℤ) ≡ (9 : ℕ) [ZMOD 60] by decide), zpow_natCast,
@@ -811,39 +806,40 @@ private lemma eta_inv : etaVal = z60 ^ (-5 : ℤ) + z60 ^ (-3 : ℤ) + z60 ^ (-5
     z60_red (n := 57) (by omega)]; linear_combination z60_rels.right.left
 
 private lemma cycHom_eta {L : ℕ} [NeZero L] (h60 : 60 ∣ L) (u : (ZMod L)ˣ) :
-    cyclotomicRingHom L u etaVal = ((c60 ((((u : ZMod L).val : ℤ) * 5 : ℤ) : ℝ) +
+    cyclotomicRingHom L u eta3 = ((c60 ((((u : ZMod L).val : ℤ) * 5 : ℤ) : ℝ) +
       c60 ((((u : ZMod L).val : ℤ) * 3 : ℤ) : ℝ) +
       c60 ((((u : ZMod L).val : ℤ) * 51 : ℤ) : ℝ) : ℝ) : ℂ) := by
   set v : ℤ := ((u : ZMod L).val : ℤ)
-  have h1 : cyclotomicRingHom L u etaVal = z60 ^ (v * 5) + z60 ^ (v * 3) + z60 ^ (v * 51) := by
-    conv_lhs => rw [show etaVal = z60 ^ (5 : ℤ) + z60 ^ (3 : ℤ) + z60 ^ (51 : ℤ) by
+  have h1 : cyclotomicRingHom L u eta3 = z60 ^ (v * 5) + z60 ^ (v * 3) + z60 ^ (v * 51) := by
+    conv_lhs => rw [show eta3 = z60 ^ (5 : ℤ) + z60 ^ (3 : ℤ) + z60 ^ (51 : ℤ) by
       rw [eta_z60]; rfl]
     simp only [map_add, cycHom_z60 h60]; rfl
-  have h2 : cyclotomicRingHom L u etaVal = z60 ^ (-(v * 5)) + z60 ^ (-(v * 3)) + z60 ^
+  have h2 : cyclotomicRingHom L u eta3 = z60 ^ (-(v * 5)) + z60 ^ (-(v * 3)) + z60 ^
       (-(v * 51)) := by
     conv_lhs => rw [eta_inv]
     simp only [map_add, cycHom_z60 h60, mul_neg]; rfl
   apply mul_left_cancel₀ (two_ne_zero : (2 : ℂ) ≠ 0)
-  rw [show 2 * cyclotomicRingHom L u etaVal = (z60 ^ (v * 5) + z60 ^ (-(v * 5))) +
+  rw [show 2 * cyclotomicRingHom L u eta3 = (z60 ^ (v * 5) + z60 ^ (-(v * 5))) +
       (z60 ^ (v * 3) + z60 ^ (-(v * 3))) + (z60 ^ (v * 51) + z60 ^ (-(v * 51))) by
       linear_combination h1 + h2, z60, zeta_add_inv_eq_two_cos (by norm_num : 0 < 60),
     zeta_add_inv_eq_two_cos (by norm_num : 0 < 60), zeta_add_inv_eq_two_cos (by norm_num : 0 < 60)]
   simp only [c60, Nat.cast_ofNat, Complex.ofReal_add]; ring
 
-private lemma eta_cos : etaVal = ((c60 5 + c60 3 + c60 51 : ℝ) : ℂ) := by
+private lemma eta_cos : eta3 = ((c60 5 + c60 3 + c60 51 : ℝ) : ℂ) := by
   have h1 : ((1 : (ZMod 60)ˣ) : ZMod 60).val = 1 := rfl; have h := cycHom_eta (L := 60) dvd_rfl 1
-  have hfix : cyclotomicRingHom 60 1 etaVal = etaVal := by
+  have hfix : cyclotomicRingHom 60 1 eta3 = eta3 := by
     rw [eta_z60, ← zpow_natCast z60 5, ← zpow_natCast z60 3, ← zpow_natCast z60 51, map_add,
       map_add, cycHom_z60 dvd_rfl, cycHom_z60 dvd_rfl, cycHom_z60 dvd_rfl, h1]; simp
   rw [hfix, h1] at h; simpa only [Nat.cast_one, one_mul, Int.cast_ofNat] using h
 
-private lemma eta_re_gt : (239 : ℝ) / 100 < etaVal.re ∧ etaVal.im = 0 := by
+private lemma eta_re_gt : (239 : ℝ) / 100 < eta3.re ∧ eta3.im = 0 := by
   refine ⟨?_, by rw [eta_cos, Complex.ofReal_im]⟩
   rw [eta_cos, Complex.ofReal_re, c60, c60, c60, show 2 * π * 5 / 60 = π / 6 by ring]
   rw [show 2 * π * 3 / 60 = π / 10 by ring, show 2 * π * 51 / 60 = 2 * π - (π / 2 - π / 5) by ring,
     Real.cos_two_pi_sub, Real.cos_pi_div_two_sub]
   have hlo := Real.pi_gt_d4; have hhi := Real.pi_lt_d4
-  have := cos_ge_one_sub_sq_div_two (π / 6); have := cos_ge_one_sub_sq_div_two (π / 10); have :=
+  have := Real.one_sub_sq_div_two_le_cos (x := π / 6)
+  have := Real.one_sub_sq_div_two_le_cos (x := π / 10); have :=
       sin_ge_sub_cube_div_six (x := π / 5) (by positivity)
   have : (π / 6) ^ 2 < (0.5236 : ℝ) ^ 2 := by nlinarith
   have : (π / 10) ^ 2 < (0.3142 : ℝ) ^ 2 := by nlinarith
@@ -885,11 +881,11 @@ private lemma house_eq_cycHom60 {α β : ℂ} (hα : IsCyclotomicInt α) (u : (Z
     (cyclotomicRingHom_mem_rootSet u hα.isAlgebraic)).symm
 
 /-- `η` is its own largest conjugate in absolute value. -/
-private lemma house_etaVal : house etaVal = ‖etaVal‖ := by
+private lemma house_eta3 : house eta3 = ‖eta3‖ := by
   refine le_antisymm ((house_le_iff eta_int.isAlgebraic).mpr fun z hz => ?_)
     (self_norm_le_house eta_int.isAlgebraic)
   have hz60 := zeta_mem_cyclotomicIntermediateField (N := 60)
-  have hmem : etaVal ∈ Complex.cyclotomicIntermediateField 60 :=
+  have hmem : eta3 ∈ Complex.cyclotomicIntermediateField 60 :=
     eta_z60 ▸ add_mem (add_mem (pow_mem hz60 5) (pow_mem hz60 3)) (pow_mem hz60 51)
   obtain ⟨u, rfl⟩ := exists_cyclotomicRingHom_eq_of_mem_rootSet hmem eta_int.isAlgebraic hz; set v
       : ℕ := (u : ZMod 60).val
@@ -911,7 +907,7 @@ private lemma house_etaVal : house etaVal = ‖etaVal‖ := by
      Real.cos_nonneg_of_mem_Icc ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩, by
       rw [c60, show 2 * π * 51 / 60 = 2 * π - 3 * π / 10 by ring, Real.cos_two_pi_sub]
       exact Real.cos_nonneg_of_mem_Icc ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩⟩
-  have hnorm : ‖etaVal‖ = c60 5 + c60 3 + c60 51 := by
+  have hnorm : ‖eta3‖ = c60 5 + c60 3 + c60 51 := by
     rw [norm_eq_abs_re_of_im_eq_zero eta_re_gt.right, eta_cos, Complex.ofReal_re, abs_of_nonneg
         (by linarith)]
   have htri : |c60 (((v : ℤ) * 5 : ℤ) : ℝ) + c60 (((v : ℤ) * 3 : ℤ) : ℝ) +
@@ -963,16 +959,16 @@ under `ζ ↦ ζ^k` is at most its house. -/
 private lemma eta_conj {N : ℕ} (hN : 1 ≤ N) (a k : ℤ) (hk : Int.gcd k (Nat.lcm 60 N) = 1) :
     |c60 (k * 5 : ℤ) + c60 (k * 3 : ℤ) + c60 (k * 51 : ℤ) +
       2 * Real.cos (2 * π * ((k * a : ℤ) : ℝ) / N)| ≤
-      house (etaVal + zeta N ^ a + zeta N ^ (-a)) := by
+      house (eta3 + zeta N ^ a + zeta N ^ (-a)) := by
   set L := Nat.lcm 60 N; have : NeZero L := ⟨(Nat.lcm_pos (by norm_num) hN).ne'⟩
   obtain ⟨u, hu⟩ := exists_unit_val_modEq (L := L) hk; have hz := isRootOfUnity_zeta
       (by omega : 0 < N)
   have h60L := Nat.dvd_lcm_left 60 N; have hNL := Nat.dvd_lcm_right 60 N
-  have hβ_int : IsCyclotomicInt (etaVal + zeta N ^ a + zeta N ^ (-a)) :=
+  have hβ_int : IsCyclotomicInt (eta3 + zeta N ^ a + zeta N ^ (-a)) :=
     (eta_int.add (cycRoot (hz.zpow a))).add (cycRoot (hz.zpow (-a)))
   set v : ℤ := ((u : ZMod L).val : ℤ); have hv60 := hu.of_dvd (Int.natCast_dvd_natCast.mpr h60L)
   have hvN := hu.of_dvd (Int.natCast_dvd_natCast.mpr hNL)
-  have hmap : cyclotomicRingHom L u (etaVal + zeta N ^ a + zeta N ^ (-a)) =
+  have hmap : cyclotomicRingHom L u (eta3 + zeta N ^ a + zeta N ^ (-a)) =
       ((c60 (k * 5 : ℤ) + c60 (k * 3 : ℤ) + c60 (k * 51 : ℤ) +
         2 * Real.cos (2 * π * ((k * a : ℤ) : ℝ) / N) : ℝ) : ℂ) := by
     rw [map_add, map_add, cycHom_eta h60L u, cyclotomicRingHom_zeta_zpow_of_dvd (by omega : 0 < N)
@@ -993,8 +989,8 @@ individually. -/
 private lemma eta_special_cases {A r : ℕ} (hr_lt : r < A)
     (hspec : (A, min r (A - r)) ∈ [(4, 1), (12, 5), (20, 7), (20, 9),
       (60, 17), (60, 19), (60, 23), (60, 29)]) :
-    let β := etaVal + zeta A ^ (r : ℤ) + zeta A ^ (-(r : ℤ))
-    house β = 2 * Real.cos (2 * π / 60) ∨ (IsGaloisConjugate β etaVal ∧ house β = ‖etaVal‖) ∨
+    let β := eta3 + zeta A ^ (r : ℤ) + zeta A ^ (-(r : ℤ))
+    house β = 2 * Real.cos (2 * π / 60) ∨ (IsGaloisConjugate β eta3 ∧ house β = ‖eta3‖) ∨
       4 * Real.cos (2 * π / 7) ≤ house β := by
   set r' := min r (A - r); have hsym : zeta A ^ (r : ℤ) + zeta A ^ (-(r : ℤ)) =
       zeta A ^ (r' : ℤ) + zeta A ^ (-(r' : ℤ)) := by
@@ -1005,8 +1001,8 @@ private lemma eta_special_cases {A r : ℕ} (hr_lt : r < A)
           (r : ℤ) ≡ -((A - r : ℕ) : ℤ) [ZMOD A]),
         zeta_zpow_eq_of_modEq
             (Int.modEq_iff_dvd.mpr ⟨1, by omega⟩ : -(r : ℤ) ≡ ((A - r : ℕ) : ℤ) [ZMOD A])]
-  rw [show etaVal + zeta A ^ (r : ℤ) + zeta A ^ (-(r : ℤ)) =
-      etaVal + zeta A ^ (r' : ℤ) + zeta A ^ (-(r' : ℤ)) by rw [add_assoc, hsym, ← add_assoc]]
+  rw [show eta3 + zeta A ^ (r : ℤ) + zeta A ^ (-(r : ℤ)) =
+      eta3 + zeta A ^ (r' : ℤ) + zeta A ^ (-(r' : ℤ)) by rw [add_assoc, hsym, ← add_assoc]]
   obtain ⟨_, h6, h7⟩ := z60_rels
   have hz_sum : ∀ B k q : ℕ, 0 < B → B ∣ 60 → (-(k : ℤ) ≡ (q : ℕ) [ZMOD B]) →
       zeta B ^ (k : ℤ) + zeta B ^ (-(k : ℤ)) = z60 ^ (60 / B * k) + z60 ^ (60 / B * q) :=
@@ -1016,19 +1012,19 @@ private lemma eta_special_cases {A r : ℕ} (hr_lt : r < A)
         ← pow_mul, ← pow_mul]
   have hconj_eta : ∀ v : ℕ, Nat.gcd v 60 = 1 → ∀ β : ℂ,
       β = z60 ^ (v * 5 % 60) + z60 ^ (v * 3 % 60) + z60 ^ (v * 51 % 60) →
-      IsGaloisConjugate β etaVal ∧ house β = ‖etaVal‖ := fun v hv β hβ => by
+      IsGaloisConjugate β eta3 ∧ house β = ‖eta3‖ := fun v hv β hβ => by
     obtain ⟨u, hu⟩ := exists_unit_val_modEq (L := 60) ((Int.gcd_natCast_natCast v 60).trans hv)
     have hzpow : ∀ c : ℕ, z60 ^ (((u : ZMod 60).val : ℤ) * (c : ℤ)) = z60 ^ (v * c % 60) :=
       fun c => by rw [z60, zeta_zpow_eq_of_modEq ((hu.mul_right (c : ℤ)).trans
         (show (v : ℤ) * (c : ℤ) ≡ ((v * c % 60 : ℕ) : ℤ) [ZMOD 60] by
           exact_mod_cast (Nat.mod_modEq (v * c) 60).symm)), zpow_natCast]
-    have hmap : cyclotomicRingHom 60 u etaVal = β := by
+    have hmap : cyclotomicRingHom 60 u eta3 = β := by
       rw [hβ, eta_z60, ← zpow_natCast z60 5, ← zpow_natCast z60 3, ← zpow_natCast z60 51,
         map_add, map_add, cycHom_z60 dvd_rfl, cycHom_z60 dvd_rfl, cycHom_z60 dvd_rfl,
         hzpow 5, hzpow 3, hzpow 51]
     exact ⟨((isGaloisConjugate_iff_mem_rootSet eta_int.isAlgebraic).mpr
       (hmap ▸ cyclotomicRingHom_mem_rootSet u eta_int.isAlgebraic)).symm,
-      by rw [house_eq_cycHom60 eta_int u hmap, house_etaVal]⟩
+      by rw [house_eq_cycHom60 eta_int u hmap, house_eta3]⟩
   have hconj_z60 : ∀ v : ℕ, Nat.gcd v 60 = 1 → ∀ β : ℂ,
       β = z60 ^ (v : ℤ) + z60 ^ (-(v : ℤ)) → house β = 2 * Real.cos (2 * π / 60) :=
     fun v hv β hβ => by
@@ -1039,15 +1035,15 @@ private lemma eta_special_cases {A r : ℕ} (hr_lt : r < A)
           map_add, cycHom_z60 dvd_rfl, cycHom_z60 dvd_rfl, mul_one, mul_neg_one, z60,
           zeta_zpow_eq_of_modEq hu, zeta_zpow_eq_of_modEq hu.neg, hβ]), house_z60]
   have hpi_hi := Real.pi_lt_d4; have hcos30 : (99 : ℝ) / 100 < Real.cos (2 * π / 60) := by
-    have := cos_ge_one_sub_sq_div_two (2 * π / 60)
+    have := Real.one_sub_sq_div_two_le_cos (x := 2 * π / 60)
     nlinarith [Real.pi_pos, show (2 * π / 60) ^ 2 < (0.11 : ℝ) ^ 2 by nlinarith [Real.pi_pos]]
-  have hre : etaVal.re = c60 5 + c60 3 + c60 51 := by rw [eta_cos, Complex.ofReal_re]
+  have hre : eta3.re = c60 5 + c60 3 + c60 51 := by rw [eta_cos, Complex.ofReal_re]
   simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hspec
   rcases hspec with ⟨rfl, hr'⟩ | ⟨rfl, hr'⟩ | ⟨rfl, hr'⟩ | ⟨rfl, hr'⟩ |
       ⟨rfl, hr'⟩ | ⟨rfl, hr'⟩ | ⟨rfl, hr'⟩ | ⟨rfl, hr'⟩ <;> rw [hr']
   · right; left; rw [add_assoc, hz_sum 4 1 3 (by norm_num) (by norm_num) (by decide)]
     norm_num; rw [z60_red (n := 45) (by omega), add_neg_cancel, add_zero]
-    exact ⟨IsGaloisConjugate.refl eta_int.isAlgebraic, house_etaVal⟩
+    exact ⟨IsGaloisConjugate.refl eta_int.isAlgebraic, house_eta3⟩
   · right; left; refine hconj_eta 19 (by decide) _ ?_
     rw [add_assoc, hz_sum 12 5 7 (by norm_num) (by norm_num) (by decide), eta_z60]; norm_num
     rw [z60_red (n := 51) (by omega), z60_red (n := 35) (by omega), z60_red (n := 57) (by omega)]
@@ -1114,9 +1110,9 @@ private lemma etaCaseOk_all : (List.range 61).all (fun A => !(decide (A ∣ 60))
 
 The hypothesis `gcd(a, N) = 1` is implicit in the paper. In the second alternative the paper only
 states `house β = η`; conjugacy to `η` is recorded as well because Theorem 4.2.10 needs it. -/
-theorem house_etaVal_add_classification {N : ℕ} (hN : 1 ≤ N) (a : ℤ) (haN : Int.gcd a N = 1) :
-    let β := etaVal + zeta N ^ a + zeta N ^ (-a)
-    house β = 2 * Real.cos (2 * π / 60) ∨ (IsGaloisConjugate β etaVal ∧ house β = ‖etaVal‖) ∨
+theorem house_eta3_add_classification {N : ℕ} (hN : 1 ≤ N) (a : ℤ) (haN : Int.gcd a N = 1) :
+    let β := eta3 + zeta N ^ a + zeta N ^ (-a)
+    house β = 2 * Real.cos (2 * π / 60) ∨ (IsGaloisConjugate β eta3 ∧ house β = ‖eta3‖) ∨
       4 * Real.cos (2 * π / 7) ≤ house β := by
   set A := Nat.gcd N 60; set M := N / A
   have hAN := Nat.gcd_dvd_left N 60; have hA60 := Nat.gcd_dvd_right N 60
@@ -1139,7 +1135,7 @@ theorem house_etaVal_add_classification {N : ℕ} (hN : 1 ≤ N) (a : ℤ) (haN 
     rw [← Int.cast_natCast, ← Int.abs_eq_natAbs, Int.cast_abs]
   have hfrom_eta : ∀ (c s : ℤ), (c = 1 ∧ s = 0) ∨ (c = 29 ∧ s = 1) →
       ∀ b : ℤ, b ≡ c * a [ZMOD A] → Int.gcd b N = 1 → (2 * b - s * (N : ℤ)).natAbs * 30 ≤ 14 * N →
-      4 * Real.cos (2 * π / 7) ≤ house (etaVal + zeta N ^ a + zeta N ^ (-a)) :=
+      4 * Real.cos (2 * π / 7) ≤ house (eta3 + zeta N ^ a + zeta N ^ (-a)) :=
     fun c s hcs b hb_mod hbN hbd => by
       have hc60 : Int.gcd c 60 = 1 := by rcases hcs with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> decide
       obtain ⟨k₂, hk₂_cop, hk₂a⟩ := exists_gcd_eq_one_mul_modEq hN a b (by simp [haN, hbN])
@@ -1161,7 +1157,7 @@ theorem house_etaVal_add_classification {N : ℕ} (hN : 1 ≤ N) (a : ℤ) (haN 
         rw [abs_div, abs_mul, abs_of_pos Real.pi_pos, abs_of_pos (by positivity : (0 : ℝ) < N),
           div_le_div_iff₀ (by positivity) (by norm_num)]; nlinarith [Real.pi_pos]
       rcases hcs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · rw [show c60 (1 * 5 : ℤ) + c60 (1 * 3 : ℤ) + c60 (1 * 51 : ℤ) = etaVal.re by
+      · rw [show c60 (1 * 5 : ℤ) + c60 (1 * 3 : ℤ) + c60 (1 * 51 : ℤ) = eta3.re by
             rw [eta_cos, Complex.ofReal_re]; norm_num] at hle
         rw [show 2 * π * (b : ℝ) / N = π * (2 * (b : ℝ) - ((0 : ℤ) : ℝ) * N) / N by
             push_cast; ring] at hle
@@ -1169,8 +1165,8 @@ theorem house_etaVal_add_classification {N : ℕ} (hN : 1 ≤ N) (a : ℤ) (haN 
             hle]
       · rw [c60_neg (x := 29 * 5) (y := 5) (Or.inr (by decide)),
           c60_neg (x := 29 * 3) (y := 3) (Or.inr (by decide)),
-          c60_neg (x := 29 * 51) (y := 51) (Or.inr (by decide)), -- negate etaVal.re
-          show -c60 (5 : ℤ) + -c60 (3 : ℤ) + -c60 (51 : ℤ) = -etaVal.re by
+          c60_neg (x := 29 * 51) (y := 51) (Or.inr (by decide)), -- negate eta3.re
+          show -c60 (5 : ℤ) + -c60 (3 : ℤ) + -c60 (51 : ℤ) = -eta3.re by
             rw [eta_cos, Complex.ofReal_re]; norm_num; ring, -- shift s = 1 angle
           show 2 * π * (b : ℝ) / N = π * (2 * (b : ℝ) - ((1 : ℤ) : ℝ) * N) / N + π by
             push_cast; field_simp [(by positivity : (N : ℝ) ≠ 0)]; ring, Real.cos_add_pi] at hle
@@ -1193,8 +1189,8 @@ theorem house_etaVal_add_classification {N : ℕ} (hN : 1 ≤ N) (a : ℤ) (haN 
       Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq, List.any_eq_true, List.mem_range] at hok_r
     rcases hok_r with (⟨hM1, hspec⟩ | ⟨t, _, hbd, hcopM⟩) | ⟨t, _, hbd, hcopM⟩
     · have hAN_eq : A = N := by rw [hM1, mul_one] at hAM; exact hAM
-      rw [show etaVal + zeta N ^ a + zeta N ^ (-a) =
-          etaVal + zeta A ^ (r : ℤ) + zeta A ^ (-(r : ℤ)) by
+      rw [show eta3 + zeta N ^ a + zeta N ^ (-a) =
+          eta3 + zeta A ^ (r : ℤ) + zeta A ^ (-(r : ℤ)) by
         rw [add_assoc, ← hAN_eq, zeta_zpow_eq_of_modEq hr_a.symm, zeta_zpow_eq_of_modEq
             hr_a.symm.neg, ← add_assoc]]
       exact eta_special_cases hr_lt hspec
