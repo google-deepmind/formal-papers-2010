@@ -1,0 +1,1014 @@
+/-
+Copyright (c) 2026 Formal Papers contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+/- Source paper attribution (adapted work):
+   Adapted (AI-generated Lean 4 formalization) from: Frank Calegari, Kim Morrison, Noah Snyder,
+   "Cyclotomic integers, fusion categories, and subfactors", arXiv:1004.0665 (v2),
+   https://arxiv.org/abs/1004.0665, DOI: https://doi.org/10.1007/s00220-010-1136-2. Original
+   paper copyright (c) 2010 the author(s), licensed under CC BY 4.0
+   (https://creativecommons.org/licenses/by/4.0/), provided without warranties (see
+   https://creativecommons.org/licenses/by/4.0/legalcode). Modifications: mathematical
+   statements and proofs translated and formalized in Lean 4; no endorsement by the original
+   authors is implied. See README.md.
+-/
+
+public import Papers.arxiv_1004_0665.CyclotomicDefs
+public import Papers.arxiv_1004_0665.KroneckerCosine
+public import PaperLib.Combinatorics.SpectralGraph.SmithGraphs
+public import PaperLib.Combinatorics.SpectralGraph.InducedInterlacing
+public import PaperLib.NumberTheory.Cyclotomic.MinimalVanishingSum
+public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.KroneckerWeber
+
+import PaperLib.Combinatorics.SpectralGraph.SpectralOperations
+import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+import Mathlib.Topology.Compactness.Compact
+
+/-!
+# Section 10: Galois Groups of Graphs
+
+This module formalizes Section 10 ("Galois groups of graphs") of Calegari–Morrison–Snyder
+(arXiv:1004.0665v2) under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
+
+1. **Graph extension `extendGraph Γ v m`**: attaching a 2-valent path of length `m` at `v` to a
+   finite connected simple graph `Γ`, its adjacency matrix and integer characteristic polynomial
+   `extendCharpoly Γ v m`.
+2. **Lemma 10.1.1**: Symmetry and real roots, the three-term recurrence
+   `P_{m+2}(x) = x P_{m+1}(x) - P_m(x)`, and the reciprocal polynomial formula
+   `(t^2 - 1) F_m(t) = t^{2m + 2} A(t) - A^{\mathrm{rev}}(t)`.
+3. **Lemma 10.1.2 (`lemma:useful`) & Smith classification**: Cauchy interlacing, uniform bound
+   `≤ 2 |V|` on eigenvalues with `|λ| > 2`, strict monotonicity and uniform upper bound on
+   spectral radius, Dynkin `A_n`/`D_n` characterization via Smith's theorem, and non-reciprocity
+   of `A(t)` whenever `ρ(Γ_m) > 2` for some `m`.
+4. **Lemma 10.1.3 (`lemma:repeat`)**: Uniformly bounded repeated roots on the unit circle.
+5. **Lemma 10.1.4 (`lemma:suf2`)**: Exact quartic trace identity
+   `∑ (λ^2 - 2)^2 = 2 n + K(Γ, v)` for all `m ≥ 1`.
+6. **Gross–Hironaka–McMullen cyclotomic-root finiteness** (proved from Mann's theorem).
+7. **Cyclotomic `9/4` normalized-trace lower bound** (`M(β) ≥ 9/4` outside `deg ≤ 48` or
+   `ζ + ζ⁻¹`).
+8. **Theorem 10.0.1 (`theorem_galois`)**: Kronecker–Weber bridge and main dichotomy theorem.
+-/
+
+public section
+
+open scoped BigOperators ComplexConjugate Matrix Polynomial Real
+open Complex Matrix Polynomial SimpleGraph
+
+namespace Papers.arxiv_1004_0665
+
+/-! ### 1. Graph Extension `extendGraph` and Dynkin `D_n` -/
+
+/-- The graph $\Gamma_n$ ($n = |V| + m$) obtained from a simple graph `Γ` on `V` by attaching
+a $2$-valent path of length `m` at vertex `v : V`. -/
+def extendGraph {V : Type*} (Γ : SimpleGraph V) (v : V) (m : ℕ) : SimpleGraph (V ⊕ Fin m) where
+  Adj x y :=
+    match x, y with
+    | .inl u, .inl w => Γ.Adj u w
+    | .inl u, .inr i => u = v ∧ i.val = 0
+    | .inr i, .inl u => u = v ∧ i.val = 0
+    | .inr i, .inr j => i.val + 1 = j.val ∨ j.val + 1 = i.val
+  symm := ⟨fun x y h => by
+    cases x <;> cases y <;> simp only at h ⊢
+    · exact Γ.symm.symm _ _ h
+    · exact h
+    · exact h
+    · exact h.symm⟩
+  loopless := ⟨fun x h => by
+    cases x with
+    | inl u => exact Γ.loopless.irrefl u h
+    | inr i => simp only at h; omega⟩
+
+lemma extendGraph_adj {V : Type*} (Γ : SimpleGraph V) (v : V) (m : ℕ) (x y : V ⊕ Fin m) :
+    (extendGraph Γ v m).Adj x y ↔
+      match x, y with
+      | .inl u, .inl w => Γ.Adj u w
+      | .inl u, .inr i => u = v ∧ i.val = 0
+      | .inr i, .inl u => u = v ∧ i.val = 0
+      | .inr i, .inr j => i.val + 1 = j.val ∨ j.val + 1 = i.val := by rfl
+
+instance instDecidableRelExtendGraphAdj {V : Type*} [DecidableEq V] (Γ : SimpleGraph V)
+    [DecidableRel Γ.Adj] (v : V) (m : ℕ) : DecidableRel (extendGraph Γ v m).Adj := by
+  intro x y
+  cases x with
+  | inl u =>
+    cases y with
+    | inl w => exact inferInstanceAs (Decidable (Γ.Adj u w))
+    | inr j => exact inferInstanceAs (Decidable (u = v ∧ j.val = 0))
+  | inr i =>
+    cases y with
+    | inl w => exact inferInstanceAs (Decidable (w = v ∧ i.val = 0))
+    | inr j => exact inferInstanceAs (Decidable (i.val + 1 = j.val ∨ j.val + 1 = i.val))
+
+/-- The Dynkin diagram $D_n$ on `Fin n` (for `n ≥ 4`): two leaves `0, 1` attached to `2`, and a
+path spine `2 - 3 - ... - (n - 1)`. -/
+def dynkinDGraph (n : ℕ) : SimpleGraph (Fin n) where
+  Adj u v :=
+    ((u.val = 0 ∧ v.val = 2) ∨ (u.val = 1 ∧ v.val = 2) ∨
+      (2 ≤ u.val ∧ u.val + 1 = v.val)) ∨
+    ((v.val = 0 ∧ u.val = 2) ∨ (v.val = 1 ∧ u.val = 2) ∨
+      (2 ≤ v.val ∧ v.val + 1 = u.val))
+  symm := ⟨fun _ _ h => h.symm⟩
+  loopless := ⟨fun u h => by
+    rcases h with (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨_, h1⟩) | (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨_, h1⟩) <;> omega⟩
+
+lemma dynkinDGraph_adj (n : ℕ) (u v : Fin n) :
+    (dynkinDGraph n).Adj u v ↔
+      ((u.val = 0 ∧ v.val = 2) ∨ (u.val = 1 ∧ v.val = 2) ∨
+        (2 ≤ u.val ∧ u.val + 1 = v.val)) ∨
+      ((v.val = 0 ∧ u.val = 2) ∨ (v.val = 1 ∧ u.val = 2) ∨
+        (2 ≤ v.val ∧ v.val + 1 = u.val)) := by rfl
+
+instance instDecidableRelDynkinDGraphAdj (n : ℕ) : DecidableRel (dynkinDGraph n).Adj := by
+  intro u v
+  exact inferInstanceAs (Decidable
+    (((u.val = 0 ∧ v.val = 2) ∨ (u.val = 1 ∧ v.val = 2) ∨
+      (2 ≤ u.val ∧ u.val + 1 = v.val)) ∨
+    ((v.val = 0 ∧ u.val = 2) ∨ (v.val = 1 ∧ u.val = 2) ∨
+      (2 ≤ v.val ∧ v.val + 1 = u.val))))
+
+/-- `extendGraph Γ v 0` is isomorphic to `Γ`. -/
+def extendGraphZeroIso {V : Type*} (Γ : SimpleGraph V) (v : V) :
+    extendGraph Γ v 0 ≃g Γ where
+  toEquiv := Equiv.sumEmpty V (Fin 0)
+  map_rel_iff' {x y} := by
+    cases x with
+    | inl u =>
+      cases y with
+      | inl w => rfl
+      | inr j => exact Fin.elim0 j
+    | inr i => exact Fin.elim0 i
+
+/-- Induced subgraph embedding `extendGraph Γ v m ↪g extendGraph Γ v (m + 1)`. -/
+def extendGraphEmb {V : Type*} (Γ : SimpleGraph V) (v : V) (m : ℕ) :
+    extendGraph Γ v m ↪g extendGraph Γ v (m + 1) where
+  toFun := Sum.map id Fin.castSucc
+  inj' := Sum.map_injective.mpr ⟨Function.injective_id, Fin.castSucc_injective m⟩
+  map_rel_iff' {x y} := by
+    cases x <;> cases y <;> rfl
+
+/-- Induced subgraph embedding `Γ ↪g extendGraph Γ v m`. -/
+def baseEmbExtendGraph {V : Type*} (Γ : SimpleGraph V) (v : V) (m : ℕ) :
+    Γ ↪g extendGraph Γ v m where
+  toFun := Sum.inl
+  inj' := Sum.inl_injective
+  map_rel_iff' := Iff.rfl
+
+/-- Induced subgraph embedding `pathGraph m ↪g extendGraph Γ v m` onto the attached tail. -/
+def pathGraphEmbExtendGraph {V : Type*} (Γ : SimpleGraph V) (v : V) (m : ℕ) :
+    pathGraph m ↪g extendGraph Γ v m where
+  toFun := Sum.inr
+  inj' := Sum.inr_injective
+  map_rel_iff' {i j} := by
+    change (i.val + 1 = j.val ∨ j.val + 1 = i.val) ↔ (pathGraph m).Adj i j
+    rw [pathGraph_adj]
+
+lemma reachable_extendGraph_inr_inl {V : Type*} (Γ : SimpleGraph V) (v : V) (m : ℕ)
+    (i : Fin m) : (extendGraph Γ v m).Reachable (.inr i) (.inl v) := by
+  induction h : i.val generalizing i with
+  | zero =>
+    exact Adj.reachable (show (extendGraph Γ v m).Adj (.inr i) (.inl v) from ⟨rfl, h⟩)
+  | succ k ih =>
+    let j : Fin m := ⟨k, by omega⟩
+    have hij : (extendGraph Γ v m).Adj (.inr i) (.inr j) := Or.inr (by simp [j, h])
+    exact hij.reachable.trans (ih j rfl)
+
+lemma connected_extendGraph {V : Type*} {Γ : SimpleGraph V} (hΓ : Γ.Connected)
+    (v : V) (m : ℕ) : (extendGraph Γ v m).Connected := by
+  have hne : Nonempty (V ⊕ Fin m) := ⟨.inl v⟩
+  refine ⟨fun x y => ?_⟩
+  have hto : ∀ z : V ⊕ Fin m, (extendGraph Γ v m).Reachable z (.inl v) := by
+    intro z
+    cases z with
+    | inl u =>
+      obtain ⟨w⟩ := hΓ u v
+      exact ⟨w.map (baseEmbExtendGraph Γ v m).toHom⟩
+    | inr i => exact reachable_extendGraph_inr_inl Γ v m i
+  exact (hto x).trans (hto y).symm
+
+/-- The integer adjacency matrix of `extendGraph Γ v m`. -/
+def extendAdjMatrix {V : Type*} [DecidableEq V] (Γ : SimpleGraph V) [DecidableRel Γ.Adj]
+    (v : V) (m : ℕ) : Matrix (V ⊕ Fin m) (V ⊕ Fin m) ℤ :=
+  (extendGraph Γ v m).adjMatrix ℤ
+
+/-- The integer characteristic polynomial $P_n(x) = \det(x I - M_n)$ of `extendGraph Γ v m`. -/
+noncomputable def extendCharpoly {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
+    [DecidableRel Γ.Adj] (v : V) (m : ℕ) : ℤ[X] :=
+  (extendAdjMatrix Γ v m).charpoly
+
+/-- The integer characteristic polynomial of $\Gamma \setminus \{v\}$. -/
+noncomputable def deletedCharpoly {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
+    [DecidableRel Γ.Adj] (v : V) : ℤ[X] :=
+  ((Γ.induce {u : V | u ≠ v}).adjMatrix ℤ).charpoly
+
+lemma deletedCharpoly_def {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
+    [DecidableRel Γ.Adj] (v : V) :
+    deletedCharpoly Γ v = ((Γ.induce {u : V | u ≠ v}).adjMatrix ℤ).charpoly := by rfl
+
+lemma extendCharpoly_monic {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
+    [DecidableRel Γ.Adj] (v : V) (m : ℕ) : (extendCharpoly Γ v m).Monic :=
+  Matrix.charpoly_monic _
+
+lemma extendCharpoly_natDegree {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
+    [DecidableRel Γ.Adj] (v : V) (m : ℕ) :
+    (extendCharpoly Γ v m).natDegree = Fintype.card V + m := by
+  rw [extendCharpoly, Matrix.charpoly_natDegree_eq_dim, Fintype.card_sum, Fintype.card_fin]
+
+lemma extendCharpoly_map_real {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
+    [DecidableRel Γ.Adj] (v : V) (m : ℕ) :
+    (extendCharpoly Γ v m).map (Int.castRingHom ℝ) =
+      ((extendGraph Γ v m).adjMatrix ℝ).charpoly := by
+  rw [extendCharpoly, extendAdjMatrix, ← Matrix.charpoly_map]
+  congr 1
+  ext x y
+  simp [SimpleGraph.adjMatrix_apply]
+
+lemma extendCharpoly_map_complex {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
+    [DecidableRel Γ.Adj] (v : V) (m : ℕ) :
+    (extendCharpoly Γ v m).map (Int.castRingHom ℂ) =
+      ∏ i : Fin (Fintype.card (V ⊕ Fin m)),
+        (Polynomial.X - Polynomial.C ((extendGraph Γ v m).adjEigenvalues i : ℂ)) := by
+  have hcomp : Int.castRingHom ℂ = Complex.ofRealHom.comp (Int.castRingHom ℝ) := by
+    ext; simp
+  rw [hcomp, ← Polynomial.map_map, extendCharpoly_map_real,
+    SimpleGraph.charpoly_adjMatrix_real_eq_prod, Polynomial.map_prod]
+  refine Finset.prod_congr rfl fun i _ => ?_
+  simp
+
+/-! ### 2. Lemma 10.1.1: Symmetry, Real Roots, Recurrence, and Reciprocal Polynomial `A(t)` -/
+
+/-- **Lemma 10.1.1(1)**: `extendAdjMatrix` is symmetric and every complex root of
+`extendCharpoly Γ v m` is real (in fact, one of the real adjacency eigenvalues). -/
+lemma extendAdjMatrix_transpose {V : Type*} [DecidableEq V] (Γ : SimpleGraph V)
+    [DecidableRel Γ.Adj] (v : V) (m : ℕ) :
+    (extendAdjMatrix Γ v m).transpose = extendAdjMatrix Γ v m :=
+  SimpleGraph.transpose_adjMatrix _
+
+lemma isReal_of_aeval_extendCharpoly_eq_zero {V : Type*} [Fintype V] [DecidableEq V]
+    (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m : ℕ) {z : ℂ}
+    (hz : Polynomial.aeval z (extendCharpoly Γ v m) = 0) :
+    ∃ i : Fin (Fintype.card (V ⊕ Fin m)), z = ((extendGraph Γ v m).adjEigenvalues i : ℂ) := by
+  have h0 : ((extendCharpoly Γ v m).map (Int.castRingHom ℂ)).eval z = 0 := by
+    simpa [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map] using hz
+  rw [extendCharpoly_map_complex, Polynomial.eval_prod] at h0
+  rw [Finset.prod_eq_zero_iff] at h0
+  obtain ⟨i, _, hi⟩ := h0
+  exact ⟨i, sub_eq_zero.mp (by simpa using hi)⟩
+
+/-- Helper: adding a single leaf `none : Option W` attached only to `w₀ : W` satisfies
+`charpoly (addLeaf G w₀) = X * charpoly G - charpoly (G \ {w₀})`. -/
+private def addLeafGraph {W : Type*} (G : SimpleGraph W) (w₀ : W) : SimpleGraph (Option W) where
+  Adj x y :=
+    match x, y with
+    | none, none => False
+    | none, some w => w = w₀
+    | some w, none => w = w₀
+    | some u, some w => G.Adj u w
+  symm := ⟨fun x y h => by
+    cases x <;> cases y <;> simp only at h ⊢
+    · exact h
+    · exact h
+    · exact G.symm.symm _ _ h⟩
+  loopless := ⟨fun x h => by
+    cases x with
+    | none => exact h
+    | some u => exact G.loopless.irrefl u h⟩
+
+private instance instDecidableRelAddLeafGraph {W : Type*} [DecidableEq W] (G : SimpleGraph W)
+    [DecidableRel G.Adj] (w₀ : W) : DecidableRel (addLeafGraph G w₀).Adj := by
+  intro x y
+  cases x with
+  | none =>
+    cases y with
+    | none => exact inferInstanceAs (Decidable False)
+    | some w => exact inferInstanceAs (Decidable (w = w₀))
+  | some u =>
+    cases y with
+    | none => exact inferInstanceAs (Decidable (u = w₀))
+    | some w => exact inferInstanceAs (Decidable (G.Adj u w))
+
+private lemma charpoly_reindex_iso {V W : Type*} [Fintype V] [DecidableEq V]
+    [Fintype W] [DecidableEq W] {G : SimpleGraph V} {H : SimpleGraph W}
+    [DecidableRel G.Adj] [DecidableRel H.Adj] (e : G ≃g H) :
+    (G.adjMatrix ℤ).charpoly = (H.adjMatrix ℤ).charpoly := by
+  have hmat : G.adjMatrix ℤ = (H.adjMatrix ℤ).submatrix e e := by
+    ext x y
+    simp [SimpleGraph.adjMatrix_apply, e.map_rel_iff]
+  rw [hmat]
+  exact Matrix.charpoly_reindex e.toEquiv.symm (H.adjMatrix ℤ)
+
+private lemma charpoly_addLeafGraph {W : Type*} [Fintype W] [DecidableEq W]
+    (G : SimpleGraph W) [DecidableRel G.Adj] (w₀ : W) :
+    ((addLeafGraph G w₀).adjMatrix ℤ).charpoly =
+      Polynomial.X * (G.adjMatrix ℤ).charpoly -
+        ((G.induce {w : W | w ≠ w₀}).adjMatrix ℤ).charpoly := by
+  let S := {w : W | w ≠ w₀}
+  let n := Fintype.card S
+  let eS : Fin n ≃ S := (Fintype.equivFin S).symm
+  -- Build equivalence `Fin (n + 1) ≃ W` sending `0 ↦ w₀` and `i.succ ↦ (eS i).1`
+  let eW : Fin (n + 1) ≃ W :=
+    { toFun := Fin.cases w₀ (fun i => (eS i).1)
+      invFun := fun w =>
+        if hw : w = w₀ then 0 else (eS.symm ⟨w, hw⟩).succ
+      left_inv := fun k => by
+        refine Fin.cases ?_ (fun i => ?_) k
+        · simp
+        · have hne : (eS i).1 ≠ w₀ := (eS i).2
+          simp [hne]
+      right_inv := fun w => by
+        by_cases hw : w = w₀
+        · simp [hw]
+        · simp [hw] }
+  -- Build equivalence `Fin (n + 2) ≃ Option W` sending `0 ↦ none`, `i.succ ↦ some (eW i)`
+  let eOpt : Fin (n + 2) ≃ Option W :=
+    { toFun := Fin.cases none (fun i => some (eW i))
+      invFun := Option.elim' 0 (fun w => (eW.symm w).succ)
+      left_inv := fun k => by
+        refine Fin.cases ?_ (fun i => ?_) k <;> simp
+      right_inv := fun x => by
+        cases x <;> simp }
+  -- Reindex `charmatrix` along `eOpt`
+  let M : Matrix (Fin (n + 2)) (Fin (n + 2)) ℤ[X] :=
+    (((addLeafGraph G w₀).adjMatrix ℤ).submatrix eOpt eOpt).charmatrix
+  have hchar_lhs : ((addLeafGraph G w₀).adjMatrix ℤ).charpoly = M.det := by
+    rw [← Matrix.charpoly_reindex eOpt.symm ((addLeafGraph G w₀).adjMatrix ℤ)]
+    rfl
+  -- Compute row 0 of M: M 0 0 = X, M 0 1 = -1, M 0 j = 0 for j ≥ 2
+  have hM_apply : ∀ a b : Fin (n + 2),
+      M a b = (if a = b then Polynomial.X else 0) -
+        Polynomial.C (if (addLeafGraph G w₀).Adj (eOpt a) (eOpt b) then (1 : ℤ) else 0) := by
+    intro a b
+    simp only [M, Matrix.charmatrix, Matrix.sub_apply, Matrix.scalar_apply, Matrix.diagonal_apply]
+    rfl
+  have hM00 : M 0 0 = Polynomial.X := by
+    rw [hM_apply]; simp [eOpt, addLeafGraph]
+  have hM01 : M 0 (Fin.succ 0) = -1 := by
+    rw [hM_apply]
+    have he1 : eOpt (Fin.succ 0) = some w₀ := by
+      change Fin.cases none (fun i => some (eW i)) (Fin.succ 0) = some w₀
+      rw [Fin.cases_succ]; rfl
+    have he0 : eOpt 0 = none := rfl
+    rw [he0, he1]; simp [addLeafGraph]
+  have hM0_gt : ∀ j : Fin (n + 1), j ≠ 0 → M 0 j.succ = 0 := by
+    intro j hj
+    obtain ⟨k, rfl⟩ := Fin.exists_succ_eq.mpr hj
+    have hne : (eS k).1 ≠ w₀ := (eS k).2
+    have hne0 : (0 : Fin (n + 2)) ≠ k.succ.succ := (Fin.succ_ne_zero _).symm
+    rw [hM_apply]; simp [hne0, eOpt, eW, addLeafGraph, hne]
+  have hM10 : M (Fin.succ 0) 0 = -1 := by
+    rw [hM_apply]
+    have he1 : eOpt (Fin.succ 0) = some w₀ := by
+      change Fin.cases none (fun i => some (eW i)) (Fin.succ 0) = some w₀
+      rw [Fin.cases_succ]; rfl
+    have he0 : eOpt 0 = none := rfl
+    rw [he0, he1]; simp [addLeafGraph]
+  have hM_gt0 : ∀ i : Fin (n + 1), i ≠ 0 → M i.succ 0 = 0 := by
+    intro i hi
+    obtain ⟨k, rfl⟩ := Fin.exists_succ_eq.mpr hi
+    have hne : (eS k).1 ≠ w₀ := (eS k).2
+    have hne0 : k.succ.succ ≠ (0 : Fin (n + 2)) := Fin.succ_ne_zero _
+    rw [hM_apply]; simp [hne0, eOpt, eW, addLeafGraph, hne]
+  -- Expand det M along row 0
+  rw [hchar_lhs, Matrix.det_succ_row_zero, Fin.sum_univ_succ]
+  have hsum_rest :
+      ∑ j : Fin (n + 1), (-1 : ℤ[X]) ^ (j.succ : ℕ) * M 0 j.succ *
+        (M.submatrix Fin.succ j.succ.succAbove).det =
+      (-1 : ℤ[X]) ^ (1 : ℕ) * M 0 (Fin.succ 0) *
+        (M.submatrix Fin.succ (Fin.succ 0).succAbove).det := by
+    rw [Finset.sum_eq_single 0]
+    · simp
+    · intro j _ hj
+      rw [hM0_gt j hj]; ring
+    · simp
+  rw [hsum_rest, hM00, hM01]
+  -- Identify first minor with charpoly G
+  have hminor1 : (M.submatrix Fin.succ (0 : Fin (n + 2)).succAbove).det =
+      (G.adjMatrix ℤ).charpoly := by
+    rw [← Matrix.charpoly_reindex eW.symm (G.adjMatrix ℤ)]
+    congr 1
+    ext i j
+    rw [Matrix.submatrix_apply, Fin.succAbove_zero, hM_apply]
+    simp only [Matrix.charmatrix, Matrix.sub_apply, Matrix.scalar_apply, Matrix.diagonal_apply,
+      eOpt, Fin.succ_inj]
+    rfl
+  -- Expand second minor along column 0
+  let N : Matrix (Fin (n + 1)) (Fin (n + 1)) ℤ[X] :=
+    M.submatrix Fin.succ (Fin.succ 0).succAbove
+  have hN00 : N 0 0 = -1 := by
+    simpa [N, Fin.succAbove_ne_zero_zero] using hM10
+  have hN_gt0 : ∀ i : Fin n, N i.succ 0 = 0 := by
+    intro i
+    simpa [N, Fin.succAbove_ne_zero_zero] using hM_gt0 i.succ (Fin.succ_ne_zero i)
+  have hdetN : N.det = -((G.induce S).adjMatrix ℤ).charpoly := by
+    rw [Matrix.det_succ_column_zero, Fin.sum_univ_succ]
+    have hsumN : ∑ i : Fin n, (-1 : ℤ[X]) ^ (i.succ : ℕ) * N i.succ 0 *
+        (N.submatrix i.succ.succAbove Fin.succ).det = 0 := by
+      refine Finset.sum_eq_zero fun i _ => ?_
+      rw [hN_gt0 i]; ring
+    rw [hsumN, add_zero, hN00]
+    have hminor2 : (N.submatrix (0 : Fin (n + 1)).succAbove Fin.succ).det =
+        ((G.induce S).adjMatrix ℤ).charpoly := by
+      rw [← Matrix.charpoly_reindex eS.symm ((G.induce S).adjMatrix ℤ)]
+      congr 1
+      ext i j
+      have hsucc1 : (Fin.succ (0 : Fin (n + 1))).succAbove j.succ = j.succ.succ := by
+        rw [Fin.succAbove_of_le_castSucc]
+        simp [Fin.le_def]
+      rw [Matrix.submatrix_apply, Fin.succAbove_zero]
+      dsimp only [N]
+      rw [Matrix.submatrix_apply, hsucc1, hM_apply]
+      simp only [Matrix.charmatrix, Matrix.sub_apply, Matrix.scalar_apply, Matrix.diagonal_apply,
+        eOpt, eW, Fin.succ_inj]
+      rfl
+    rw [hminor2]; simp
+  rw [hminor1]
+  change (1 : ℤ[X]) * Polynomial.X * (G.adjMatrix ℤ).charpoly +
+      (-1 : ℤ[X]) ^ 1 * (-1 : ℤ[X]) * N.det = _
+  rw [hdetN]; ring
+
+/-- Base step of the recurrence (`m = 0 → 1`):
+`extendCharpoly Γ v 1 = X * extendCharpoly Γ v 0 - deletedCharpoly Γ v`. -/
+theorem extendCharpoly_one {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
+    [DecidableRel Γ.Adj] (v : V) :
+    extendCharpoly Γ v 1 =
+      Polynomial.X * extendCharpoly Γ v 0 - deletedCharpoly Γ v := by
+  let e1 : extendGraph Γ v 1 ≃g addLeafGraph Γ v :=
+    { toFun := fun x => match x with | .inl u => some u | .inr _ => none
+      invFun := fun x => match x with | some u => .inl u | none => .inr 0
+      left_inv := fun x => by
+        cases x with
+        | inl u => rfl
+        | inr i => simp [Fin.eq_zero i]
+      right_inv := fun x => by cases x <;> rfl
+      map_rel_iff' := fun {x y} => by
+        cases x with
+        | inl u =>
+          cases y with
+          | inl w => rfl
+          | inr j => simp [extendGraph, addLeafGraph, Fin.eq_zero j]
+        | inr i =>
+          cases y with
+          | inl w => simp [extendGraph, addLeafGraph, Fin.eq_zero i]
+          | inr j =>
+            simp [extendGraph, addLeafGraph, Fin.eq_zero i, Fin.eq_zero j] }
+  rw [extendCharpoly, extendAdjMatrix, charpoly_reindex_iso e1, charpoly_addLeafGraph,
+    extendCharpoly, extendAdjMatrix, charpoly_reindex_iso (extendGraphZeroIso Γ v),
+    deletedCharpoly]
+
+/-- **Lemma 10.1.1(2)**: Three-term recurrence for the characteristic polynomials of `extendGraph`:
+`P_{m+2}(x) = x P_{m+1}(x) - P_m(x)` for all `m : ℕ`. -/
+theorem extendCharpoly_recurrence {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
+    [DecidableRel Γ.Adj] (v : V) (m : ℕ) :
+    extendCharpoly Γ v (m + 2) =
+      Polynomial.X * extendCharpoly Γ v (m + 1) - extendCharpoly Γ v m := by
+  let last : V ⊕ Fin (m + 1) := .inr ⟨m, Nat.lt_succ_self m⟩
+  let eAdd : extendGraph Γ v (m + 2) ≃g addLeafGraph (extendGraph Γ v (m + 1)) last :=
+    { toFun := fun x =>
+        match x with
+        | .inl u => some (.inl u)
+        | .inr i =>
+          if hi : i.val < m + 1 then some (.inr ⟨i.val, hi⟩) else none
+      invFun := fun x =>
+        match x with
+        | none => .inr ⟨m + 1, Nat.lt_succ_self (m + 1)⟩
+        | some (.inl u) => .inl u
+        | some (.inr i) => .inr i.castSucc
+      left_inv := fun x => by
+        cases x with
+        | inl u => rfl
+        | inr i =>
+          by_cases hi : i.val < m + 1
+          · simp [hi]
+          · simp only [hi, ↓reduceDIte]
+            congr 1; ext; dsimp; omega
+      right_inv := fun x => by
+        cases x with
+        | none => simp
+        | some y =>
+          cases y with
+          | inl u => rfl
+          | inr i => simp [i.isLt]
+      map_rel_iff' := fun {x y} => by
+        cases x with
+        | inl u =>
+          cases y with
+          | inl w => rfl
+          | inr j =>
+            change (addLeafGraph (extendGraph Γ v (m + 1)) last).Adj (some (.inl u))
+              (if hj : j.val < m + 1 then some (.inr ⟨j.val, hj⟩) else none) ↔ _
+            split_ifs with hj
+            · simp [extendGraph, addLeafGraph]
+            · simp only [extendGraph, addLeafGraph, last, reduceCtorEq, false_iff]
+              rintro ⟨_, hj0⟩; omega
+        | inr i =>
+          cases y with
+          | inl w =>
+            change (addLeafGraph (extendGraph Γ v (m + 1)) last).Adj
+              (if hi : i.val < m + 1 then some (.inr ⟨i.val, hi⟩) else none) (some (.inl w)) ↔ _
+            split_ifs with hi
+            · simp [extendGraph, addLeafGraph]
+            · simp only [extendGraph, addLeafGraph, last, reduceCtorEq, false_iff]
+              rintro ⟨_, hi0⟩; omega
+          | inr j =>
+            change (addLeafGraph (extendGraph Γ v (m + 1)) last).Adj
+              (if hi : i.val < m + 1 then some (.inr ⟨i.val, hi⟩) else none)
+              (if hj : j.val < m + 1 then some (.inr ⟨j.val, hj⟩) else none) ↔ _
+            split_ifs with hi hj
+            · simp [extendGraph, addLeafGraph]
+            · simp only [extendGraph, addLeafGraph, last, Sum.inr.injEq, Fin.ext_iff]
+              omega
+            · simp only [extendGraph, addLeafGraph, last, Sum.inr.injEq, Fin.ext_iff]
+              omega
+            · simp only [extendGraph, addLeafGraph, false_iff]
+              have := i.isLt; have := j.isLt; omega }
+  let eDel : (extendGraph Γ v (m + 1)).induce {x | x ≠ last} ≃g extendGraph Γ v m :=
+    { toFun := fun x =>
+        match hx : x.1 with
+        | .inl u => .inl u
+        | .inr i =>
+          .inr ⟨i.val, by
+            have hne : x.1 ≠ last := x.2
+            rw [hx] at hne
+            have : i.val ≠ m := fun h => hne (by simp [last, Fin.ext_iff, h])
+            omega⟩
+      invFun := fun y =>
+        match y with
+        | .inl u => ⟨.inl u, by simp [last]⟩
+        | .inr i => ⟨.inr i.castSucc, by simp [last, Fin.ext_iff]; omega⟩
+      left_inv := fun x => by
+        rcases x with ⟨x, hx⟩
+        cases x with
+        | inl u => rfl
+        | inr i => ext; rfl
+      right_inv := fun y => by
+        cases y with
+        | inl u => rfl
+        | inr i => rfl
+      map_rel_iff' := fun {x y} => by
+        rcases x with ⟨x, hx⟩
+        rcases y with ⟨y, hy⟩
+        cases x <;> cases y <;> simp [extendGraph] }
+  rw [extendCharpoly, extendAdjMatrix, charpoly_reindex_iso eAdd, charpoly_addLeafGraph,
+    charpoly_reindex_iso eDel]
+  rfl
+
+/-- Reciprocal polynomial lift `recipLift N P = ∑_{j ≤ N} c_j * t^{N - j} * (t^2 + 1)^j`,
+satisfying `(recipLift N P)(t) = t^N * P(t + t⁻¹)` whenever `P.natDegree ≤ N`. -/
+noncomputable def recipLift (N : ℕ) (P : ℤ[X]) : ℤ[X] :=
+  ∑ j ∈ Finset.range (N + 1),
+    Polynomial.C (P.coeff j) * Polynomial.X ^ (N - j) * (Polynomial.X ^ 2 + 1) ^ j
+
+/-- Reverse of a polynomial `A` relative to degree `D`: `polyRev D A = ∑_{j ≤ D} a_j * X^{D - j}`.
+Satisfies `(polyRev D A)(t) = t^D * A(t⁻¹)` whenever `A.natDegree ≤ D`. -/
+noncomputable def polyRev (D : ℕ) (A : ℤ[X]) : ℤ[X] :=
+  ∑ j ∈ Finset.range (D + 1), Polynomial.C (A.coeff j) * Polynomial.X ^ (D - j)
+
+lemma polyRev_def (D : ℕ) (A : ℤ[X]) :
+    polyRev D A =
+      ∑ j ∈ Finset.range (D + 1), Polynomial.C (A.coeff j) * Polynomial.X ^ (D - j) := by
+  rfl
+
+lemma polyRev_zero (D : ℕ) : polyRev D 0 = 0 := by
+  simp [polyRev]
+
+lemma aeval_recipLift {K : Type*} [Field K] [Algebra ℤ K] {N : ℕ} {P : ℤ[X]}
+    (hdeg : P.natDegree ≤ N) {t : K} (ht : t ≠ 0) :
+    Polynomial.aeval t (recipLift N P) = t ^ N * Polynomial.aeval (t + t⁻¹) P := by
+  rw [recipLift, map_sum, Polynomial.aeval_eq_sum_range' (n := N + 1) (Nat.lt_succ_of_le hdeg),
+    Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j hj => ?_
+  have hjN : j ≤ N := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+  have h1 : t ^ 2 + 1 = t * (t + t⁻¹) := by field_simp
+  simp only [map_mul, map_pow, map_add, map_one, Polynomial.aeval_C, Polynomial.aeval_X, h1,
+    mul_pow, Algebra.smul_def]
+  have hpow : t ^ (N - j) * t ^ j = t ^ N := by rw [← pow_add, Nat.sub_add_cancel hjN]
+  calc
+    algebraMap ℤ K (P.coeff j) * t ^ (N - j) * (t ^ j * (t + t⁻¹) ^ j)
+        = algebraMap ℤ K (P.coeff j) * (t ^ (N - j) * t ^ j) * (t + t⁻¹) ^ j := by ring
+    _ = algebraMap ℤ K (P.coeff j) * t ^ N * (t + t⁻¹) ^ j := by rw [hpow]
+    _ = t ^ N * (algebraMap ℤ K (P.coeff j) * (t + t⁻¹) ^ j) := by ring
+
+lemma aeval_polyRev {K : Type*} [Field K] [Algebra ℤ K] {D : ℕ} {A : ℤ[X]}
+    (hdeg : A.natDegree ≤ D) {t : K} (ht : t ≠ 0) :
+    Polynomial.aeval t (polyRev D A) = t ^ D * Polynomial.aeval t⁻¹ A := by
+  rw [polyRev, map_sum, Polynomial.aeval_eq_sum_range' (n := D + 1) (Nat.lt_succ_of_le hdeg),
+    Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j hj => ?_
+  have hjD : j ≤ D := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+  simp only [map_mul, map_pow, Polynomial.aeval_C, Polynomial.aeval_X, Algebra.smul_def]
+  have hpow : t ^ (D - j) = t ^ D * (t⁻¹) ^ j := by
+    rw [inv_pow, ← div_eq_mul_inv, eq_div_iff (pow_ne_zero j ht), ← pow_add, Nat.sub_add_cancel hjD]
+  rw [hpow]; ring
+
+lemma natDegree_recipLift_le (N : ℕ) (P : ℤ[X]) : (recipLift N P).natDegree ≤ 2 * N := by
+  refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun j hj => ?_
+  have hjN : j ≤ N := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+  have h1 : ((Polynomial.X ^ 2 + 1 : ℤ[X]) ^ j).natDegree ≤ 2 * j := by
+    calc ((Polynomial.X ^ 2 + 1 : ℤ[X]) ^ j).natDegree
+        ≤ j * (Polynomial.X ^ 2 + 1 : ℤ[X]).natDegree := Polynomial.natDegree_pow_le
+      _ ≤ j * 2 := by
+        gcongr
+        exact (Polynomial.natDegree_add_le (Polynomial.X ^ 2 : ℤ[X]) 1).trans (by
+          simp [Polynomial.natDegree_pow, Polynomial.natDegree_X])
+      _ = 2 * j := by ring
+  calc (Polynomial.C (P.coeff j) * Polynomial.X ^ (N - j) * (Polynomial.X ^ 2 + 1) ^ j).natDegree
+      ≤ (Polynomial.C (P.coeff j) * Polynomial.X ^ (N - j)).natDegree +
+          ((Polynomial.X ^ 2 + 1 : ℤ[X]) ^ j).natDegree := Polynomial.natDegree_mul_le
+    _ ≤ ((Polynomial.C (P.coeff j)).natDegree + (Polynomial.X ^ (N - j) : ℤ[X]).natDegree) +
+          2 * j := by gcongr; exact Polynomial.natDegree_mul_le
+    _ ≤ (0 + (N - j)) + 2 * j := by simp
+    _ ≤ 2 * N := by omega
+
+lemma natDegree_polyRev_le (D : ℕ) (A : ℤ[X]) : (polyRev D A).natDegree ≤ D := by
+  refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun j hj => ?_
+  have hjD : j ≤ D := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+  calc (Polynomial.C (A.coeff j) * Polynomial.X ^ (D - j)).natDegree
+      ≤ (Polynomial.C (A.coeff j)).natDegree + (Polynomial.X ^ (D - j) : ℤ[X]).natDegree :=
+        Polynomial.natDegree_mul_le
+    _ ≤ 0 + (D - j) := by simp
+    _ ≤ D := by omega
+
+lemma intPoly_eq_of_aeval_rat_eq {P Q : ℤ[X]}
+    (h : ∀ t : ℚ, t ≠ 0 → Polynomial.aeval t P = Polynomial.aeval t Q) : P = Q := by
+  apply Polynomial.map_injective (Int.castRingHom ℚ) Int.cast_injective
+  by_contra hne
+  have hsub : P.map (Int.castRingHom ℚ) - Q.map (Int.castRingHom ℚ) ≠ 0 := sub_ne_zero.mpr hne
+  have hinf : ({t : ℚ | t ≠ 0} : Set ℚ).Infinite := by
+    convert Set.infinite_univ.sdiff (Set.finite_singleton (0 : ℚ)) using 1
+    ext x; simp
+  have hroots : ∀ t ∈ ({t : ℚ | t ≠ 0} : Set ℚ),
+      t ∈ (P.map (Int.castRingHom ℚ) - Q.map (Int.castRingHom ℚ)).roots.toFinset := by
+    intro t ht
+    rw [Multiset.mem_toFinset, Polynomial.mem_roots hsub, Polynomial.IsRoot.def,
+      Polynomial.eval_sub]
+    have ht' := h t ht
+    simpa [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map, sub_eq_zero] using ht'
+  exact hinf ((Finset.finite_toSet _).subset hroots)
+
+lemma polyRev_recipLift {N : ℕ} {P : ℤ[X]} (hdeg : P.natDegree ≤ N) :
+    polyRev (2 * N) (recipLift N P) = recipLift N P := by
+  apply intPoly_eq_of_aeval_rat_eq
+  intro t ht
+  rw [aeval_polyRev (natDegree_recipLift_le N P) ht,
+    aeval_recipLift hdeg (inv_ne_zero ht), aeval_recipLift hdeg ht, inv_inv, add_comm]
+  have hpow : t ^ (2 * N) * (t⁻¹) ^ N = t ^ N := by
+    rw [two_mul, pow_add, mul_assoc, ← mul_pow, mul_inv_cancel₀ ht, one_pow, mul_one]
+  calc
+    t ^ (2 * N) * ((t⁻¹) ^ N * Polynomial.aeval (t + t⁻¹) P)
+        = (t ^ (2 * N) * (t⁻¹) ^ N) * Polynomial.aeval (t + t⁻¹) P := by ring
+    _ = t ^ N * Polynomial.aeval (t + t⁻¹) P := by rw [hpow]
+
+/-- The cleared-denominator reciprocal polynomial
+$F_m(t) = t^{|V| + m} P_m(t + t^{-1}) \in \mathbb{Z}[t]$. -/
+noncomputable def extendRecipPoly {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
+    [DecidableRel Γ.Adj] (v : V) (m : ℕ) : ℤ[X] :=
+  recipLift (Fintype.card V + m) (extendCharpoly Γ v m)
+
+lemma extendRecipPoly_def {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
+    [DecidableRel Γ.Adj] (v : V) (m : ℕ) :
+    extendRecipPoly Γ v m = recipLift (Fintype.card V + m) (extendCharpoly Γ v m) := by rfl
+
+/-- The fixed polynomial $A(t) = F_0(t) - t^{|V|-1} Q(t + t^{-1}) \in \mathbb{Z}[t]$ of degree
+$2 |V|$ governing the sequence $F_m(t)$ via
+$(t^2 - 1) F_m(t) = t^{2m + 2} A(t) - A^{\mathrm{rev}}(t)$. -/
+noncomputable def graphPolyA {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
+    [DecidableRel Γ.Adj] (v : V) : ℤ[X] :=
+  extendRecipPoly Γ v 0 - recipLift (Fintype.card V - 1) (deletedCharpoly Γ v)
+
+lemma graphPolyA_def {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
+    [DecidableRel Γ.Adj] (v : V) :
+    graphPolyA Γ v =
+      extendRecipPoly Γ v 0 - recipLift (Fintype.card V - 1) (deletedCharpoly Γ v) := by rfl
+
+lemma deletedCharpoly_natDegree {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
+    [DecidableRel Γ.Adj] (v : V) :
+    (deletedCharpoly Γ v).natDegree = Fintype.card V - 1 := by
+  rw [deletedCharpoly, Matrix.charpoly_natDegree_eq_dim]
+  have h1 : Fintype.card {u : V // u = v} = 1 := by
+    rw [Fintype.card_eq_one_iff]
+    exact ⟨⟨v, rfl⟩, fun ⟨u, hu⟩ => Subtype.ext hu⟩
+  have h2 := Fintype.card_subtype_compl (fun u : V => u = v)
+  have h3 : Fintype.card {u : V | u ≠ v} = Fintype.card {u : V // ¬ u = v} := rfl
+  rw [h3, h2, h1]
+
+lemma natDegree_graphPolyA_le {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
+    [DecidableRel Γ.Adj] (v : V) :
+    (graphPolyA Γ v).natDegree ≤ 2 * Fintype.card V := by
+  refine (Polynomial.natDegree_sub_le _ _).trans (max_le ?_ ?_)
+  · simpa [extendRecipPoly] using natDegree_recipLift_le (Fintype.card V) (extendCharpoly Γ v 0)
+  · exact (natDegree_recipLift_le (Fintype.card V - 1) (deletedCharpoly Γ v)).trans (by omega)
+
+/-- **Lemma 10.1.1(3)**: Cleared-denominator reciprocal formula
+`(X^2 - 1) * F_m(X) = X^(2*m + 2) * A(X) - polyRev (2 * |V|) A(X)` for every `m : ℕ`. -/
+theorem extendRecipPoly_formula {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
+    [DecidableRel Γ.Adj] (v : V) (m : ℕ) :
+    (Polynomial.X ^ 2 - 1) * extendRecipPoly Γ v m =
+      Polynomial.X ^ (2 * m + 2) * graphPolyA Γ v -
+        polyRev (2 * Fintype.card V) (graphPolyA Γ v) := by
+  have hd_pos : 1 ≤ Fintype.card V := Fintype.card_pos_iff.mpr ⟨v⟩
+  have hArev : polyRev (2 * Fintype.card V) (graphPolyA Γ v) =
+      extendRecipPoly Γ v 0 - Polynomial.X ^ 2 * recipLift (Fintype.card V - 1)
+        (deletedCharpoly Γ v) := by
+    apply intPoly_eq_of_aeval_rat_eq
+    intro t ht
+    rw [aeval_polyRev (natDegree_graphPolyA_le Γ v) ht, graphPolyA, map_sub, map_sub, map_mul,
+      map_pow, Polynomial.aeval_X, extendRecipPoly, Nat.add_zero,
+      aeval_recipLift (by rw [extendCharpoly_natDegree]; omega) (inv_ne_zero ht),
+      aeval_recipLift (by rw [deletedCharpoly_natDegree]) (inv_ne_zero ht),
+      aeval_recipLift (by rw [extendCharpoly_natDegree]; omega) ht,
+      aeval_recipLift (by rw [deletedCharpoly_natDegree]) ht]
+    simp only [inv_inv, add_comm (t⁻¹) t]
+    have hp1 : t ^ (2 * Fintype.card V) * (t⁻¹) ^ Fintype.card V = t ^ Fintype.card V := by
+      rw [two_mul, pow_add, mul_assoc, ← mul_pow, mul_inv_cancel₀ ht, one_pow, mul_one]
+    have hp2 : t ^ (2 * Fintype.card V) * (t⁻¹) ^ (Fintype.card V - 1) =
+        t ^ 2 * t ^ (Fintype.card V - 1) := by
+      have hexp : 2 * Fintype.card V = (2 + (Fintype.card V - 1)) + (Fintype.card V - 1) := by
+        omega
+      rw [hexp, pow_add, mul_assoc, ← mul_pow, mul_inv_cancel₀ ht, one_pow, mul_one, pow_add]
+    rw [mul_sub, ← mul_assoc, hp1, ← mul_assoc, hp2]; ring
+  have hrec : ∀ k : ℕ,
+      extendRecipPoly Γ v (k + 2) =
+        (Polynomial.X ^ 2 + 1) * extendRecipPoly Γ v (k + 1) -
+          Polynomial.X ^ 2 * extendRecipPoly Γ v k := by
+    intro k
+    apply intPoly_eq_of_aeval_rat_eq
+    intro t ht
+    simp only [extendRecipPoly, map_sub, map_mul, map_add, map_pow, map_one, Polynomial.aeval_X]
+    rw [aeval_recipLift (by rw [extendCharpoly_natDegree]) ht,
+      aeval_recipLift (by rw [extendCharpoly_natDegree]) ht,
+      aeval_recipLift (by rw [extendCharpoly_natDegree]) ht,
+      extendCharpoly_recurrence]
+    simp only [map_sub, map_mul, Polynomial.aeval_X]
+    have h1 : t ^ (Fintype.card V + (k + 2)) = t ^ (Fintype.card V + k) * t ^ 2 := by
+      rw [← pow_add]; congr 1
+    have h2 : t ^ (Fintype.card V + (k + 1)) = t ^ (Fintype.card V + k) * t := by
+      rw [← pow_succ, Nat.add_assoc]
+    rw [h1, h2]
+    field_simp
+  have h1 : extendRecipPoly Γ v 1 =
+      (Polynomial.X ^ 2 + 1) * extendRecipPoly Γ v 0 -
+        Polynomial.X ^ 2 * recipLift (Fintype.card V - 1) (deletedCharpoly Γ v) := by
+    apply intPoly_eq_of_aeval_rat_eq
+    intro t ht
+    simp only [extendRecipPoly, map_sub, map_mul, map_add, map_pow, map_one, Polynomial.aeval_X]
+    rw [aeval_recipLift (by rw [extendCharpoly_natDegree]) ht,
+      aeval_recipLift (by rw [extendCharpoly_natDegree]) ht,
+      aeval_recipLift (by rw [deletedCharpoly_natDegree]) ht,
+      extendCharpoly_one]
+    simp only [map_sub, map_mul, Polynomial.aeval_X]
+    have hp1 : t ^ (Fintype.card V + 1) = t ^ (Fintype.card V - 1) * t ^ 2 := by
+      rw [← pow_add]; congr 1; omega
+    have hp0 : t ^ (Fintype.card V + 0) = t ^ (Fintype.card V - 1) * t := by
+      rw [← pow_succ]; congr 1; omega
+    rw [hp1, hp0]
+    field_simp
+  induction m using Nat.strong_induction_on with
+  | ind m ih =>
+    match m with
+    | 0 =>
+      rw [hArev, graphPolyA]; ring
+    | 1 =>
+      rw [h1, hArev, graphPolyA]; ring
+    | k + 2 =>
+      have ih1 := ih (k + 1) (by omega)
+      have ih0 := ih k (by omega)
+      rw [hrec k]
+      have hmul : (Polynomial.X ^ 2 - 1) *
+          ((Polynomial.X ^ 2 + 1) * extendRecipPoly Γ v (k + 1) -
+            Polynomial.X ^ 2 * extendRecipPoly Γ v k) =
+          (Polynomial.X ^ 2 + 1) * ((Polynomial.X ^ 2 - 1) * extendRecipPoly Γ v (k + 1)) -
+            Polynomial.X ^ 2 * ((Polynomial.X ^ 2 - 1) * extendRecipPoly Γ v k) := by ring
+      rw [hmul, ih1, ih0]
+      have hpow1 : 2 * (k + 1) + 2 = 2 * k + 4 := by omega
+      have hpow2 : 2 * (k + 2) + 2 = 2 * k + 6 := by omega
+      rw [hpow1, hpow2]
+      ring
+
+/-! ### 3. Lemma 10.1.2 (`lemma:useful`), Interlacing, and Smith Classification ($A_n$ / $D_n$) -/
+
+/-- **Lemma 10.1.2(1)**: Cauchy eigenvalue interlacing between `extendGraph Γ v m` and
+`extendGraph Γ v (m + 1)`. -/
+theorem extendGraph_interlacing {V : Type*} [Fintype V] [DecidableEq V] (Γ : SimpleGraph V)
+    [DecidableRel Γ.Adj] (v : V) (m : ℕ) (i : Fin (Fintype.card (V ⊕ Fin m))) :
+    (extendGraph Γ v (m + 1)).adjEigenvalues
+        ⟨i.val + 1, by
+          have hi := i.isLt
+          simp only [Fintype.card_sum, Fintype.card_fin] at hi ⊢; omega⟩ ≤
+      (extendGraph Γ v m).adjEigenvalues i ∧
+    (extendGraph Γ v m).adjEigenvalues i ≤
+      (extendGraph Γ v (m + 1)).adjEigenvalues
+        ⟨i.val, by
+          have hi := i.isLt
+          simp only [Fintype.card_sum, Fintype.card_fin] at hi ⊢; omega⟩ := by
+  have hle := (extendGraphEmb Γ v m).adjEigenvalues_le i
+  have hge := (extendGraphEmb Γ v m).le_adjEigenvalues i
+  refine ⟨?_, ?_⟩
+  · convert hge using 2
+    ext; simp [Fintype.card_sum]; omega
+  · convert hle using 2
+    ext; rfl
+
+/-- Every eigenvalue of `pathGraph m` lies strictly in `(-2, 2)`. -/
+lemma abs_adjEigenvalues_pathGraph_lt_two (m : ℕ) (i : Fin (Fintype.card (Fin m))) :
+    |(pathGraph m).adjEigenvalues i| < 2 := by
+  have h1 : (pathGraph m).adjEigenvalues i = pathAdjEigenvalue m (i.cast (Fintype.card_fin m)) := by
+    simpa using adjEigenvalues_pathGraph_eq_pathAdjEigenvalue m (i.cast (Fintype.card_fin m))
+  rw [h1, pathAdjEigenvalue_def]
+  set θ : ℝ := (((i.cast (Fintype.card_fin m)).val : ℝ) + 1) * Real.pi / ((m : ℝ) + 1)
+  have hi_pos : 0 < θ := by dsimp [θ]; positivity
+  have hi_lt : θ < Real.pi := by
+    dsimp [θ]
+    rw [div_lt_iff₀ (by positivity)]
+    have hlt : ((i.cast (Fintype.card_fin m)).val : ℝ) + 1 < (m : ℝ) + 1 := by
+      have : i.val < m := by simpa using i.isLt
+      exact_mod_cast Nat.succ_lt_succ this
+    have hlt' : (i.val : ℝ) + 1 < (m : ℝ) + 1 := by simpa using hlt
+    nlinarith [Real.pi_pos]
+  have hcos_lt : |Real.cos θ| < 1 := by
+    rw [abs_lt]
+    have hlo : Real.cos Real.pi < Real.cos θ :=
+      Real.strictAntiOn_cos ⟨hi_pos.le, hi_lt.le⟩ ⟨Real.pi_pos.le, le_rfl⟩ hi_lt
+    have hhi : Real.cos θ < Real.cos 0 :=
+      Real.strictAntiOn_cos ⟨le_rfl, Real.pi_pos.le⟩ ⟨hi_pos.le, hi_lt.le⟩ hi_pos
+    rw [Real.cos_pi] at hlo
+    rw [Real.cos_zero] at hhi
+    exact ⟨hlo, hhi⟩
+  rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+  linarith
+
+/-- **Lemma 10.1.2(2)**: For every `m : ℕ`, at most `2 * |V|` eigenvalues of `extendGraph Γ v m`
+satisfy `|λ| > 2`. -/
+theorem card_eigenvalues_abs_gt_two_le {V : Type*} [Fintype V] [DecidableEq V]
+    (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m : ℕ) :
+    (Finset.univ.filter (fun i : Fin (Fintype.card (V ⊕ Fin m)) =>
+      2 < |(extendGraph Γ v m).adjEigenvalues i|)).card ≤ 2 * Fintype.card V := by
+  set d := Fintype.card V
+  set N := Fintype.card (V ⊕ Fin m)
+  have hN : N = d + m := by simp [N, d, Fintype.card_sum]
+  have hsubset : Finset.univ.filter (fun i : Fin N =>
+      2 < |(extendGraph Γ v m).adjEigenvalues i|) ⊆
+      Finset.univ.filter (fun i : Fin N => i.val < d ∨ m ≤ i.val) := by
+    intro i hi
+    rw [Finset.mem_filter] at hi ⊢
+    refine ⟨Finset.mem_univ _, ?_⟩
+    by_contra hmid
+    push Not at hmid
+    obtain ⟨hdi, him⟩ := hmid
+    -- Since d ≤ i.val < m:
+    -- Upper bound: i.val = (i.val - d) + d, so λ_i ≤ μ_{i.val - d} < 2
+    have hupper : (extendGraph Γ v m).adjEigenvalues i < 2 := by
+      let j : Fin (Fintype.card (Fin m)) := ⟨i.val - d, by rw [Fintype.card_fin]; omega⟩
+      have hge := (pathGraphEmbExtendGraph Γ v m).le_adjEigenvalues j
+      have hlt : (pathGraph m).adjEigenvalues j < 2 :=
+        (abs_lt.mp (abs_adjEigenvalues_pathGraph_lt_two m j)).2
+      have hge' : (extendGraph Γ v m).adjEigenvalues i ≤ (pathGraph m).adjEigenvalues j := by
+        convert hge using 2
+        ext; simp [j, N, d, Fintype.card_sum]; omega
+      linarith
+    -- Lower bound: i.val < m, so -2 < μ_{i.val} ≤ λ_i
+    have hlower : -2 < (extendGraph Γ v m).adjEigenvalues i := by
+      let j : Fin (Fintype.card (Fin m)) := ⟨i.val, by rw [Fintype.card_fin]; omega⟩
+      have hle := (pathGraphEmbExtendGraph Γ v m).adjEigenvalues_le j
+      have hgt : -2 < (pathGraph m).adjEigenvalues j :=
+        (abs_lt.mp (abs_adjEigenvalues_pathGraph_lt_two m j)).1
+      have hle' : (pathGraph m).adjEigenvalues j ≤ (extendGraph Γ v m).adjEigenvalues i := by
+        convert hle using 2
+        ext; rfl
+      linarith
+    exact not_lt_of_ge (abs_le.mpr ⟨hlower.le, hupper.le⟩) hi.2
+  calc
+    (Finset.univ.filter (fun i : Fin N => 2 < |(extendGraph Γ v m).adjEigenvalues i|)).card
+        ≤ (Finset.univ.filter (fun i : Fin N => i.val < d ∨ m ≤ i.val)).card :=
+      Finset.card_le_card hsubset
+    _ ≤ (Finset.univ.filter (fun i : Fin N => i.val < d)).card +
+        (Finset.univ.filter (fun i : Fin N => m ≤ i.val)).card := by
+      rw [Finset.filter_or]
+      exact Finset.card_union_le _ _
+    _ ≤ d + d := by
+      have hc1 : (Finset.univ.filter (fun i : Fin N => i.val < d)).card ≤ d := by
+        calc (Finset.univ.filter (fun i : Fin N => i.val < d)).card
+            = ((Finset.univ.filter (fun i : Fin N => i.val < d)).image Fin.val).card :=
+              (Finset.card_image_of_injective _ Fin.val_injective).symm
+          _ ≤ (Finset.range d).card := Finset.card_le_card (by
+              intro x hx
+              rcases Finset.mem_image.mp hx with ⟨i, hi, rfl⟩
+              exact Finset.mem_range.mpr (Finset.mem_filter.mp hi).2)
+          _ = d := Finset.card_range d
+      have hc2 : (Finset.univ.filter (fun i : Fin N => m ≤ i.val)).card ≤ d := by
+        calc (Finset.univ.filter (fun i : Fin N => m ≤ i.val)).card
+            = ((Finset.univ.filter (fun i : Fin N => m ≤ i.val)).image
+                (fun i : Fin N => i.val - m)).card :=
+              (Finset.card_image_of_injOn (fun a ha b hb hab => by
+                have ha' := (Finset.mem_filter.mp ha).2
+                have hb' := (Finset.mem_filter.mp hb).2
+                ext; omega)).symm
+          _ ≤ (Finset.range d).card := Finset.card_le_card (by
+              intro x hx
+              rcases Finset.mem_image.mp hx with ⟨i, hi, rfl⟩
+              have hi' := (Finset.mem_filter.mp hi).2
+              exact Finset.mem_range.mpr (by omega))
+          _ = d := Finset.card_range d
+      exact Nat.add_le_add hc1 hc2
+    _ = 2 * d := by ring
+
+/-- Strict monotonicity of the adjacency spectral radius along `extendGraph Γ v m`. -/
+theorem adjSpectralRadius_extendGraph_strictMono {V : Type*} [Fintype V] [DecidableEq V]
+    {Γ : SimpleGraph V} [DecidableRel Γ.Adj] (hΓ : Γ.Connected) (v : V) :
+    StrictMono (fun m => (extendGraph Γ v m).adjSpectralRadius) := by
+  refine strictMono_nat_of_lt_succ fun m => ?_
+  have : Nonempty (V ⊕ Fin m) := ⟨.inl v⟩
+  have hconn := connected_extendGraph hΓ v (m + 1)
+  have hnot_bij : ¬ (Function.Bijective (extendGraphEmb Γ v m).toHom ∧
+      ∀ u w, (extendGraph Γ v m).Adj u w ↔
+        (extendGraph Γ v (m + 1)).Adj ((extendGraphEmb Γ v m).toHom u)
+          ((extendGraphEmb Γ v m).toHom w)) := by
+    rintro ⟨hbij, _⟩
+    have hcard := Fintype.card_of_bijective hbij
+    simp [Fintype.card_sum] at hcard
+  exact hconn.adjSpectralRadius_lt_of_hom_injective_of_not_iso
+    (extendGraphEmb Γ v m).toHom (extendGraphEmb Γ v m).injective hnot_bij
+
+/-- **Lemma 10.1.2(3)**: Uniform upper bound on the spectral radius of `extendGraph Γ v m`:
+`ρ(Γ_n) ≤ |V| + 2` for all `m : ℕ` (since every vertex has degree `≤ |V| + 1`). -/
+theorem adjSpectralRadius_extendGraph_le {V : Type*} [Fintype V] [DecidableEq V]
+    (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m : ℕ) :
+    (extendGraph Γ v m).adjSpectralRadius ≤ (Fintype.card V + 2 : ℝ) := by
+  -- Use `adjSpectralRadius_le_maxDegree` or Rayleigh quotient via degree bound
+  have hdeg : ∀ x : V ⊕ Fin m, (extendGraph Γ v m).degree x ≤ Fintype.card V + 2 := by
+    intro x
+    cases x with
+    | inl u =>
+      have hsub : (extendGraph Γ v m).neighborFinset (.inl u) ⊆
+          Finset.univ.image Sum.inl ∪ (if h : 0 < m then {Sum.inr ⟨0, h⟩} else ∅) := by
+        intro y hy
+        rw [SimpleGraph.mem_neighborFinset] at hy
+        cases y with
+        | inl w => exact Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_univ w))
+        | inr j =>
+          rcases hy with ⟨_, hj0⟩
+          have hm : 0 < m := Nat.pos_of_ne_zero (by intro h; subst h; exact Fin.elim0 j)
+          refine Finset.mem_union_right _ ?_
+          simp only [hm, ↓reduceDIte, Finset.mem_singleton, Sum.inr.injEq, Fin.ext_iff]
+          exact hj0
+      calc (extendGraph Γ v m).degree (.inl u)
+          = ((extendGraph Γ v m).neighborFinset (.inl u)).card := rfl
+        _ ≤ (Finset.univ.image (Sum.inl : V → V ⊕ Fin m)).card +
+            (if h : 0 < m then ({Sum.inr ⟨0, h⟩} : Finset (V ⊕ Fin m)) else ∅).card :=
+          (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
+        _ ≤ Fintype.card V + 1 := by
+          rw [Finset.card_image_of_injective _ Sum.inl_injective, Finset.card_univ]
+          split_ifs <;> simp
+        _ ≤ Fintype.card V + 2 := by omega
+    | inr i =>
+      have hsub : (extendGraph Γ v m).neighborFinset (.inr i) ⊆
+          {Sum.inl v} ∪
+          (if h : i.val + 1 < m then {Sum.inr ⟨i.val + 1, h⟩} else ∅) ∪
+          (if h : 0 < i.val then {Sum.inr ⟨i.val - 1, by omega⟩} else ∅) := by
+        intro y hy
+        rw [SimpleGraph.mem_neighborFinset] at hy
+        cases y with
+        | inl w =>
+          rcases hy with ⟨rfl, _⟩
+          exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_singleton_self _))
+        | inr j =>
+          rcases hy with h1 | h2
+          · have hj : i.val + 1 < m := by omega
+            refine Finset.mem_union_left _ (Finset.mem_union_right _ ?_)
+            simp only [hj, ↓reduceDIte, Finset.mem_singleton, Sum.inr.injEq, Fin.ext_iff]
+            omega
+          · have hi : 0 < i.val := by omega
+            refine Finset.mem_union_right _ ?_
+            simp only [hi, ↓reduceDIte, Finset.mem_singleton, Sum.inr.injEq, Fin.ext_iff]
+            omega
+      have hcard : ((extendGraph Γ v m).neighborFinset (.inr i)).card ≤ 3 := by
+        calc ((extendGraph Γ v m).neighborFinset (.inr i)).card
+            ≤ ({Sum.inl v} : Finset (V ⊕ Fin m)).card +
+              (if h : i.val + 1 < m then ({Sum.inr ⟨i.val + 1, h⟩} : Finset (V ⊕ Fin m))
+                else ∅).card +
+              (if h : 0 < i.val then ({Sum.inr ⟨i.val - 1, by omega⟩} : Finset (V ⊕ Fin m))
+                else ∅).card := by
+              refine (Finset.card_le_card hsub).trans ((Finset.card_union_le _ _).trans ?_)
+              gcongr
+              exact Finset.card_union_le _ _
+          _ ≤ 1 + 1 + 1 := by split_ifs <;> simp
+          _ = 3 := by norm_num
+      have hv_pos : 1 ≤ Fintype.card V := Fintype.card_pos_iff.mpr ⟨v⟩
+      change ((extendGraph Γ v m).neighborFinset (.inr i)).card ≤ Fintype.card V + 2
+      omega
+  -- Spectral radius is at most max degree (standard Rayleigh / Gershgorin bound)
+  have hle_max := SimpleGraph.adjSpectralRadius_le_maxDegree (extendGraph Γ v m)
+  have hmax : (extendGraph Γ v m).maxDegree ≤ Fintype.card V + 2 := by
+    rw [SimpleGraph.maxDegree]
+    cases h : (Finset.image (fun u => (extendGraph Γ v m).degree u) Finset.univ).max with
+    | bot => simp
+    | coe dmax =>
+      simp only [WithBot.unbotD_coe]
+      obtain ⟨u, _, hu⟩ := Finset.mem_image.mp (Finset.mem_of_max h)
+      rw [← hu]
+      exact hdeg u
+  exact hle_max.trans (by exact_mod_cast hmax)
+
+
+end Papers.arxiv_1004_0665

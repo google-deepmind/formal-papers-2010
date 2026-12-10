@@ -1,0 +1,111 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-1004.0665"
+  description: "Lean 4 formalization of \"Cyclotomic integers, fusion categories, and subfactors\" (arXiv:1004.0665v2, with Appendix A by Victor Ostrik)."
+  authors:
+    - "Google DeepMind"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Cyclotomic integers, fusion categories, and subfactors"
+    authors:
+      - "Frank Calegari"
+      - "Kim Morrison"
+      - "Noah Snyder"
+      - "Victor Ostrik"
+    id: "arxiv:1004.0665"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "not-contacted"
+    year: 2010
+    url: "https://arxiv.org/abs/1004.0665"
+    source_category: "arxiv"
+    arxiv: "1004.0665"
+    arxiv_version: "v2"
+    submitted_date: "2010-04-05"
+    updated_date: "2026-12-02"
+    doi: "10.1007/s00220-010-1136-2"
+    venue: "Communications in Mathematical Physics: Volume 303, Issue 3 (2011), pp. 845-896"
+
+classification:
+  arxiv:
+    - "math.NT"
+    - "math.OA"
+    - "math.QA"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "Gemini 4"
+
+status:
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.arxiv_1004_0665.theorem_fusion_unconditional"
+      file: "Papers/arxiv_1004_0665/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.theorem_graphs"
+      file: "Papers/arxiv_1004_0665/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.theorem_main"
+      file: "Papers/arxiv_1004_0665/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.theorem_submain_unconditional"
+      file: "Papers/arxiv_1004_0665/Main.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.theorem_poo"
+      file: "Papers/arxiv_1004_0665/VanishingSumsClass.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.lemma_84"
+      file: "Papers/arxiv_1004_0665/Lemma84.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.theorem_use"
+      file: "Papers/arxiv_1004_0665/SmallRootSums.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.theorem_firstbound_strong"
+      file: "Papers/arxiv_1004_0665/FirstBound.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.theorem_final_reduction"
+      file: "Papers/arxiv_1004_0665/FinalReduction.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.theorem_lazy"
+      file: "Papers/arxiv_1004_0665/DiscreteTrace.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.theorem_closedsubset"
+      file: "Papers/arxiv_1004_0665/LoxtonClosed.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.theorem_loxton"
+      file: "Papers/arxiv_1004_0665/LoxtonClosed.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.theorem_galois"
+      file: "Papers/arxiv_1004_0665/GraphGalois.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.corollary_10_1_10"
+      file: "Papers/arxiv_1004_0665/GraphExamples.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.theorem_galois2"
+      file: "Papers/arxiv_1004_0665/GraphHeights.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.thm_ostrik_main"
+      file: "Papers/arxiv_1004_0665/OstrikAppendix.lean"
+      sorry_count: 0
+
+review:
+  status: "agent-reviewed"
