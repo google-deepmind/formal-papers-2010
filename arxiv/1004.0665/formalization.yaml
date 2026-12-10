@@ -61,49 +61,49 @@ status:
     - declaration: "Papers.arxiv_1004_0665.theorem_fusion_unconditional"
       file: "Papers/arxiv_1004_0665/Main.lean"
       sorry_count: 0
-    - declaration: "Papers.arxiv_1004_0665.theorem_graphs"
+    - declaration: "Papers.arxiv_1004_0665.isDynkinAD_or_not_isPrincipalGraph_extendGraph"
       file: "Papers/arxiv_1004_0665/Main.lean"
       sorry_count: 0
-    - declaration: "Papers.arxiv_1004_0665.theorem_main"
+    - declaration: "Papers.arxiv_1004_0665.house_classification_of_lt"
       file: "Papers/arxiv_1004_0665/Main.lean"
       sorry_count: 0
     - declaration: "Papers.arxiv_1004_0665.theorem_submain_unconditional"
       file: "Papers/arxiv_1004_0665/Main.lean"
       sorry_count: 0
-    - declaration: "Papers.arxiv_1004_0665.theorem_poo"
+    - declaration: "Papers.arxiv_1004_0665.minimalVanishing_even_le_ten_classification"
       file: "Papers/arxiv_1004_0665/VanishingSumsClass.lean"
       sorry_count: 0
-    - declaration: "Papers.arxiv_1004_0665.lemma_84"
+    - declaration: "Papers.arxiv_1004_0665.real_numRoots_le_five_cases"
       file: "Papers/arxiv_1004_0665/Lemma84.lean"
       sorry_count: 0
-    - declaration: "Papers.arxiv_1004_0665.theorem_use"
+    - declaration: "Papers.arxiv_1004_0665.real_numRoots_le_five_classification"
       file: "Papers/arxiv_1004_0665/SmallRootSums.lean"
       sorry_count: 0
-    - declaration: "Papers.arxiv_1004_0665.theorem_firstbound_strong"
+    - declaration: "Papers.arxiv_1004_0665.conductor_dvd_420_or_isGaloisConjugate"
       file: "Papers/arxiv_1004_0665/FirstBound.lean"
       sorry_count: 0
-    - declaration: "Papers.arxiv_1004_0665.theorem_final_reduction"
+    - declaration: "Papers.arxiv_1004_0665.field420_real_classification_of_house_lt"
       file: "Papers/arxiv_1004_0665/FinalReduction.lean"
       sorry_count: 0
-    - declaration: "Papers.arxiv_1004_0665.theorem_lazy"
+    - declaration: "Papers.arxiv_1004_0665.classification_of_normTrace_lt_nine_fourths"
       file: "Papers/arxiv_1004_0665/DiscreteTrace.lean"
       sorry_count: 0
-    - declaration: "Papers.arxiv_1004_0665.theorem_closedsubset"
+    - declaration: "Papers.arxiv_1004_0665.closure_normTraceSet_subset_range_ratCast"
       file: "Papers/arxiv_1004_0665/LoxtonClosed.lean"
       sorry_count: 0
-    - declaration: "Papers.arxiv_1004_0665.theorem_loxton"
+    - declaration: "Papers.arxiv_1004_0665.exists_loxton_function"
       file: "Papers/arxiv_1004_0665/LoxtonClosed.lean"
       sorry_count: 0
-    - declaration: "Papers.arxiv_1004_0665.theorem_galois"
+    - declaration: "Papers.arxiv_1004_0665.isDynkinAD_or_exists_simple_eigenvalue_sq_not_abelian"
       file: "Papers/arxiv_1004_0665/GraphGalois.lean"
       sorry_count: 0
-    - declaration: "Papers.arxiv_1004_0665.corollary_10_1_10"
+    - declaration: "Papers.arxiv_1004_0665.sq_adjSpectralRadius_not_cyclotomic_threeFamilies"
       file: "Papers/arxiv_1004_0665/GraphExamples.lean"
       sorry_count: 0
-    - declaration: "Papers.arxiv_1004_0665.theorem_galois2"
+    - declaration: "Papers.arxiv_1004_0665.isDynkinAD_or_adjSpectralRadius_sq_not_abelian"
       file: "Papers/arxiv_1004_0665/GraphHeights.lean"
       sorry_count: 0
-    - declaration: "Papers.arxiv_1004_0665.thm_ostrik_main"
+    - declaration: "Papers.arxiv_1004_0665.OstrikCategoryInput.odd_simples"
       file: "Papers/arxiv_1004_0665/OstrikAppendix.lean"
       sorry_count: 0
 

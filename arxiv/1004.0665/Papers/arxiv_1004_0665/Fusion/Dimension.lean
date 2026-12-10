@@ -1,0 +1,234 @@
+/-
+Copyright (c) 2026 Formal Papers contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+/- Source paper attribution (adapted work):
+   Adapted (AI-generated Lean 4 formalization) from: Frank Calegari, Kim Morrison, Noah Snyder,
+   "Cyclotomic integers, fusion categories, and subfactors", arXiv:1004.0665 (v2),
+   https://arxiv.org/abs/1004.0665, DOI: https://doi.org/10.1007/s00220-010-1136-2. Original
+   paper copyright (c) 2010 the author(s), licensed under CC BY 4.0
+   (https://creativecommons.org/licenses/by/4.0/), provided without warranties (see
+   https://creativecommons.org/licenses/by/4.0/legalcode). Modifications: mathematical
+   statements and proofs translated and formalized in Lean 4; no endorsement by the original
+   authors is implied. See README.md.
+-/
+
+public import Papers.arxiv_1004_0665.CyclotomicInteger.AbelianOverRat
+public import Papers.arxiv_1004_0665.CyclotomicInteger.Kronecker
+public import PaperLib.CategoryTheory.Monoidal.FusionCategory
+public import PaperLib.RepresentationTheory.FDRep.Semisimple
+public import TauCeti.CategoryTheory.Semisimple.FrobeniusPerron
+
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.FieldTheory.Galois.Abelian
+import Mathlib.LinearAlgebra.Charpoly.Basic
+import Mathlib.LinearAlgebra.Matrix.Block
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+import Mathlib.NumberTheory.Cyclotomic.Basic
+import Mathlib.NumberTheory.Real.Irrational
+import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
+import Mathlib.RingTheory.Polynomial.Vieta
+import PaperLib.Combinatorics.WeightedSpectrum.Equitable
+import TauCeti.RingTheory.Semisimple.Star
+import TauCeti.RingTheory.Semisimple.Wedderburn.Presentation
+
+/-!
+# Dimensions in fusion categories are cyclotomic integers
+
+Section 3 of the paper: the arithmetic input from fusion categories.
+
+Theorem 3.0.6 (Etingof–Nikshych–Ostrik, *On fusion categories*, Corollary 8.53) says that for a
+fusion category `C` over `ℂ`, a dimension function `f : K(C) → ℂ` and an object `X`, the field
+`ℚ(f(X))` is abelian. That theorem is **not** proved here: it is recorded as the hypothesis
+`ENOCyclotomic C`, and every statement about fusion categories or subfactors in this formalization
+carries it explicitly.
+
+## Main definitions
+
+* `ENOCyclotomic C`: the conclusion of Theorem 3.0.6 for `C`.
+
+## Main results
+
+* `ENOCyclotomic.frobeniusPerronDim_isCyclotomicInt`: under `ENOCyclotomic C`, Frobenius–Perron
+  dimensions are cyclotomic integers, and equal to their own house
+  (`ENOCyclotomic.house_frobeniusPerronDim`).
+* `frobeniusPerronDim_eq_two_or_two_cos_of_le_two`: Lemma 3.0.8, with the boundary case `FP(X) = 2`
+  made explicit.
+* `enoCyclotomic_fdRepUnit`: `ENOCyclotomic` holds for `Vec = FDRep ℂ Unit`, so the hypothesis is
+  not vacuous.
+-/
+
+public section
+
+open scoped BigOperators ComplexConjugate Matrix Real Polynomial
+open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
+open Complex Matrix PaperLib.CategoryTheory TauCeti
+
+universe u v w
+
+namespace Papers.arxiv_1004_0665
+
+/-! ### The Etingof–Nikshych–Ostrik hypothesis -/
+
+/-- **Theorem 3.0.6** (Etingof–Nikshych–Ostrik 2005, Corollary 8.53), stated as an explicit
+hypothesis on a fusion category `C` over `ℂ`: for every dimension function `f : SplitK0 C →+* ℂ`
+and every object `X : C`, the field extension `ℚ(f([X]))/ℚ` is abelian. -/
+def ENOCyclotomic (C : Type u) [Category.{v} C] [Abelian C]
+    [MonoidalCategory C] [MonoidalPreadditive C] [EssentiallySmall.{w} C] : Prop :=
+  ∀ (f : SplitK0.{w} C →+* ℂ) (X : C), IsAbelianOverRat (f (SplitK0.of X))
+
+section FusionTheorems
+
+variable {C : Type u} [Category.{v} C] [Abelian C] [Linear ℂ C]
+  [MonoidalCategory C] [MonoidalPreadditive C] [MonoidalLinear ℂ C] [RigidCategory C]
+  [IsFiniteSemisimpleCategory C] [EssentiallySmall.{w} C] [IsFusionCategory ℂ C]
+
+omit [Linear ℂ C] [MonoidalLinear ℂ C] [RigidCategory C] [IsFiniteSemisimpleCategory C]
+  [IsFusionCategory ℂ C] in
+/-- Unfolding of `ENOCyclotomic`: every dimension function takes values generating abelian
+extensions of `ℚ`. -/
+theorem ENOCyclotomic.isAbelianOverRat (hENO : ENOCyclotomic.{u, v, w} C)
+    (f : SplitK0.{w} C →+* ℂ) (X : C) : IsAbelianOverRat (f (SplitK0.of X)) :=
+  hENO f X
+
+/-- Under `ENOCyclotomic C`, every dimension function on any object is a cyclotomic integer. -/
+theorem ENOCyclotomic.isCyclotomicInt (hENO : ENOCyclotomic.{u, v, w} C)
+    (f : SplitK0.{w} C →+* ℂ) (X : C) : IsCyclotomicInt (f (SplitK0.of X)) := by
+  have : Finite (SimpleClasses C) := IsFusionCategory.finiteSimpleClasses (k := ℂ) (C := C)
+  exact isCyclotomicInt_of_isIntegral_of_isAbelianOverRat
+    (SplitK0.isIntegral_ringHom_apply f (SplitK0.of X)) (hENO f X)
+
+/-- Under `ENOCyclotomic C`, `FP(X)` is a cyclotomic integer for every object `X : C`. -/
+theorem ENOCyclotomic.frobeniusPerronDim_isCyclotomicInt (hENO : ENOCyclotomic.{u, v, w} C)
+    (X : C) :
+    have : Finite (SimpleClasses C) := IsFusionCategory.finiteSimpleClasses (k := ℂ) (C := C)
+    have : Simple (𝟙_ C) := IsFusionCategory.simpleUnit (k := ℂ) (C := C)
+    IsCyclotomicInt (TauCeti.frobeniusPerronDim.{w} ℂ X : ℂ) := by
+  have : Finite (SimpleClasses C) := IsFusionCategory.finiteSimpleClasses (k := ℂ) (C := C)
+  have : Simple (𝟙_ C) := IsFusionCategory.simpleUnit (k := ℂ) (C := C)
+  let f : SplitK0.{w} C →+* ℂ := Complex.ofRealHom.comp (SplitK0.frobeniusPerronChar.{w} ℂ C)
+  simpa [f, SplitK0.frobeniusPerronChar_of] using hENO.isCyclotomicInt f X
+
+/-- Under `ENOCyclotomic C`, `FP(X)` is totally real for every object `X : C`. -/
+theorem ENOCyclotomic.frobeniusPerronDim_isTotallyReal (hENO : ENOCyclotomic.{u, v, w} C)
+    (X : C) :
+    have : Finite (SimpleClasses C) := IsFusionCategory.finiteSimpleClasses (k := ℂ) (C := C)
+    have : Simple (𝟙_ C) := IsFusionCategory.simpleUnit (k := ℂ) (C := C)
+    IsTotallyReal (TauCeti.frobeniusPerronDim.{w} ℂ X : ℂ) := by
+  have : Finite (SimpleClasses C) := IsFusionCategory.finiteSimpleClasses (k := ℂ) (C := C)
+  have : Simple (𝟙_ C) := IsFusionCategory.simpleUnit (k := ℂ) (C := C)
+  obtain ⟨n, hn, hmem⟩ := (hENO.frobeniusPerronDim_isCyclotomicInt X).exists_mem_cyclotomic
+  have : NeZero n := ⟨Nat.ne_of_gt hn⟩
+  exact isTotallyReal_of_mem_cyclotomic_of_im_zero hmem (Complex.ofReal_im _)
+
+/-- Under `ENOCyclotomic C`, `house (FP(X)) = FP(X)` for every object `X : C`. -/
+theorem ENOCyclotomic.house_frobeniusPerronDim (hENO : ENOCyclotomic.{u, v, w} C) (X : C) :
+    have : Finite (SimpleClasses C) := IsFusionCategory.finiteSimpleClasses (k := ℂ) (C := C)
+    have : Simple (𝟙_ C) := IsFusionCategory.simpleUnit (k := ℂ) (C := C)
+    house (TauCeti.frobeniusPerronDim.{w} ℂ X : ℂ) = TauCeti.frobeniusPerronDim.{w} ℂ X := by
+  have : Finite (SimpleClasses C) := IsFusionCategory.finiteSimpleClasses (k := ℂ) (C := C)
+  have : Simple (𝟙_ C) := IsFusionCategory.simpleUnit (k := ℂ) (C := C)
+  have hcyc := hENO.frobeniusPerronDim_isCyclotomicInt X
+  have halg := hcyc.isAlgebraic
+  obtain ⟨n, hn, hmem⟩ := hcyc.exists_mem_cyclotomic
+  have : NeZero n := ⟨Nat.ne_of_gt hn⟩
+  refine le_antisymm ((house_le_iff halg).mpr fun z hz => ?_) (by
+    have hle := self_norm_le_house halg
+    rwa [Complex.norm_real, Real.norm_eq_abs,
+      abs_of_nonneg (TauCeti.frobeniusPerronDim_nonneg.{w} ℂ X)] at hle)
+  have hz' : z ∈ conjFinset (TauCeti.frobeniusPerronDim.{w} ℂ X : ℂ) :=
+    (mem_conjFinset_iff halg).mpr hz
+  rw [← image_cyclotomicRingHom_eq_conjFinset hmem] at hz'
+  rcases Finset.mem_image.mp hz' with ⟨u, _, rfl⟩
+  let ψ : SplitK0.{w} C →+* ℂ := (Complex.cyclotomicRingHom n u).comp
+    (Complex.ofRealHom.comp (SplitK0.frobeniusPerronChar.{w} ℂ C))
+  have hψ : ψ (SplitK0.of X) =
+      Complex.cyclotomicRingHom n u (TauCeti.frobeniusPerronDim.{w} ℂ X : ℂ) := by
+    simp [ψ, SplitK0.frobeniusPerronChar_of]
+  rw [← hψ]; exact SplitK0.norm_ringHom_of_le_frobeniusPerronDim.{w} ℂ ψ X
+
+/-- **Lemma 3.0.8 (`lemma:joe1`, sharp fusion-category form)**: If `X : C` satisfies `FP(X) ≤ 2`
+under `ENOCyclotomic C`, then `FP(X) = 2` or `FP(X) = 2 cos(π/n)` for some `n ≥ 2`. -/
+theorem frobeniusPerronDim_eq_two_or_two_cos_of_le_two (hENO : ENOCyclotomic.{u, v, w} C) (X : C)
+    (hle :
+      have : Finite (SimpleClasses C) := IsFusionCategory.finiteSimpleClasses (k := ℂ) (C := C)
+      have : Simple (𝟙_ C) := IsFusionCategory.simpleUnit (k := ℂ) (C := C)
+      TauCeti.frobeniusPerronDim.{w} ℂ X ≤ 2) :
+    have : Finite (SimpleClasses C) := IsFusionCategory.finiteSimpleClasses (k := ℂ) (C := C)
+    have : Simple (𝟙_ C) := IsFusionCategory.simpleUnit (k := ℂ) (C := C)
+    TauCeti.frobeniusPerronDim.{w} ℂ X = 2 ∨
+      ∃ n : ℕ, 2 ≤ n ∧ TauCeti.frobeniusPerronDim.{w} ℂ X = 2 * Real.cos (Real.pi / n) := by
+  have : Finite (SimpleClasses C) := IsFusionCategory.finiteSimpleClasses (k := ℂ) (C := C)
+  have : Simple (𝟙_ C) := IsFusionCategory.simpleUnit (k := ℂ) (C := C)
+  have hho := hENO.house_frobeniusPerronDim X
+  have hcases := house_eq_two_or_two_cos_of_le_two (hENO.frobeniusPerronDim_isCyclotomicInt X)
+    (Complex.ofReal_im _) (hho.le.trans hle)
+  rwa [hho] at hcases
+
+/-- **Lemma 3.0.8 (strict `< 2` form)**: If `FP(X) < 2`, then `FP(X) = 2 cos(π/n)` for `n ≥ 2`. -/
+theorem frobeniusPerronDim_eq_two_cos_of_lt_two (hENO : ENOCyclotomic.{u, v, w} C) (X : C)
+    (hlt :
+      have : Finite (SimpleClasses C) := IsFusionCategory.finiteSimpleClasses (k := ℂ) (C := C)
+      have : Simple (𝟙_ C) := IsFusionCategory.simpleUnit (k := ℂ) (C := C)
+      TauCeti.frobeniusPerronDim.{w} ℂ X < 2) :
+    have : Finite (SimpleClasses C) := IsFusionCategory.finiteSimpleClasses (k := ℂ) (C := C)
+    have : Simple (𝟙_ C) := IsFusionCategory.simpleUnit (k := ℂ) (C := C)
+    ∃ n : ℕ, 2 ≤ n ∧ TauCeti.frobeniusPerronDim.{w} ℂ X = 2 * Real.cos (Real.pi / n) := by
+  have : Finite (SimpleClasses C) := IsFusionCategory.finiteSimpleClasses (k := ℂ) (C := C)
+  have : Simple (𝟙_ C) := IsFusionCategory.simpleUnit (k := ℂ) (C := C)
+  rcases frobeniusPerronDim_eq_two_or_two_cos_of_le_two hENO X hlt.le with h2 | hcos
+  · linarith
+  · exact hcos
+
+end FusionTheorems
+
+/-! ### Non-vacuity: the category of vector spaces -/
+
+section NonVacuity
+
+/-- `FDRep ℂ Unit` (`Vec_ℂ`) is a fusion category over `ℂ`. -/
+noncomputable instance instIsFusionCategoryFDRepUnit : IsFusionCategory ℂ (FDRep ℂ Unit) :=
+  IsFusionCategory.of_isAlgClosed ℂ (FDRep ℂ Unit)
+    inferInstance inferInstance (fun _ _ => inferInstance)
+
+/-- `FDRep ℂ Unit` has a single simple object up to isomorphism, the unit. -/
+lemma simpleClasses_fdRepUnit_eq_unit (S : SimpleClasses (FDRep ℂ Unit)) :
+    S = SimpleClasses.classOf (𝟙_ (FDRep ℂ Unit)) := by
+  have : Subsingleton (ConjClasses Unit) := ⟨fun a b => by
+    obtain ⟨x, rfl⟩ := ConjClasses.mk_surjective a; obtain ⟨y, rfl⟩ := ConjClasses.mk_surjective b
+    rw [Subsingleton.elim x y]⟩
+  have hcard : Nat.card (SimpleClasses (FDRep ℂ Unit)) = 1 := by
+    rw [FDRep.card_simpleClasses_eq_card_conjClasses (k := ℂ) (G := Unit)]; exact Nat.card_unique
+  have : Subsingleton (SimpleClasses (FDRep ℂ Unit)) :=
+    Finite.card_le_one_iff_subsingleton.mp hcard.le
+  exact Subsingleton.elim _ _
+
+/-- **Unconditional non-vacuity of `ENOCyclotomic`**: `FDRep ℂ Unit` satisfies `ENOCyclotomic`. -/
+theorem enoCyclotomic_fdRepUnit : ENOCyclotomic.{1, 0, 0} (FDRep ℂ Unit) := by
+  intro f X
+  let _ : Fintype (SimpleClasses (FDRep ℂ Unit)) := Fintype.ofFinite _
+  have hval : f (SplitK0.of X) = (((SplitK0.simpleBasis.{0} (FDRep ℂ Unit)).repr (SplitK0.of X)
+      (SimpleClasses.classOf (𝟙_ (FDRep ℂ Unit))) : ℤ) : ℂ) := by
+    conv_lhs => rw [((SplitK0.simpleBasis.{0} (FDRep ℂ Unit)).sum_repr (SplitK0.of X)).symm]
+    rw [map_sum, Finset.sum_eq_single (SimpleClasses.classOf (𝟙_ (FDRep ℂ Unit)))]
+    · rw [← SplitK0.one_eq_simpleBasis, zsmul_eq_mul, mul_one, map_intCast]
+    · intro S _ hne; exact absurd (simpleClasses_fdRepUnit_eq_unit S) hne
+    · intro h; exact absurd (Finset.mem_univ _) h
+  rw [hval]; exact isAbelianOverRat_of_intCast _
+
+/-- **Boundary witness for Lemma 3.0.8**: `X = 𝟙 ⊞ 𝟙` has `FP(X) = 2 ≠ 2 cos(π/n)` for `n ≠ 0`. -/
+theorem frobeniusPerronDim_biprod_unit_ne_two_cos :
+    TauCeti.frobeniusPerronDim.{0} ℂ (𝟙_ (FDRep ℂ Unit) ⊞ 𝟙_ (FDRep ℂ Unit)) = 2 ∧
+      ∀ n : ℤ, n ≠ 0 →
+        TauCeti.frobeniusPerronDim.{0} ℂ (𝟙_ (FDRep ℂ Unit) ⊞ 𝟙_ (FDRep ℂ Unit)) ≠
+          2 * Real.cos (Real.pi / (n : ℝ)) := by
+  have hdim : TauCeti.frobeniusPerronDim.{0} ℂ (𝟙_ (FDRep ℂ Unit) ⊞ 𝟙_ (FDRep ℂ Unit)) = 2 := by
+    rw [TauCeti.frobeniusPerronDim_biprod, TauCeti.frobeniusPerronDim_tensorUnit]; norm_num
+  exact ⟨hdim, fun n hn => by
+    have h := house_two_ne_two_cos_pi_div n hn; rw [house_two] at h; rwa [hdim]⟩
+
+end NonVacuity
+
+end Papers.arxiv_1004_0665
