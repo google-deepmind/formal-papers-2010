@@ -57,9 +57,11 @@ rest on two inputs that are not formalized; see [Scope](#scope).
   Proposition A.6.1 (`Appendix/Ostrik`) are proved from the structures `IzumiXuInput` and
   `OstrikCategoryInput`, which package the external inputs (Theorems A.2.1 and A.2.2, the
   conformal embeddings, the existence of `𝒱`, and Theorem A.5.1(i)–(ii)) and are not shown to be
-  inhabited. In particular the field `OstrikCategoryInput.dual_smul_eq_self_of_comm` amounts, in
-  the presence of the other fields, to assuming that `K₀(𝒱)` is not commutative, so the step
-  `V ⊗ g ≄ g ⊗ V` of Proposition A.6.1 is assumed. `OstrikVRing` is an explicit ring with the
+  inhabited. The step `V ⊗ g ≄ g ⊗ V` of Proposition A.6.1 is derived as in the paper from two
+  assumed facts about the Drinfeld centre (Mathlib's `CategoryTheory.Center`): the conclusion of
+  Lemma 8.49 of Etingof, Nikshych and Ostrik, *On fusion categories*, for `𝒱` (field
+  `forget_center_surjective_of_comm`, stated with `IsForgetCenterRationallySurjective`), and
+  self-duality of the objects underlying `𝒵(𝒱)` (field `center_obj_self_dual`). `OstrikVRing` is an explicit ring with the
   fusion rules of Proposition A.6.1; it is not shown to be the Grothendieck ring of a category.
 - **Not formalized**: Remarks 1.0.2 and Section 3.1 (realization of the five numbers of Theorem
   1.0.1); the norm inequality of Remark 2.0.3; Example A.3.1 and Remark A.4.3; the periodicity
