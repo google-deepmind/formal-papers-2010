@@ -18,6 +18,8 @@ module
 public import Papers.arxiv_1004_0665.CyclotomicDefs
 public import Papers.arxiv_1004_0665.GraphCyclotomicBound
 
+import Papers.arxiv_1004_0665.Field7
+
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
@@ -109,27 +111,26 @@ theorem finite_isCyclotomicInt_mem_of_normTrace_le {N : ℕ} (hN : 0 < N) (B : �
     let φ : ℤ[X] → (Fin (N + 1) → ℤ) := fun f i => f.coeff i.val
     refine hbox_fin.subset ?_ |>.of_finite_image (f := φ) ?_
     · rintro _ ⟨f, hf, rfl⟩ i _
-      exact abs_le.mp (hf.2.2 i.val)
+      exact abs_le.mp (hf.right.right i.val)
     · intro f hf g hg hfg
       ext k
       by_cases hk : k ≤ N
       · exact congrFun hfg ⟨k, Nat.lt_succ_of_le hk⟩
-      · have hkf : f.natDegree < k := lt_of_le_of_lt hf.2.1 (Nat.lt_of_not_le hk)
-        have hkg : g.natDegree < k := lt_of_le_of_lt hg.2.1 (Nat.lt_of_not_le hk)
+      · have hkf : f.natDegree < k := lt_of_le_of_lt hf.right.left (Nat.lt_of_not_le hk)
+        have hkg : g.natDegree < k := lt_of_le_of_lt hg.right.left (Nat.lt_of_not_le hk)
         rw [Polynomial.coeff_eq_zero_of_natDegree_lt hkf,
           Polynomial.coeff_eq_zero_of_natDegree_lt hkg]
   have hroots_fin : ∀ f ∈ F, {β : ℂ | Polynomial.aeval β f = 0}.Finite := by
     intro f hf
     have hmap_ne : f.map (algebraMap ℤ ℂ) ≠ 0 := by
       intro h0
-      apply hf.1
+      apply hf.left
       ext k
       have hk := congrArg (fun p : ℂ[X] => p.coeff k) h0
       rw [Polynomial.coeff_map, Polynomial.coeff_zero] at hk
       exact Int.cast_eq_zero.mp hk
     refine (f.map (algebraMap ℤ ℂ)).roots.toFinset.finite_toSet.subset ?_
     intro β hβ
-    change Polynomial.aeval β f = 0 at hβ
     rw [Finset.mem_coe, Multiset.mem_toFinset, Polynomial.mem_roots hmap_ne,
       Polynomial.IsRoot.def, ← Polynomial.eval₂_eq_eval_map]
     exact hβ
@@ -202,6 +203,7 @@ theorem finite_isCyclotomicInt_mem_of_normTrace_le {N : ℕ} (hN : 0 < N) (B : �
     have hcoeff_real : (|f.coeff k| : ℝ) ≤ (1 + R) ^ N := by
       have h1 : ‖(f.map (algebraMap ℤ ℂ)).coeff k‖ = (|f.coeff k| : ℝ) := by
         rw [Polynomial.coeff_map]
+        -- Unfold `algebraMap ℤ ℂ` to `Int.cast`.
         change ‖((f.coeff k : ℤ) : ℂ)‖ = (|f.coeff k| : ℝ)
         rw [Complex.norm_intCast, ← Int.cast_abs]
       rwa [h1] at hnorm_k
@@ -326,20 +328,9 @@ private lemma normTrace_add_one_le_sum {ι : Type*} {s : Finset ι}
   have hle_sum := Finset.sum_le_sum_of_subset_of_nonneg hsub
     (fun i _ _ => normTrace_nonneg (α i))
   rw [Finset.sum_pair hne.symm] at hle_sum
-  have hr'_ge : 1 ≤ normTrace (α r') := one_le_normTrace_of_ne_zero (hα r' hr').1 (hα r' hr').2
+  have hr'_ge : 1 ≤ normTrace (α r') :=
+    one_le_normTrace_of_ne_zero (hα r' hr').left (hα r' hr').right
   linarith
-
-/-- The sum of all `p`-th powers of `ζ_p` vanishes for every prime `p`. -/
-private lemma sum_zeta_prime_eq_zero {p : ℕ} (hp : p.Prime) :
-    ∑ r : Fin p, zeta p ^ r.val = 0 := by
-  have hprim : IsPrimitiveRoot (zeta p) p := isPrimitiveRoot_zeta hp.pos
-  have hne : zeta p - 1 ≠ 0 := sub_ne_zero.mpr (hprim.ne_one hp.one_lt)
-  apply mul_left_cancel₀ hne
-  rw [mul_zero]
-  have hgeom : (zeta p - 1) * ∑ r ∈ Finset.range p, zeta p ^ r = zeta p ^ p - 1 := by
-    rw [mul_comm, geom_sum_mul]
-  rw [show ∑ r : Fin p, zeta p ^ r.val = ∑ r ∈ Finset.range p, zeta p ^ r from
-    Fin.sum_univ_eq_sum_range _ p, hgeom, zeta_pow_self, sub_self]
 
 /-- Pigeonhole decomposition for the double Parseval sum over `Fin p`: shifting by a most
 frequent value `c = α r₀` gives both the global lower bound `p * X` and the exact decomposition
@@ -366,9 +357,9 @@ private lemma shift_by_max_freq {p M : ℕ} (hp : p.Prime) (hM : 0 < M)
   let c : ℂ := α r₀
   let γ : Fin p → ℂ := fun r => α r - c
   have hγ_int : ∀ r, IsIntegral ℤ (γ r) ∧ γ r ∈ Complex.cyclotomicIntermediateField M := fun r =>
-    ⟨(hα r).1.sub (hα r₀).1, sub_mem (hα r).2 (hα r₀).2⟩
+    ⟨(hα r).left.sub (hα r₀).left, sub_mem (hα r).right (hα r₀).right⟩
   have hγ_cyc : ∀ r, IsCyclotomicInt (γ r) := fun r =>
-    isCyclotomicInt_iff.mpr ⟨(hγ_int r).1, M, hM, (hγ_int r).2⟩
+    isCyclotomicInt_iff.mpr ⟨(hγ_int r).left, M, hM, (hγ_int r).right⟩
   have hβ_γ : β = ∑ r : Fin p, γ r * zeta p ^ r.val := by
     calc
       β = ∑ r : Fin p, α r * zeta p ^ r.val := hβ_eq
@@ -410,8 +401,8 @@ private lemma shift_by_max_freq {p M : ℕ} (hp : p.Prime) (hM : 0 < M)
         _ ≤ ∑ s ∈ diff_r, normTrace (γ r - γ s) := by
           refine Finset.sum_le_sum fun s hs => ?_
           have hne' : γ r - γ s ≠ 0 := by
-            rw [← hsub_eq]; exact sub_ne_zero.mpr (Finset.mem_filter.mp hs).2.symm
-          exact one_le_normTrace_of_ne_zero ((hγ_int r).1.sub (hγ_int s).1) hne'
+            rw [← hsub_eq]; exact sub_ne_zero.mpr (Finset.mem_filter.mp hs).right.symm
+          exact one_le_normTrace_of_ne_zero ((hγ_int r).left.sub (hγ_int s).left) hne'
         _ ≤ ∑ s : Fin p, normTrace (γ r - γ s) :=
           Finset.sum_le_univ_sum_of_nonneg (fun s => normTrace_nonneg _)
     calc
@@ -439,7 +430,7 @@ private lemma shift_by_max_freq {p M : ℕ} (hp : p.Prime) (hM : 0 < M)
         calc
           ∑ s ∈ s_z, normTrace (γ r - γ s)
               = ∑ _s ∈ s_z, normTrace (γ r) :=
-                Finset.sum_congr rfl fun s hs => by rw [(Finset.mem_filter.mp hs).2, sub_zero]
+                Finset.sum_congr rfl fun s hs => by rw [(Finset.mem_filter.mp hs).right, sub_zero]
           _ = (s_z.card : ℝ) * normTrace (γ r) := by simp
       rw [Finset.sum_congr rfl hinner, Finset.sum_add_distrib, ← Finset.mul_sum]
     have h2 : ∑ r ∈ s_z, ∑ s : Fin p, normTrace (γ r - γ s) =
@@ -447,11 +438,11 @@ private lemma shift_by_max_freq {p M : ℕ} (hp : p.Prime) (hM : 0 < M)
       have hinner : ∀ r ∈ s_z, ∑ s : Fin p, normTrace (γ r - γ s) =
           ∑ s ∈ s_nz, normTrace (γ s) := by
         intro r hr
-        have hr0 : γ r = 0 := (Finset.mem_filter.mp hr).2
+        have hr0 : γ r = 0 := (Finset.mem_filter.mp hr).right
         rw [hpart (fun s => normTrace (γ r - γ s))]
         have hzz : ∑ s ∈ s_z, normTrace (γ r - γ s) = 0 :=
           Finset.sum_eq_zero fun s hs => by
-            rw [hr0, (Finset.mem_filter.mp hs).2, sub_self, normTrace_zero]
+            rw [hr0, (Finset.mem_filter.mp hs).right, sub_self, normTrace_zero]
         rw [hzz, add_zero]
         exact Finset.sum_congr rfl fun s _ => by rw [hr0, zero_sub, normTrace_neg (hγ_cyc s)]
       rw [Finset.sum_congr rfl hinner]; simp
@@ -483,7 +474,7 @@ private lemma two_le_card_nonzero_of_minimal_conductor {p M : ℕ} (hp : p.Prime
   · obtain ⟨r₀, hr₀_eq⟩ := Finset.card_eq_one.mp h1
     have hβ_single : β = α r₀ * ω ^ r₀.val := by
       rw [hβ_eq, ← Finset.sum_filter_of_ne (p := fun r : Fin p => α r ≠ 0)]
-      · change ∑ r ∈ s_nz, α r * ω ^ r.val = _
+      · dsimp only [s_nz] at hr₀_eq
         rw [hr₀_eq, Finset.sum_singleton]
       · intro r _ hr h0; exact hr (by simp [h0])
     have hmul : (ω ^ r₀.val)⁻¹ * β = α r₀ := by
@@ -491,6 +482,136 @@ private lemma two_le_card_nonzero_of_minimal_conductor {p M : ℕ} (hp : p.Prime
     exact hmin M (ω ^ r₀.val)⁻¹ hM hM_lt (hω.pow r₀.val).inv (hmul ▸ hα_mem r₀)
 
 /-! ### 3. Loxton's Theorem (Theorem 9.1.2) and Corollary 11.1.5 -/
+
+private lemma loxtonClosed_numRoots_le_of_prime_sq_dvd {m C' N p : ℕ} (hm3 : 3 ≤ m)
+    (hC' : ∀ β : ℂ, IsCyclotomicInt β → normTrace β < ((m - 1 : ℕ) : ℝ) / 2 → numRoots β ≤ C')
+    {β' : ℂ} (hN_pos : 0 < N) (hβ'_cyc : IsCyclotomicInt β')
+    (hβ'_mem : β' ∈ Complex.cyclotomicIntermediateField N)
+    (hlt' : normTrace β' < (m : ℝ) / 2)
+    (hmin : ∀ (K : ℕ) (η : ℂ), 0 < K → K < N → IsRootOfUnity η →
+      η * β' ∉ Complex.cyclotomicIntermediateField K)
+    (hp : p.Prime) (hp2 : p ^ 2 ∣ N) : numRoots β' ≤ m * C' := by
+  classical
+  let M := N / p
+  have hN_eq : p * M = N :=
+    Nat.mul_div_cancel' (dvd_trans (dvd_pow_self p (by norm_num)) hp2)
+  have hM_pos : 0 < M := Nat.pos_of_ne_zero fun h0 => by
+    rw [h0, mul_zero] at hN_eq; exact hN_pos.ne' hN_eq.symm
+  have hp_dvd_M : p ∣ M := by
+    obtain ⟨k, hk⟩ := hp2
+    exact ⟨k, Nat.eq_of_mul_eq_mul_left hp.pos (by rw [hN_eq, hk, sq, mul_assoc])⟩
+  obtain ⟨α, hα, hβ'_sum, hnt_sum⟩ :=
+    exists_decomp_prime_dvd hp hM_pos hp_dvd_M hβ'_cyc.isIntegral (hN_eq.symm ▸ hβ'_mem)
+  let s_nz := Finset.univ.filter (fun r : Fin p => α r ≠ 0)
+  have htwo : 2 ≤ s_nz.card :=
+    two_le_card_nonzero_of_minimal_conductor hp hM_pos
+      (isRootOfUnity_zeta (Nat.mul_pos hp.pos hM_pos)) α (fun r => (hα r).right) hβ'_sum
+      (fun K η hK hKlt hη => hmin K η hK (hN_eq ▸ hKlt) hη)
+  have hcard_le_m : s_nz.card ≤ m := by
+    have hsum_ge : (s_nz.card : ℝ) ≤ normTrace β' := by
+      rw [hnt_sum]
+      calc
+        (s_nz.card : ℝ) = ∑ _r ∈ s_nz, (1 : ℝ) := by simp
+        _ ≤ ∑ r ∈ s_nz, normTrace (α r) := Finset.sum_le_sum fun r hr =>
+          one_le_normTrace_of_ne_zero (hα r).left (Finset.mem_filter.mp hr).right
+        _ ≤ ∑ r : Fin p, normTrace (α r) :=
+          Finset.sum_le_univ_sum_of_nonneg (fun r => normTrace_nonneg _)
+    exact_mod_cast (by linarith : (s_nz.card : ℝ) < (m : ℝ)).le
+  have hnr_le : ∀ r ∈ s_nz, numRoots (α r) ≤ C' := by
+    intro r hr
+    have hpair := normTrace_add_one_le_sum htwo α
+      (fun i hi => ⟨(hα i).left, (Finset.mem_filter.mp hi).right⟩) hr
+    have hsum_le : ∑ i ∈ s_nz, normTrace (α i) ≤ normTrace β' := by
+      rw [hnt_sum]; exact Finset.sum_le_univ_sum_of_nonneg (fun i => normTrace_nonneg _)
+    have hnt_r : normTrace (α r) < ((m - 1 : ℕ) : ℝ) / 2 := by
+      rw [Nat.cast_sub (by omega : 1 ≤ m), Nat.cast_one]; linarith
+    exact hC' (α r) (isCyclotomicInt_iff.mpr ⟨(hα r).left, M, hM_pos, (hα r).right⟩) hnt_r
+  have hβ'_nr_le : numRoots β' ≤ s_nz.card * C' := by
+    calc
+      numRoots β' = numRoots (∑ r : Fin p, α r * zeta (p * M) ^ r.val) := by rw [hβ'_sum]
+      _ ≤ ∑ r : Fin p, numRoots (α r) :=
+        numRoots_sum_mul_rootOfUnity_le Finset.univ α (fun r => zeta (p * M) ^ r.val)
+          (fun r _ => isCyclotomicInt_iff.mpr ⟨(hα r).left, M, hM_pos, (hα r).right⟩)
+          (fun r _ => (isRootOfUnity_zeta (Nat.mul_pos hp.pos hM_pos)).pow r.val)
+      _ = ∑ r ∈ s_nz, numRoots (α r) := by
+        rw [← Finset.sum_filter_of_ne (p := fun r : Fin p => α r ≠ 0)]
+        intro r _ hne h0; exact hne (by rw [h0, numRoots_zero])
+      _ ≤ ∑ _r ∈ s_nz, C' := Finset.sum_le_sum hnr_le
+      _ = s_nz.card * C' := by simp
+  exact le_trans hβ'_nr_le (Nat.mul_le_mul_right C' hcard_le_m)
+
+private lemma loxtonClosed_numRoots_le_of_large_prime_dvd {m C' N p : ℕ} (hm3 : 3 ≤ m)
+    (hC' : ∀ β : ℂ, IsCyclotomicInt β → normTrace β < ((m - 1 : ℕ) : ℝ) / 2 → numRoots β ≤ C')
+    {β' : ℂ} (hN_pos : 0 < N) (hβ'_cyc : IsCyclotomicInt β')
+    (hβ'_mem : β' ∈ Complex.cyclotomicIntermediateField N)
+    (hlt' : normTrace β' < (m : ℝ) / 2)
+    (hmin : ∀ (K : ℕ) (η : ℂ), 0 < K → K < N → IsRootOfUnity η →
+      η * β' ∉ Complex.cyclotomicIntermediateField K)
+    (hsq : ∀ q : ℕ, q.Prime → ¬ q ^ 2 ∣ N)
+    (hp : p.Prime) (hp_dvd : p ∣ N) (hp_gt : m * m + m + 2 < p) : numRoots β' ≤ m * C' := by
+  classical
+  let M := N / p
+  have hN_eq : p * M = N := Nat.mul_div_cancel' hp_dvd
+  have hM_pos : 0 < M := Nat.pos_of_ne_zero fun h0 => by
+    rw [h0, mul_zero] at hN_eq; exact hN_pos.ne' hN_eq.symm
+  have hcop : Nat.Coprime p M := hp.coprime_iff_not_dvd.mpr fun hpm =>
+    hsq p hp (by rw [← hN_eq, sq]; exact mul_dvd_mul_left p hpm)
+  obtain ⟨α, hα, hβ'_sum, hparseval⟩ :=
+    exists_decomp_prime_coprime hp hM_pos hcop hβ'_cyc.isIntegral (hN_eq.symm ▸ hβ'_mem)
+  obtain ⟨γ, hγ, hβ'_γ, hlower, hsplit⟩ :=
+    shift_by_max_freq hp hM_pos α hα hβ'_sum hparseval
+  let s_nz := Finset.univ.filter (fun r : Fin p => γ r ≠ 0)
+  have hX_lt_m : s_nz.card < m := by
+    have hp_posR : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr hp.pos
+    have hp1 : (0 : ℝ) < 2 * ((p : ℝ) - 1) := by
+      have : (2 : ℝ) ≤ (p : ℝ) := Nat.cast_le.mpr hp.two_le; linarith
+    have hm0 : (0 : ℝ) ≤ (m : ℝ) := Nat.cast_nonneg m
+    have h1 : (p : ℝ) * (s_nz.card : ℝ) < (p : ℝ) * (m : ℝ) := by
+      have hlt1 := mul_lt_mul_of_pos_left hlt' hp1
+      nlinarith
+    exact_mod_cast lt_of_mul_lt_mul_left h1 hp_posR.le
+  have htwo : 2 ≤ s_nz.card :=
+    two_le_card_nonzero_of_minimal_conductor hp hM_pos (isRootOfUnity_zeta hp.pos) γ
+      (fun r => (hγ r).right) hβ'_γ (fun K η hK hKlt hη => hmin K η hK (hN_eq ▸ hKlt) hη)
+  have hf0_pos : 0 < p - s_nz.card := by
+    have : m ≤ m * m + m + 2 := by nlinarith
+    omega
+  have hsum_bound : ∑ r ∈ s_nz, normTrace (γ r) < ((m : ℝ) + 1) / 2 := by
+    have hD_nonneg : 0 ≤ ∑ r ∈ s_nz, ∑ s ∈ s_nz, normTrace (γ r - γ s) :=
+      Finset.sum_nonneg fun r _ => Finset.sum_nonneg fun s _ => normTrace_nonneg _
+    have hp1 : (0 : ℝ) < (p : ℝ) - 1 := by
+      have : (2 : ℝ) ≤ (p : ℝ) := Nat.cast_le.mpr hp.two_le; linarith
+    have hlt_mul : ((p - s_nz.card : ℕ) : ℝ) * ∑ r ∈ s_nz, normTrace (γ r) <
+        ((p : ℝ) - 1) * ((m : ℝ) / 2) :=
+      lt_of_le_of_lt (by linarith) (mul_lt_mul_of_pos_left hlt' hp1)
+    have hkey : ((p : ℝ) - 1) * ((m : ℝ) / 2) ≤
+        ((p - s_nz.card : ℕ) : ℝ) * (((m : ℝ) + 1) / 2) := by
+      rw [Nat.cast_sub (by omega : s_nz.card ≤ p)]
+      have hp_gtR : (m : ℝ) * (m : ℝ) + (m : ℝ) + 2 < (p : ℝ) := by exact_mod_cast hp_gt
+      have hX_leR : (s_nz.card : ℝ) ≤ (m : ℝ) := Nat.cast_le.mpr hX_lt_m.le
+      have hm0 : (0 : ℝ) ≤ (m : ℝ) := Nat.cast_nonneg m
+      nlinarith
+    exact lt_of_mul_lt_mul_left (lt_of_lt_of_le hlt_mul hkey) (Nat.cast_pos.mpr hf0_pos).le
+  have hnr_le : ∀ r ∈ s_nz, numRoots (γ r) ≤ C' := by
+    intro r hr
+    have hpair := normTrace_add_one_le_sum htwo γ
+      (fun i hi => ⟨(hγ i).left, (Finset.mem_filter.mp hi).right⟩) hr
+    have hnt_r : normTrace (γ r) < ((m - 1 : ℕ) : ℝ) / 2 := by
+      rw [Nat.cast_sub (by omega : 1 ≤ m), Nat.cast_one]; linarith
+    exact hC' (γ r) (isCyclotomicInt_iff.mpr ⟨(hγ r).left, M, hM_pos, (hγ r).right⟩) hnt_r
+  have hβ'_nr_le : numRoots β' ≤ s_nz.card * C' := by
+    calc
+      numRoots β' = numRoots (∑ r : Fin p, γ r * zeta p ^ r.val) := by rw [hβ'_γ]
+      _ ≤ ∑ r : Fin p, numRoots (γ r) :=
+        numRoots_sum_mul_rootOfUnity_le Finset.univ γ (fun r => zeta p ^ r.val)
+          (fun r _ => isCyclotomicInt_iff.mpr ⟨(hγ r).left, M, hM_pos, (hγ r).right⟩)
+          (fun r _ => (isRootOfUnity_zeta hp.pos).pow r.val)
+      _ = ∑ r ∈ s_nz, numRoots (γ r) := by
+        rw [← Finset.sum_filter_of_ne (p := fun r : Fin p => γ r ≠ 0)]
+        intro r _ hne h0; exact hne (by rw [h0, numRoots_zero])
+      _ ≤ ∑ _r ∈ s_nz, C' := Finset.sum_le_sum hnr_le
+      _ = s_nz.card * C' := by simp
+  exact le_trans hβ'_nr_le (Nat.mul_le_mul_right C' hX_lt_m.le)
 
 /-- **Effective Loxton bound**: for every `m : ℕ`, there is a constant `C : ℕ` such that every
 cyclotomic integer `β` with `normTrace β < m / 2` satisfies `numRoots β ≤ C`. -/
@@ -511,7 +632,7 @@ theorem exists_numRoots_le_of_normTrace_lt (m : ℕ) :
       let P : ℕ := m * m + m + 2
       let S_P : Finset ℕ := (Finset.range (P + 1)).filter Nat.Prime
       let N₀ : ℕ := ∏ q ∈ S_P, q
-      have hN₀_pos : 0 < N₀ := Finset.prod_pos fun q hq => (Finset.mem_filter.mp hq).2.pos
+      have hN₀_pos : 0 < N₀ := Finset.prod_pos fun q hq => (Finset.mem_filter.mp hq).right.pos
       have : NeZero N₀ := ⟨hN₀_pos.ne'⟩
       let S₀ : Set ℂ := {β' : ℂ | IsCyclotomicInt β' ∧
         β' ∈ Complex.cyclotomicIntermediateField N₀ ∧ normTrace β' ≤ (m : ℝ) / 2}
@@ -527,125 +648,15 @@ theorem exists_numRoots_le_of_normTrace_lt (m : ℕ) :
       rw [← hβ'_nr]
       have hlt' : normTrace β' < (m : ℝ) / 2 := hβ'_nt.symm ▸ hlt
       by_cases hsq : ∃ p : ℕ, p.Prime ∧ p ^ 2 ∣ N
-      · -- Case A: `N` has a repeated prime factor `p^2 ∣ N`.
-        obtain ⟨p, hp, hp2⟩ := hsq
-        let M := N / p
-        have hN_eq : p * M = N :=
-          Nat.mul_div_cancel' (dvd_trans (dvd_pow_self p (by norm_num)) hp2)
-        have hM_pos : 0 < M := Nat.pos_of_ne_zero fun h0 => by
-          rw [h0, mul_zero] at hN_eq; exact hN_pos.ne' hN_eq.symm
-        have hp_dvd_M : p ∣ M := by
-          obtain ⟨k, hk⟩ := hp2
-          exact ⟨k, Nat.eq_of_mul_eq_mul_left hp.pos (by rw [hN_eq, hk, sq, mul_assoc])⟩
-        obtain ⟨α, hα, hβ'_sum, hnt_sum⟩ :=
-          exists_decomp_prime_dvd hp hM_pos hp_dvd_M hβ'_cyc.isIntegral (hN_eq.symm ▸ hβ'_mem)
-        let s_nz := Finset.univ.filter (fun r : Fin p => α r ≠ 0)
-        have htwo : 2 ≤ s_nz.card :=
-          two_le_card_nonzero_of_minimal_conductor hp hM_pos
-            (isRootOfUnity_zeta (Nat.mul_pos hp.pos hM_pos)) α (fun r => (hα r).2) hβ'_sum
-            (fun K η hK hKlt hη => hmin K η hK (hN_eq ▸ hKlt) hη)
-        have hcard_le_m : s_nz.card ≤ m := by
-          have hsum_ge : (s_nz.card : ℝ) ≤ normTrace β' := by
-            rw [hnt_sum]
-            calc
-              (s_nz.card : ℝ) = ∑ _r ∈ s_nz, (1 : ℝ) := by simp
-              _ ≤ ∑ r ∈ s_nz, normTrace (α r) := Finset.sum_le_sum fun r hr =>
-                one_le_normTrace_of_ne_zero (hα r).1 (Finset.mem_filter.mp hr).2
-              _ ≤ ∑ r : Fin p, normTrace (α r) :=
-                Finset.sum_le_univ_sum_of_nonneg (fun r => normTrace_nonneg _)
-          exact_mod_cast (by linarith : (s_nz.card : ℝ) < (m : ℝ)).le
-        have hnr_le : ∀ r ∈ s_nz, numRoots (α r) ≤ C' := by
-          intro r hr
-          have hpair := normTrace_add_one_le_sum htwo α
-            (fun i hi => ⟨(hα i).1, (Finset.mem_filter.mp hi).2⟩) hr
-          have hsum_le : ∑ i ∈ s_nz, normTrace (α i) ≤ normTrace β' := by
-            rw [hnt_sum]; exact Finset.sum_le_univ_sum_of_nonneg (fun i => normTrace_nonneg _)
-          have hnt_r : normTrace (α r) < ((m - 1 : ℕ) : ℝ) / 2 := by
-            rw [Nat.cast_sub (by omega : 1 ≤ m), Nat.cast_one]; linarith
-          exact hC' (α r) (isCyclotomicInt_iff.mpr ⟨(hα r).1, M, hM_pos, (hα r).2⟩) hnt_r
-        have hβ'_nr_le : numRoots β' ≤ s_nz.card * C' := by
-          calc
-            numRoots β' = numRoots (∑ r : Fin p, α r * zeta (p * M) ^ r.val) := by rw [hβ'_sum]
-            _ ≤ ∑ r : Fin p, numRoots (α r) :=
-              numRoots_sum_mul_rootOfUnity_le Finset.univ α (fun r => zeta (p * M) ^ r.val)
-                (fun r _ => isCyclotomicInt_iff.mpr ⟨(hα r).1, M, hM_pos, (hα r).2⟩)
-                (fun r _ => (isRootOfUnity_zeta (Nat.mul_pos hp.pos hM_pos)).pow r.val)
-            _ = ∑ r ∈ s_nz, numRoots (α r) := by
-              rw [← Finset.sum_filter_of_ne (p := fun r : Fin p => α r ≠ 0)]
-              intro r _ hne h0; exact hne (by rw [h0, numRoots_zero])
-            _ ≤ ∑ _r ∈ s_nz, C' := Finset.sum_le_sum hnr_le
-            _ = s_nz.card * C' := by simp
-        exact le_trans (le_trans hβ'_nr_le (Nat.mul_le_mul_right C' hcard_le_m)) (le_max_left _ _)
+      · obtain ⟨p, hp, hp2⟩ := hsq
+        exact le_trans (loxtonClosed_numRoots_le_of_prime_sq_dvd hm3 hC' hN_pos hβ'_cyc hβ'_mem
+          hlt' hmin hp hp2) (le_max_left _ _)
       · push Not at hsq
         by_cases hbig : ∃ p : ℕ, p.Prime ∧ p ∣ N ∧ P < p
-        · -- Case B: `N` is squarefree and has a prime factor `p > m^2 + m + 2`.
-          obtain ⟨p, hp, hp_dvd, hp_gt⟩ := hbig
-          let M := N / p
-          have hN_eq : p * M = N := Nat.mul_div_cancel' hp_dvd
-          have hM_pos : 0 < M := Nat.pos_of_ne_zero fun h0 => by
-            rw [h0, mul_zero] at hN_eq; exact hN_pos.ne' hN_eq.symm
-          have hcop : Nat.Coprime p M := hp.coprime_iff_not_dvd.mpr fun hpm =>
-            hsq p hp (by rw [← hN_eq, sq]; exact mul_dvd_mul_left p hpm)
-          obtain ⟨α, hα, hβ'_sum, hparseval⟩ :=
-            exists_decomp_prime_coprime hp hM_pos hcop hβ'_cyc.isIntegral (hN_eq.symm ▸ hβ'_mem)
-          obtain ⟨γ, hγ, hβ'_γ, hlower, hsplit⟩ :=
-            shift_by_max_freq hp hM_pos α hα hβ'_sum hparseval
-          let s_nz := Finset.univ.filter (fun r : Fin p => γ r ≠ 0)
-          have hX_lt_m : s_nz.card < m := by
-            have hp_posR : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr hp.pos
-            have hp1 : (0 : ℝ) < 2 * ((p : ℝ) - 1) := by
-              have : (2 : ℝ) ≤ (p : ℝ) := Nat.cast_le.mpr hp.two_le; linarith
-            have hm0 : (0 : ℝ) ≤ (m : ℝ) := Nat.cast_nonneg m
-            have h1 : (p : ℝ) * (s_nz.card : ℝ) < (p : ℝ) * (m : ℝ) := by
-              have hlt1 := mul_lt_mul_of_pos_left hlt' hp1
-              nlinarith
-            exact_mod_cast lt_of_mul_lt_mul_left h1 hp_posR.le
-          have htwo : 2 ≤ s_nz.card :=
-            two_le_card_nonzero_of_minimal_conductor hp hM_pos (isRootOfUnity_zeta hp.pos) γ
-              (fun r => (hγ r).2) hβ'_γ (fun K η hK hKlt hη => hmin K η hK (hN_eq ▸ hKlt) hη)
-          have hf0_pos : 0 < p - s_nz.card := by
-            have : m ≤ P := by dsimp [P]; nlinarith
-            omega
-          have hsum_bound : ∑ r ∈ s_nz, normTrace (γ r) < ((m : ℝ) + 1) / 2 := by
-            have hD_nonneg : 0 ≤ ∑ r ∈ s_nz, ∑ s ∈ s_nz, normTrace (γ r - γ s) :=
-              Finset.sum_nonneg fun r _ => Finset.sum_nonneg fun s _ => normTrace_nonneg _
-            have hp1 : (0 : ℝ) < (p : ℝ) - 1 := by
-              have : (2 : ℝ) ≤ (p : ℝ) := Nat.cast_le.mpr hp.two_le; linarith
-            have hlt_mul : ((p - s_nz.card : ℕ) : ℝ) * ∑ r ∈ s_nz, normTrace (γ r) <
-                ((p : ℝ) - 1) * ((m : ℝ) / 2) :=
-              lt_of_le_of_lt (by linarith) (mul_lt_mul_of_pos_left hlt' hp1)
-            have hkey : ((p : ℝ) - 1) * ((m : ℝ) / 2) ≤
-                ((p - s_nz.card : ℕ) : ℝ) * (((m : ℝ) + 1) / 2) := by
-              rw [Nat.cast_sub (by omega : s_nz.card ≤ p)]
-              have hp_gtR : (m : ℝ) * (m : ℝ) + (m : ℝ) + 2 < (p : ℝ) := by exact_mod_cast hp_gt
-              have hX_leR : (s_nz.card : ℝ) ≤ (m : ℝ) := Nat.cast_le.mpr hX_lt_m.le
-              have hm0 : (0 : ℝ) ≤ (m : ℝ) := Nat.cast_nonneg m
-              nlinarith
-            exact lt_of_mul_lt_mul_left (lt_of_lt_of_le hlt_mul hkey)
-              (Nat.cast_pos.mpr hf0_pos).le
-          have hnr_le : ∀ r ∈ s_nz, numRoots (γ r) ≤ C' := by
-            intro r hr
-            have hpair := normTrace_add_one_le_sum htwo γ
-              (fun i hi => ⟨(hγ i).1, (Finset.mem_filter.mp hi).2⟩) hr
-            have hnt_r : normTrace (γ r) < ((m - 1 : ℕ) : ℝ) / 2 := by
-              rw [Nat.cast_sub (by omega : 1 ≤ m), Nat.cast_one]; linarith
-            exact hC' (γ r) (isCyclotomicInt_iff.mpr ⟨(hγ r).1, M, hM_pos, (hγ r).2⟩) hnt_r
-          have hβ'_nr_le : numRoots β' ≤ s_nz.card * C' := by
-            calc
-              numRoots β' = numRoots (∑ r : Fin p, γ r * zeta p ^ r.val) := by rw [hβ'_γ]
-              _ ≤ ∑ r : Fin p, numRoots (γ r) :=
-                numRoots_sum_mul_rootOfUnity_le Finset.univ γ (fun r => zeta p ^ r.val)
-                  (fun r _ => isCyclotomicInt_iff.mpr ⟨(hγ r).1, M, hM_pos, (hγ r).2⟩)
-                  (fun r _ => (isRootOfUnity_zeta hp.pos).pow r.val)
-              _ = ∑ r ∈ s_nz, numRoots (γ r) := by
-                rw [← Finset.sum_filter_of_ne (p := fun r : Fin p => γ r ≠ 0)]
-                intro r _ hne h0; exact hne (by rw [h0, numRoots_zero])
-              _ ≤ ∑ _r ∈ s_nz, C' := Finset.sum_le_sum hnr_le
-              _ = s_nz.card * C' := by simp
-          exact le_trans (le_trans hβ'_nr_le (Nat.mul_le_mul_right C' hX_lt_m.le))
-            (le_max_left _ _)
-        · -- Case C: `N` is squarefree and all prime factors of `N` are `≤ P`, so `N ∣ N₀`.
-          push Not at hbig
+        · obtain ⟨p, hp, hp_dvd, hp_gt⟩ := hbig
+          exact le_trans (loxtonClosed_numRoots_le_of_large_prime_dvd hm3 hC' hN_pos hβ'_cyc
+            hβ'_mem hlt' hmin hsq hp hp_dvd hp_gt) (le_max_left _ _)
+        · push Not at hbig
           have hN_dvd : N ∣ N₀ := dvd_prod_of_squarefree hN_pos hsq fun p hp hpdvd =>
             Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le (hbig p hp hpdvd)), hp⟩
           exact le_trans (hC_fin β' ⟨hβ'_cyc, cyclotomicIntermediateField_le_of_dvd hN_dvd hβ'_mem,
@@ -759,7 +770,7 @@ private lemma loxtonPiecewise_continuous (C : ℕ → ℕ) : Continuous (loxtonP
     by_cases hxeq : x = (loxtonKnot C n : ℝ)
     · have hright : ContinuousWithinAt (loxtonPiecewise C) (Set.Ici x) x := by
         have hEq : Set.EqOn (loxtonPiecewise C) (L n) (Set.Icc x (loxtonKnot C (n + 1) : ℝ)) :=
-          fun t ht => loxtonPiecewise_eq_on_Icc C n (hxeq ▸ ht.1) ht.2
+          fun t ht => loxtonPiecewise_eq_on_Icc C n (hxeq ▸ ht.left) ht.right
         exact ((hL_cont n).continuousWithinAt).congr_of_eventuallyEq
           (Filter.eventuallyEq_of_mem (Icc_mem_nhdsGE hx_lt) hEq) (hEq ⟨le_rfl, hx_lt.le⟩)
       have hleft : ContinuousWithinAt (loxtonPiecewise C) (Set.Iic x) x := by
@@ -774,13 +785,14 @@ private lemma loxtonPiecewise_continuous (C : ℕ → ℕ) : Continuous (loxtonP
             rw [hxeq, hk]
             exact Nat.cast_lt.mpr (loxtonKnot_strictMono C (Nat.lt_succ_self k))
           have hEq : Set.EqOn (loxtonPiecewise C) (L k) (Set.Icc (loxtonKnot C k : ℝ) x) :=
-            fun t ht => loxtonPiecewise_eq_on_Icc C k ht.1 (by rw [← hk, ← hxeq]; exact ht.2)
+            fun t ht => loxtonPiecewise_eq_on_Icc C k ht.left
+              (by rw [← hk, ← hxeq]; exact ht.right)
           exact ((hL_cont k).continuousWithinAt).congr_of_eventuallyEq
             (Filter.eventuallyEq_of_mem (Icc_mem_nhdsLE hprev_lt) hEq) (hEq ⟨hprev_lt.le, le_rfl⟩)
       exact continuousAt_iff_continuous_left_right.mpr ⟨hleft, hright⟩
     · refine ((hL_cont n).continuousAt).congr ?_
       filter_upwards [Ioo_mem_nhds (lt_of_le_of_ne hx_ge (Ne.symm hxeq)) hx_lt] with t ht
-      exact (loxtonPiecewise_eq_on_Icc C n ht.1.le ht.2.le).symm
+      exact (loxtonPiecewise_eq_on_Icc C n ht.left.le ht.right.le).symm
 
 private lemma loxtonPiecewise_strictMono (C : ℕ → ℕ) : StrictMono (loxtonPiecewise C) := by
   intro x y hxy
@@ -803,7 +815,8 @@ private lemma loxtonPiecewise_strictMono (C : ℕ → ℕ) : StrictMono (loxtonP
       have hgy_pos : 0 < loxtonPiecewise C y := by
         rcases eq_or_ne ny 0 with hny0 | hny_ne
         · rw [loxtonPiecewise_eq_on_Icc C 0 (hny0 ▸ hy_ge) (hny0 ▸ hy_lt.le)]
-          simp [loxtonKnot]; linarith
+          simp only [loxtonKnot, Nat.cast_zero, Nat.cast_one, zero_div, sub_zero, zero_add, mul_one]
+          linarith
         · have : (1 : ℝ) ≤ (ny : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hny_ne
           linarith
       linarith
@@ -909,10 +922,7 @@ private lemma normTrace_mem_range_ratCast {β : ℂ} (hβ : IsCyclotomicInt β) 
     dsimp [x]
     rw [Complex.ofReal_sum]
     refine Finset.sum_congr rfl fun u _ => ?_
-    change Complex.cyclotomicRingHom N u β *
-        (starRingEnd ℂ) (Complex.cyclotomicRingHom N u β) = _
     rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
-    rfl
   have hcoe_hom : ∀ w : (ZMod N)ˣ, Complex.cyclotomicRingHom N w β =
       (Complex.cyclotomicSubfieldAut N w ⟨β, hmem⟩ : ℂ) := fun w => by
     rw [Complex.cyclotomicRingHom_apply]
@@ -920,7 +930,7 @@ private lemma normTrace_mem_range_ratCast {β : ℂ} (hβ : IsCyclotomicInt β) 
   have hx_mem : x ∈ Complex.cyclotomicIntermediateField N := by
     refine sum_mem fun u _ => ?_
     have hu_mem : Complex.cyclotomicRingHom N u β ∈ Complex.cyclotomicIntermediateField N := by
-      rw [hcoe_hom u]; exact (Complex.cyclotomicSubfieldAut N u ⟨β, hmem⟩).2
+      rw [hcoe_hom u]; exact (Complex.cyclotomicSubfieldAut N u ⟨β, hmem⟩).property
     exact mul_mem hu_mem (Complex.star_mem_cyclotomicIntermediateField hu_mem)
   have hx_fix : ∀ v : (ZMod N)ˣ, Complex.cyclotomicRingHom N v x = x := by
     intro v
@@ -1010,7 +1020,7 @@ private lemma normTrace_sub_le {M : ℕ} (hM : 0 < M) {α β : ℂ}
 /-- The set of sums of at most `m` elements of `U ⊆ ℝ`. -/
 private def nSum (U : Set ℝ) : ℕ → Set ℝ
   | 0 => {0}
-  | n + 1 => nSum U n ∪ (fun p : ℝ × ℝ => p.1 + p.2) '' (nSum U n ×ˢ U)
+  | n + 1 => nSum U n ∪ (fun p : ℝ × ℝ => p.fst + p.snd) '' (nSum U n ×ˢ U)
 
 private lemma nSum_mono {U : Set ℝ} {m n : ℕ} (hmn : m ≤ n) : nSum U m ⊆ nSum U n := by
   induction hmn with
@@ -1057,6 +1067,227 @@ private def LL (d : ℝ) : Set ℝ :=
 private lemma isCompact_LL (d : ℝ) : IsCompact (LL d) :=
   isCompact_Icc.of_isClosed_subset (isClosed_closure.inter isClosed_Icc) Set.inter_subset_right
 
+private lemma loxtonClosed_LL_case_prime_sq {d γ : ℝ} {M_bound : ℕ}
+    {x : ℕ → ℝ} {N : ℕ → ℕ} {β : ℕ → ℂ}
+    (hx_tend' : Filter.Tendsto x Filter.atTop (nhds γ))
+    (hx_lt : ∀ k, x k < d + 3 / 4) (hM_bound_lt : ∀ k, x k < (M_bound : ℝ) / 2)
+    (hN_pos : ∀ k, 0 < N k) (hβ_cyc : ∀ k, IsCyclotomicInt (β k))
+    (hβ_mem : ∀ k, β k ∈ Complex.cyclotomicIntermediateField (N k))
+    (hβ_nt : ∀ k, normTrace (β k) = x k)
+    (hmin : ∀ k (M : ℕ) (η : ℂ), 0 < M → M < N k → IsRootOfUnity η →
+      η * β k ∉ Complex.cyclotomicIntermediateField M)
+    (hinf_sq : ∀ K : ℕ, ∃ k ≥ K, ∃ p : ℕ, p.Prime ∧ p ^ 2 ∣ N k)
+    {ε : ℝ} (hε : 0 < ε) : ∃ y ∈ nSum (LL d) M_bound, dist y γ < ε := by
+  classical
+  obtain ⟨K₁, hK₁⟩ := Metric.tendsto_atTop.mp hx_tend' ε hε
+  obtain ⟨k, hkK₁, p, hp, hp2⟩ := hinf_sq K₁
+  let M := N k / p
+  have hN_eq : p * M = N k :=
+    Nat.mul_div_cancel' (dvd_trans (dvd_pow_self p (by norm_num)) hp2)
+  have hM_pos : 0 < M := Nat.pos_of_ne_zero fun h0 => by
+    rw [h0, mul_zero] at hN_eq; exact (hN_pos k).ne' hN_eq.symm
+  have hp_dvd_M : p ∣ M := by
+    obtain ⟨q, hq⟩ := hp2
+    exact ⟨q, Nat.eq_of_mul_eq_mul_left hp.pos (by rw [hN_eq, hq, sq, mul_assoc])⟩
+  obtain ⟨α, hα, hβ_sum, hnt_sum⟩ :=
+    exists_decomp_prime_dvd hp hM_pos hp_dvd_M (hβ_cyc k).isIntegral (hN_eq.symm ▸ hβ_mem k)
+  let s_nz := Finset.univ.filter (fun r : Fin p => α r ≠ 0)
+  have htwo : 2 ≤ s_nz.card :=
+    two_le_card_nonzero_of_minimal_conductor hp hM_pos
+      (isRootOfUnity_zeta (Nat.mul_pos hp.pos hM_pos)) α (fun r => (hα r).right) hβ_sum
+      (fun K η hK hKlt hη => hmin k K η hK (hN_eq ▸ hKlt) hη)
+  have hcard_le : s_nz.card ≤ M_bound := by
+    have hsum_ge : (s_nz.card : ℝ) ≤ x k := by
+      rw [← hβ_nt k, hnt_sum]
+      calc
+        (s_nz.card : ℝ) = ∑ _r ∈ s_nz, (1 : ℝ) := by simp
+        _ ≤ ∑ r ∈ s_nz, normTrace (α r) := Finset.sum_le_sum fun r hr =>
+          one_le_normTrace_of_ne_zero (hα r).left (Finset.mem_filter.mp hr).right
+        _ ≤ ∑ r : Fin p, normTrace (α r) :=
+          Finset.sum_le_univ_sum_of_nonneg (fun r => normTrace_nonneg _)
+    exact_mod_cast (by linarith [hM_bound_lt k] : (s_nz.card : ℝ) < (M_bound : ℝ)).le
+  have hmem_LL : ∀ r ∈ s_nz, normTrace (α r) ∈ LL d := by
+    intro r hr
+    have hpair := normTrace_add_one_le_sum htwo α
+      (fun i hi => ⟨(hα i).left, (Finset.mem_filter.mp hi).right⟩) hr
+    have hsum_le : ∑ i ∈ s_nz, normTrace (α i) ≤ x k := by
+      rw [← hβ_nt k, hnt_sum]
+      exact Finset.sum_le_univ_sum_of_nonneg (fun i => normTrace_nonneg _)
+    refine ⟨subset_closure ⟨α r,
+      isCyclotomicInt_iff.mpr ⟨(hα r).left, M, hM_pos, (hα r).right⟩, rfl⟩,
+      normTrace_nonneg _, by linarith [hx_lt k]⟩
+  have hxk_eq : x k = ∑ r ∈ s_nz, normTrace (α r) := by
+    rw [← hβ_nt k, hnt_sum, ← Finset.sum_filter_of_ne (p := fun r : Fin p => α r ≠ 0)]
+    intro r _ hne h0; exact hne (by rw [h0, normTrace_zero])
+  exact ⟨x k, hxk_eq ▸ nSum_mono hcard_le (sum_mem_nSum s_nz _ hmem_LL), hK₁ k hkK₁⟩
+
+private lemma loxtonClosed_LL_large_prime_close {p M M_bound : ℕ} {d xk ε : ℝ}
+    (hp : p.Prime) (hM_pos : 0 < M) (hd_ge1 : 1 ≤ d) (hε : 0 < ε)
+    {γ_f : Fin p → ℂ}
+    (hγ_f : ∀ r, IsIntegral ℤ (γ_f r) ∧ γ_f r ∈ Complex.cyclotomicIntermediateField M)
+    {s_nz : Finset (Fin p)} (hX_lt : s_nz.card < M_bound) (htwo : 2 ≤ s_nz.card)
+    (hmem_LL : ∀ r ∈ s_nz, normTrace (γ_f r) ∈ LL d)
+    (hsplit : 2 * ((p : ℝ) - 1) * xk =
+      2 * (((p - s_nz.card : ℕ) : ℝ) * ∑ r ∈ s_nz, normTrace (γ_f r)) +
+        ∑ r ∈ s_nz, ∑ s ∈ s_nz, normTrace (γ_f r - γ_f s))
+    (hp_gt_P₂ : ⌈6 * (M_bound : ℝ) ^ 2 * d / ε⌉₊ + 2 < p) :
+    |xk - ∑ r ∈ s_nz, normTrace (γ_f r)| < ε / 2 := by
+  let y : ℝ := ∑ r ∈ s_nz, normTrace (γ_f r)
+  let D : ℝ := ∑ r ∈ s_nz, ∑ s ∈ s_nz, normTrace (γ_f r - γ_f s)
+  have hy_nonneg : 0 ≤ y := Finset.sum_nonneg fun r _ => normTrace_nonneg _
+  have hy_le_Md : y ≤ (M_bound : ℝ) * d := by
+    calc
+      y ≤ ∑ _r ∈ s_nz, d := Finset.sum_le_sum fun r hr => (hmem_LL r hr).right.right
+      _ = (s_nz.card : ℝ) * d := by simp
+      _ ≤ (M_bound : ℝ) * d :=
+        mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hX_lt.le) (by linarith)
+  have hD_nonneg : 0 ≤ D :=
+    Finset.sum_nonneg fun r _ => Finset.sum_nonneg fun s _ => normTrace_nonneg _
+  have hD_le : D ≤ 4 * (M_bound : ℝ) ^ 2 * d := by
+    calc
+      D ≤ ∑ _r ∈ s_nz, ∑ _s ∈ s_nz, (4 * d) :=
+        Finset.sum_le_sum fun r hr => Finset.sum_le_sum fun s hs => by
+          linarith [normTrace_sub_le hM_pos (hγ_f r).right (hγ_f s).right,
+            (hmem_LL r hr).right.right, (hmem_LL s hs).right.right]
+      _ = (s_nz.card : ℝ) ^ 2 * (4 * d) := by
+        simp only [Finset.sum_const, nsmul_eq_mul]; ring
+      _ ≤ (M_bound : ℝ) ^ 2 * (4 * d) := by
+        have hX_leR : (s_nz.card : ℝ) ≤ (M_bound : ℝ) := Nat.cast_le.mpr hX_lt.le
+        exact mul_le_mul_of_nonneg_right (by nlinarith) (by linarith)
+      _ = 4 * (M_bound : ℝ) ^ 2 * d := by ring
+  have hX_le_p : s_nz.card ≤ p := le_trans (Finset.card_le_univ s_nz) (by simp)
+  have hdiff_eq : 2 * ((p : ℝ) - 1) * (xk - y) = D - 2 * ((s_nz.card : ℝ) - 1) * y := by
+    rw [Nat.cast_sub hX_le_p] at hsplit
+    dsimp [y, D] at hsplit ⊢; linarith
+  have hterm2_nonneg : 0 ≤ 2 * ((s_nz.card : ℝ) - 1) * y := by
+    have hX1 : (1 : ℝ) ≤ (s_nz.card : ℝ) := by exact_mod_cast (show 1 ≤ s_nz.card by omega)
+    nlinarith
+  have hterm2_le : 2 * ((s_nz.card : ℝ) - 1) * y ≤ 2 * (M_bound : ℝ) ^ 2 * d := by
+    have hX_leR : (s_nz.card : ℝ) ≤ (M_bound : ℝ) := Nat.cast_le.mpr hX_lt.le
+    have hM0 : (0 : ℝ) ≤ (M_bound : ℝ) := Nat.cast_nonneg M_bound
+    nlinarith
+  have hp1_pos : (0 : ℝ) < (p : ℝ) - 1 := by
+    have : (2 : ℝ) ≤ (p : ℝ) := Nat.cast_le.mpr hp.two_le; linarith
+  have hxy_le : |xk - y| ≤ (3 * (M_bound : ℝ) ^ 2 * d) / ((p : ℝ) - 1) := by
+    have h1 : |2 * ((p : ℝ) - 1) * (xk - y)| ≤ 6 * (M_bound : ℝ) ^ 2 * d := by
+      rw [hdiff_eq, abs_le]; constructor <;> linarith
+    rw [abs_mul, abs_of_pos (by linarith : (0 : ℝ) < 2 * ((p : ℝ) - 1))] at h1
+    rw [le_div_iff₀ hp1_pos]; linarith
+  have hP₂_lt : 6 * (M_bound : ℝ) ^ 2 * d / ε < (p : ℝ) - 1 := by
+    have hp_R : ((⌈6 * (M_bound : ℝ) ^ 2 * d / ε⌉₊ : ℕ) : ℝ) + 2 < (p : ℝ) := by
+      exact_mod_cast hp_gt_P₂
+    linarith [Nat.le_ceil (6 * (M_bound : ℝ) ^ 2 * d / ε)]
+  have hfrac_lt : (3 * (M_bound : ℝ) ^ 2 * d) / ((p : ℝ) - 1) < ε / 2 := by
+    rw [div_lt_div_iff₀ hp1_pos two_pos]
+    have hmul := mul_lt_mul_of_pos_left hP₂_lt hε
+    rw [mul_div_cancel₀ _ hε.ne'] at hmul
+    linarith
+  exact lt_of_le_of_lt hxy_le hfrac_lt
+
+private lemma loxtonClosed_LL_case_large_prime {n : ℕ} {γ : ℝ}
+    {x : ℕ → ℝ} {N : ℕ → ℕ} {β : ℕ → ℂ} (hn2 : 2 ≤ n)
+    (hx_tend' : Filter.Tendsto x Filter.atTop (nhds γ))
+    (hx_lt : ∀ k, x k < (n : ℝ) / 2 + 3 / 4)
+    (hM_bound_lt : ∀ k, x k < ((n + 2 : ℕ) : ℝ) / 2)
+    (hN_pos : ∀ k, 0 < N k) (hβ_cyc : ∀ k, IsCyclotomicInt (β k))
+    (hβ_mem : ∀ k, β k ∈ Complex.cyclotomicIntermediateField (N k))
+    (hβ_nt : ∀ k, normTrace (β k) = x k)
+    (hmin : ∀ k (M : ℕ) (η : ℂ), 0 < M → M < N k → IsRootOfUnity η →
+      η * β k ∉ Complex.cyclotomicIntermediateField M)
+    (hbdd : ∀ B : ℕ, ∃ K : ℕ, ∀ k ≥ K, B < N k)
+    (hK_sq : ∃ K_sq : ℕ, ∀ k ≥ K_sq, ∀ p : ℕ, p.Prime → ¬ p ^ 2 ∣ N k)
+    {ε : ℝ} (hε : 0 < ε) : ∃ y ∈ nSum (LL ((n : ℝ) / 2)) (n + 2), dist y γ < ε := by
+  classical
+  let d : ℝ := (n : ℝ) / 2
+  let M_bound : ℕ := n + 2
+  have hd_ge1 : 1 ≤ d := by
+    have : (2 : ℝ) ≤ (n : ℝ) := Nat.cast_le.mpr hn2
+    dsimp [d]; linarith
+  obtain ⟨K_sq, hK_sq⟩ := hK_sq
+  obtain ⟨K_ε, hK_ε⟩ := Metric.tendsto_atTop.mp hx_tend' (ε / 2) (half_pos hε)
+  let P₁ : ℕ := 4 * M_bound * (n + 2) + 4
+  let P₂ : ℕ := ⌈6 * (M_bound : ℝ) ^ 2 * d / ε⌉₊ + 2
+  let P : ℕ := max P₁ P₂
+  let B_P : ℕ := ∏ q ∈ (Finset.range (P + 1)).filter Nat.Prime, q
+  obtain ⟨K_B, hK_B⟩ := hbdd B_P
+  let k : ℕ := max K_sq (max K_ε K_B)
+  have hsq_k : ∀ p : ℕ, p.Prime → ¬ p ^ 2 ∣ N k := hK_sq k (le_max_left _ _)
+  have hbig_p : ∃ p : ℕ, p.Prime ∧ p ∣ N k ∧ P < p := by
+    by_contra hnone; push Not at hnone
+    have hdvd_B : N k ∣ B_P := dvd_prod_of_squarefree (hN_pos k) hsq_k fun p hp hpdvd =>
+      Finset.mem_filter.mpr
+        ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le (hnone p hp hpdvd)), hp⟩
+    have hB_pos : 0 < B_P := Finset.prod_pos fun q hq => (Finset.mem_filter.mp hq).right.pos
+    have hle_B : N k ≤ B_P := Nat.le_of_dvd hB_pos hdvd_B
+    have hgt_B : B_P < N k := hK_B k (le_trans (le_max_right _ _) (le_max_right _ _))
+    omega
+  obtain ⟨p, hp, hp_dvd, hp_gt⟩ := hbig_p
+  let M := N k / p
+  have hN_eq : p * M = N k := Nat.mul_div_cancel' hp_dvd
+  have hM_pos : 0 < M := Nat.pos_of_ne_zero fun h0 => by
+    rw [h0, mul_zero] at hN_eq; exact (hN_pos k).ne' hN_eq.symm
+  have hcop : Nat.Coprime p M := hp.coprime_iff_not_dvd.mpr fun hpm =>
+    hsq_k p hp (by rw [← hN_eq, sq]; exact mul_dvd_mul_left p hpm)
+  obtain ⟨α, hα, hβ_sum, hparseval⟩ :=
+    exists_decomp_prime_coprime hp hM_pos hcop (hβ_cyc k).isIntegral (hN_eq.symm ▸ hβ_mem k)
+  obtain ⟨γ_f, hγ_f, hβ_γ, hlower, hsplit⟩ :=
+    shift_by_max_freq hp hM_pos α hα hβ_sum hparseval
+  let s_nz := Finset.univ.filter (fun r : Fin p => γ_f r ≠ 0)
+  have hX_lt : s_nz.card < M_bound := by
+    have hp_posR : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr hp.pos
+    have hp1 : (0 : ℝ) < 2 * ((p : ℝ) - 1) := by
+      have : (2 : ℝ) ≤ (p : ℝ) := Nat.cast_le.mpr hp.two_le; linarith
+    have hM0 : (0 : ℝ) ≤ (M_bound : ℝ) := Nat.cast_nonneg M_bound
+    have h1 : (p : ℝ) * (s_nz.card : ℝ) < (p : ℝ) * (M_bound : ℝ) := by
+      rw [hβ_nt k] at hlower
+      have := mul_lt_mul_of_pos_left (hM_bound_lt k) hp1
+      nlinarith
+    exact_mod_cast lt_of_mul_lt_mul_left h1 hp_posR.le
+  have htwo : 2 ≤ s_nz.card :=
+    two_le_card_nonzero_of_minimal_conductor hp hM_pos (isRootOfUnity_zeta hp.pos) γ_f
+      (fun r => (hγ_f r).right) hβ_γ (fun K η hK hKlt hη => hmin k K η hK (hN_eq ▸ hKlt) hη)
+  let y : ℝ := ∑ r ∈ s_nz, normTrace (γ_f r)
+  have hp_gt_P₁ : P₁ < p := lt_of_le_of_lt (le_max_left _ _) hp_gt
+  have hp_gt_P₂ : P₂ < p := lt_of_le_of_lt (le_max_right _ _) hp_gt
+  have hf0_pos : 0 < p - s_nz.card := by
+    have : M_bound ≤ P₁ := by dsimp [P₁, M_bound]; nlinarith
+    omega
+  have hy_lt : y < d + 1 := by
+    have hD_nonneg : 0 ≤ ∑ r ∈ s_nz, ∑ s ∈ s_nz, normTrace (γ_f r - γ_f s) :=
+      Finset.sum_nonneg fun r _ => Finset.sum_nonneg fun s _ => normTrace_nonneg _
+    have hp1 : (0 : ℝ) < (p : ℝ) - 1 := by
+      have : (2 : ℝ) ≤ (p : ℝ) := Nat.cast_le.mpr hp.two_le; linarith
+    have hlt_mul : ((p - s_nz.card : ℕ) : ℝ) * y < ((p : ℝ) - 1) * (d + 3 / 4) := by
+      rw [hβ_nt k] at hsplit
+      exact lt_of_le_of_lt (by dsimp [y] at hsplit ⊢; linarith)
+        (mul_lt_mul_of_pos_left (hx_lt k) hp1)
+    have hkey : ((p : ℝ) - 1) * (d + 3 / 4) ≤ ((p - s_nz.card : ℕ) : ℝ) * (d + 1) := by
+      rw [Nat.cast_sub (by omega : s_nz.card ≤ p)]
+      have hX_leR : (s_nz.card : ℝ) ≤ (M_bound : ℝ) := Nat.cast_le.mpr hX_lt.le
+      have hp_R : 4 * (M_bound : ℝ) * ((n : ℝ) + 2) + 4 < (p : ℝ) := by
+        dsimp [P₁] at hp_gt_P₁; exact_mod_cast hp_gt_P₁
+      have hd_le : d + 1 ≤ (n : ℝ) + 2 := by dsimp [d]; linarith
+      have hM0 : (0 : ℝ) ≤ (M_bound : ℝ) := Nat.cast_nonneg M_bound
+      nlinarith
+    exact lt_of_mul_lt_mul_left (lt_of_lt_of_le hlt_mul hkey) (Nat.cast_pos.mpr hf0_pos).le
+  have hmem_LL : ∀ r ∈ s_nz, normTrace (γ_f r) ∈ LL d := by
+    intro r hr
+    have hpair := normTrace_add_one_le_sum htwo γ_f
+      (fun i hi => ⟨(hγ_f i).left, (Finset.mem_filter.mp hi).right⟩) hr
+    refine ⟨subset_closure ⟨γ_f r,
+      isCyclotomicInt_iff.mpr ⟨(hγ_f r).left, M, hM_pos, (hγ_f r).right⟩, rfl⟩,
+      normTrace_nonneg _, by dsimp [y] at hy_lt; linarith⟩
+  have hxy_close : |x k - y| < ε / 2 :=
+    loxtonClosed_LL_large_prime_close hp hM_pos hd_ge1 hε hγ_f hX_lt htwo hmem_LL
+      (hβ_nt k ▸ hsplit) hp_gt_P₂
+  refine ⟨y, nSum_mono hX_lt.le (sum_mem_nSum s_nz _ hmem_LL), ?_⟩
+  have hdist_xk : dist γ (x k) < ε / 2 := by
+    rw [dist_comm]
+    exact hK_ε k (le_trans (le_max_left _ _) (le_max_right _ _))
+  have hdist_xy : dist (x k) y < ε / 2 := by rwa [Real.dist_eq]
+  rw [dist_comm]
+  exact lt_of_le_of_lt (dist_triangle γ (x k) y) (by linarith)
+
 private lemma LL_half_nat_subset_rat (n : ℕ) :
     LL ((n : ℝ) / 2) ⊆ Set.range ((↑) : ℚ → ℝ) := by
   classical
@@ -1080,9 +1311,6 @@ private lemma LL_half_nat_subset_rat (n : ℕ) :
       · exact ⟨1, by simp [le_antisymm hγ_le1 hge1]⟩
     · have hn2 : 2 ≤ n := by omega
       let d : ℝ := (n : ℝ) / 2
-      have hd_ge1 : 1 ≤ d := by
-        have : (2 : ℝ) ≤ (n : ℝ) := Nat.cast_le.mpr hn2
-        dsimp [d]; linarith
       intro γ ⟨hγ_cl, _, hγ_le⟩
       have hγ_le' : γ ≤ d + 1 / 2 := by dsimp [d]; push_cast at hγ_le; linarith
       obtain ⟨x_raw, hx_mem, hx_tend⟩ := mem_closure_iff_seq_limit.mp hγ_cl
@@ -1107,7 +1335,6 @@ private lemma LL_half_nat_subset_rat (n : ℕ) :
         have hk := hx_lt k
         dsimp only [M_bound, d] at hk ⊢
         push_cast; linarith
-      -- Case 1: `N k` is bounded along a subsequence.
       by_cases hbdd : ∃ B : ℕ, ∀ K : ℕ, ∃ k ≥ K, N k ≤ B
       · obtain ⟨B, hB⟩ := hbdd
         have hBfac_pos : 0 < B.factorial := Nat.factorial_pos B
@@ -1128,193 +1355,22 @@ private lemma LL_half_nat_subset_rat (n : ℕ) :
               (Nat.dvd_factorial (hN_pos k) hkB) (hβ_mem k), by linarith [hβ_nt k, hx_lt k]⟩
           exact ⟨x k, ⟨β k, hβk_S, hβ_nt k⟩, by rw [dist_comm]; exact hK₁ k hkK₁⟩
         obtain ⟨z, hz, rfl⟩ := hγ_mem_TB
-        exact normTrace_mem_range_ratCast hz.1
+        exact normTrace_mem_range_ratCast hz.left
       · push Not at hbdd
         have hnSum_closed : IsClosed (nSum (LL d) M_bound) :=
           (isCompact_nSum (isCompact_LL d) M_bound).isClosed
         suffices hγ_nSum : γ ∈ nSum (LL d) M_bound from nSum_subset_rat ih M_bound hγ_nSum
         rw [← hnSum_closed.closure_eq, Metric.mem_closure_iff]
-        -- Case 2: infinitely many `N k` have a repeated prime factor `p^2 ∣ N k`.
         by_cases hinf_sq : ∀ K : ℕ, ∃ k ≥ K, ∃ p : ℕ, p.Prime ∧ p ^ 2 ∣ N k
         · intro ε hε
-          obtain ⟨K₁, hK₁⟩ := Metric.tendsto_atTop.mp hx_tend' ε hε
-          obtain ⟨k, hkK₁, p, hp, hp2⟩ := hinf_sq K₁
-          let M := N k / p
-          have hN_eq : p * M = N k :=
-            Nat.mul_div_cancel' (dvd_trans (dvd_pow_self p (by norm_num)) hp2)
-          have hM_pos : 0 < M := Nat.pos_of_ne_zero fun h0 => by
-            rw [h0, mul_zero] at hN_eq; exact (hN_pos k).ne' hN_eq.symm
-          have hp_dvd_M : p ∣ M := by
-            obtain ⟨q, hq⟩ := hp2
-            exact ⟨q, Nat.eq_of_mul_eq_mul_left hp.pos (by rw [hN_eq, hq, sq, mul_assoc])⟩
-          obtain ⟨α, hα, hβ_sum, hnt_sum⟩ :=
-            exists_decomp_prime_dvd hp hM_pos hp_dvd_M (hβ_cyc k).isIntegral (hN_eq.symm ▸ hβ_mem k)
-          let s_nz := Finset.univ.filter (fun r : Fin p => α r ≠ 0)
-          have htwo : 2 ≤ s_nz.card :=
-            two_le_card_nonzero_of_minimal_conductor hp hM_pos
-              (isRootOfUnity_zeta (Nat.mul_pos hp.pos hM_pos)) α (fun r => (hα r).2) hβ_sum
-              (fun K η hK hKlt hη => hmin k K η hK (hN_eq ▸ hKlt) hη)
-          have hcard_le : s_nz.card ≤ M_bound := by
-            have hsum_ge : (s_nz.card : ℝ) ≤ x k := by
-              rw [← hβ_nt k, hnt_sum]
-              calc
-                (s_nz.card : ℝ) = ∑ _r ∈ s_nz, (1 : ℝ) := by simp
-                _ ≤ ∑ r ∈ s_nz, normTrace (α r) := Finset.sum_le_sum fun r hr =>
-                  one_le_normTrace_of_ne_zero (hα r).1 (Finset.mem_filter.mp hr).2
-                _ ≤ ∑ r : Fin p, normTrace (α r) :=
-                  Finset.sum_le_univ_sum_of_nonneg (fun r => normTrace_nonneg _)
-            exact_mod_cast (by linarith [hM_bound_lt k] : (s_nz.card : ℝ) < (M_bound : ℝ)).le
-          have hmem_LL : ∀ r ∈ s_nz, normTrace (α r) ∈ LL d := by
-            intro r hr
-            have hpair := normTrace_add_one_le_sum htwo α
-              (fun i hi => ⟨(hα i).1, (Finset.mem_filter.mp hi).2⟩) hr
-            have hsum_le : ∑ i ∈ s_nz, normTrace (α i) ≤ x k := by
-              rw [← hβ_nt k, hnt_sum]
-              exact Finset.sum_le_univ_sum_of_nonneg (fun i => normTrace_nonneg _)
-            refine ⟨subset_closure ⟨α r,
-              isCyclotomicInt_iff.mpr ⟨(hα r).1, M, hM_pos, (hα r).2⟩, rfl⟩,
-              normTrace_nonneg _, by linarith [hx_lt k]⟩
-          have hxk_eq : x k = ∑ r ∈ s_nz, normTrace (α r) := by
-            rw [← hβ_nt k, hnt_sum, ← Finset.sum_filter_of_ne (p := fun r : Fin p => α r ≠ 0)]
-            intro r _ hne h0; exact hne (by rw [h0, normTrace_zero])
-          exact ⟨x k, hxk_eq ▸ nSum_mono hcard_le (sum_mem_nSum s_nz _ hmem_LL),
-            by rw [dist_comm]; exact hK₁ k hkK₁⟩
-        · -- Case 3: eventually `N k` is squarefree with arbitrarily large prime divisors.
-          push Not at hinf_sq
-          obtain ⟨K_sq, hK_sq⟩ := hinf_sq
+          obtain ⟨y, hy, hdist⟩ := loxtonClosed_LL_case_prime_sq hx_tend' hx_lt hM_bound_lt
+            hN_pos hβ_cyc hβ_mem hβ_nt hmin hinf_sq hε
+          exact ⟨y, hy, by rwa [dist_comm]⟩
+        · push Not at hinf_sq
           intro ε hε
-          obtain ⟨K_ε, hK_ε⟩ := Metric.tendsto_atTop.mp hx_tend' (ε / 2) (half_pos hε)
-          let P₁ : ℕ := 4 * M_bound * (n + 2) + 4
-          let P₂ : ℕ := ⌈6 * (M_bound : ℝ) ^ 2 * d / ε⌉₊ + 2
-          let P : ℕ := max P₁ P₂
-          let B_P : ℕ := ∏ q ∈ (Finset.range (P + 1)).filter Nat.Prime, q
-          obtain ⟨K_B, hK_B⟩ := hbdd B_P
-          let k : ℕ := max K_sq (max K_ε K_B)
-          have hsq_k : ∀ p : ℕ, p.Prime → ¬ p ^ 2 ∣ N k := hK_sq k (le_max_left _ _)
-          have hbig_p : ∃ p : ℕ, p.Prime ∧ p ∣ N k ∧ P < p := by
-            by_contra hnone; push Not at hnone
-            have hdvd_B : N k ∣ B_P := dvd_prod_of_squarefree (hN_pos k) hsq_k fun p hp hpdvd =>
-              Finset.mem_filter.mpr
-                ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le (hnone p hp hpdvd)), hp⟩
-            have hB_pos : 0 < B_P := Finset.prod_pos fun q hq => (Finset.mem_filter.mp hq).2.pos
-            have hle_B : N k ≤ B_P := Nat.le_of_dvd hB_pos hdvd_B
-            have hgt_B : B_P < N k := hK_B k (le_trans (le_max_right _ _) (le_max_right _ _))
-            omega
-          obtain ⟨p, hp, hp_dvd, hp_gt⟩ := hbig_p
-          let M := N k / p
-          have hN_eq : p * M = N k := Nat.mul_div_cancel' hp_dvd
-          have hM_pos : 0 < M := Nat.pos_of_ne_zero fun h0 => by
-            rw [h0, mul_zero] at hN_eq; exact (hN_pos k).ne' hN_eq.symm
-          have hcop : Nat.Coprime p M := hp.coprime_iff_not_dvd.mpr fun hpm =>
-            hsq_k p hp (by rw [← hN_eq, sq]; exact mul_dvd_mul_left p hpm)
-          obtain ⟨α, hα, hβ_sum, hparseval⟩ :=
-            exists_decomp_prime_coprime hp hM_pos hcop (hβ_cyc k).isIntegral (hN_eq.symm ▸ hβ_mem k)
-          obtain ⟨γ_f, hγ_f, hβ_γ, hlower, hsplit⟩ :=
-            shift_by_max_freq hp hM_pos α hα hβ_sum hparseval
-          let s_nz := Finset.univ.filter (fun r : Fin p => γ_f r ≠ 0)
-          have hX_lt : s_nz.card < M_bound := by
-            have hp_posR : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr hp.pos
-            have hp1 : (0 : ℝ) < 2 * ((p : ℝ) - 1) := by
-              have : (2 : ℝ) ≤ (p : ℝ) := Nat.cast_le.mpr hp.two_le; linarith
-            have hM0 : (0 : ℝ) ≤ (M_bound : ℝ) := Nat.cast_nonneg M_bound
-            have h1 : (p : ℝ) * (s_nz.card : ℝ) < (p : ℝ) * (M_bound : ℝ) := by
-              rw [hβ_nt k] at hlower
-              have := mul_lt_mul_of_pos_left (hM_bound_lt k) hp1
-              nlinarith
-            exact_mod_cast lt_of_mul_lt_mul_left h1 hp_posR.le
-          have htwo : 2 ≤ s_nz.card :=
-            two_le_card_nonzero_of_minimal_conductor hp hM_pos (isRootOfUnity_zeta hp.pos) γ_f
-              (fun r => (hγ_f r).2) hβ_γ (fun K η hK hKlt hη => hmin k K η hK (hN_eq ▸ hKlt) hη)
-          let y : ℝ := ∑ r ∈ s_nz, normTrace (γ_f r)
-          let D : ℝ := ∑ r ∈ s_nz, ∑ s ∈ s_nz, normTrace (γ_f r - γ_f s)
-          have hp_gt_P₁ : P₁ < p := lt_of_le_of_lt (le_max_left _ _) hp_gt
-          have hp_gt_P₂ : P₂ < p := lt_of_le_of_lt (le_max_right _ _) hp_gt
-          have hf0_pos : 0 < p - s_nz.card := by
-            have : M_bound ≤ P₁ := by dsimp [P₁, M_bound]; nlinarith
-            omega
-          have hy_lt : y < d + 1 := by
-            have hD_nonneg : 0 ≤ D :=
-              Finset.sum_nonneg fun r _ => Finset.sum_nonneg fun s _ => normTrace_nonneg _
-            have hp1 : (0 : ℝ) < (p : ℝ) - 1 := by
-              have : (2 : ℝ) ≤ (p : ℝ) := Nat.cast_le.mpr hp.two_le; linarith
-            have hlt_mul : ((p - s_nz.card : ℕ) : ℝ) * y < ((p : ℝ) - 1) * (d + 3 / 4) := by
-              rw [hβ_nt k] at hsplit
-              exact lt_of_le_of_lt (by dsimp [y, D] at hsplit hD_nonneg ⊢; linarith)
-                (mul_lt_mul_of_pos_left (hx_lt k) hp1)
-            have hkey : ((p : ℝ) - 1) * (d + 3 / 4) ≤ ((p - s_nz.card : ℕ) : ℝ) * (d + 1) := by
-              rw [Nat.cast_sub (by omega : s_nz.card ≤ p)]
-              have hX_leR : (s_nz.card : ℝ) ≤ (M_bound : ℝ) := Nat.cast_le.mpr hX_lt.le
-              have hp_R : 4 * (M_bound : ℝ) * ((n : ℝ) + 2) + 4 < (p : ℝ) := by
-                dsimp [P₁] at hp_gt_P₁; exact_mod_cast hp_gt_P₁
-              have hd_le : d + 1 ≤ (n : ℝ) + 2 := by dsimp [d]; linarith
-              have hM0 : (0 : ℝ) ≤ (M_bound : ℝ) := Nat.cast_nonneg M_bound
-              nlinarith
-            exact lt_of_mul_lt_mul_left (lt_of_lt_of_le hlt_mul hkey)
-              (Nat.cast_pos.mpr hf0_pos).le
-          have hmem_LL : ∀ r ∈ s_nz, normTrace (γ_f r) ∈ LL d := by
-            intro r hr
-            have hpair := normTrace_add_one_le_sum htwo γ_f
-              (fun i hi => ⟨(hγ_f i).1, (Finset.mem_filter.mp hi).2⟩) hr
-            refine ⟨subset_closure ⟨γ_f r,
-              isCyclotomicInt_iff.mpr ⟨(hγ_f r).1, M, hM_pos, (hγ_f r).2⟩, rfl⟩,
-              normTrace_nonneg _, by dsimp [y] at hy_lt; linarith⟩
-          have hxy_close : |x k - y| < ε / 2 := by
-            have hy_nonneg : 0 ≤ y := Finset.sum_nonneg fun r _ => normTrace_nonneg _
-            have hy_le_Md : y ≤ (M_bound : ℝ) * d := by
-              calc
-                y ≤ ∑ _r ∈ s_nz, d := Finset.sum_le_sum fun r hr => (hmem_LL r hr).2.2
-                _ = (s_nz.card : ℝ) * d := by simp
-                _ ≤ (M_bound : ℝ) * d :=
-                  mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hX_lt.le) (by linarith)
-            have hD_nonneg : 0 ≤ D :=
-              Finset.sum_nonneg fun r _ => Finset.sum_nonneg fun s _ => normTrace_nonneg _
-            have hD_le : D ≤ 4 * (M_bound : ℝ) ^ 2 * d := by
-              calc
-                D ≤ ∑ _r ∈ s_nz, ∑ _s ∈ s_nz, (4 * d) :=
-                  Finset.sum_le_sum fun r hr => Finset.sum_le_sum fun s hs => by
-                    linarith [normTrace_sub_le hM_pos (hγ_f r).2 (hγ_f s).2,
-                      (hmem_LL r hr).2.2, (hmem_LL s hs).2.2]
-                _ = (s_nz.card : ℝ) ^ 2 * (4 * d) := by simp [sq]; ring
-                _ ≤ (M_bound : ℝ) ^ 2 * (4 * d) := by
-                  have hX_leR : (s_nz.card : ℝ) ≤ (M_bound : ℝ) := Nat.cast_le.mpr hX_lt.le
-                  exact mul_le_mul_of_nonneg_right (by nlinarith) (by linarith)
-                _ = 4 * (M_bound : ℝ) ^ 2 * d := by ring
-            have hdiff_eq : 2 * ((p : ℝ) - 1) * (x k - y) =
-                D - 2 * ((s_nz.card : ℝ) - 1) * y := by
-              rw [hβ_nt k, Nat.cast_sub (by omega : s_nz.card ≤ p)] at hsplit
-              dsimp [y, D] at hsplit ⊢; linarith
-            have hterm2_nonneg : 0 ≤ 2 * ((s_nz.card : ℝ) - 1) * y := by
-              have hX1 : (1 : ℝ) ≤ (s_nz.card : ℝ) := by
-                exact_mod_cast (show 1 ≤ s_nz.card by omega)
-              nlinarith
-            have hterm2_le : 2 * ((s_nz.card : ℝ) - 1) * y ≤ 2 * (M_bound : ℝ) ^ 2 * d := by
-              have hX_leR : (s_nz.card : ℝ) ≤ (M_bound : ℝ) := Nat.cast_le.mpr hX_lt.le
-              have hM0 : (0 : ℝ) ≤ (M_bound : ℝ) := Nat.cast_nonneg M_bound
-              nlinarith
-            have hp1_pos : (0 : ℝ) < (p : ℝ) - 1 := by
-              have : (2 : ℝ) ≤ (p : ℝ) := Nat.cast_le.mpr hp.two_le; linarith
-            have hxy_le : |x k - y| ≤ (3 * (M_bound : ℝ) ^ 2 * d) / ((p : ℝ) - 1) := by
-              have h1 : |2 * ((p : ℝ) - 1) * (x k - y)| ≤ 6 * (M_bound : ℝ) ^ 2 * d := by
-                rw [hdiff_eq, abs_le]; constructor <;> linarith
-              rw [abs_mul, abs_of_pos (by linarith : (0 : ℝ) < 2 * ((p : ℝ) - 1))] at h1
-              rw [le_div_iff₀ hp1_pos]; linarith
-            have hP₂_lt : 6 * (M_bound : ℝ) ^ 2 * d / ε < (p : ℝ) - 1 := by
-              dsimp only [P₂] at hp_gt_P₂
-              have hp_R : ((⌈6 * (M_bound : ℝ) ^ 2 * d / ε⌉₊ : ℕ) : ℝ) + 2 < (p : ℝ) := by
-                exact_mod_cast hp_gt_P₂
-              linarith [Nat.le_ceil (6 * (M_bound : ℝ) ^ 2 * d / ε)]
-            have hfrac_lt : (3 * (M_bound : ℝ) ^ 2 * d) / ((p : ℝ) - 1) < ε / 2 := by
-              rw [div_lt_div_iff₀ hp1_pos two_pos]
-              have hmul := mul_lt_mul_of_pos_left hP₂_lt hε
-              rw [mul_div_cancel₀ _ hε.ne'] at hmul
-              linarith
-            exact lt_of_le_of_lt hxy_le hfrac_lt
-          refine ⟨y, nSum_mono hX_lt.le (sum_mem_nSum s_nz _ hmem_LL), ?_⟩
-          have hdist_xk : dist γ (x k) < ε / 2 := by
-            rw [dist_comm]
-            exact hK_ε k (le_trans (le_max_left _ _) (le_max_right _ _))
-          have hdist_xy : dist (x k) y < ε / 2 := by rwa [Real.dist_eq]
-          exact lt_of_le_of_lt (dist_triangle γ (x k) y) (by linarith)
+          obtain ⟨y, hy, hdist⟩ := loxtonClosed_LL_case_large_prime hn2 hx_tend' hx_lt hM_bound_lt
+            hN_pos hβ_cyc hβ_mem hβ_nt hmin hbdd hinf_sq hε
+          exact ⟨y, hy, by rwa [dist_comm]⟩
 
 /-- **Theorem 9.1.1 (`theorem:closedsubset`)**: the closure in `ℝ` of the set of values
 `normTrace β` for cyclotomic integers `β` is contained in `ℚ`. -/

@@ -144,39 +144,39 @@ theorem orderCerts1_cover_210 :
     (([1, 2, 3] : List ℕ).all fun d2 =>
       divs210.all fun d1 =>
         let N := d1 * d2
-        ([1, 2, 3, 4, 8].contains N) || (orderCerts1.any fun c => c.1 == N)) = true := by
+        ([1, 2, 3, 4, 8].contains N) || (orderCerts1.any fun c => c.fst == N)) = true := by
   decide
 
 theorem orderCerts1_cover_small :
     (([2, 4, 6, 8, 10, 12] : List ℕ).all fun M =>
       ((List.range (M + 1)).filter (fun N => 0 < N && M % N == 0)).all fun N =>
-        ([1, 2, 3, 4, 8].contains N) || (orderCerts1.any fun c => c.1 == N)) = true := by
+        ([1, 2, 3, 4, 8].contains N) || (orderCerts1.any fun c => c.fst == N)) = true := by
   decide
 
 theorem orderCerts2_cover_210 :
     (([1, 2, 3] : List ℕ).all fun d2 =>
       divs210.all fun d1 =>
         let N := d1 * d2
-        ([1, 2, 3, 4, 6].contains N) || (orderCerts2.any fun c => c.1 == N)) = true := by
+        ([1, 2, 3, 4, 6].contains N) || (orderCerts2.any fun c => c.fst == N)) = true := by
   decide
 
 theorem orderCerts2_cover_small :
     (([2, 4, 6, 8, 10, 12] : List ℕ).all fun M =>
       ((List.range (M + 1)).filter (fun N => 0 < N && M % N == 0)).all fun N =>
-        ([1, 2, 3, 4, 6].contains N) || (orderCerts2.any fun c => c.1 == N)) = true := by
+        ([1, 2, 3, 4, 6].contains N) || (orderCerts2.any fun c => c.fst == N)) = true := by
   decide
 
 theorem orderCerts3_cover_2310 :
     (([1, 2, 3, 4, 5] : List ℕ).all fun d2 =>
       divs2310.all fun d1 =>
         let N := d1 * d2
-        ([1, 2, 3, 4, 6, 8].contains N) || (orderCerts3.any fun c => c.1 == N)) = true := by
+        ([1, 2, 3, 4, 6, 8].contains N) || (orderCerts3.any fun c => c.fst == N)) = true := by
   decide
 
 theorem orderCerts3_cover_small :
     (([2, 4, 6, 8, 10, 12, 14, 16, 18, 20] : List ℕ).all fun M =>
       ((List.range (M + 1)).filter (fun N => 0 < N && M % N == 0)).all fun N =>
-        ([1, 2, 3, 4, 6, 8].contains N) || (orderCerts3.any fun c => c.1 == N)) = true := by
+        ([1, 2, 3, 4, 6, 8].contains N) || (orderCerts3.any fun c => c.fst == N)) = true := by
   decide
 
 /-! ### 3. Even/Odd Batched Small-`m` Hensel Prime Certificates -/
@@ -341,7 +341,7 @@ theorem allBatches_primes :
       henselEven2A, henselEven2B, henselEven2C, henselOdd2A, henselOdd2B, henselOdd2C,
       henselEven3A, henselEven3B, henselEven3C, henselEven3D,
       henselOdd3A, henselOdd3B, henselOdd3C, henselOdd3D].all fun l =>
-        l.all fun kp => isSmallPrime kp.2) = true := by
+        l.all fun kp => isSmallPrime kp.snd) = true := by
   decide
 
 /-- Linear `O(n)` check that a list of `(k, p)` pairs covers `lo, lo+1, ..., hi-1` consecutively. -/
@@ -354,7 +354,7 @@ lemma mem_of_checkConsecK {lo hi k : ℕ} {l : List (ℕ × ℕ)}
     ∃ p : ℕ, (k, p) ∈ l := by
   induction l generalizing lo with
   | nil =>
-    simp [checkConsecK] at h
+    simp only [checkConsecK] at h
     omega
   | cons hd rest ih =>
     rcases hd with ⟨k0, p0⟩
@@ -367,7 +367,7 @@ lemma mem_of_checkConsecK {lo hi k : ℕ} {l : List (ℕ × ℕ)}
       · obtain ⟨p, hp⟩ := ih h (by omega)
         exact ⟨p, List.mem_cons_of_mem _ hp⟩
     · have hne : (k0 == lo) = false := beq_false_of_ne heq
-      simp [hne] at h
+      simp only [hne, Bool.false_eq_true, ↓reduceIte] at h
       omega
 
 theorem cover_henselEven1A : checkConsecK 1 henselEven1A = 21 := by decide
@@ -376,7 +376,7 @@ theorem cover_henselEven1C : checkConsecK 41 henselEven1C = 55 := by decide
 
 theorem cover_henselOdd1A :
     ((List.range 23).all fun k =>
-      ([0, 1, 3].contains k) || (henselOdd1A.any fun kp => kp.1 == k)) = true := by decide
+      ([0, 1, 3].contains k) || (henselOdd1A.any fun kp => kp.fst == k)) = true := by decide
 theorem cover_henselOdd1B : checkConsecK 23 henselOdd1B = 43 := by decide
 theorem cover_henselOdd1C : checkConsecK 43 henselOdd1C = 55 := by decide
 

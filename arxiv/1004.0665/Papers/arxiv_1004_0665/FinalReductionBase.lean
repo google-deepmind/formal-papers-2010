@@ -72,10 +72,10 @@ lemma intGe_eq_true (a b : ℤ) : intGe a b = true ↔ b ≤ a := by
   cases h : a - b with
   | ofNat n =>
     have hn : (0 : ℤ) ≤ Int.ofNat n := Int.natCast_nonneg n
-    simp [intNonneg]; linarith
+    simp only [intNonneg, true_iff]; linarith
   | negSucc n =>
     have hn : Int.negSucc n < 0 := Int.negSucc_lt_zero n
-    simp [intNonneg]; linarith
+    simp only [intNonneg, Bool.false_eq_true, false_iff, not_le]; linarith
 
 lemma intGe_eq_false (a b : ℤ) : intGe a b = false ↔ a < b := by
   have h := intGe_eq_true a b
@@ -125,8 +125,8 @@ lemma allRangeTree_sound {hi : ℕ} {p : ℕ → Bool} {lo depth x : ℕ}
       · exfalso; have := Nat.le_of_ble_eq_true hb; omega
     simp only [hble, Bool.and_eq_true] at h
     by_cases hmid : x < lo + 2 ^ d
-    · exact ih h.1 hlo hmid
-    · exact ih h.2 (by omega) (by rw [Nat.pow_succ] at hhi; omega)
+    · exact ih h.left hlo hmid
+    · exact ih h.right (by omega) (by rw [Nat.pow_succ] at hhi; omega)
 
 /-- Negation modulo `84` as a natural number in `[0..83]`. -/
 @[expose] def neg84 (a : ℕ) : ℕ := (84 - a % 84) % 84
@@ -161,12 +161,12 @@ lemma allRangeTree_sound {hi : ℕ} {p : ℕ → Bool} {lo depth x : ℕ}
 
 /-- Signed sum of `84`-th roots of unity represented as a list of `(sign, exponent)` pairs. -/
 noncomputable def evalTerms84 (terms : List (ℤ × ℕ)) : ℂ :=
-  (terms.map (fun p => (p.1 : ℂ) * zeta 84 ^ p.2)).sum
+  (terms.map (fun p => (p.fst : ℂ) * zeta 84 ^ p.snd)).sum
 
 lemma evalTerms84_nil : evalTerms84 [] = 0 := by simp [evalTerms84]
 
 lemma evalTerms84_cons (p : ℤ × ℕ) (tl : List (ℤ × ℕ)) :
-    evalTerms84 (p :: tl) = (p.1 : ℂ) * zeta 84 ^ p.2 + evalTerms84 tl := by
+    evalTerms84 (p :: tl) = (p.fst : ℂ) * zeta 84 ^ p.snd + evalTerms84 tl := by
   simp [evalTerms84]
 
 /-- Inner pairing contribution of `(s, e)` against a tail list for `24 * M`. -/
@@ -356,6 +356,7 @@ private lemma sum_zeta84_eq_r84 (d : ℕ) :
       omega
     rw [hstar]
     congr 1
+    -- Unfold `neg84` on the LHS and rewrite the negated unit action on the RHS
     change (84 - (u : ZMod 84).val * d % 84) % 84 =
       ((((-1 : (ZMod 84)ˣ) * u : (ZMod 84)ˣ) : ZMod 84).val * d) % 84
     have hu : (((-1 : (ZMod 84)ˣ) * u : (ZMod 84)ˣ) : ZMod 84).val =
@@ -395,7 +396,7 @@ lemma evalTerms84_mem (terms : List (ℤ × ℕ)) :
   | nil => simp [evalTerms84]
   | cons p rest ih =>
     simp only [evalTerms84, List.map_cons, List.sum_cons]
-    exact add_mem (mul_mem (intCast_mem_cyclotomic 84 p.1)
+    exact add_mem (mul_mem (intCast_mem_cyclotomic 84 p.fst)
       (pow_mem zeta_mem_cyclotomicIntermediateField _)) ih
 
 lemma evalTerms84_isIntegral (terms : List (ℤ × ℕ)) :
@@ -404,8 +405,8 @@ lemma evalTerms84_isIntegral (terms : List (ℤ × ℕ)) :
   | nil => simp [evalTerms84, isIntegral_zero]
   | cons p rest ih =>
     simp only [evalTerms84, List.map_cons, List.sum_cons]
-    exact (IsIntegral.mul (isIntegral_intCast p.1)
-      ((isRootOfUnity_zeta_pow 84 (by norm_num) p.2).isIntegral)).add ih
+    exact (IsIntegral.mul (isIntegral_intCast p.fst)
+      ((isRootOfUnity_zeta_pow 84 (by norm_num) p.snd).isIntegral)).add ih
 
 private lemma m24Pairs_sound (s : ℤ) (e : ℕ) (rest : List (ℤ × ℕ)) :
     ∑ u : (ZMod 84)ˣ,
@@ -417,16 +418,17 @@ private lemma m24Pairs_sound (s : ℤ) (e : ℕ) (rest : List (ℤ × ℕ)) :
   induction rest with
   | nil => simp [evalTerms84, m24Pairs]
   | cons p tl ih =>
+    rcases p with ⟨ps, pe⟩
     simp only [evalTerms84_cons, m24Pairs, Int.cast_add, Int.cast_mul, Int.cast_ofNat]
     have hsplit : ∀ u : (ZMod 84)ˣ,
         Complex.cyclotomicRingHom 84 u ((s : ℂ) * zeta 84 ^ e) *
-          star (Complex.cyclotomicRingHom 84 u ((p.1 : ℂ) * zeta 84 ^ p.2 + evalTerms84 tl)) +
+          star (Complex.cyclotomicRingHom 84 u ((ps : ℂ) * zeta 84 ^ pe + evalTerms84 tl)) +
         star (Complex.cyclotomicRingHom 84 u ((s : ℂ) * zeta 84 ^ e)) *
-          Complex.cyclotomicRingHom 84 u ((p.1 : ℂ) * zeta 84 ^ p.2 + evalTerms84 tl) =
+          Complex.cyclotomicRingHom 84 u ((ps : ℂ) * zeta 84 ^ pe + evalTerms84 tl) =
         (Complex.cyclotomicRingHom 84 u ((s : ℂ) * zeta 84 ^ e) *
-          star (Complex.cyclotomicRingHom 84 u ((p.1 : ℂ) * zeta 84 ^ p.2)) +
+          star (Complex.cyclotomicRingHom 84 u ((ps : ℂ) * zeta 84 ^ pe)) +
         star (Complex.cyclotomicRingHom 84 u ((s : ℂ) * zeta 84 ^ e)) *
-          Complex.cyclotomicRingHom 84 u ((p.1 : ℂ) * zeta 84 ^ p.2)) +
+          Complex.cyclotomicRingHom 84 u ((ps : ℂ) * zeta 84 ^ pe)) +
         (Complex.cyclotomicRingHom 84 u ((s : ℂ) * zeta 84 ^ e) *
           star (Complex.cyclotomicRingHom 84 u (evalTerms84 tl)) +
         star (Complex.cyclotomicRingHom 84 u ((s : ℂ) * zeta 84 ^ e)) *
@@ -436,39 +438,39 @@ private lemma m24Pairs_sound (s : ℤ) (e : ℕ) (rest : List (ℤ × ℕ)) :
     rw [Finset.sum_add_distrib, ih, add_left_inj]
     have hpair : ∀ u : (ZMod 84)ˣ,
         Complex.cyclotomicRingHom 84 u ((s : ℂ) * zeta 84 ^ e) *
-          star (Complex.cyclotomicRingHom 84 u ((p.1 : ℂ) * zeta 84 ^ p.2)) =
-        (s : ℂ) * (p.1 : ℂ) * Complex.cyclotomicRingHom 84 u (zeta 84 ^ (e + 84 - p.2 % 84)) := by
+          star (Complex.cyclotomicRingHom 84 u ((ps : ℂ) * zeta 84 ^ pe)) =
+        (s : ℂ) * (ps : ℂ) * Complex.cyclotomicRingHom 84 u (zeta 84 ^ (e + 84 - pe % 84)) := by
       intro u
       simp only [map_mul, map_intCast, star_mul', star_intCast]
       have hz : Complex.cyclotomicRingHom 84 u (zeta 84 ^ e) *
-          star (Complex.cyclotomicRingHom 84 u (zeta 84 ^ p.2)) =
-          Complex.cyclotomicRingHom 84 u (zeta 84 ^ (e + 84 - p.2 % 84)) := by
+          star (Complex.cyclotomicRingHom 84 u (zeta 84 ^ pe)) =
+          Complex.cyclotomicRingHom 84 u (zeta 84 ^ (e + 84 - pe % 84)) := by
         rw [cyclotomicRingHom_zeta_pow, cyclotomicRingHom_zeta_pow, cyclotomicRingHom_zeta_pow]
-        have hst : star (zeta 84 ^ ((u : ZMod 84).val * p.2 % 84)) =
-            zeta 84 ^ (84 - ((u : ZMod 84).val * p.2 % 84)) := by
+        have hst : star (zeta 84 ^ ((u : ZMod 84).val * pe % 84)) =
+            zeta 84 ^ (84 - ((u : ZMod 84).val * pe % 84)) := by
           rw [star_pow, star_zeta]
-          have h1 : (zeta 84)⁻¹ ^ ((u : ZMod 84).val * p.2 % 84) *
-              zeta 84 ^ ((u : ZMod 84).val * p.2 % 84) = 1 := by
+          have h1 : (zeta 84)⁻¹ ^ ((u : ZMod 84).val * pe % 84) *
+              zeta 84 ^ ((u : ZMod 84).val * pe % 84) = 1 := by
             rw [← mul_pow, inv_mul_cancel₀ (zeta_ne_zero 84), one_pow]
-          have h2 : zeta 84 ^ (84 - ((u : ZMod 84).val * p.2 % 84)) *
-              zeta 84 ^ ((u : ZMod 84).val * p.2 % 84) = 1 := by
+          have h2 : zeta 84 ^ (84 - ((u : ZMod 84).val * pe % 84)) *
+              zeta 84 ^ ((u : ZMod 84).val * pe % 84) = 1 := by
             rw [← pow_add, Nat.sub_add_cancel (Nat.mod_lt _ (by norm_num)).le, zeta_pow_self]
           exact mul_right_cancel₀ (pow_ne_zero _ (zeta_ne_zero 84)) (h1.trans h2.symm)
         rw [hst, ← pow_add, zeta_pow_mod]
         refine congrArg (zeta 84 ^ ·) ?_
         set uv := (u : ZMod 84).val
-        have hp_lt : p.2 % 84 < 84 := Nat.mod_lt _ (by norm_num)
-        have hadd : uv * (e + 84 - p.2 % 84) + uv * (p.2 % 84) = uv * e + uv * 84 := by
-          rw [← mul_add, Nat.sub_add_cancel (by omega : p.2 % 84 ≤ e + 84), mul_add]
-        have hmod_p : uv * (p.2 % 84) % 84 = uv * p.2 % 84 := by
+        have hp_lt : pe % 84 < 84 := Nat.mod_lt _ (by norm_num)
+        have hadd : uv * (e + 84 - pe % 84) + uv * (pe % 84) = uv * e + uv * 84 := by
+          rw [← mul_add, Nat.sub_add_cancel (by omega : pe % 84 ≤ e + 84), mul_add]
+        have hmod_p : uv * (pe % 84) % 84 = uv * pe % 84 := by
           rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod]
         omega
-      linear_combination (s : ℂ) * (p.1 : ℂ) * hz
+      linear_combination (s : ℂ) * (ps : ℂ) * hz
     have hpair2 : ∀ u : (ZMod 84)ˣ,
         star (Complex.cyclotomicRingHom 84 u ((s : ℂ) * zeta 84 ^ e)) *
-          Complex.cyclotomicRingHom 84 u ((p.1 : ℂ) * zeta 84 ^ p.2) =
+          Complex.cyclotomicRingHom 84 u ((ps : ℂ) * zeta 84 ^ pe) =
         star (Complex.cyclotomicRingHom 84 u ((s : ℂ) * zeta 84 ^ e) *
-          star (Complex.cyclotomicRingHom 84 u ((p.1 : ℂ) * zeta 84 ^ p.2))) := by
+          star (Complex.cyclotomicRingHom 84 u ((ps : ℂ) * zeta 84 ^ pe))) := by
       intro u; simp [mul_comm]
     simp_rw [hpair2, hpair]
     rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← star_sum, ← Finset.mul_sum,
@@ -479,7 +481,7 @@ private lemma m24Pairs_sound (s : ℤ) (e : ℕ) (rest : List (ℤ × ℕ)) :
 /-- Soundness of `m24`: `24 * normTrace (evalTerms84 terms) = (m24 terms : ℝ)` whenever all signs
 are `±1`. -/
 theorem twenty_four_mul_normTrace_evalTerms84 (terms : List (ℤ × ℕ))
-    (hs : ∀ p ∈ terms, p.1 = 1 ∨ p.1 = -1) :
+    (hs : ∀ p ∈ terms, p.fst = 1 ∨ p.fst = -1) :
     24 * normTrace (evalTerms84 terms) = (m24 terms : ℝ) := by
   have hmem := evalTerms84_mem terms
   have havg := normTrace_eq_avg_cyclotomic (n := 84) hmem
@@ -494,22 +496,23 @@ theorem twenty_four_mul_normTrace_evalTerms84 (terms : List (ℤ × ℕ))
     induction terms with
     | nil => simp [evalTerms84, m24]
     | cons p rest ih =>
-      have hp : p.1 = 1 ∨ p.1 = -1 := hs p (by simp)
-      have hrest : ∀ q ∈ rest, q.1 = 1 ∨ q.1 = -1 := fun q hq => hs q (by simp [hq])
+      rcases p with ⟨ps, pe⟩
+      have hp : ps = 1 ∨ ps = -1 := hs (ps, pe) (by simp)
+      have hrest : ∀ q ∈ rest, q.fst = 1 ∨ q.fst = -1 := fun q hq => hs q (by simp [hq])
       simp only [evalTerms84_cons, m24, Int.cast_add, Int.cast_ofNat]
       have hexp : ∀ u : (ZMod 84)ˣ,
-          Complex.cyclotomicRingHom 84 u ((p.1 : ℂ) * zeta 84 ^ p.2 + evalTerms84 rest) *
-            star (Complex.cyclotomicRingHom 84 u ((p.1 : ℂ) * zeta 84 ^ p.2 + evalTerms84 rest)) =
+          Complex.cyclotomicRingHom 84 u ((ps : ℂ) * zeta 84 ^ pe + evalTerms84 rest) *
+            star (Complex.cyclotomicRingHom 84 u ((ps : ℂ) * zeta 84 ^ pe + evalTerms84 rest)) =
           1 +
-          (Complex.cyclotomicRingHom 84 u ((p.1 : ℂ) * zeta 84 ^ p.2) *
+          (Complex.cyclotomicRingHom 84 u ((ps : ℂ) * zeta 84 ^ pe) *
             star (Complex.cyclotomicRingHom 84 u (evalTerms84 rest)) +
-          star (Complex.cyclotomicRingHom 84 u ((p.1 : ℂ) * zeta 84 ^ p.2)) *
+          star (Complex.cyclotomicRingHom 84 u ((ps : ℂ) * zeta 84 ^ pe)) *
             Complex.cyclotomicRingHom 84 u (evalTerms84 rest)) +
           Complex.cyclotomicRingHom 84 u (evalTerms84 rest) *
             star (Complex.cyclotomicRingHom 84 u (evalTerms84 rest)) := by
         intro u
-        have h1 : Complex.cyclotomicRingHom 84 u ((p.1 : ℂ) * zeta 84 ^ p.2) *
-            star (Complex.cyclotomicRingHom 84 u ((p.1 : ℂ) * zeta 84 ^ p.2)) = 1 := by
+        have h1 : Complex.cyclotomicRingHom 84 u ((ps : ℂ) * zeta 84 ^ pe) *
+            star (Complex.cyclotomicRingHom 84 u ((ps : ℂ) * zeta 84 ^ pe)) = 1 := by
           rw [← hnsq]
           simp only [map_mul, map_intCast, cyclotomicRingHom_zeta_pow, norm_mul, norm_pow,
             norm_zeta, one_pow, mul_one]
@@ -518,7 +521,7 @@ theorem twenty_four_mul_normTrace_evalTerms84 (terms : List (ℤ × ℕ))
         linear_combination h1
       simp_rw [hexp]
       rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
-        nsmul_eq_mul, mul_one, m24Pairs_sound p.1 p.2 rest, ih hrest]
+        nsmul_eq_mul, mul_one, m24Pairs_sound ps pe rest, ih hrest]
       have h24 : (Fintype.card (ZMod 84)ˣ : ℂ) = 24 := by exact_mod_cast card_units_zmod_84
       rw [h24]
   have hre := congr_arg Complex.re hgoal
@@ -528,7 +531,7 @@ theorem twenty_four_mul_normTrace_evalTerms84 (terms : List (ℤ × ℕ))
 /-- Exact vanishing criterion in $\mathbb{Q}(\zeta_{84})$:
 `evalTerms84 terms = 0 ↔ m24 terms = 0`. -/
 theorem evalTerms84_eq_zero_iff (terms : List (ℤ × ℕ))
-    (hs : ∀ p ∈ terms, p.1 = 1 ∨ p.1 = -1) :
+    (hs : ∀ p ∈ terms, p.fst = 1 ∨ p.fst = -1) :
     evalTerms84 terms = 0 ↔ m24 terms = 0 := by
   have hnt := twenty_four_mul_normTrace_evalTerms84 terms hs
   rw [← normTrace_eq_zero_iff (evalTerms84_isIntegral terms)]
@@ -541,11 +544,11 @@ theorem evalTerms84_eq_zero_iff (terms : List (ℤ × ℕ))
     linarith
 
 lemma m24Two_eq_m24 (a b : ℕ) : m24Two a b = m24 [(1, a), (1, b)] := by
-  simp [m24Two, m24, m24Pairs]; ring
+  simp only [m24Two, m24, m24Pairs]; ring
 
 lemma m24Diff22_eq_m24 (a b c d : ℕ) :
     m24Diff22 a b c d = m24 [(1, a), (1, b), (-1, c), (-1, d)] := by
-  simp [m24Diff22, m24Two, m24, m24Pairs]; ring
+  simp only [m24Diff22, m24Two, m24, m24Pairs]; ring
 
 /-- Pure `Nat` shifted Ramanujan sum `r84 d + 24 ∈ [0..48]` via CRT mod `4, 3, 7`. -/
 @[expose] def r84Nat (d : ℕ) : ℕ :=
@@ -585,7 +588,7 @@ lemma r84Nat_eq (d : ℕ) : (r84Nat d : ℤ) = r84 d + 24 := by
   have hfin : ∀ x : Fin 84, (r84Nat x.val : ℤ) = r84 x.val + 24 := by decide
   exact hfin ⟨d % 84, Nat.mod_lt _ (by norm_num)⟩
 
-lemma m24_nonneg (terms : List (ℤ × ℕ)) (hs : ∀ p ∈ terms, p.1 = 1 ∨ p.1 = -1) :
+lemma m24_nonneg (terms : List (ℤ × ℕ)) (hs : ∀ p ∈ terms, p.fst = 1 ∨ p.fst = -1) :
     0 ≤ m24 terms := by
   have hnt := twenty_four_mul_normTrace_evalTerms84 terms hs
   have h0 : (0 : ℝ) ≤ (m24 terms : ℝ) := by
@@ -877,13 +880,13 @@ private lemma abs_cos420Q1_sub_cos_le {m : ℕ} (hm : m ≤ 105) :
   have hP8_eq : 100000 * (40320 * D ^ 8 * P8) = ((100000 * p8Num m : ℤ) : ℝ) := by
     simp only [p8Num, p6Num, P8, P6, x, q, D]; push_cast; field_simp; ring
   have h1a : ((10 * cos420Q1 m * 40320 * (4746 : ℤ) ^ 8 - 100000 * p6Num m : ℤ) : ℝ) ≤
-      ((95 * 40320 * (4746 : ℤ) ^ 8 : ℤ) : ℝ) := by exact_mod_cast hchk.1.1.1
+      ((95 * 40320 * (4746 : ℤ) ^ 8 : ℤ) : ℝ) := by exact_mod_cast hchk.left.left.left
   have h1b : ((100000 * p6Num m - 10 * cos420Q1 m * 40320 * (4746 : ℤ) ^ 8 : ℤ) : ℝ) ≤
-      ((95 * 40320 * (4746 : ℤ) ^ 8 : ℤ) : ℝ) := by exact_mod_cast hchk.1.1.2
+      ((95 * 40320 * (4746 : ℤ) ^ 8 : ℤ) : ℝ) := by exact_mod_cast hchk.left.left.right
   have h2a : ((10 * cos420Q1 m * 40320 * (4746 : ℤ) ^ 8 - 100000 * p8Num m : ℤ) : ℝ) ≤
-      ((95 * 40320 * (4746 : ℤ) ^ 8 : ℤ) : ℝ) := by exact_mod_cast hchk.1.2
+      ((95 * 40320 * (4746 : ℤ) ^ 8 : ℤ) : ℝ) := by exact_mod_cast hchk.left.right
   have h2b : ((100000 * p8Num m - 10 * cos420Q1 m * 40320 * (4746 : ℤ) ^ 8 : ℤ) : ℝ) ≤
-      ((95 * 40320 * (4746 : ℤ) ^ 8 : ℤ) : ℝ) := by exact_mod_cast hchk.2
+      ((95 * 40320 * (4746 : ℤ) ^ 8 : ℤ) : ℝ) := by exact_mod_cast hchk.right
   have htol : ((95 * 40320 * (4746 : ℤ) ^ 8 : ℤ) : ℝ) =
       100000 * (40320 * D ^ 8) * (95 / 100000) := by push_cast; simp only [D]; ring
   have hchk1 : |(cos420Q1 m : ℝ) / 10000 - P6| ≤ 95 / 100000 := by
@@ -912,7 +915,7 @@ private lemma abs_cos420Q1_sub_cos_le {m : ℕ} (hm : m ≤ 105) :
     constructor <;> linarith
   have hcos_x : |(cos420Q1 m : ℝ) / 10000 - Real.cos x| ≤ 95 / 100000 := by
     rw [abs_le] at hchk1 hchk2 ⊢
-    constructor <;> linarith [htay.1, htay.2]
+    constructor <;> linarith [htay.left, htay.right]
   have hpi : |Real.pi - 355 / 113| ≤ 1 / 100000 := by
     rw [abs_le]; constructor <;> linarith [Real.pi_gt_d6, Real.pi_lt_d6]
   have hlip : |Real.cos x - Real.cos (Real.pi * (m : ℝ) / 210)| ≤ 5 / 100000 := by
@@ -953,6 +956,7 @@ theorem abs_cos420_sub_cos_le (k : ℕ) :
     rw [harg, Real.cos_add_nat_mul_two_pi]
   rw [hcos_mod]
   simp only [cos420]
+  -- Zeta-reduce let-bindings inside `cos420` after unfolding
   change |((if (if r ≤ 210 then r else 420 - r) ≤ 105 then
       cos420Q1 (if r ≤ 210 then r else 420 - r)
     else -cos420Q1 (210 - (if r ≤ 210 then r else 420 - r)) : ℤ) : ℝ) / 10000 -
@@ -992,12 +996,12 @@ theorem abs_cos420_sub_cos_le (k : ℕ) :
 
 /-- Signed sum of `420`-th roots of unity represented as a list of `(sign, exponent)` pairs. -/
 noncomputable def evalTerms420 (terms : List (ℤ × ℕ)) : ℂ :=
-  (terms.map (fun p => (p.1 : ℂ) * zeta 420 ^ p.2)).sum
+  (terms.map (fun p => (p.fst : ℂ) * zeta 420 ^ p.snd)).sum
 
 lemma evalTerms420_nil : evalTerms420 [] = 0 := by simp [evalTerms420]
 
 lemma evalTerms420_cons (p : ℤ × ℕ) (rest : List (ℤ × ℕ)) :
-    evalTerms420 (p :: rest) = (p.1 : ℂ) * zeta 420 ^ p.2 + evalTerms420 rest := by
+    evalTerms420 (p :: rest) = (p.fst : ℂ) * zeta 420 ^ p.snd + evalTerms420 rest := by
   simp [evalTerms420]
 
 /-- The 48 units in `[1..209]` coprime to `420` (half of `(ℤ/420ℤ)ˣ`). -/
@@ -1045,53 +1049,54 @@ private lemma evalTerms420_mem (terms : List (ℤ × ℕ)) :
   | nil => simp [evalTerms420]
   | cons p rest ih =>
     simp only [evalTerms420, List.map_cons, List.sum_cons]
-    exact add_mem (mul_mem (intCast_mem_cyclotomic 420 p.1)
+    exact add_mem (mul_mem (intCast_mem_cyclotomic 420 p.fst)
       (pow_mem zeta_mem_cyclotomicIntermediateField _)) ih
 
 private lemma evalCos420_approx (u : ℕ) (hu : Nat.Coprime u 420) (terms : List (ℤ × ℕ))
-    (hs : ∀ p ∈ terms, p.1 = 1 ∨ p.1 = -1) :
+    (hs : ∀ p ∈ terms, p.fst = 1 ∨ p.fst = -1) :
     |(evalCos420 u terms : ℝ) / 10000 -
       (Complex.cyclotomicRingHom 420 (ZMod.unitOfCoprime u hu) (evalTerms420 terms)).re| ≤
       (terms.length : ℝ) / 1000 := by
   induction terms with
   | nil => simp [evalCos420, evalTerms420]
   | cons p rest ih =>
-    have hp : p.1 = 1 ∨ p.1 = -1 := hs p (by simp)
-    have hrest : ∀ q ∈ rest, q.1 = 1 ∨ q.1 = -1 := fun q hq => hs q (by simp [hq])
+    rcases p with ⟨ps, pe⟩
+    have hp : ps = 1 ∨ ps = -1 := hs (ps, pe) (by simp)
+    have hrest : ∀ q ∈ rest, q.fst = 1 ∨ q.fst = -1 := fun q hq => hs q (by simp [hq])
     simp only [evalCos420, evalTerms420_cons, List.length_cons,
       map_add, map_mul, map_intCast, add_re, Int.cast_add, Int.cast_mul, Nat.cast_add,
       Nat.cast_one]
-    have hterm : |((p.1 : ℝ) * (cos420 (u * p.2 % 420) : ℝ)) / 10000 -
-        ((p.1 : ℂ) * Complex.cyclotomicRingHom 420 (ZMod.unitOfCoprime u hu)
-          (zeta 420 ^ p.2)).re| ≤ 1 / 1000 := by
+    have hterm : |((ps : ℝ) * (cos420 (u * pe % 420) : ℝ)) / 10000 -
+        ((ps : ℂ) * Complex.cyclotomicRingHom 420 (ZMod.unitOfCoprime u hu)
+          (zeta 420 ^ pe)).re| ≤ 1 / 1000 := by
       rw [cyclotomicRingHom_zeta_pow]
       have hval : ((ZMod.unitOfCoprime u hu : (ZMod 420)ˣ) : ZMod 420).val = u % 420 := by
         rw [ZMod.coe_unitOfCoprime, ZMod.val_natCast]
       rw [hval]
-      have hmod : u % 420 * p.2 % 420 = u * p.2 % 420 := by
+      have hmod : u % 420 * pe % 420 = u * pe % 420 := by
         rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod]
       rw [hmod]
-      have hre : ((p.1 : ℂ) * zeta 420 ^ (u * p.2 % 420)).re =
-          (p.1 : ℝ) * Real.cos (2 * Real.pi * ((u * p.2 % 420 : ℕ) : ℝ) / 420) := by
+      have hre : ((ps : ℂ) * zeta 420 ^ (u * pe % 420)).re =
+          (ps : ℝ) * Real.cos (2 * Real.pi * ((u * pe % 420 : ℕ) : ℝ) / 420) := by
         rw [Complex.mul_re, Complex.intCast_re, Complex.intCast_im, zero_mul, sub_zero,
           re_zeta_pow (by norm_num : 0 < 420)]
         push_cast; rfl
       rw [hre]
-      have hfac : ((p.1 : ℝ) * (cos420 (u * p.2 % 420) : ℝ)) / 10000 -
-          (p.1 : ℝ) * Real.cos (2 * Real.pi * ((u * p.2 % 420 : ℕ) : ℝ) / 420) =
-          (p.1 : ℝ) * ((cos420 (u * p.2 % 420) : ℝ) / 10000 -
-            Real.cos (2 * Real.pi * ((u * p.2 % 420 : ℕ) : ℝ) / 420)) := by ring
+      have hfac : ((ps : ℝ) * (cos420 (u * pe % 420) : ℝ)) / 10000 -
+          (ps : ℝ) * Real.cos (2 * Real.pi * ((u * pe % 420 : ℕ) : ℝ) / 420) =
+          (ps : ℝ) * ((cos420 (u * pe % 420) : ℝ) / 10000 -
+            Real.cos (2 * Real.pi * ((u * pe % 420 : ℕ) : ℝ) / 420)) := by ring
       rw [hfac, abs_mul]
-      have hp1 : |(p.1 : ℝ)| = 1 := by rcases hp with h | h <;> simp [h]
+      have hp1 : |(ps : ℝ)| = 1 := by rcases hp with h | h <;> simp [h]
       rw [hp1, one_mul]
-      exact abs_cos420_sub_cos_le (u * p.2 % 420)
-    have hsplit : ((p.1 : ℝ) * (cos420 (u * p.2 % 420) : ℝ) + (evalCos420 u rest : ℝ)) / 10000 -
-        (((p.1 : ℂ) * Complex.cyclotomicRingHom 420 (ZMod.unitOfCoprime u hu)
-          (zeta 420 ^ p.2)).re +
+      exact abs_cos420_sub_cos_le (u * pe % 420)
+    have hsplit : ((ps : ℝ) * (cos420 (u * pe % 420) : ℝ) + (evalCos420 u rest : ℝ)) / 10000 -
+        (((ps : ℂ) * Complex.cyclotomicRingHom 420 (ZMod.unitOfCoprime u hu)
+          (zeta 420 ^ pe)).re +
           (Complex.cyclotomicRingHom 420 (ZMod.unitOfCoprime u hu) (evalTerms420 rest)).re) =
-        (((p.1 : ℝ) * (cos420 (u * p.2 % 420) : ℝ)) / 10000 -
-          ((p.1 : ℂ) * Complex.cyclotomicRingHom 420 (ZMod.unitOfCoprime u hu)
-            (zeta 420 ^ p.2)).re) +
+        (((ps : ℝ) * (cos420 (u * pe % 420) : ℝ)) / 10000 -
+          ((ps : ℂ) * Complex.cyclotomicRingHom 420 (ZMod.unitOfCoprime u hu)
+            (zeta 420 ^ pe)).re) +
         ((evalCos420 u rest : ℝ) / 10000 -
           (Complex.cyclotomicRingHom 420 (ZMod.unitOfCoprime u hu) (evalTerms420 rest)).re) := by
       ring
@@ -1102,7 +1107,7 @@ private lemma evalCos420_approx (u : ℕ) (hu : Nat.Coprime u 420) (terms : List
 /-- Soundness of `hasLargeConj420`: if `hasLargeConj420 terms = true` (with `±1` signs), then
 `76 / 33 < house (evalTerms420 terms)`. -/
 theorem house_gt_of_hasLargeConj420 (terms : List (ℤ × ℕ))
-    (hs : ∀ p ∈ terms, p.1 = 1 ∨ p.1 = -1) (h : hasLargeConj420 terms = true) :
+    (hs : ∀ p ∈ terms, p.fst = 1 ∨ p.fst = -1) (h : hasLargeConj420 terms = true) :
     (76 / 33 : ℝ) < house (evalTerms420 terms) := by
   obtain ⟨u, hu_mem, hu_ge⟩ := anyUnitLarge420_sound h
   have hcop : Nat.Coprime u 420 := units420Half_coprime u hu_mem
@@ -1276,13 +1281,14 @@ theorem cassels_85_lam_ne_zero {α γ : ℂ} (hαi : IsIntegral ℤ α)
   have h1 : normTrace (α - lam) = normTrace α := by
     rw [show α - lam = star α by simp [lam], normTrace_star hαci]
   have h2 : normTrace (α - θ) = normTrace (α - γ) := by
-    rw [show α - θ = star (α - γ) by simp [θ, lam]; ring, normTrace_star (hαci.sub hγci)]
+    rw [show α - θ = star (α - γ) by simp only [θ, lam, star_sub]; ring,
+      normTrace_star (hαci.sub hγci)]
   have h3 : normTrace (lam - θ) = normTrace γ := by
     rw [show lam - θ = -star γ by simp [θ], normTrace_neg hγci.star_conj, normTrace_star hγci]
   have hθci : IsCyclotomicInt θ := isCyclotomicInt_iff.mpr ⟨hθ_i, 84, by norm_num, hθ_m⟩
   have h4 : normTrace (lam - γ) = normTrace θ := by
-    rw [show lam - γ = -star θ by simp [θ, lam]; ring, normTrace_neg hθci.star_conj,
-      normTrace_star hθci]
+    rw [show lam - γ = -star θ by simp only [θ, lam, star_add, star_sub, star_star]; ring,
+      normTrace_neg hθci.star_conj, normTrace_star hθci]
   rw [h1, h2, h3, h4] at heq
   linarith
 
@@ -1306,7 +1312,12 @@ theorem cassels_85_lam_zero {α γ : ℂ} (hαi : IsIntegral ℤ α)
     · exact ⟨hαci.star_conj.isIntegral, star_mem_cyclotomicIntermediateField hαm⟩
   have hsum : ∑ k : Fin 5, f k * zeta 5 ^ (k : ℕ) =
       α * zeta 5 + star α * zeta 5 ^ 4 + γ * zeta 5 ^ 2 + star γ * zeta 5 ^ 3 := by
-    rw [Fin.sum_univ_five]; simp [f]; ring
+    rw [Fin.sum_univ_five]
+    simp only [f, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, Fin.val_zero,
+      Fin.val_one, Fin.val_two, Fin.isValue, pow_zero, pow_one, zero_mul, zero_add]
+    have h3 : ((3 : Fin 5) : ℕ) = 3 := rfl
+    have h4 : ((4 : Fin 5) : ℕ) = 4 := rfl
+    rw [h3, h4]; ring
   have heq := cassels_eq_one_lt (p := 5) (M := 84) (by decide) (by norm_num) (by norm_num)
     (isPrimitiveRoot_zeta (by norm_num : 0 < 5)) hf_mem
   rw [hsum, sum_fin5_lt] at heq
@@ -1328,5 +1339,29 @@ theorem cassels_85_lam_zero {α γ : ℂ} (hαi : IsIntegral ℤ α)
       normTrace_star (hαci.sub hγci)]
   rw [h1, h2, h3, h4, h5', h6] at heq
   linarith
+
+/-- Product `ζ_84^a * ζ_5 = ζ_420^((5a + 84) % 420)`. -/
+lemma zeta84_mul_zeta5_one (a : ℕ) :
+    zeta 84 ^ a * zeta 5 = zeta 420 ^ ((5 * a + 84) % 420) := by
+  simpa using zeta84_mul_zeta5_eq a 1
+
+/-- Boolean equality `Nat.beq a b = false` when `a ≠ b`. -/
+lemma natBeq_false {a b : ℕ} (h : a ≠ b) : Nat.beq a b = false := by
+  cases hb : Nat.beq a b
+  · rfl
+  · exfalso; exact h (Nat.eq_of_beq_eq_true hb)
+
+/-- Boolean inequality `Nat.ble a b = false` when `b < a`. -/
+lemma natBle_false {a b : ℕ} (h : b < a) : Nat.ble a b = false := by
+  cases hb : Nat.ble a b
+  · rfl
+  · exfalso; have := Nat.le_of_ble_eq_true hb; omega
+
+/-- The mod-84 negation index `neg84 a` is strictly less than `84`. -/
+lemma neg84_lt (a : ℕ) : neg84 a < 84 := Nat.mod_lt _ (by norm_num)
+
+/-- Half-turn identity `ζ_84^42 = -1`. -/
+lemma zeta84_pow_42 : zeta 84 ^ 42 = -1 := by
+  have := neg_one_eq_zeta_even 42 (by norm_num); simpa using this.symm
 
 end Papers.arxiv_1004_0665

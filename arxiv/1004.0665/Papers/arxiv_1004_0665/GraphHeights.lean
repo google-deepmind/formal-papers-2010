@@ -21,6 +21,7 @@ public import Papers.arxiv_1004_0665.GraphExtension
 public import Papers.arxiv_1004_0665.GraphSmithRepeat
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
+import Papers.arxiv_1004_0665.GraphTraceMann
 import Papers.arxiv_1004_0665.LoxtonClosed
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Complex.Trigonometric
@@ -90,7 +91,7 @@ theorem aeval_scaledChebyshev_add_inv {K : Type*} [Field K] [Algebra ℤ K] (m :
   induction m using Nat.strong_induction_on with
   | ind n ih =>
     match n with
-    | 0 => simp [scaledChebyshev_zero, map_ofNat]; ring
+    | 0 => simp only [scaledChebyshev_zero, map_ofNat, pow_zero]; ring
     | 1 => simp [scaledChebyshev_one]
     | m + 2 =>
       rw [scaledChebyshev_add_two, map_sub, map_mul, Polynomial.aeval_X,
@@ -126,7 +127,7 @@ theorem abs_aeval_scaledChebyshev_le_two (m : ℕ) {x : ℝ} (hx : |x| ≤ 2) :
   have hx' : -1 ≤ x / 2 ∧ x / 2 ≤ 1 := by
     have h1 := abs_le.mp hx; constructor <;> linarith
   set θ : ℝ := Real.arccos (x / 2)
-  have hcos : Real.cos θ = x / 2 := Real.cos_arccos hx'.1 hx'.2
+  have hcos : Real.cos θ = x / 2 := Real.cos_arccos hx'.left hx'.right
   set t : ℂ := Complex.exp ((θ : ℂ) * Complex.I)
   have ht0 : t ≠ 0 := Complex.exp_ne_zero _
   have ht_norm : ‖t‖ = 1 := by simp [t]
@@ -163,19 +164,21 @@ private lemma exists_comp_X_sq_scaledChebyshev_both (k : ℕ) :
   | succ k ih =>
     rcases ih with ⟨⟨Q, hQ⟩, ⟨R, hR⟩⟩
     have h2 : scaledChebyshev (2 * (k + 1)) = (Polynomial.X * R - Q).comp (Polynomial.X ^ 2) := by
-      rw [show 2 * (k + 1) = 2 * k + 2 by omega, scaledChebyshev_add_two, hR, hQ]
-      simp [Polynomial.sub_comp, Polynomial.mul_comp, Polynomial.X_comp]; ring
+      have hidx : 2 * (k + 1) = 2 * k + 2 := by omega
+      rw [hidx, scaledChebyshev_add_two, hR, hQ]
+      simp only [Polynomial.sub_comp, Polynomial.mul_comp, Polynomial.X_comp]; ring
     have h3 : scaledChebyshev (2 * (k + 1) + 1) =
         Polynomial.X * ((Polynomial.X * R - Q) - R).comp (Polynomial.X ^ 2) := by
-      rw [show 2 * (k + 1) + 1 = (2 * k + 1) + 2 by omega, scaledChebyshev_add_two,
-        show (2 * k + 1) + 1 = 2 * (k + 1) by omega, h2, hR]
-      simp [Polynomial.sub_comp]; ring
+      have hidx1 : 2 * (k + 1) + 1 = (2 * k + 1) + 2 := by omega
+      have hidx2 : (2 * k + 1) + 1 = 2 * (k + 1) := by omega
+      rw [hidx1, scaledChebyshev_add_two, hidx2, h2, hR]
+      simp only [Polynomial.sub_comp]; ring
     exact ⟨⟨Polynomial.X * R - Q, h2⟩, ⟨(Polynomial.X * R - Q) - R, h3⟩⟩
 
 /-- For every even index `2 * k`, $\Phi_{2k}(x)$ is an integer polynomial in $x^2$. -/
 theorem exists_comp_X_sq_scaledChebyshev_two_mul (k : ℕ) :
     ∃ Q : ℤ[X], scaledChebyshev (2 * k) = Q.comp (Polynomial.X ^ 2) :=
-  (exists_comp_X_sq_scaledChebyshev_both k).1
+  (exists_comp_X_sq_scaledChebyshev_both k).left
 
 /-- For $x \ge 2$, the real root $r(x) = (x + \sqrt{x^2 - 4}) / 2 \ge 1$ with $r + r^{-1} = x$. -/
 private noncomputable def realQuadRoot (x : ℝ) : ℝ :=
@@ -280,7 +283,7 @@ private lemma extendGraph_topEig_mono {V : Type*} [Fintype V] [DecidableEq V]
   | succ n hmn ih =>
     have hkn : k < Fintype.card (V ⊕ Fin n) := by
       simp only [Fintype.card_sum, Fintype.card_fin]; omega
-    exact ih.trans (extendGraph_interlacing Γ v n ⟨k, hkn⟩).2
+    exact ih.trans (extendGraph_interlacing Γ v n ⟨k, hkn⟩).right
 
 private lemma extendGraph_botEig_mono {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (k : ℕ) {m₁ m₂ : ℕ}
@@ -296,7 +299,7 @@ private lemma extendGraph_botEig_mono {V : Type*} [Fintype V] [DecidableEq V]
     have hkn : k < Fintype.card (V ⊕ Fin n) := by
       simp only [Fintype.card_sum, Fintype.card_fin]; omega
     have hstep := (extendGraph_interlacing Γ v n
-      ⟨Fintype.card (V ⊕ Fin n) - 1 - k, by omega⟩).1
+      ⟨Fintype.card (V ⊕ Fin n) - 1 - k, by omega⟩).left
     have hidx : (⟨Fintype.card (V ⊕ Fin n) - 1 - k + 1, by
         simp only [Fintype.card_sum, Fintype.card_fin] at hkn ⊢; omega⟩ :
         Fin (Fintype.card (V ⊕ Fin (n + 1)))) =
@@ -319,7 +322,7 @@ private lemma card_fin_ge_filter (n : ℕ) (i : Fin n) :
     n - i.val ≤ (Finset.univ.filter (fun j : Fin n => i ≤ j)).card := by
   let f : Fin (n - i.val) → Fin n := fun r => ⟨i.val + r.val, by omega⟩
   have hf : Function.Injective f := fun a b hab =>
-    Fin.ext (by have := congrArg Fin.val hab; simp [f] at this; omega)
+    Fin.ext (by have := congrArg Fin.val hab; simp only [f] at this; omega)
   calc n - i.val = (Finset.univ.image f).card := by
         rw [Finset.card_image_of_injective _ hf, Finset.card_univ, Fintype.card_fin]
     _ ≤ _ := Finset.card_le_card fun j hj => by
@@ -484,15 +487,16 @@ private lemma exists_algEquiv_apply_eq_of_mem_conjFinset {K : IntermediateField 
   have hzroot : z ∈ ((minpoly ℚ β).map (algebraMap ℚ ℂ)).roots := by
     rw [Polynomial.mem_roots (Polynomial.map_ne_zero (minpoly.ne_zero hβ.isIntegral)),
       Polynomial.IsRoot.def, ← Polynomial.eval₂_eq_eval_map]
-    exact (Polynomial.mem_rootSet.mp hz').2
+    exact (Polynomial.mem_rootSet.mp hz').right
   rw [← hmap_roots, Multiset.mem_map] at hzroot
   rcases hzroot with ⟨w, -, rfl⟩
   have hrootK : Polynomial.aeval w (minpoly ℚ (⟨β, hmem⟩ : K)) = 0 := by
     apply K.val.injective
     rw [map_zero, hminK]
     have hmap : K.val.toRingHom (Polynomial.eval₂ (algebraMap ℚ K) w (minpoly ℚ β)) =
-        Polynomial.eval₂ (algebraMap ℚ ℂ) w.1 (minpoly ℚ β) := by rw [Polynomial.hom_eval₂]; rfl
-    simpa [Polynomial.aeval_def] using hmap.trans (Polynomial.mem_rootSet.mp hz').2
+        Polynomial.eval₂ (algebraMap ℚ ℂ) w.val (minpoly ℚ β) := by
+      rw [Polynomial.hom_eval₂]; rfl
+    simpa [Polynomial.aeval_def] using hmap.trans (Polynomial.mem_rootSet.mp hz').right
   have hβK_alg : IsAlgebraic ℚ (⟨β, hmem⟩ : K) :=
     (Algebra.IsIntegral.isIntegral (⟨β, hmem⟩ : K)).isAlgebraic
   obtain ⟨σ, hσ⟩ := minpoly.exists_algEquiv_of_root' hβK_alg hrootK
@@ -535,6 +539,7 @@ private lemma avg_conjFinset_eq_avg_algEquiv {K : IntermediateField ℚ ℂ}
     refine Finset.card_bij (fun σ _ => σ₀⁻¹ * σ) ?_ ?_ ?_
     · intro σ hσ
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, stab, f] at hσ ⊢
+      -- Unfold `AlgEquiv` group multiplication and inversion as composition with `symm`.
       change ((σ₀.symm (σ ⟨β, hmem⟩) : K) : ℂ) = β
       rw [Subtype.ext hσ, σ₀.symm_apply_apply]
     · intro σ₁ _ σ₂ _ heq; exact mul_left_cancel heq
@@ -543,6 +548,7 @@ private lemma avg_conjFinset_eq_avg_algEquiv {K : IntermediateField ℚ ℂ}
       refine ⟨σ₀ * τ, ?_, by simp⟩
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, f]
       have h1 : τ ⟨β, hmem⟩ = ⟨β, hmem⟩ := Subtype.ext hτ
+      -- Unfold `AlgEquiv` multiplication as composition.
       change ((σ₀ (τ ⟨β, hmem⟩) : K) : ℂ) = (σ₀ ⟨β, hmem⟩ : ℂ)
       rw [h1]
   have hstab_pos : 0 < stab.card := Finset.card_pos.mpr ⟨1, by simp [stab, f]⟩
@@ -553,7 +559,7 @@ private lemma avg_conjFinset_eq_avg_algEquiv {K : IntermediateField ℚ ℂ}
     refine Finset.sum_congr rfl fun z hz => ?_
     calc ∑ σ ∈ Finset.univ.filter (fun σ => f σ = z), φ (f σ)
         = ∑ _σ ∈ Finset.univ.filter (fun σ => f σ = z), φ z :=
-          Finset.sum_congr rfl fun σ hσ => by rw [(Finset.mem_filter.mp hσ).2]
+          Finset.sum_congr rfl fun σ hσ => by rw [(Finset.mem_filter.mp hσ).right]
       _ = (stab.card : ℝ) * φ z := by rw [Finset.sum_const, nsmul_eq_mul, hfiber_card z hz]
   have hcard_eq : (Fintype.card (K ≃ₐ[ℚ] K) : ℝ) =
       (stab.card : ℝ) * ((conjFinset β).card : ℝ) := by
@@ -576,7 +582,7 @@ private lemma avg_conjFinset_rat_eq {α : ℂ} (hα : IsAlgebraic ℚ α) (P Q :
   have haeval_mem : ∀ R : ℤ[X], Polynomial.aeval α R ∈ K := fun R => by
     have h2 : Polynomial.aeval α R = (Polynomial.aeval (⟨α, hαK⟩ : K) R : ℂ) := by
       simpa using Polynomial.aeval_algHom_apply (IsScalarTower.toAlgHom ℤ K ℂ) (⟨α, hαK⟩ : K) R
-    rw [h2]; exact (Polynomial.aeval (⟨α, hαK⟩ : K) R).2
+    rw [h2]; exact (Polynomial.aeval (⟨α, hαK⟩ : K) R).property
   have hβK : Polynomial.aeval α P / Polynomial.aeval α Q ∈ K :=
     K.div_mem (haeval_mem P) (haeval_mem Q)
   rw [avg_conjFinset_eq_avg_algEquiv (K := K) hβK φ,
@@ -598,6 +604,7 @@ private lemma avg_conjFinset_rat_eq {α : ℂ} (hα : IsAlgebraic ℚ α) (P Q :
   have hdiv : (⟨Polynomial.aeval α P / Polynomial.aeval α Q, hβK⟩ : K) =
       ⟨Polynomial.aeval α P, haeval_mem P⟩ / ⟨Polynomial.aeval α Q, haeval_mem Q⟩ := rfl
   rw [hdiv, map_div₀]
+  -- Coercion of a quotient in the intermediate field `K` is the quotient of coercions.
   change (σ ⟨Polynomial.aeval α P, haeval_mem P⟩ : ℂ) /
       (σ ⟨Polynomial.aeval α Q, haeval_mem Q⟩ : ℂ) = _
   rw [hmap_aeval P, hmap_aeval Q]
@@ -623,7 +630,7 @@ lemma normTrace_aeval_eq_avg {α : ℂ} (hα : IsAlgebraic ℚ α) (P : ℤ[X]) 
   have hmem : Polynomial.aeval α P ∈ K := by
     have h2 : Polynomial.aeval α P = (Polynomial.aeval (⟨α, hαK⟩ : K) P : ℂ) := by
       simpa using Polynomial.aeval_algHom_apply (IsScalarTower.toAlgHom ℤ K ℂ) (⟨α, hαK⟩ : K) P
-    rw [h2]; exact (Polynomial.aeval (⟨α, hαK⟩ : K) P).2
+    rw [h2]; exact (Polynomial.aeval (⟨α, hαK⟩ : K) P).property
   have hP : IsAlgebraic ℚ (Polynomial.aeval α P) :=
     (Algebra.IsIntegral.isIntegral (⟨Polynomial.aeval α P, hmem⟩ : K)).map K.val |>.isAlgebraic
   rw [normTrace_of_isAlgebraic hP]
@@ -716,7 +723,7 @@ private lemma aeval_eq_zero_of_mem_conjFinset {α z : ℂ} (hα : IsAlgebraic �
     Polynomial.aeval z Q = 0 := by
   have hmin : minpoly ℚ α = minpoly ℚ z :=
     (isGaloisConjugate_iff.mp ((isGaloisConjugate_iff_mem_rootSet hα).mpr
-      ((mem_conjFinset_iff hα).mp hz))).2
+      ((mem_conjFinset_iff hα).mp hz))).right
   have hQ_rat : Polynomial.aeval α (Q.map (algebraMap ℤ ℚ)) = 0 := by
     rwa [Polynomial.aeval_map_algebraMap]
   rcases hmin ▸ minpoly.dvd ℚ α hQ_rat with ⟨R, hR⟩
@@ -817,41 +824,6 @@ theorem algIntHeight_rat_le {α : ℂ} (hint : IsIntegral ℤ α) {D : ℕ} (P Q
         rw [sub_div, add_div, mul_div_cancel_left₀ _ hcard_pos.ne', mul_div_assoc,
           algIntHeight_eq_div]
     _ ≤ (D : ℝ) * algIntHeight α + Real.log L := by linarith
-
-/-- Explicit factorization of `(extendRecipPoly Γ v m).map (Int.castRingHom ℂ)` into monic
-quadratic factors `X^2 - λ_i X + 1`. -/
-private lemma extendRecipPoly_map_complex {V : Type*} [Fintype V] [DecidableEq V]
-    (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (m : ℕ) :
-    (extendRecipPoly Γ v m).map (Int.castRingHom ℂ) =
-      ∏ i : Fin (Fintype.card (V ⊕ Fin m)),
-        (Polynomial.X ^ 2 -
-          Polynomial.C ((extendGraph Γ v m).adjEigenvalues i : ℂ) * Polynomial.X + 1) := by
-  let Q : ℂ[X] := ∏ i : Fin (Fintype.card (V ⊕ Fin m)),
-    (Polynomial.X ^ 2 -
-      Polynomial.C ((extendGraph Γ v m).adjEigenvalues i : ℂ) * Polynomial.X + 1)
-  have heq : ∀ t : ℂ, t ≠ 0 →
-      ((extendRecipPoly Γ v m).map (Int.castRingHom ℂ)).eval t = Q.eval t := fun t ht => by
-    have h1 : ((extendRecipPoly Γ v m).map (Int.castRingHom ℂ)).eval t =
-        Polynomial.aeval t (extendRecipPoly Γ v m) := by
-      simp [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map]
-    rw [h1, extendRecipPoly_def, aeval_recipLift (extendCharpoly_natDegree Γ v m).le ht]
-    have hchar : Polynomial.aeval (t + t⁻¹) (extendCharpoly Γ v m) =
-        ∏ i : Fin (Fintype.card (V ⊕ Fin m)),
-          ((t + t⁻¹) - ((extendGraph Γ v m).adjEigenvalues i : ℂ)) := by
-      have h2 := congrArg (Polynomial.eval (t + t⁻¹)) (extendCharpoly_map_complex Γ v m)
-      simpa [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map, Polynomial.eval_prod] using h2
-    rw [hchar, show Fintype.card V + m = Fintype.card (V ⊕ Fin m) by
-      simp [Fintype.card_sum, Fintype.card_fin]]
-    have hpow : t ^ Fintype.card (V ⊕ Fin m) =
-        ∏ _i : Fin (Fintype.card (V ⊕ Fin m)), t := by simp
-    rw [hpow, ← Finset.prod_mul_distrib]
-    simp only [Q, Polynomial.eval_prod, Polynomial.eval_add, Polynomial.eval_sub,
-      Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C,
-      Polynomial.eval_one]
-    refine Finset.prod_congr rfl fun i _ => ?_
-    field_simp; ring
-  apply Polynomial.eq_of_infinite_eval_eq
-  refine ((Set.finite_singleton (0 : ℂ)).infinite_compl).mono fun t ht => heq t ht
 
 /-- Every complex root of `extendRecipPoly Γ v m` is a nonzero algebraic integer. -/
 lemma isIntegral_and_ne_zero_of_aeval_extendRecipPoly {V : Type*} [Fintype V] [DecidableEq V]
@@ -1067,8 +1039,10 @@ lemma natDegree_minpoly_le_two_mul_add_inv {ρ : ℂ} (hρ : IsAlgebraic ℚ ρ)
         simp only [Q, map_add, map_neg, map_mul, map_pow, map_one, Polynomial.aeval_X,
           Polynomial.aeval_C]
         rfl
+      -- Unfold subtype coercion of `E` as `E.val`.
       change E.val (Polynomial.aeval ρE Q) = 0
       rw [hval]
+      -- Unfold `μ` as `ρ + ρ⁻¹`.
       change ρ ^ 2 + (-((ρ + ρ⁻¹) * ρ) + 1) = 0
       field_simp; ring
     have hρE_int : IsIntegral F ρE := ⟨Q, hQ_mon, hQ_eval⟩
@@ -1080,7 +1054,7 @@ lemma natDegree_minpoly_le_two_mul_add_inv {ρ : ℂ} (hρ : IsAlgebraic ℚ ρ)
         ((IntermediateField.adjoin F ({ρE} : Set E)).restrictScalars ℚ).map E.val
       have hES : E ≤ S := IntermediateField.adjoin_le_iff.mpr <| Set.singleton_subset_iff.mpr
         ⟨ρE, IntermediateField.subset_adjoin F ({ρE} : Set E) (Set.mem_singleton ρE), rfl⟩
-      rcases hES x.2 with ⟨y, hy, hyx⟩
+      rcases hES x.property with ⟨y, hy, hyx⟩
       exact Subtype.ext hyx ▸ hy
     have hfin_top : Module.finrank F E =
         Module.finrank F (IntermediateField.adjoin F ({ρE} : Set E)) := by
@@ -1172,15 +1146,15 @@ theorem lemma_amplification {V : Type*} [Fintype V] [DecidableEq V]
   set Ssmall : Finset ℂ := S.filter (fun z => ¬ 2 < ‖z‖)
   have hsmall_bound : ∀ z ∈ Ssmall, ‖Polynomial.aeval z (scaledChebyshev k)‖ ^ 2 ≤ 4 := by
     intro z hz
-    rcases hconj_eig z (Finset.mem_filter.mp hz).1 with ⟨i, rfl⟩
+    rcases hconj_eig z (Finset.mem_filter.mp hz).left with ⟨i, rfl⟩
     have hxi : |(extendGraph Γ v m).adjEigenvalues i| ≤ 2 := by
-      simpa [Complex.norm_real, Real.norm_eq_abs] using le_of_not_gt (Finset.mem_filter.mp hz).2
+      simpa [Complex.norm_real, Real.norm_eq_abs] using le_of_not_gt (Finset.mem_filter.mp hz).right
     rw [hcoe_norm]
     nlinarith [abs_aeval_scaledChebyshev_le_two k hxi,
       abs_nonneg (Polynomial.aeval ((extendGraph Γ v m).adjEigenvalues i) (scaledChebyshev k))]
   have hbig_bound : ∀ z ∈ Sbig, ‖Polynomial.aeval z (scaledChebyshev k)‖ ^ 2 ≤ Mk ^ 2 := by
     intro z hz
-    rcases hconj_eig z (Finset.mem_filter.mp hz).1 with ⟨i, rfl⟩
+    rcases hconj_eig z (Finset.mem_filter.mp hz).left with ⟨i, rfl⟩
     have hleB : |(extendGraph Γ v m).adjEigenvalues i| ≤ B :=
       ((extendGraph Γ v m).abs_adjEigenvalues_le_adjSpectralRadius i).trans
         (adjSpectralRadius_extendGraph_le Γ v m)
@@ -1200,8 +1174,8 @@ theorem lemma_amplification {V : Type*} [Fintype V] [DecidableEq V]
   · obtain ⟨z₀, hz₀⟩ := Finset.nonempty_iff_ne_empty.mpr hbig_empty
     have hnot_rou : ¬ IsRootOfUnity ρ := fun hrou => by
       have hle2 := norm_conj_le_two_of_isRootOfUnity hrou
-        (by rw [← hμρ]; exact (Finset.mem_filter.mp hz₀).1)
-      linarith [(Finset.mem_filter.mp hz₀).2]
+        (by rw [← hμρ]; exact (Finset.mem_filter.mp hz₀).left)
+      linarith [(Finset.mem_filter.mp hz₀).right]
     have hrecip_ρ : Polynomial.aeval ρ (extendRecipPoly Γ v m) = 0 := by
       rw [extendRecipPoly_def, aeval_recipLift (extendCharpoly_natDegree Γ v m).le hρ0,
         ← hμρ, hchar, mul_zero]
@@ -1210,9 +1184,9 @@ theorem lemma_amplification {V : Type*} [Fintype V] [DecidableEq V]
       rwa [← hμρ, ← card_conjFinset hμ_alg] at h1
     have hSbig_card : Sbig.card ≤ 2 * Fintype.card V := by
       let f : Sbig → Fin (Fintype.card (V ⊕ Fin m)) :=
-        fun z => Classical.choose (hconj_eig z.1 (Finset.mem_filter.mp z.2).1)
-      have hf_spec : ∀ z : Sbig, z.1 = ((extendGraph Γ v m).adjEigenvalues (f z) : ℂ) :=
-        fun z => Classical.choose_spec (hconj_eig z.1 (Finset.mem_filter.mp z.2).1)
+        fun z => Classical.choose (hconj_eig z.val (Finset.mem_filter.mp z.property).left)
+      have hf_spec : ∀ z : Sbig, z.val = ((extendGraph Γ v m).adjEigenvalues (f z) : ℂ) :=
+        fun z => Classical.choose_spec (hconj_eig z.val (Finset.mem_filter.mp z.property).left)
       have hf_inj : Function.Injective f := fun a b hab =>
         Subtype.ext (by rw [hf_spec a, hf_spec b, hab])
       calc Sbig.card = (Finset.univ.image f).card := by
@@ -1222,7 +1196,7 @@ theorem lemma_amplification {V : Type*} [Fintype V] [DecidableEq V]
             Finset.card_le_card fun i hi => by
               rcases Finset.mem_image.mp hi with ⟨z, -, rfl⟩
               simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-              have hgt := (Finset.mem_filter.mp z.2).2
+              have hgt := (Finset.mem_filter.mp z.property).right
               rwa [hf_spec z, Complex.norm_real, Real.norm_eq_abs] at hgt
         _ ≤ 2 * Fintype.card V := card_eigenvalues_abs_gt_two_le Γ v m
     have hsum_le : ∑ z ∈ S, ‖Polynomial.aeval z (scaledChebyshev k)‖ ^ 2 ≤
@@ -1298,9 +1272,9 @@ theorem theorem_galois2 {V : Type*} [Fintype V] [DecidableEq V]
         rintro _ ⟨m, hm, rfl⟩
         simp only [Finset.mem_coe, Multiset.mem_toFinset, Polynomial.mem_roots hmap_ne,
           Polynomial.IsRoot.def, ← Polynomial.eval₂_eq_eval_map]
-        simpa [Polynomial.aeval_def] using hm.2
+        simpa [Polynomial.aeval_def] using hm.right
       · intro a ha b hb heq
-        exact hρ_inj a b ha.1 hb.1 (Complex.ofReal_injective heq)
+        exact hρ_inj a b ha.left hb.left (Complex.ofReal_injective heq)
     obtain ⟨N_bad, hN_bad⟩ := hbad_fin.bddAbove
     set M_A : ℕ := max m₀ (N_bad + 1)
     have hM_A_ge : m₀ ≤ M_A := le_max_left _ _
@@ -1347,7 +1321,7 @@ theorem theorem_galois2 {V : Type*} [Fintype V] [DecidableEq V]
           (Polynomial.aeval (⟨(μm : ℂ) ^ 2, hmem_cyc⟩ : K) Q : ℂ) := by
         simpa using Polynomial.aeval_algHom_apply (IsScalarTower.toAlgHom ℤ K ℂ)
           (⟨(μm : ℂ) ^ 2, hmem_cyc⟩ : K) Q
-      rw [h2]; exact (Polynomial.aeval (⟨(μm : ℂ) ^ 2, hmem_cyc⟩ : K) Q).2
+      rw [h2]; exact (Polynomial.aeval (⟨(μm : ℂ) ^ 2, hmem_cyc⟩ : K) Q).property
     have hρm0 : (ρSeq m : ℂ) ≠ 0 :=
       Complex.ofReal_ne_zero.mpr (zero_lt_one.trans (one_lt_realQuadRoot hμm_gt)).ne'
     have hμρ : (μm : ℂ) = (ρSeq m : ℂ) + (ρSeq m : ℂ)⁻¹ := by

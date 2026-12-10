@@ -87,11 +87,11 @@ private lemma eq_neg_zeta3_of_isRootOfUnity_sub_one {u : ℂ}
   rcases sq_eq_sq_iff_eq_or_eq_neg.mp him_sq with him | him
   · right
     apply Complex.ext
-    · simp [hz3sq_re, hre]; norm_num
+    · simp only [neg_re, hz3sq_re, hre]; norm_num
     · simp [hz3sq_im, him]
   · left
     apply Complex.ext
-    · simp [hz3_re, hre]; norm_num
+    · simp only [neg_re, hz3_re, hre]; norm_num
     · simp [hz3_im, him]
 
 /-- Any nonzero algebraic integer `x ∈ ℚ(ζ_{21})` that is not a root of unity satisfies
@@ -198,7 +198,7 @@ private lemma theorem_lazy_case3_pair {β : ℂ} {α : Fin 5 → ℂ} {a b c : F
     calc ω * (α a * zeta 5 ^ a.val + α b * zeta 5 ^ b.val + α b * zeta 5 ^ c.val)
         = -((α b)⁻¹ * α a) * (zeta 5 ^ (-a).val * zeta 5 ^ a.val) -
           ((α b)⁻¹ * α b) * (zeta 5 ^ (-a).val * zeta 5 ^ b.val) -
-          ((α b)⁻¹ * α b) * (zeta 5 ^ (-a).val * zeta 5 ^ c.val) := by simp [ω]; ring
+          ((α b)⁻¹ * α b) * (zeta 5 ^ (-a).val * zeta 5 ^ c.val) := by dsimp only [ω]; ring
       _ = -u * 1 - 1 * zeta 5 ^ i.val - 1 * zeta 5 ^ j.val := by
           rw [hba, hbb, hza, hzb, hzc]
       _ = -u - (zeta 5 ^ i.val + zeta 5 ^ j.val) := by ring
@@ -208,6 +208,206 @@ private lemma theorem_lazy_case3_pair {β : ℂ} {α : Fin 5 → ℂ} {a b c : F
     rw [hωβ, hu1', neg_neg, pow_one]
   · refine ⟨2, i, j, Or.inr rfl, hi0, hj0, hij, ?_⟩
     rw [hωβ, hu2', neg_neg]
+
+/-- Case `X = 2` of Theorem 9.0.1: two nonzero `ℚ(ζ_{21})` coordinates with `normTrace β' < 9/4`
+must both be roots of unity, giving a sum of two roots of unity. -/
+private lemma discreteTrace_lazy_case2 {β' : ℂ} {α : Fin 5 → ℂ} {S Z : Finset (Fin 5)}
+    (hα_int : ∀ r, IsIntegral ℤ (α r))
+    (hα_21 : ∀ r, α r ∈ Complex.cyclotomicIntermediateField 21)
+    (hα_cyc : ∀ r, IsCyclotomicInt (α r))
+    (hS_def : S = univ.filter (fun r : Fin 5 => α r ≠ 0))
+    (hSc : S.card = 2) (hZ3 : Z.card = 3)
+    (hβ'_S : β' = ∑ r ∈ S, α r * zeta 5 ^ r.val)
+    (hsplit : 8 * normTrace β' =
+      2 * (Z.card : ℝ) * (∑ r ∈ S, normTrace (α r)) +
+        ∑ r ∈ S, ∑ s ∈ S, normTrace (α r - α s))
+    (hM' : normTrace β' < 9 / 4) :
+    ∃ u v : ℂ, IsRootOfUnity u ∧ IsRootOfUnity v ∧ β' = u + v := by
+  obtain ⟨r₁, r₂, hne12, hS2⟩ := Finset.card_eq_two.mp hSc
+  have hr₁_ne : α r₁ ≠ 0 := by
+    have h : r₁ ∈ S := by rw [hS2]; simp
+    simpa [hS_def] using h
+  have hr₂_ne : α r₂ ≠ 0 := by
+    have h : r₂ ∈ S := by rw [hS2]; simp
+    simpa [hS_def] using h
+  rw [hS2, Finset.sum_pair hne12] at hβ'_S
+  have hM21 : normTrace (α r₂ - α r₁) = normTrace (α r₁ - α r₂) := by
+    rw [← neg_sub, normTrace_neg ((hα_cyc r₁).sub (hα_cyc r₂))]
+  rw [hS2, hZ3] at hsplit
+  simp only [Finset.sum_pair hne12, sub_self, normTrace_zero, zero_add, add_zero, hM21,
+    Nat.cast_ofNat] at hsplit
+  by_cases hru1 : IsRootOfUnity (α r₁) <;> by_cases hru2 : IsRootOfUnity (α r₂)
+  · exact ⟨α r₁ * zeta 5 ^ r₁.val, α r₂ * zeta 5 ^ r₂.val,
+      hru1.mul ((isRootOfUnity_zeta (by norm_num)).pow _),
+      hru2.mul ((isRootOfUnity_zeta (by norm_num)).pow _), hβ'_S⟩
+  · have hne_val : α r₁ ≠ α r₂ := fun h => hru2 (h ▸ hru1)
+    have hM1 : 1 ≤ normTrace (α r₁) := one_le_normTrace_of_ne_zero (hα_int r₁) hr₁_ne
+    have hM2 : (5 / 3 : ℝ) ≤ normTrace (α r₂) :=
+      five_thirds_le_normTrace_21_of_not_rootOfUnity (hα_int r₂) (hα_21 r₂) hr₂_ne hru2
+    have hM12 : 1 ≤ normTrace (α r₁ - α r₂) :=
+      one_le_normTrace_of_ne_zero ((hα_int r₁).sub (hα_int r₂)) (sub_ne_zero.mpr hne_val)
+    linarith
+  · have hne_val : α r₁ ≠ α r₂ := fun h => hru1 (h.symm ▸ hru2)
+    have hM1 : (5 / 3 : ℝ) ≤ normTrace (α r₁) :=
+      five_thirds_le_normTrace_21_of_not_rootOfUnity (hα_int r₁) (hα_21 r₁) hr₁_ne hru1
+    have hM2 : 1 ≤ normTrace (α r₂) := one_le_normTrace_of_ne_zero (hα_int r₂) hr₂_ne
+    have hM12 : 1 ≤ normTrace (α r₁ - α r₂) :=
+      one_le_normTrace_of_ne_zero ((hα_int r₁).sub (hα_int r₂)) (sub_ne_zero.mpr hne_val)
+    linarith
+  · have hM1 : (5 / 3 : ℝ) ≤ normTrace (α r₁) :=
+      five_thirds_le_normTrace_21_of_not_rootOfUnity (hα_int r₁) (hα_21 r₁) hr₁_ne hru1
+    have hM2 : (5 / 3 : ℝ) ≤ normTrace (α r₂) :=
+      five_thirds_le_normTrace_21_of_not_rootOfUnity (hα_int r₂) (hα_21 r₂) hr₂_ne hru2
+    have hM12 : 0 ≤ normTrace (α r₁ - α r₂) := normTrace_nonneg _
+    linarith
+
+/-- Case `X = 3` of Theorem 9.0.1: three nonzero `ℚ(ζ_{21})` coordinates with `normTrace β' < 9/4`
+yield `ω' * β' = ζ_3^s - (ζ_5^i + ζ_5^j)`. -/
+private lemma discreteTrace_lazy_case3 {β' : ℂ} {α : Fin 5 → ℂ} {S Z : Finset (Fin 5)}
+    (hα_int : ∀ r, IsIntegral ℤ (α r))
+    (hα_21 : ∀ r, α r ∈ Complex.cyclotomicIntermediateField 21)
+    (hα_cyc : ∀ r, IsCyclotomicInt (α r))
+    (hS_def : S = univ.filter (fun r : Fin 5 => α r ≠ 0))
+    (hZ_max : ∀ r : Fin 5, (univ.filter (fun s : Fin 5 => α s = α r)).card ≤ Z.card)
+    (hSc : S.card = 3) (hZ2 : Z.card = 2)
+    (hβ'_S : β' = ∑ r ∈ S, α r * zeta 5 ^ r.val)
+    (hsplit : 8 * normTrace β' =
+      2 * (Z.card : ℝ) * (∑ r ∈ S, normTrace (α r)) +
+        ∑ r ∈ S, ∑ s ∈ S, normTrace (α r - α s))
+    (hM' : normTrace β' < 9 / 4) :
+    ∃ ω' : ℂ, IsRootOfUnity ω' ∧
+      ∃ (s : ℕ) (i j : Fin 5), (s = 1 ∨ s = 2) ∧ i.val ≠ 0 ∧ j.val ≠ 0 ∧ i ≠ j ∧
+        ω' * β' = zeta 3 ^ s - (zeta 5 ^ i.val + zeta 5 ^ j.val) := by
+  obtain ⟨r₁, r₂, r₃, h12, h13, h23, hS3⟩ := Finset.card_eq_three.mp hSc
+  have hne_of : ∀ r ∈ S, α r ≠ 0 := fun r hr => by simpa [hS_def] using hr
+  have hr₁_ne : α r₁ ≠ 0 := hne_of r₁ (by rw [hS3]; simp)
+  have hr₂_ne : α r₂ ≠ 0 := hne_of r₂ (by rw [hS3]; simp)
+  have hr₃_ne : α r₃ ≠ 0 := hne_of r₃ (by rw [hS3]; simp)
+  have hβ3 : β' = α r₁ * zeta 5 ^ r₁.val + α r₂ * zeta 5 ^ r₂.val + α r₃ * zeta 5 ^ r₃.val := by
+    rw [hβ'_S, hS3, Finset.sum_insert (by simp [h12, h13]), Finset.sum_pair h23]; ring
+  have hsym : ∀ a b : Fin 5, normTrace (α b - α a) = normTrace (α a - α b) := fun a b => by
+    rw [← neg_sub, normTrace_neg ((hα_cyc a).sub (hα_cyc b))]
+  have h4M : 4 * normTrace β' =
+      2 * (normTrace (α r₁) + normTrace (α r₂) + normTrace (α r₃)) +
+        (normTrace (α r₁ - α r₂) + normTrace (α r₁ - α r₃) + normTrace (α r₂ - α r₃)) := by
+    have hr1_notin : r₁ ∉ ({r₂, r₃} : Finset (Fin 5)) := by simp [h12, h13]
+    rw [hS3, hZ2] at hsplit
+    simp only [Finset.sum_insert hr1_notin, Finset.sum_pair h23, sub_self, normTrace_zero,
+      hsym r₁ r₂, hsym r₁ r₃, hsym r₂ r₃, Nat.cast_ofNat] at hsplit
+    linarith
+  have hnot_all_eq : ¬ (α r₁ = α r₂ ∧ α r₂ = α r₃) := by
+    rintro ⟨heq12, heq23⟩
+    have hsub : S ⊆ univ.filter (fun s : Fin 5 => α s = α r₁) := by
+      intro s hs; rw [hS3] at hs
+      simp only [mem_insert, mem_singleton] at hs
+      simp only [mem_filter, mem_univ, true_and]
+      rcases hs with rfl | rfl | rfl
+      · rfl
+      · exact heq12.symm
+      · exact (heq12.trans heq23).symm
+    have hcard3 : 3 ≤ (univ.filter (fun s : Fin 5 => α s = α r₁)).card := by
+      rw [← hSc]; exact Finset.card_le_card hsub
+    have hle2 := hZ_max r₁
+    omega
+  have hdiff_ge1 : ∀ a b : Fin 5, α a ≠ α b → (1 : ℝ) ≤ normTrace (α a - α b) := fun a b hab =>
+    one_le_normTrace_of_ne_zero ((hα_int a).sub (hα_int b)) (sub_ne_zero.mpr hab)
+  have hdiff_ge2 : (2 : ℝ) ≤
+      normTrace (α r₁ - α r₂) + normTrace (α r₁ - α r₃) + normTrace (α r₂ - α r₃) := by
+    have hnn12 := normTrace_nonneg (α r₁ - α r₂)
+    have hnn13 := normTrace_nonneg (α r₁ - α r₃)
+    have hnn23 := normTrace_nonneg (α r₂ - α r₃)
+    by_cases e12 : α r₁ = α r₂
+    · have e23 : α r₂ ≠ α r₃ := fun h => hnot_all_eq ⟨e12, h⟩
+      have e13 : α r₁ ≠ α r₃ := by rwa [e12]
+      linarith [hdiff_ge1 r₁ r₃ e13, hdiff_ge1 r₂ r₃ e23]
+    · by_cases e13 : α r₁ = α r₃
+      · have e23 : α r₂ ≠ α r₃ := fun h => e12 (e13.trans h.symm)
+        linarith [hdiff_ge1 r₁ r₂ e12, hdiff_ge1 r₂ r₃ e23]
+      · linarith [hdiff_ge1 r₁ r₂ e12, hdiff_ge1 r₁ r₃ e13]
+  have hM1_ge1 : 1 ≤ normTrace (α r₁) := one_le_normTrace_of_ne_zero (hα_int r₁) hr₁_ne
+  have hM2_ge1 : 1 ≤ normTrace (α r₂) := one_le_normTrace_of_ne_zero (hα_int r₂) hr₂_ne
+  have hM3_ge1 : 1 ≤ normTrace (α r₃) := one_le_normTrace_of_ne_zero (hα_int r₃) hr₃_ne
+  have hru1 : IsRootOfUnity (α r₁) := by
+    by_contra hnr
+    linarith [five_thirds_le_normTrace_21_of_not_rootOfUnity (hα_int r₁) (hα_21 r₁) hr₁_ne hnr]
+  have hru2 : IsRootOfUnity (α r₂) := by
+    by_contra hnr
+    linarith [five_thirds_le_normTrace_21_of_not_rootOfUnity (hα_int r₂) (hα_21 r₂) hr₂_ne hnr]
+  have hru3 : IsRootOfUnity (α r₃) := by
+    by_contra hnr
+    linarith [five_thirds_le_normTrace_21_of_not_rootOfUnity (hα_int r₃) (hα_21 r₃) hr₃_ne hnr]
+  rw [normTrace_rootOfUnity hru1, normTrace_rootOfUnity hru2, normTrace_rootOfUnity hru3] at h4M
+  by_cases e23 : α r₂ = α r₃
+  · have e12 : α r₁ ≠ α r₂ := fun h => hnot_all_eq ⟨h, e23⟩
+    have h4M' : 4 * normTrace β' = 6 + 2 * normTrace (α r₁ - α r₂) := by
+      rw [← e23, sub_self, normTrace_zero] at h4M; linarith
+    exact theorem_lazy_case3_pair h12 h13 h23 hβ3 e23 e12 hru1 hru2 h4M' hM'
+  · by_cases e13 : α r₁ = α r₃
+    · have e21 : α r₂ ≠ α r₁ := fun h => hnot_all_eq ⟨h.symm, h.trans e13⟩
+      have hβ3' : β' = α r₂ * zeta 5 ^ r₂.val + α r₁ * zeta 5 ^ r₁.val +
+          α r₃ * zeta 5 ^ r₃.val := by rw [hβ3]; ring
+      have h4M' : 4 * normTrace β' = 6 + 2 * normTrace (α r₂ - α r₁) := by
+        rw [e13, sub_self, normTrace_zero] at h4M
+        rw [← e13] at h4M; linarith [hsym r₁ r₂]
+      exact theorem_lazy_case3_pair h12.symm h23 h13 hβ3' e13 e21 hru2 hru1 h4M' hM'
+    · by_cases e12 : α r₁ = α r₂
+      · have e31 : α r₃ ≠ α r₁ := fun h => e13 h.symm
+        have hβ3' : β' = α r₃ * zeta 5 ^ r₃.val + α r₁ * zeta 5 ^ r₁.val +
+            α r₂ * zeta 5 ^ r₂.val := by rw [hβ3]; ring
+        have h4M' : 4 * normTrace β' = 6 + 2 * normTrace (α r₃ - α r₁) := by
+          rw [e12, sub_self, normTrace_zero] at h4M
+          rw [← e12] at h4M; linarith [hsym r₁ r₃]
+        exact theorem_lazy_case3_pair h13.symm h23.symm h12 hβ3' e12 e31 hru3 hru1 h4M' hM'
+      · linarith [hdiff_ge1 r₁ r₂ e12, hdiff_ge1 r₁ r₃ e13, hdiff_ge1 r₂ r₃ e23]
+
+/-- Case `X = 4` of Theorem 9.0.1 is impossible: `Z.card = 1` forces all four nonzero coordinates
+to be distinct, giving `8 * normTrace β' ≥ 20 > 18`. -/
+private lemma discreteTrace_lazy_case4 {β' : ℂ} {α : Fin 5 → ℂ} {S Z : Finset (Fin 5)}
+    (hα_int : ∀ r, IsIntegral ℤ (α r))
+    (hS_def : S = univ.filter (fun r : Fin 5 => α r ≠ 0))
+    (hZ_max : ∀ r : Fin 5, (univ.filter (fun s : Fin 5 => α s = α r)).card ≤ Z.card)
+    (hSc : S.card = 4) (hZ1 : Z.card = 1)
+    (hsplit : 8 * normTrace β' =
+      2 * (Z.card : ℝ) * (∑ r ∈ S, normTrace (α r)) +
+        ∑ r ∈ S, ∑ s ∈ S, normTrace (α r - α s))
+    (hM' : normTrace β' < 9 / 4) : False := by
+  have hinj : ∀ r ∈ S, ∀ s ∈ S, r ≠ s → α r ≠ α s := by
+    intro r _ s _ hrs heq
+    have hsub : ({r, s} : Finset (Fin 5)) ⊆ univ.filter (fun t : Fin 5 => α t = α r) := by
+      intro t ht
+      simp only [mem_insert, mem_singleton] at ht
+      simp only [mem_filter, mem_univ, true_and]
+      rcases ht with rfl | rfl
+      · rfl
+      · exact heq.symm
+    have h2 : 2 ≤ (univ.filter (fun t : Fin 5 => α t = α r)).card := by
+      rw [← Finset.card_pair hrs]; exact Finset.card_le_card hsub
+    have hle1 := hZ_max r
+    omega
+  have hS_ge4 : (4 : ℝ) ≤ ∑ r ∈ S, normTrace (α r) := by
+    calc (4 : ℝ) = ∑ _r ∈ S, (1 : ℝ) := by rw [Finset.sum_const, hSc]; norm_num
+      _ ≤ ∑ r ∈ S, normTrace (α r) := Finset.sum_le_sum fun r hr =>
+          one_le_normTrace_of_ne_zero (hα_int r) (by simpa [hS_def] using hr)
+  have hSS_ge12 : (12 : ℝ) ≤ ∑ r ∈ S, ∑ s ∈ S, normTrace (α r - α s) := by
+    calc (12 : ℝ) = ∑ r ∈ S, ∑ s ∈ S.erase r, (1 : ℝ) := by
+          have h1 : ∀ r ∈ S, ∑ _s ∈ S.erase r, (1 : ℝ) = 3 := fun r hr => by
+            rw [Finset.sum_const, Finset.card_erase_of_mem hr, hSc]; norm_num
+          rw [Finset.sum_congr rfl h1, Finset.sum_const, hSc]; norm_num
+      _ ≤ ∑ r ∈ S, ∑ s ∈ S, normTrace (α r - α s) := by
+          refine Finset.sum_le_sum fun r hr => ?_
+          calc ∑ _s ∈ S.erase r, (1 : ℝ)
+              ≤ ∑ s ∈ S.erase r, normTrace (α r - α s) := by
+                refine Finset.sum_le_sum fun s hs => ?_
+                have hmem : s ∈ S := Finset.mem_of_mem_erase hs
+                have hne : r ≠ s := (Finset.ne_of_mem_erase hs).symm
+                exact one_le_normTrace_of_ne_zero ((hα_int r).sub (hα_int s))
+                  (sub_ne_zero.mpr (hinj r hr s hmem hne))
+            _ ≤ ∑ s ∈ S, normTrace (α r - α s) :=
+                Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset r S)
+                  fun _ _ _ => normTrace_nonneg _
+  rw [hZ1] at hsplit
+  simp only [Nat.cast_one, mul_one] at hsplit
+  linarith
 
 /-- **Theorem 9.0.1 (`theorem:lazy`)**: Let $\beta$ be a cyclotomic integer with
 $\mathscr{M}(\beta) < 9/4$. Then there exists a root of unity $\omega$ such that $\omega \beta$
@@ -250,12 +450,11 @@ theorem theorem_lazy {β : ℂ} (hβ : IsCyclotomicInt β) (hM : normTrace β < 
     let freq : Fin 5 → ℕ := fun r => (univ.filter (fun s : Fin 5 => α₀ s = α₀ r)).card
     obtain ⟨r₀, -, hr₀_max⟩ := Finset.exists_max_image univ freq Finset.univ_nonempty
     let α : Fin 5 → ℂ := fun r => α₀ r - α₀ r₀
-    have hα_int : ∀ r, IsIntegral ℤ (α r) := fun r => (hα₀_mem r).1.sub (hα₀_mem r₀).1
+    have hα_int : ∀ r, IsIntegral ℤ (α r) := fun r => (hα₀_mem r).left.sub (hα₀_mem r₀).left
     have hα_21 : ∀ r, α r ∈ Complex.cyclotomicIntermediateField 21 := fun r =>
-      sub_mem (hα₀_mem r).2 (hα₀_mem r₀).2
+      sub_mem (hα₀_mem r).right (hα₀_mem r₀).right
     have hα_cyc : ∀ r, IsCyclotomicInt (α r) := fun r =>
       isCyclotomicInt_of_mem (by norm_num) (hα_int r) (hα_21 r)
-    have hα_r0 : α r₀ = 0 := sub_self _
     have hβ'_eq : β' = ∑ r : Fin 5, α r * zeta 5 ^ r.val := by
       have hsum0 : ∑ r : Fin 5, zeta 5 ^ r.val = 0 := sum_zeta_prime_eq_zero (by decide)
       calc β' = ∑ r : Fin 5, α₀ r * zeta 5 ^ r.val := hβ'_sum
@@ -263,7 +462,7 @@ theorem theorem_lazy {β : ℂ} (hβ : IsCyclotomicInt β) (hM : normTrace β < 
             rw [hsum0, mul_zero, sub_zero]
         _ = ∑ r : Fin 5, (α₀ r - α₀ r₀) * zeta 5 ^ r.val := by
             rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-            refine Finset.sum_congr rfl fun r _ => by ring
+            exact Finset.sum_congr rfl fun r _ => by ring
     have hparseval : 8 * normTrace β' = ∑ r : Fin 5, ∑ s : Fin 5, normTrace (α r - α s) := by
       have h8 : 8 * normTrace β' = 2 * (((5 : ℕ) : ℝ) - 1) * normTrace β' := by norm_num
       rw [h8, hparseval₀]
@@ -274,20 +473,16 @@ theorem theorem_lazy {β : ℂ} (hβ : IsCyclotomicInt β) (hM : normTrace β < 
     have hZ_max : ∀ r : Fin 5, (univ.filter (fun s : Fin 5 => α s = α r)).card ≤ Z.card := by
       intro r
       have h1 : univ.filter (fun s : Fin 5 => α s = α r) =
-          univ.filter (fun s : Fin 5 => α₀ s = α₀ r) := by
-        ext s; simp [α]
+          univ.filter (fun s : Fin 5 => α₀ s = α₀ r) := by ext s; simp [α]
       have h2 : Z = univ.filter (fun s : Fin 5 => α₀ s = α₀ r₀) := by
         ext s; simp [Z, α, sub_eq_zero]
-      rw [h1, h2]
-      exact hr₀_max r (mem_univ r)
+      rw [h1, h2]; exact hr₀_max r (mem_univ r)
     have hcard_sum : S.card + Z.card = 5 := by
-      have h := Finset.card_filter_add_card_filter_not (s := (univ : Finset (Fin 5)))
-        (p := fun r : Fin 5 => α r = 0)
-      simpa [S, Z, add_comm] using h
-    have hZ_pos : 1 ≤ Z.card := Finset.card_pos.mpr ⟨r₀, by simp [Z, hα_r0]⟩
+      simpa [S, Z, add_comm] using Finset.card_filter_add_card_filter_not
+        (s := (univ : Finset (Fin 5))) (p := fun r : Fin 5 => α r = 0)
+    have hZ_pos : 1 ≤ Z.card := Finset.card_pos.mpr ⟨r₀, by simp [Z, α]⟩
     have hβ'_S : β' = ∑ r ∈ S, α r * zeta 5 ^ r.val := by
-      rw [hβ'_eq]
-      symm
+      rw [hβ'_eq]; symm
       refine Finset.sum_subset (Finset.subset_univ S) fun r _ hr => ?_
       simp only [S, mem_filter, mem_univ, true_and, not_not] at hr
       rw [hr, zero_mul]
@@ -297,13 +492,9 @@ theorem theorem_lazy {β : ℂ} (hβ : IsCyclotomicInt β) (hM : normTrace β < 
       rw [hparseval]; exact double_sum_normTrace_split α hα_cyc
     have hS_le4 : S.card ≤ 4 := by omega
     interval_cases hSc : S.card
-    · -- `X = 0`: `β' = 0`, contradicting `3 ≤ numRoots β'`
-      have hSe : S = ∅ := Finset.card_eq_zero.mp hSc
-      rw [hSe, Finset.sum_empty] at hβ'_S
-      rw [hβ'_S, numRoots_zero] at hnum3'
-      omega
-    · -- `X = 1`: rotate into `ℚ(ζ_{21})` and apply `corr_9fourths`
-      obtain ⟨r₁, hr₁⟩ := Finset.card_eq_one.mp hSc
+    · have hSe : S = ∅ := Finset.card_eq_zero.mp hSc
+      rw [hSe, Finset.sum_empty] at hβ'_S; rw [hβ'_S, numRoots_zero] at hnum3'; omega
+    · obtain ⟨r₁, hr₁⟩ := Finset.card_eq_one.mp hSc
       rw [hr₁, Finset.sum_singleton] at hβ'_S
       have hrot : zeta 5 ^ (-r₁).val * β' = α r₁ := by
         rw [hβ'_S, ← mul_assoc, mul_comm (zeta 5 ^ (-r₁).val) (α r₁), mul_assoc,
@@ -321,237 +512,23 @@ theorem theorem_lazy {β : ℂ} (hβ : IsCyclotomicInt β) (hM : normTrace β < 
       refine ⟨(ε * zeta 21 ^ r21.val)⁻¹ * zeta 5 ^ (-r₁).val, hru21.inv.mul hz5,
         Or.inr (Or.inr (Or.inl ⟨i, j, Fin.val_ne_of_ne hi0, Fin.val_ne_of_ne hj0, hij, ?_⟩))⟩
       rw [mul_assoc, hrot, hα_eq, ← mul_assoc, inv_mul_cancel₀ hru21.ne_zero, one_mul]
-    · -- `X = 2`: either sum of two roots of unity or `normTrace β' ≥ 9 / 4`
-      obtain ⟨r₁, r₂, hne12, hS2⟩ := Finset.card_eq_two.mp hSc
-      have hZ3 : Z.card = 3 := by omega
-      have hr₁_ne : α r₁ ≠ 0 := by
-        have h : r₁ ∈ S := by rw [hS2]; simp
-        simpa [S] using h
-      have hr₂_ne : α r₂ ≠ 0 := by
-        have h : r₂ ∈ S := by rw [hS2]; simp
-        simpa [S] using h
-      rw [hS2, Finset.sum_pair hne12] at hβ'_S
-      by_cases hru1 : IsRootOfUnity (α r₁) <;> by_cases hru2 : IsRootOfUnity (α r₂)
-      · refine ⟨1, isRootOfUnity_one, Or.inr (Or.inl ⟨α r₁ * zeta 5 ^ r₁.val,
-          α r₂ * zeta 5 ^ r₂.val,
-          hru1.mul ((isRootOfUnity_zeta (by norm_num)).pow _),
-          hru2.mul ((isRootOfUnity_zeta (by norm_num)).pow _), ?_⟩)⟩
-        rw [one_mul, hβ'_S]
-      · -- `α r₂` is not a root of unity, `α r₁ ≠ α r₂`
-        have hne_val : α r₁ ≠ α r₂ := fun h => hru2 (h ▸ hru1)
-        have hM1 : 1 ≤ normTrace (α r₁) := one_le_normTrace_of_ne_zero (hα_int r₁) hr₁_ne
-        have hM2 : (5 / 3 : ℝ) ≤ normTrace (α r₂) :=
-          five_thirds_le_normTrace_21_of_not_rootOfUnity (hα_int r₂) (hα_21 r₂) hr₂_ne hru2
-        have hM12 : 1 ≤ normTrace (α r₁ - α r₂) :=
-          one_le_normTrace_of_ne_zero ((hα_int r₁).sub (hα_int r₂)) (sub_ne_zero.mpr hne_val)
-        have hM21 : normTrace (α r₂ - α r₁) = normTrace (α r₁ - α r₂) := by
-          rw [← neg_sub, normTrace_neg ((hα_cyc r₁).sub (hα_cyc r₂))]
-        rw [hS2, hZ3] at hsplit
-        simp only [Finset.sum_pair hne12, sub_self, normTrace_zero, zero_add, add_zero, hM21,
-          Nat.cast_ofNat] at hsplit
-        linarith
-      · -- `α r₁` is not a root of unity, `α r₁ ≠ α r₂`
-        have hne_val : α r₁ ≠ α r₂ := fun h => hru1 (h.symm ▸ hru2)
-        have hM1 : (5 / 3 : ℝ) ≤ normTrace (α r₁) :=
-          five_thirds_le_normTrace_21_of_not_rootOfUnity (hα_int r₁) (hα_21 r₁) hr₁_ne hru1
-        have hM2 : 1 ≤ normTrace (α r₂) := one_le_normTrace_of_ne_zero (hα_int r₂) hr₂_ne
-        have hM12 : 1 ≤ normTrace (α r₁ - α r₂) :=
-          one_le_normTrace_of_ne_zero ((hα_int r₁).sub (hα_int r₂)) (sub_ne_zero.mpr hne_val)
-        have hM21 : normTrace (α r₂ - α r₁) = normTrace (α r₁ - α r₂) := by
-          rw [← neg_sub, normTrace_neg ((hα_cyc r₁).sub (hα_cyc r₂))]
-        rw [hS2, hZ3] at hsplit
-        simp only [Finset.sum_pair hne12, sub_self, normTrace_zero, zero_add, add_zero, hM21,
-          Nat.cast_ofNat] at hsplit
-        linarith
-      · -- Both `α r₁, α r₂` are not roots of unity
-        have hM1 : (5 / 3 : ℝ) ≤ normTrace (α r₁) :=
-          five_thirds_le_normTrace_21_of_not_rootOfUnity (hα_int r₁) (hα_21 r₁) hr₁_ne hru1
-        have hM2 : (5 / 3 : ℝ) ≤ normTrace (α r₂) :=
-          five_thirds_le_normTrace_21_of_not_rootOfUnity (hα_int r₂) (hα_21 r₂) hr₂_ne hru2
-        have hM12 : 0 ≤ normTrace (α r₁ - α r₂) := normTrace_nonneg _
-        have hM21 : 0 ≤ normTrace (α r₂ - α r₁) := normTrace_nonneg _
-        rw [hS2, hZ3] at hsplit
-        simp only [Finset.sum_pair hne12, sub_self, normTrace_zero, zero_add, add_zero,
-          Nat.cast_ofNat] at hsplit
-        linarith
-    · -- `X = 3`: leads to Case (4) `ζ_3^s - (ζ_5^i + ζ_5^j)`
-      obtain ⟨r₁, r₂, r₃, h12, h13, h23, hS3⟩ := Finset.card_eq_three.mp hSc
-      have hZ2 : Z.card = 2 := by omega
-      have hr₁_ne : α r₁ ≠ 0 := by
-        have h : r₁ ∈ S := by rw [hS3]; simp
-        simpa [S] using h
-      have hr₂_ne : α r₂ ≠ 0 := by
-        have h : r₂ ∈ S := by rw [hS3]; simp
-        simpa [S] using h
-      have hr₃_ne : α r₃ ≠ 0 := by
-        have h : r₃ ∈ S := by rw [hS3]; simp
-        simpa [S] using h
-      have hβ3 : β' = α r₁ * zeta 5 ^ r₁.val + α r₂ * zeta 5 ^ r₂.val +
-          α r₃ * zeta 5 ^ r₃.val := by
-        rw [hβ'_S, hS3, Finset.sum_insert (by simp [h12, h13]), Finset.sum_pair h23]; ring
-      have h4M : 4 * normTrace β' =
-          2 * (normTrace (α r₁) + normTrace (α r₂) + normTrace (α r₃)) +
-            (normTrace (α r₁ - α r₂) + normTrace (α r₁ - α r₃) + normTrace (α r₂ - α r₃)) := by
-        have h21 : normTrace (α r₂ - α r₁) = normTrace (α r₁ - α r₂) := by
-          rw [← neg_sub, normTrace_neg ((hα_cyc r₁).sub (hα_cyc r₂))]
-        have h31 : normTrace (α r₃ - α r₁) = normTrace (α r₁ - α r₃) := by
-          rw [← neg_sub, normTrace_neg ((hα_cyc r₁).sub (hα_cyc r₃))]
-        have h32 : normTrace (α r₃ - α r₂) = normTrace (α r₂ - α r₃) := by
-          rw [← neg_sub, normTrace_neg ((hα_cyc r₂).sub (hα_cyc r₃))]
-        have hr1_notin : r₁ ∉ ({r₂, r₃} : Finset (Fin 5)) := by simp [h12, h13]
-        rw [hS3, hZ2] at hsplit
-        simp only [Finset.sum_insert hr1_notin, Finset.sum_pair h23,
-          sub_self, normTrace_zero, h21, h31, h32, Nat.cast_ofNat] at hsplit
-        linarith
-      -- Not all three of `α r₁, α r₂, α r₃` are equal (by maximality of `Z.card = 2`)
-      have hnot_all_eq : ¬ (α r₁ = α r₂ ∧ α r₂ = α r₃) := by
-        rintro ⟨heq12, heq23⟩
-        have hsub : S ⊆ univ.filter (fun s : Fin 5 => α s = α r₁) := by
-          intro s hs
-          rw [hS3] at hs
-          simp only [mem_insert, mem_singleton] at hs
-          simp only [mem_filter, mem_univ, true_and]
-          rcases hs with rfl | rfl | rfl
-          · rfl
-          · exact heq12.symm
-          · exact (heq12.trans heq23).symm
-        have hcard3 : 3 ≤ (univ.filter (fun s : Fin 5 => α s = α r₁)).card := by
-          rw [← hSc]; exact Finset.card_le_card hsub
-        have hle2 := hZ_max r₁
-        omega
-      -- At least two of the three pairwise differences are nonzero
-      have hdiff_ge2 : (2 : ℝ) ≤
-          normTrace (α r₁ - α r₂) + normTrace (α r₁ - α r₃) + normTrace (α r₂ - α r₃) := by
-        have hnn12 := normTrace_nonneg (α r₁ - α r₂)
-        have hnn13 := normTrace_nonneg (α r₁ - α r₃)
-        have hnn23 := normTrace_nonneg (α r₂ - α r₃)
-        by_cases e12 : α r₁ = α r₂
-        · have e23 : α r₂ ≠ α r₃ := fun h => hnot_all_eq ⟨e12, h⟩
-          have e13 : α r₁ ≠ α r₃ := by rwa [e12]
-          have h1 := one_le_normTrace_of_ne_zero ((hα_int r₁).sub (hα_int r₃)) (sub_ne_zero.mpr e13)
-          have h2 := one_le_normTrace_of_ne_zero ((hα_int r₂).sub (hα_int r₃)) (sub_ne_zero.mpr e23)
-          linarith
-        · by_cases e13 : α r₁ = α r₃
-          · have e23 : α r₂ ≠ α r₃ := fun h => e12 (e13.trans h.symm)
-            have h1 := one_le_normTrace_of_ne_zero ((hα_int r₁).sub (hα_int r₂))
-              (sub_ne_zero.mpr e12)
-            have h2 := one_le_normTrace_of_ne_zero ((hα_int r₂).sub (hα_int r₃))
-              (sub_ne_zero.mpr e23)
-            linarith
-          · have h1 := one_le_normTrace_of_ne_zero ((hα_int r₁).sub (hα_int r₂))
-              (sub_ne_zero.mpr e12)
-            have h2 := one_le_normTrace_of_ne_zero ((hα_int r₁).sub (hα_int r₃))
-              (sub_ne_zero.mpr e13)
-            linarith
-      -- All three must be roots of unity (else `4 M(β') ≥ 2(1 + 1 + 5/3) + 2 = 28/3 > 9`)
-      have hM1_ge1 : 1 ≤ normTrace (α r₁) := one_le_normTrace_of_ne_zero (hα_int r₁) hr₁_ne
-      have hM2_ge1 : 1 ≤ normTrace (α r₂) := one_le_normTrace_of_ne_zero (hα_int r₂) hr₂_ne
-      have hM3_ge1 : 1 ≤ normTrace (α r₃) := one_le_normTrace_of_ne_zero (hα_int r₃) hr₃_ne
-      have hru1 : IsRootOfUnity (α r₁) := by
-        by_contra hnr
-        have h := five_thirds_le_normTrace_21_of_not_rootOfUnity (hα_int r₁) (hα_21 r₁) hr₁_ne hnr
-        linarith
-      have hru2 : IsRootOfUnity (α r₂) := by
-        by_contra hnr
-        have h := five_thirds_le_normTrace_21_of_not_rootOfUnity (hα_int r₂) (hα_21 r₂) hr₂_ne hnr
-        linarith
-      have hru3 : IsRootOfUnity (α r₃) := by
-        by_contra hnr
-        have h := five_thirds_le_normTrace_21_of_not_rootOfUnity (hα_int r₃) (hα_21 r₃) hr₃_ne hnr
-        linarith
-      rw [normTrace_rootOfUnity hru1, normTrace_rootOfUnity hru2,
-        normTrace_rootOfUnity hru3] at h4M
-      -- At least two of `α r₁, α r₂, α r₃` must coincide
-      by_cases e23 : α r₂ = α r₃
-      · have e12 : α r₁ ≠ α r₂ := fun h => hnot_all_eq ⟨h, e23⟩
-        have h4M' : 4 * normTrace β' = 6 + 2 * normTrace (α r₁ - α r₂) := by
-          rw [← e23, sub_self, normTrace_zero] at h4M; linarith
-        obtain ⟨ω', hω', s, i, j, hs, hi0, hj0, hij, heq⟩ :=
-          theorem_lazy_case3_pair h12 h13 h23 hβ3 e23 e12 hru1 hru2 h4M' hM'
-        exact ⟨ω', hω', Or.inr (Or.inr (Or.inr ⟨s, i, j, hs, hi0, hj0, hij, heq⟩))⟩
-      · by_cases e13 : α r₁ = α r₃
-        · have e21 : α r₂ ≠ α r₁ := fun h => hnot_all_eq ⟨h.symm, h.trans e13⟩
-          have hβ3' : β' = α r₂ * zeta 5 ^ r₂.val + α r₁ * zeta 5 ^ r₁.val +
-              α r₃ * zeta 5 ^ r₃.val := by rw [hβ3]; ring
-          have h4M' : 4 * normTrace β' = 6 + 2 * normTrace (α r₂ - α r₁) := by
-            have hsym : normTrace (α r₂ - α r₁) = normTrace (α r₁ - α r₂) := by
-              rw [← neg_sub, normTrace_neg ((hα_cyc r₁).sub (hα_cyc r₂))]
-            rw [e13, sub_self, normTrace_zero] at h4M
-            rw [← e13] at h4M; linarith
-          obtain ⟨ω', hω', s, i, j, hs, hi0, hj0, hij, heq⟩ :=
-            theorem_lazy_case3_pair h12.symm h23 h13 hβ3' e13 e21 hru2 hru1 h4M' hM'
-          exact ⟨ω', hω', Or.inr (Or.inr (Or.inr ⟨s, i, j, hs, hi0, hj0, hij, heq⟩))⟩
-        · by_cases e12 : α r₁ = α r₂
-          · have e31 : α r₃ ≠ α r₁ := fun h => e13 h.symm
-            have hβ3' : β' = α r₃ * zeta 5 ^ r₃.val + α r₁ * zeta 5 ^ r₁.val +
-                α r₂ * zeta 5 ^ r₂.val := by rw [hβ3]; ring
-            have h4M' : 4 * normTrace β' = 6 + 2 * normTrace (α r₃ - α r₁) := by
-              have hsym : normTrace (α r₃ - α r₁) = normTrace (α r₁ - α r₃) := by
-                rw [← neg_sub, normTrace_neg ((hα_cyc r₁).sub (hα_cyc r₃))]
-              rw [e12, sub_self, normTrace_zero] at h4M
-              rw [← e12] at h4M; linarith
-            obtain ⟨ω', hω', s, i, j, hs, hi0, hj0, hij, heq⟩ :=
-              theorem_lazy_case3_pair h13.symm h23.symm h12 hβ3' e12 e31 hru3 hru1 h4M' hM'
-            exact ⟨ω', hω', Or.inr (Or.inr (Or.inr ⟨s, i, j, hs, hi0, hj0, hij, heq⟩))⟩
-          · -- All three pairwise distinct: `4 M(β') ≥ 6 + 3 = 9`
-            have h1 := one_le_normTrace_of_ne_zero ((hα_int r₁).sub (hα_int r₂))
-              (sub_ne_zero.mpr e12)
-            have h2 := one_le_normTrace_of_ne_zero ((hα_int r₁).sub (hα_int r₃))
-              (sub_ne_zero.mpr e13)
-            have h3 := one_le_normTrace_of_ne_zero ((hα_int r₂).sub (hα_int r₃))
-              (sub_ne_zero.mpr e23)
-            linarith
-    · -- `X = 4`: `Z.card = 1`, so all 4 nonzero `α r` are distinct and `8 M(β') ≥ 20`
-      have hZ1 : Z.card = 1 := by omega
-      have hinj : ∀ r ∈ S, ∀ s ∈ S, r ≠ s → α r ≠ α s := by
-        intro r _ s _ hrs heq
-        have hsub : ({r, s} : Finset (Fin 5)) ⊆ univ.filter (fun t : Fin 5 => α t = α r) := by
-          intro t ht
-          simp only [mem_insert, mem_singleton] at ht
-          simp only [mem_filter, mem_univ, true_and]
-          rcases ht with rfl | rfl
-          · rfl
-          · exact heq.symm
-        have h2 : 2 ≤ (univ.filter (fun t : Fin 5 => α t = α r)).card := by
-          rw [← Finset.card_pair hrs]; exact Finset.card_le_card hsub
-        have hle1 := hZ_max r
-        omega
-      have hS_ge4 : (4 : ℝ) ≤ ∑ r ∈ S, normTrace (α r) := by
-        calc (4 : ℝ) = ∑ _r ∈ S, (1 : ℝ) := by rw [Finset.sum_const, hSc]; norm_num
-          _ ≤ ∑ r ∈ S, normTrace (α r) := Finset.sum_le_sum fun r hr =>
-              one_le_normTrace_of_ne_zero (hα_int r) (by simpa [S] using hr)
-      have hSS_ge12 : (12 : ℝ) ≤ ∑ r ∈ S, ∑ s ∈ S, normTrace (α r - α s) := by
-        calc (12 : ℝ) = ∑ r ∈ S, ∑ s ∈ S.erase r, (1 : ℝ) := by
-              have h1 : ∀ r ∈ S, ∑ _s ∈ S.erase r, (1 : ℝ) = 3 := fun r hr => by
-                rw [Finset.sum_const, Finset.card_erase_of_mem hr, hSc]; norm_num
-              rw [Finset.sum_congr rfl h1, Finset.sum_const, hSc]; norm_num
-          _ ≤ ∑ r ∈ S, ∑ s ∈ S, normTrace (α r - α s) := by
-              refine Finset.sum_le_sum fun r hr => ?_
-              calc ∑ _s ∈ S.erase r, (1 : ℝ)
-                  ≤ ∑ s ∈ S.erase r, normTrace (α r - α s) := by
-                    refine Finset.sum_le_sum fun s hs => ?_
-                    have hmem : s ∈ S := Finset.mem_of_mem_erase hs
-                    have hne : r ≠ s := (Finset.ne_of_mem_erase hs).symm
-                    exact one_le_normTrace_of_ne_zero ((hα_int r).sub (hα_int s))
-                      (sub_ne_zero.mpr (hinj r hr s hmem hne))
-                _ ≤ ∑ s ∈ S, normTrace (α r - α s) :=
-                    Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset r S)
-                      fun _ _ _ => normTrace_nonneg _
-      rw [hZ1] at hsplit
-      simp only [Nat.cast_one, mul_one] at hsplit
-      linarith
-  · -- `numRoots β ≤ 2`: cases (1) and (2) directly
-    have hle2 : numRoots β ≤ 2 := by omega
+    · obtain ⟨u, v, hu, hv, huv⟩ := discreteTrace_lazy_case2 hα_int hα_21 hα_cyc rfl
+        hSc (by omega) hβ'_S hsplit hM'
+      exact ⟨1, isRootOfUnity_one, Or.inr (Or.inl ⟨u, v, hu, hv, by rw [one_mul, huv]⟩)⟩
+    · obtain ⟨ω', hω', s, i, j, hs, hi0, hj0, hij, heq⟩ := discreteTrace_lazy_case3
+        hα_int hα_21 hα_cyc rfl hZ_max hSc (by omega) hβ'_S hsplit hM'
+      exact ⟨ω', hω', Or.inr (Or.inr (Or.inr ⟨s, i, j, hs, hi0, hj0, hij, heq⟩))⟩
+    · exact absurd (discreteTrace_lazy_case4 hα_int rfl hZ_max hSc (by omega) hsplit hM') id
+  · have hle2 : numRoots β ≤ 2 := by omega
     interval_cases hnr : numRoots β
-    · have h0 : β = 0 := (numRoots_eq_zero_iff hβ).mp hnr
-      exact ⟨1, isRootOfUnity_one, Or.inl (Or.inl (by simp [h0]))⟩
+    · exact ⟨1, isRootOfUnity_one, Or.inl (Or.inl (by simp [(numRoots_eq_zero_iff hβ).mp hnr]))⟩
     · have hru : IsRootOfUnity β := (numRoots_eq_one_iff hβ).mp hnr
       exact ⟨β⁻¹, hru.inv, Or.inl (Or.inr (inv_mul_cancel₀ hru.ne_zero))⟩
     · have hmem2 : ∃ f : Fin 2 → ℂ, (∀ i, IsRootOfUnity (f i)) ∧ β = ∑ i, f i := by
         rw [← hnr]; exact numRoots_mem_of_isCyclotomicInt hβ
       obtain ⟨f, hf, hsum⟩ := hmem2
-      refine ⟨1, isRootOfUnity_one, Or.inr (Or.inl ⟨f 0, f 1, hf 0, hf 1, ?_⟩)⟩
-      rw [one_mul, hsum, Fin.sum_univ_two]
+      exact ⟨1, isRootOfUnity_one,
+        Or.inr (Or.inl ⟨f 0, f 1, hf 0, hf 1, by rw [one_mul, hsum, Fin.sum_univ_two]⟩)⟩
 
 /-! ### 2. Helpers for Corollary 9.0.3 (`corr_94`) -/
 
@@ -631,17 +608,17 @@ private lemma sum_units_zeta_pow_eq_ramanujanSum {n : ℕ} [NeZero n] (hn : 0 < 
       · exact ZMod.val_injective n heq)
     (fun a ha => by
       simp only [mem_filter, mem_Icc] at ha
-      let u : (ZMod n)ˣ := ZMod.unitOfCoprime a ha.2
+      let u : (ZMod n)ˣ := ZMod.unitOfCoprime a ha.right
       refine ⟨u, mem_univ u, ?_⟩
       by_cases han : a = n
       · subst han
-        have ha1 : a = 1 := by simpa using ha.2
+        have ha1 : a = 1 := by simpa using ha.right
         subst ha1
         have hv : (u : ZMod 1).val = 0 := by have := ZMod.val_lt (u : ZMod 1); omega
         simp [hv]
       · have hv : (u : ZMod n).val = a := by
           simp only [u, ZMod.coe_unitOfCoprime]
-          exact ZMod.val_natCast_of_lt (lt_of_le_of_ne ha.1.2 han)
+          exact ZMod.val_natCast_of_lt (lt_of_le_of_ne ha.left.right han)
         have hne0 : a ≠ 0 := by omega
         simp [hv, hne0])
     (fun u _ => by
@@ -828,16 +805,17 @@ private lemma four_moebius_add_two_ramanujan_nonneg_small {n : ℕ}
   have hnsq_of : ∀ m k : ℕ, 1 < k → k * k ∣ m → μ m = 0 := fun m k hk hd =>
     ArithmeticFunction.moebius_eq_zero_of_not_squarefree fun hsf =>
       (Nat.isUnit_iff.not.mpr (by omega)) (hsf k hd)
+  have hdiv2 : Nat.divisors 2 = {1, 2} := by decide
+  have hdiv1 : Nat.divisors 1 = {1} := by decide
   rcases hn with rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · simp [PaperLib.Nat.ramanujanSum_one_left]
-  · rw [PaperLib.Nat.ramanujanSum_def, show Nat.gcd 8 2 = 2 by decide,
-      show Nat.divisors 2 = {1, 2} by decide, Finset.sum_pair (by decide : (1 : ℕ) ≠ 2)]
+  · rw [PaperLib.Nat.ramanujanSum_def, show Nat.gcd 8 2 = 2 by decide, hdiv2,
+      Finset.sum_pair (by decide : (1 : ℕ) ≠ 2)]
     simp [hnsq_of 8 2 (by decide) (by decide), hnsq_of 4 2 (by decide) (by decide)]
-  · rw [PaperLib.Nat.ramanujanSum_def, show Nat.gcd 9 2 = 1 by decide,
-      show Nat.divisors 1 = {1} by decide, Finset.sum_singleton]
+  · rw [PaperLib.Nat.ramanujanSum_def, show Nat.gcd 9 2 = 1 by decide, hdiv1, Finset.sum_singleton]
     simp [hnsq_of 9 3 (by decide) (by decide)]
-  · rw [PaperLib.Nat.ramanujanSum_def, show Nat.gcd 10 2 = 2 by decide,
-      show Nat.divisors 2 = {1, 2} by decide, Finset.sum_pair (by decide : (1 : ℕ) ≠ 2)]
+  · rw [PaperLib.Nat.ramanujanSum_def, show Nat.gcd 10 2 = 2 by decide, hdiv2,
+      Finset.sum_pair (by decide : (1 : ℕ) ≠ 2)]
     have h10 : μ 10 = 1 := by
       rw [show (10 : ℕ) = 2 * 5 by norm_num,
         ArithmeticFunction.isMultiplicative_moebius.map_mul_of_coprime (by decide),
@@ -846,8 +824,8 @@ private lemma four_moebius_add_two_ramanujan_nonneg_small {n : ℕ}
       norm_num
     have h5 : μ 5 = -1 := ArithmeticFunction.moebius_apply_prime (by decide)
     simp [h10, h5]
-  · rw [PaperLib.Nat.ramanujanSum_def, show Nat.gcd 12 2 = 2 by decide,
-      show Nat.divisors 2 = {1, 2} by decide, Finset.sum_pair (by decide : (1 : ℕ) ≠ 2)]
+  · rw [PaperLib.Nat.ramanujanSum_def, show Nat.gcd 12 2 = 2 by decide, hdiv2,
+      Finset.sum_pair (by decide : (1 : ℕ) ≠ 2)]
     have h6 : μ 6 = 1 := by
       rw [show (6 : ℕ) = 2 * 3 by norm_num,
         ArithmeticFunction.isMultiplicative_moebius.map_mul_of_coprime (by decide),
@@ -855,8 +833,8 @@ private lemma four_moebius_add_two_ramanujan_nonneg_small {n : ℕ}
         ArithmeticFunction.moebius_apply_prime Nat.prime_three]
       norm_num
     simp [hnsq_of 12 2 (by decide) (by decide), h6]
-  · rw [PaperLib.Nat.ramanujanSum_def, show Nat.gcd 14 2 = 2 by decide,
-      show Nat.divisors 2 = {1, 2} by decide, Finset.sum_pair (by decide : (1 : ℕ) ≠ 2)]
+  · rw [PaperLib.Nat.ramanujanSum_def, show Nat.gcd 14 2 = 2 by decide, hdiv2,
+      Finset.sum_pair (by decide : (1 : ℕ) ≠ 2)]
     have h14 : μ 14 = 1 := by
       rw [show (14 : ℕ) = 2 * 7 by norm_num,
         ArithmeticFunction.isMultiplicative_moebius.map_mul_of_coprime (by decide),
@@ -865,8 +843,8 @@ private lemma four_moebius_add_two_ramanujan_nonneg_small {n : ℕ}
       norm_num
     have h7 : μ 7 = -1 := ArithmeticFunction.moebius_apply_prime (by decide)
     simp [h14, h7]
-  · rw [PaperLib.Nat.ramanujanSum_def, show Nat.gcd 18 2 = 2 by decide,
-      show Nat.divisors 2 = {1, 2} by decide, Finset.sum_pair (by decide : (1 : ℕ) ≠ 2)]
+  · rw [PaperLib.Nat.ramanujanSum_def, show Nat.gcd 18 2 = 2 by decide, hdiv2,
+      Finset.sum_pair (by decide : (1 : ℕ) ≠ 2)]
     simp [hnsq_of 18 3 (by decide) (by decide), hnsq_of 9 3 (by decide) (by decide)]
 
 /-- For `n ∈ {2, 3, 4, 5, 6}`, `1 + ζ_n + ζ_n⁻¹` has `numRoots ≤ 2`. -/
@@ -898,6 +876,7 @@ private lemma numRoots_one_add_zeta_add_inv_le_two {n : ℕ}
     exact (numRoots_eq_one_iff IsCyclotomicInt.one).mpr isRootOfUnity_one |>.le.trans (by norm_num)
   · have hsum5 : ∑ r : Fin 5, zeta 5 ^ r.val = 0 := sum_zeta_prime_eq_zero (by decide)
     rw [Fin.sum_univ_five] at hsum5
+    -- Evaluate `Fin 5` indices and `zeta 5 ^ 0 = 1`
     change 1 + zeta 5 ^ 1 + zeta 5 ^ 2 + zeta 5 ^ 3 + zeta 5 ^ 4 = 0 at hsum5
     have hinv5 : (zeta 5)⁻¹ = zeta 5 ^ 4 := by
       have h : zeta 5 ^ 4 * zeta 5 = 1 := by
@@ -958,6 +937,7 @@ private lemma one_add_root_add_inv_conj_seven {ζ : ℂ} (hζ : IsRootOfUnity ζ
     rw [normTrace_one_add_zeta_add_inv hn, div_lt_iff₀ hpos] at hMn
     linarith
   have hn7 : n = 7 := by
+    -- Fold `orderOf ζ` into the local binding `n` in `hmem`
     change n ∈ ({1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 18} : Finset ℕ) at hmem
     simp only [mem_insert, mem_singleton] at hmem
     rcases hmem with h | h | h | h | h | h | h | h | h | h | h | h | h
@@ -1018,6 +998,146 @@ private lemma eq_one_or_neg_one_of_im_zero {z : ℂ} (hz : IsRootOfUnity z) (him
   · left; exact Complex.ext h1 (by simp [him])
   · right; exact Complex.ext h1 (by simp [him])
 
+/-- Minimal 6-term vanishing sum case of `real_numRoots_three_cases`: `∑ ξ_i` is Galois conjugate
+to `eta3`. -/
+private lemma discreteTrace_real_numRoots_three_minimal {β : ℂ} {ξ : Fin 3 → ℂ} {f : Fin 6 → ℂ}
+    (hξ : ∀ i, IsRootOfUnity (ξ i)) (hβ_sum : β = ∑ i, ξ i)
+    (hf_def : f = fun k =>
+      if hk : k.val < 3 then ξ ⟨k.val, hk⟩ else -(ξ ⟨k.val - 3, by omega⟩)⁻¹)
+    (hmin : rootsOfUnity.IsMinimalVanishingRootSum f) :
+    IsGaloisConjugate β eta3 := by
+  have hpoo := theorem_poo hmin (by norm_num : 0 < 6) (by norm_num : 6 ≤ 10) ⟨3, rfl⟩
+  have heq6 : EqUpToRotPerm f pooSum6 := by
+    rcases hpoo with ⟨h2, -⟩ | ⟨-, h6⟩ | ⟨h8, -⟩ | ⟨h10, -⟩
+    · omega
+    · exact h6
+    · omega
+    · omega
+  obtain ⟨ρ, σ, hρ, hσ⟩ := eqUpToRotPerm_iff.mp heq6
+  have hm : (univ.val.map fun i : Fin 3 => ρ * ξ i) +
+      (univ.val.map fun i : Fin 3 => -(ρ * (ξ i)⁻¹)) = univ.val.map pooSum6 := by
+    have hmap_f : (univ.val.map fun k : Fin 6 => ρ * f k) = univ.val.map pooSum6 := by
+      calc (univ.val.map fun k : Fin 6 => ρ * f k)
+          = univ.val.map (fun k : Fin 6 => pooSum6 (σ k)) := by congr 1; ext k; exact hσ k
+        _ = (univ.val.map σ).map pooSum6 := by rw [Multiset.map_map]; rfl
+        _ = univ.val.map pooSum6 := by
+            congr 1
+            have hfin : Finset.univ.map σ.toEmbedding = Finset.univ := by ext x; simp
+            have hval := congr_arg Finset.val hfin
+            simp only [Finset.map_val] at hval
+            exact hval
+    rw [← hmap_f]
+    have h6 : (univ : Finset (Fin 6)).val =
+        ((univ : Finset (Fin 3)).val.map (Fin.castAdd 3)) +
+        ((univ : Finset (Fin 3)).val.map (fun i => Fin.addNat i 3)) := by decide
+    rw [h6, Multiset.map_add, Multiset.map_map, Multiset.map_map]
+    apply congr_arg₂ (· + ·)
+    · refine Multiset.map_congr rfl fun i _ => ?_
+      simp [hf_def, Fin.castAdd]
+    · refine Multiset.map_congr rfl fun i _ => ?_
+      have hnot : ¬ (i.val + 3 < 3) := by omega
+      simp only [Function.comp_apply, Fin.val_addNat, hf_def, hnot, ↓reduceDIte, Nat.add_sub_cancel]
+      ring
+  rw [hβ_sum]
+  exact real_case_pooSum6 hξ hρ hm
+
+/-- Splitting a subsum `T ⊆ Fin 6` of `f` into its `Fin 3` positive and conjugate parts. -/
+private lemma discreteTrace_real_numRoots_three_subsum {ξ : Fin 3 → ℂ} {f : Fin 6 → ℂ}
+    (hf_def : f = fun k =>
+      if hk : k.val < 3 then ξ ⟨k.val, hk⟩ else -(ξ ⟨k.val - 3, by omega⟩)⁻¹)
+    {T : Finset (Fin 6)} {A B : Finset (Fin 3)}
+    (hA_def : A = univ.filter (fun i : Fin 3 => (⟨i.val, by omega⟩ : Fin 6) ∈ T))
+    (hB_def : B = univ.filter (fun j : Fin 3 => (⟨j.val + 3, by omega⟩ : Fin 6) ∈ T))
+    (hTsum : ∑ k ∈ T, f k = 0) :
+    (∑ i ∈ A, ξ i) - ∑ j ∈ B, (ξ j)⁻¹ = 0 ∧ A.card + B.card = T.card := by
+  have hTA : T.filter (fun k : Fin 6 => k.val < 3) =
+      A.image (fun i : Fin 3 => (⟨i.val, by omega⟩ : Fin 6)) := by
+    ext k; simp only [hA_def, mem_filter, mem_image, mem_univ, true_and]
+    exact ⟨fun ⟨hkT, hk3⟩ => ⟨⟨k.val, hk3⟩, hkT, rfl⟩, fun ⟨i, hiT, h⟩ => h ▸ ⟨hiT, i.isLt⟩⟩
+  have hTB : T.filter (fun k : Fin 6 => ¬ k.val < 3) =
+      B.image (fun j : Fin 3 => (⟨j.val + 3, by omega⟩ : Fin 6)) := by
+    ext k; simp only [hB_def, mem_filter, mem_image, mem_univ, true_and]
+    constructor
+    · rintro ⟨hkT, hk3⟩
+      refine ⟨⟨k.val - 3, by omega⟩, ?_, Fin.ext (by dsimp; omega)⟩
+      convert hkT using 1; exact Fin.ext (by dsimp; omega)
+    · rintro ⟨j, hjT, rfl⟩; exact ⟨hjT, by dsimp; omega⟩
+  have hinjA : Function.Injective (fun i : Fin 3 => (⟨i.val, by omega⟩ : Fin 6)) :=
+    fun _ _ h => Fin.ext (by simpa using h)
+  have hinjB : Function.Injective (fun j : Fin 3 => (⟨j.val + 3, by omega⟩ : Fin 6)) :=
+    fun _ _ h => Fin.ext (by have := congr_arg Fin.val h; dsimp at this; omega)
+  constructor
+  · have hsplitT := (Finset.sum_filter_add_sum_filter_not T (fun k : Fin 6 => k.val < 3) f).symm
+    rw [hTsum, hTA, hTB, Finset.sum_image (fun _ _ _ _ h => hinjA h),
+      Finset.sum_image (fun _ _ _ _ h => hinjB h)] at hsplitT
+    have hsumA : ∑ i ∈ A, f ⟨i.val, by omega⟩ = ∑ i ∈ A, ξ i :=
+      Finset.sum_congr rfl fun i _ => by simp [hf_def, i.isLt]
+    have hsumB : ∑ j ∈ B, f ⟨j.val + 3, by omega⟩ = -∑ j ∈ B, (ξ j)⁻¹ := by
+      rw [← Finset.sum_neg_distrib]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      have hnot : ¬ (j.val + 3 < 3) := by omega
+      simp only [hf_def, hnot, ↓reduceDIte, Nat.add_sub_cancel]
+    rw [hsumA, hsumB, ← sub_eq_add_neg] at hsplitT
+    exact hsplitT.symm
+  · have h1 := Finset.card_filter_add_card_filter_not (s := T) (p := fun k : Fin 6 => k.val < 3)
+    rw [hTA, hTB, Finset.card_image_of_injective _ hinjA,
+      Finset.card_image_of_injective _ hinjB] at h1
+    exact h1
+
+/-- Case `A = {a}`, `B = {b}` of `real_numRoots_three_cases`: `ξ a = (ξ b)⁻¹` forces
+`β = ±(1 + ζ + ζ⁻¹)`. -/
+private lemma discreteTrace_real_numRoots_three_one_one {β : ℂ} {ξ : Fin 3 → ℂ} {a b : Fin 3}
+    (hξ : ∀ i, IsRootOfUnity (ξ i)) (hreal : β.im = 0) (hnum : numRoots β = 3)
+    (hβ_sum : β = ∑ i, ξ i) (hab_eq : ξ a = (ξ b)⁻¹) :
+    ∃ ζ : ℂ, IsRootOfUnity ζ ∧ (β = 1 + ζ + ζ⁻¹ ∨ β = -(1 + ζ + ζ⁻¹)) := by
+  by_cases hab : a = b
+  · subst hab
+    have hreal_a : (ξ a).im = 0 := by
+      have hstar : star (ξ a) = ξ a := by rw [(hξ a).star_eq_inv, ← hab_eq]
+      exact Complex.conj_eq_iff_im.mp hstar
+    have hpm := eq_one_or_neg_one_of_im_zero (hξ a) hreal_a
+    have hpair : ∃ x y : Fin 3, x ≠ y ∧ a ≠ x ∧ a ≠ y ∧
+        univ = ({a, x, y} : Finset (Fin 3)) := by
+      fin_cases a
+      · exact ⟨1, 2, by decide, by decide, by decide, by decide⟩
+      · exact ⟨0, 2, by decide, by decide, by decide, by decide⟩
+      · exact ⟨0, 1, by decide, by decide, by decide, by decide⟩
+    obtain ⟨x, y, hxy, hax, hay, huniv3⟩ := hpair
+    have hβ3 : β = ξ a + (ξ x + ξ y) := by
+      rw [hβ_sum, huniv3]
+      have ha_notin : a ∉ ({x, y} : Finset (Fin 3)) := by simp [hax, hay]
+      rw [Finset.sum_insert ha_notin, Finset.sum_pair hxy]
+    have him_xy : (ξ x + ξ y).im = 0 := by
+      have h := congr_arg Complex.im hβ3
+      rw [hreal, add_im, hreal_a, zero_add] at h
+      exact h.symm
+    rcases eq_neg_or_inv_of_add_im_eq_zero (hξ x) (hξ y) him_xy with h0 | hinv
+    · have hle1 : numRoots β ≤ 1 := by
+        rw [hβ3, h0, add_zero]
+        exact ((numRoots_eq_one_iff (IsCyclotomicInt.of_isRootOfUnity (hξ a))).mpr (hξ a)).le
+      omega
+    · rcases hpm with ha1 | ha1
+      · exact ⟨ξ x, hξ x, Or.inl (by rw [hβ3, ha1, hinv]; ring)⟩
+      · exact ⟨-(ξ x), (hξ x).neg, Or.inr (by rw [hβ3, ha1, hinv, inv_neg]; ring)⟩
+  · have hc_ex : ∃ c : Fin 3, c ≠ a ∧ c ≠ b ∧ univ = ({c, a, b} : Finset (Fin 3)) := by
+      fin_cases a <;> fin_cases b <;> first | exact absurd rfl hab |
+        (first | exact ⟨2, by decide, by decide, by decide⟩
+               | exact ⟨1, by decide, by decide, by decide⟩
+               | exact ⟨0, by decide, by decide, by decide⟩)
+    obtain ⟨c, hca, hcb, huniv3⟩ := hc_ex
+    have hβ3 : β = ξ c + (ξ b + (ξ b)⁻¹) := by
+      rw [hβ_sum, huniv3]
+      have hc_notin : c ∉ ({a, b} : Finset (Fin 3)) := by simp [hca, hcb]
+      rw [Finset.sum_insert hc_notin, Finset.sum_pair hab, hab_eq]; ring
+    have him_ab : (ξ b + (ξ b)⁻¹).im = 0 := by rw [← (hξ b).star_eq_inv]; simp
+    have him_c : (ξ c).im = 0 := by
+      have h := congr_arg Complex.im hβ3
+      rw [hreal, add_im, him_ab, add_zero] at h
+      exact h.symm
+    rcases eq_one_or_neg_one_of_im_zero (hξ c) him_c with hc1 | hc1
+    · exact ⟨ξ b, hξ b, Or.inl (by rw [hβ3, hc1]; ring)⟩
+    · exact ⟨-(ξ b), (hξ b).neg, Or.inr (by rw [hβ3, hc1, inv_neg]; ring)⟩
+
 /-- Real cyclotomic integers with `numRoots β = 3` (the `k = 3` case of Lemma 4.1.3): either
 `β = ±(1 + ζ + ζ⁻¹)` for a root of unity `ζ`, or `β` is Galois conjugate to `eta3`. -/
 private lemma real_numRoots_three_cases {β : ℂ} (hβ : IsCyclotomicInt β) (hreal : β.im = 0)
@@ -1035,60 +1155,20 @@ private lemma real_numRoots_three_cases {β : ℂ} (hβ : IsCyclotomicInt β) (h
     · exact (hξ _).inv.neg
   have hstar_β : star β = β := Complex.conj_eq_iff_im.mpr hreal
   have hsum_f : ∑ k : Fin 6, f k = 0 := by
-    have hsplit : ∑ k : Fin 6, f k =
-        (∑ i : Fin 3, ξ i) + ∑ i : Fin 3, -(ξ i)⁻¹ := by
+    have hsplit : ∑ k : Fin 6, f k = (∑ i : Fin 3, ξ i) + ∑ i : Fin 3, -(ξ i)⁻¹ := by
       rw [Fin.sum_univ_six, Fin.sum_univ_three, Fin.sum_univ_three]
       simp only [f, Fin.val_zero, Fin.val_one, Fin.val_two]
       norm_num; ring
     have hstar_sum : ∑ i : Fin 3, (ξ i)⁻¹ = star β := by
       rw [hβ_sum, star_sum]
-      refine Finset.sum_congr rfl fun i _ => (hξ i).star_eq_inv.symm
+      exact Finset.sum_congr rfl fun i _ => (hξ i).star_eq_inv.symm
     rw [hsplit, ← hβ_sum, Finset.sum_neg_distrib, hstar_sum, hstar_β, add_neg_cancel]
   have hvan : rootsOfUnity.IsVanishingRootSum f :=
     rootsOfUnity.isVanishingRootSum_iff.mpr
       ⟨fun k => isRootOfUnity_iff_isOfFinOrder.mp (hf_ru k), hsum_f⟩
   by_cases hmin : rootsOfUnity.IsMinimalVanishingRootSum f
-  · -- Minimal 6-term vanishing sum: apply `theorem_poo` + `real_case_pooSum6`
-    have hpoo := theorem_poo hmin (by norm_num : 0 < 6) (by norm_num : 6 ≤ 10) ⟨3, rfl⟩
-    have heq6 : EqUpToRotPerm f pooSum6 := by
-      rcases hpoo with ⟨h2, -⟩ | ⟨-, h6⟩ | ⟨h8, -⟩ | ⟨h10, -⟩
-      · omega
-      · exact h6
-      · omega
-      · omega
-    obtain ⟨ρ, σ, hρ, hσ⟩ := eqUpToRotPerm_iff.mp heq6
-    have hm : (univ.val.map fun i : Fin 3 => ρ * ξ i) +
-        (univ.val.map fun i : Fin 3 => -(ρ * (ξ i)⁻¹)) = univ.val.map pooSum6 := by
-      have hmap_f : (univ.val.map fun k : Fin 6 => ρ * f k) = univ.val.map pooSum6 := by
-        calc (univ.val.map fun k : Fin 6 => ρ * f k)
-            = univ.val.map (fun k : Fin 6 => pooSum6 (σ k)) := by
-              congr 1; ext k; exact hσ k
-          _ = (univ.val.map σ).map pooSum6 := by rw [Multiset.map_map]; rfl
-          _ = univ.val.map pooSum6 := by
-              congr 1
-              have hfin : Finset.univ.map σ.toEmbedding = Finset.univ := by
-                ext x; simp
-              have hval := congr_arg Finset.val hfin
-              simp only [Finset.map_val] at hval
-              exact hval
-      rw [← hmap_f]
-      have h6 : (univ : Finset (Fin 6)).val =
-          ((univ : Finset (Fin 3)).val.map (Fin.castAdd 3)) +
-          ((univ : Finset (Fin 3)).val.map (fun i => Fin.addNat i 3)) := by
-        decide
-      rw [h6, Multiset.map_add, Multiset.map_map, Multiset.map_map]
-      apply congr_arg₂ (· + ·)
-      · refine Multiset.map_congr rfl fun i _ => ?_
-        simp [f, Fin.castAdd]
-      · refine Multiset.map_congr rfl fun i _ => ?_
-        have hnot : ¬ (i.val + 3 < 3) := by omega
-        simp only [Function.comp_apply, Fin.val_addNat, f, hnot, ↓reduceDIte, Nat.add_sub_cancel]
-        ring
-    right
-    rw [hβ_sum]
-    exact real_case_pooSum6 hξ hρ hm
-  · -- Non-minimal: extract nonempty subsum `T` with `1 ≤ T.card ≤ 3`
-    rw [rootsOfUnity.isMinimalVanishingRootSum_iff] at hmin
+  · exact Or.inr (discreteTrace_real_numRoots_three_minimal hξ hβ_sum rfl hmin)
+  · rw [rootsOfUnity.isMinimalVanishingRootSum_iff] at hmin
     push Not at hmin
     obtain ⟨T₀, hT₀_ne, hT₀_univ, hT₀_sum⟩ := hmin hvan
     have hT₀_lt6 : T₀.card < 6 :=
@@ -1103,57 +1183,8 @@ private lemma real_numRoots_three_cases {β : ℂ} (hβ : IsCyclotomicInt β) (h
     obtain ⟨T, hT1, hT3, hTsum⟩ := hT_ex
     let A : Finset (Fin 3) := univ.filter (fun i : Fin 3 => (⟨i.val, by omega⟩ : Fin 6) ∈ T)
     let B : Finset (Fin 3) := univ.filter (fun j : Fin 3 => (⟨j.val + 3, by omega⟩ : Fin 6) ∈ T)
-    have hAB_sum : (∑ i ∈ A, ξ i) - ∑ j ∈ B, (ξ j)⁻¹ = 0 := by
-      have hTA : T.filter (fun k : Fin 6 => k.val < 3) =
-          A.image (fun i : Fin 3 => (⟨i.val, by omega⟩ : Fin 6)) := by
-        ext k; simp only [A, mem_filter, mem_image, mem_univ, true_and]
-        constructor
-        · rintro ⟨hkT, hk3⟩; exact ⟨⟨k.val, hk3⟩, hkT, rfl⟩
-        · rintro ⟨i, hiT, rfl⟩; exact ⟨hiT, i.isLt⟩
-      have hTB : T.filter (fun k : Fin 6 => ¬ k.val < 3) =
-          B.image (fun j : Fin 3 => (⟨j.val + 3, by omega⟩ : Fin 6)) := by
-        ext k; simp only [B, mem_filter, mem_image, mem_univ, true_and]
-        constructor
-        · rintro ⟨hkT, hk3⟩
-          refine ⟨⟨k.val - 3, by omega⟩, ?_, Fin.ext (by dsimp; omega)⟩
-          convert hkT using 1; exact Fin.ext (by dsimp; omega)
-        · rintro ⟨j, hjT, rfl⟩; exact ⟨hjT, by dsimp; omega⟩
-      have hsplitT := (Finset.sum_filter_add_sum_filter_not T (fun k : Fin 6 => k.val < 3) f).symm
-      rw [hTsum, hTA, hTB, Finset.sum_image (fun a _ b _ h => Fin.ext (by simpa using h)),
-        Finset.sum_image (fun a _ b _ h => Fin.ext (by
-          have := congr_arg Fin.val h; dsimp at this; omega))] at hsplitT
-      have hsumA : ∑ i ∈ A, f ⟨i.val, by omega⟩ = ∑ i ∈ A, ξ i :=
-        Finset.sum_congr rfl fun i _ => by simp [f, i.isLt]
-      have hsumB : ∑ j ∈ B, f ⟨j.val + 3, by omega⟩ = -∑ j ∈ B, (ξ j)⁻¹ := by
-        rw [← Finset.sum_neg_distrib]
-        refine Finset.sum_congr rfl fun j _ => ?_
-        have hnot : ¬ (j.val + 3 < 3) := by omega
-        simp only [f, hnot, ↓reduceDIte, Nat.add_sub_cancel]
-      rw [hsumA, hsumB, ← sub_eq_add_neg] at hsplitT
-      exact hsplitT.symm
-    have hAB_card : A.card + B.card = T.card := by
-      have h1 := Finset.card_filter_add_card_filter_not (s := T) (p := fun k : Fin 6 => k.val < 3)
-      have hA : (T.filter (fun k : Fin 6 => k.val < 3)).card = A.card := by
-        have hTA : T.filter (fun k : Fin 6 => k.val < 3) =
-            A.image (fun i : Fin 3 => (⟨i.val, by omega⟩ : Fin 6)) := by
-          ext k; simp only [A, mem_filter, mem_image, mem_univ, true_and]
-          constructor
-          · rintro ⟨hkT, hk3⟩; exact ⟨⟨k.val, hk3⟩, hkT, rfl⟩
-          · rintro ⟨i, hiT, rfl⟩; exact ⟨hiT, i.isLt⟩
-        rw [hTA, Finset.card_image_of_injective _ (fun a b h => Fin.ext (by simpa using h))]
-      have hB : (T.filter (fun k : Fin 6 => ¬ k.val < 3)).card = B.card := by
-        have hTB : T.filter (fun k : Fin 6 => ¬ k.val < 3) =
-            B.image (fun j : Fin 3 => (⟨j.val + 3, by omega⟩ : Fin 6)) := by
-          ext k; simp only [B, mem_filter, mem_image, mem_univ, true_and]
-          constructor
-          · rintro ⟨hkT, hk3⟩
-            refine ⟨⟨k.val - 3, by omega⟩, ?_, Fin.ext (by dsimp; omega)⟩
-            convert hkT using 1; exact Fin.ext (by dsimp; omega)
-          · rintro ⟨j, hjT, rfl⟩; exact ⟨hjT, by dsimp; omega⟩
-        rw [hTB, Finset.card_image_of_injective _ (fun a b h => Fin.ext (by
-          have := congr_arg Fin.val h; dsimp at this; omega))]
-      rw [hA, hB] at h1; exact h1
-    -- Helper: no nonempty subset of `ξ` sums to 0 (else `numRoots β ≤ 2`)
+    obtain ⟨hAB_sum, hAB_card⟩ :=
+      discreteTrace_real_numRoots_three_subsum rfl (A := A) (B := B) rfl rfl hTsum
     have hno_van_sub : ∀ U : Finset (Fin 3), U.Nonempty → ∑ i ∈ U, ξ i ≠ 0 := by
       intro U hUne hUsum
       have hβ_compl : β = ∑ i ∈ Uᶜ, ξ i := by
@@ -1165,11 +1196,10 @@ private lemma real_numRoots_three_cases {β : ℂ} (hβ : IsCyclotomicInt β) (h
       have hle : numRoots β ≤ (Uᶜ).card := by
         let e : Fin (Uᶜ).card ≃ {x // x ∈ Uᶜ} :=
           (Fintype.equivFinOfCardEq (Fintype.card_coe (Uᶜ))).symm
-        refine numRoots_le_of_eq_sum (fun j => ξ (e j).1) (fun j => hξ _) ?_
+        refine numRoots_le_of_eq_sum (fun j => ξ (e j).val) (fun j => hξ _) ?_
         rw [hβ_compl, ← Finset.sum_attach (Uᶜ) ξ]
-        exact (Equiv.sum_comp e (fun x : {x // x ∈ Uᶜ} => ξ x.1)).symm
+        exact (Equiv.sum_comp e (fun x : {x // x ∈ Uᶜ} => ξ x.val)).symm
       omega
-    -- Neither `A` nor `B` can be empty
     have hA_pos : 1 ≤ A.card := by
       by_contra h0
       have hAe : A = ∅ := Finset.card_eq_zero.mp (by omega)
@@ -1178,8 +1208,8 @@ private lemma real_numRoots_three_cases {β : ℂ} (hβ : IsCyclotomicInt β) (h
       have hB0 : ∑ j ∈ B, ξ j = 0 := by
         have hs := congr_arg star hAB_sum
         rw [star_sum, star_zero] at hs
-        refine (Finset.sum_congr rfl fun j _ => ?_).symm.trans hs
-        rw [← (hξ j).star_eq_inv, star_star]
+        exact (Finset.sum_congr rfl fun j _ => by
+          rw [← (hξ j).star_eq_inv, star_star]).symm.trans hs
       exact hno_van_sub B hBne hB0
     have hB_pos : 1 ≤ B.card := by
       by_contra h0
@@ -1187,7 +1217,6 @@ private lemma real_numRoots_three_cases {β : ℂ} (hβ : IsCyclotomicInt β) (h
       have hAne : A.Nonempty := Finset.card_pos.mp (by omega)
       rw [hBe, Finset.sum_empty, sub_zero] at hAB_sum
       exact hno_van_sub A hAne hAB_sum
-    -- Helper: no 2-element sum `ξ x + ξ y` equals a root of unity (else `numRoots β ≤ 2`)
     have hno_pair_ru : ∀ x y : Fin 3, x ≠ y → ¬ IsRootOfUnity (ξ x + ξ y) := by
       intro x y hxy hru
       have hz_ex : ∃ z : Fin 3, z ≠ x ∧ z ≠ y ∧ univ = ({x, y, z} : Finset (Fin 3)) := by
@@ -1202,74 +1231,16 @@ private lemma real_numRoots_three_cases {β : ℂ} (hβ : IsCyclotomicInt β) (h
         rw [Finset.sum_insert hx_notin, Finset.sum_pair hzy.symm]; ring
       have hle2 : numRoots β ≤ 2 := by rw [hβ2]; exact numRoots_le_two_of_add hru (hξ z)
       omega
-    -- Only `(A.card, B.card) ∈ {(1, 1), (1, 2), (2, 1)}` remain
     have hA_le2 : A.card ≤ 2 := by omega
     interval_cases hAc : A.card
-    · -- `A.card = 1`: `B.card = 1` or `B.card = 2`
-      obtain ⟨a, hAeq⟩ := Finset.card_eq_one.mp hAc
+    · obtain ⟨a, hAeq⟩ := Finset.card_eq_one.mp hAc
       have hB_le2 : B.card ≤ 2 := by omega
       interval_cases hBc : B.card
-      · -- `A = {a}`, `B = {b}`: `ξ a = (ξ b)⁻¹`
-        obtain ⟨b, hBeq⟩ := Finset.card_eq_one.mp hBc
+      · obtain ⟨b, hBeq⟩ := Finset.card_eq_one.mp hBc
         rw [hAeq, hBeq] at hAB_sum
         simp only [Finset.sum_singleton, sub_eq_zero] at hAB_sum
-        by_cases hab : a = b
-        · subst hab
-          have hreal_a : (ξ a).im = 0 := by
-            have hstar : star (ξ a) = ξ a := by rw [(hξ a).star_eq_inv, ← hAB_sum]
-            exact Complex.conj_eq_iff_im.mp hstar
-          have hpm := eq_one_or_neg_one_of_im_zero (hξ a) hreal_a
-          have hpair : ∃ x y : Fin 3, x ≠ y ∧ a ≠ x ∧ a ≠ y ∧
-              univ = ({a, x, y} : Finset (Fin 3)) := by
-            fin_cases a
-            · exact ⟨1, 2, by decide, by decide, by decide, by decide⟩
-            · exact ⟨0, 2, by decide, by decide, by decide, by decide⟩
-            · exact ⟨0, 1, by decide, by decide, by decide, by decide⟩
-          obtain ⟨x, y, hxy, hax, hay, huniv3⟩ := hpair
-          have hβ3 : β = ξ a + (ξ x + ξ y) := by
-            rw [hβ_sum, huniv3]
-            have ha_notin : a ∉ ({x, y} : Finset (Fin 3)) := by simp [hax, hay]
-            rw [Finset.sum_insert ha_notin, Finset.sum_pair hxy]
-          have him_xy : (ξ x + ξ y).im = 0 := by
-            have h := congr_arg Complex.im hβ3
-            rw [hreal, add_im, hreal_a, zero_add] at h
-            exact h.symm
-          rcases eq_neg_or_inv_of_add_im_eq_zero (hξ x) (hξ y) him_xy with h0 | hinv
-          · have hle1 : numRoots β ≤ 1 := by
-              rw [hβ3, h0, add_zero]
-              exact ((numRoots_eq_one_iff (IsCyclotomicInt.of_isRootOfUnity (hξ a))).mpr (hξ a)).le
-            omega
-          · left
-            rcases hpm with ha1 | ha1
-            · refine ⟨ξ x, hξ x, Or.inl ?_⟩
-              rw [hβ3, ha1, hinv]; ring
-            · refine ⟨-(ξ x), (hξ x).neg, Or.inr ?_⟩
-              rw [hβ3, ha1, hinv, inv_neg]; ring
-        · -- `a ≠ b`: `ξ a = (ξ b)⁻¹`, so `ξ a + ξ b` is real, forcing the third term `ξ c = ±1`
-          have hc_ex : ∃ c : Fin 3, c ≠ a ∧ c ≠ b ∧ univ = ({c, a, b} : Finset (Fin 3)) := by
-            fin_cases a <;> fin_cases b <;> first | exact absurd rfl hab |
-              (first | exact ⟨2, by decide, by decide, by decide⟩
-                     | exact ⟨1, by decide, by decide, by decide⟩
-                     | exact ⟨0, by decide, by decide, by decide⟩)
-          obtain ⟨c, hca, hcb, huniv3⟩ := hc_ex
-          have hβ3 : β = ξ c + (ξ b + (ξ b)⁻¹) := by
-            rw [hβ_sum, huniv3]
-            have hc_notin : c ∉ ({a, b} : Finset (Fin 3)) := by simp [hca, hcb]
-            rw [Finset.sum_insert hc_notin, Finset.sum_pair hab, hAB_sum]; ring
-          have him_ab : (ξ b + (ξ b)⁻¹).im = 0 := by
-            rw [← (hξ b).star_eq_inv]; simp
-          have him_c : (ξ c).im = 0 := by
-            have h := congr_arg Complex.im hβ3
-            rw [hreal, add_im, him_ab, add_zero] at h
-            exact h.symm
-          left
-          rcases eq_one_or_neg_one_of_im_zero (hξ c) him_c with hc1 | hc1
-          · refine ⟨ξ b, hξ b, Or.inl ?_⟩
-            rw [hβ3, hc1]; ring
-          · refine ⟨-(ξ b), (hξ b).neg, Or.inr ?_⟩
-            rw [hβ3, hc1, inv_neg]; ring
-      · -- `A = {a}`, `B = {b₁, b₂}`: `(ξ a)⁻¹ = ξ b₁ + ξ b₂`, contradicting `hno_pair_ru`
-        obtain ⟨b₁, b₂, hb12, hBeq⟩ := Finset.card_eq_two.mp hBc
+        exact Or.inl (discreteTrace_real_numRoots_three_one_one hξ hreal hnum hβ_sum hAB_sum)
+      · obtain ⟨b₁, b₂, hb12, hBeq⟩ := Finset.card_eq_two.mp hBc
         rw [hAeq, hBeq, Finset.sum_singleton, Finset.sum_pair hb12, sub_eq_zero] at hAB_sum
         have hsum_ru : ξ b₁ + ξ b₂ = (ξ a)⁻¹ := by
           have hs := congr_arg star hAB_sum
@@ -1277,10 +1248,8 @@ private lemma real_numRoots_three_cases {β : ℂ} (hβ : IsCyclotomicInt β) (h
             star_star, star_star] at hs
           exact hs.symm
         exact absurd (hsum_ru ▸ (hξ a).inv) (hno_pair_ru b₁ b₂ hb12)
-    · -- `A.card = 2`, `B.card = 1`: `ξ a₁ + ξ a₂ = (ξ b)⁻¹`, contradicting `hno_pair_ru`
-      obtain ⟨a₁, a₂, ha12, hAeq⟩ := Finset.card_eq_two.mp hAc
-      have hBc1 : B.card = 1 := by omega
-      obtain ⟨b, hBeq⟩ := Finset.card_eq_one.mp hBc1
+    · obtain ⟨a₁, a₂, ha12, hAeq⟩ := Finset.card_eq_two.mp hAc
+      obtain ⟨b, hBeq⟩ := Finset.card_eq_one.mp (by omega : B.card = 1)
       rw [hAeq, hBeq, Finset.sum_pair ha12, Finset.sum_singleton, sub_eq_zero] at hAB_sum
       exact absurd (hAB_sum ▸ (hξ b).inv) (hno_pair_ru a₁ a₂ ha12)
 

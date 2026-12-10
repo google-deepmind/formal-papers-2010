@@ -33,21 +33,22 @@ import Mathlib.RingTheory.RootsOfUnity.Complex
 Formalizes Sections 5, 6, and 9 of Calegari–Morrison–Snyder (arXiv:1004.0665v2) under standard Lean
 axioms: Lemma 5.1.1, Lemma 5.2.1, cyclotomic decompositions, Cassels Equations (1)–(2), Lemmas
 6.0.1/6.4.1/6.4.2, Cassels' Lemmas 1–3, `normTrace_one_add_zeta`, and rationality of `normTrace`. -/
-
 public section
 open scoped BigOperators ComplexConjugate Real Polynomial ArithmeticFunction.Moebius
 open Complex Polynomial Finset
 namespace Papers.arxiv_1004_0665
 attribute [local instance] Complex.isCyclotomicExtension_cyclotomicIntermediateField
-private noncomputable abbrev CF := Complex.cyclotomicIntermediateField
-private noncomputable abbrev cHom := Complex.cyclotomicRingHom
-private noncomputable abbrev nzFin {p : ℕ} (f : Fin p → ℂ) : Finset (Fin p) :=
-  univ.filter (fun i => f i ≠ 0)
-private noncomputable abbrev freqFin {p : ℕ} (f : Fin p → ℂ) (v : ℂ) : ℕ :=
-  (univ.filter (fun i => f i = v)).card
+/-- Shorthand for the cyclotomic intermediate field `ℚ(ζ_M) ⊆ ℂ`. -/
+noncomputable abbrev CF := Complex.cyclotomicIntermediateField
+/-- Shorthand for the cyclotomic Galois automorphism ring hom on `ℂ`. -/
+noncomputable abbrev cHom := Complex.cyclotomicRingHom
+/-- Support (nonzero indices) of a tuple `f : Fin p → ℂ`. -/
+noncomputable abbrev nzFin {p : ℕ} (f : Fin p → ℂ) := univ.filter (fun i => f i ≠ 0)
+/-- Frequency of a value `v : ℂ` in a tuple `f : Fin p → ℂ`. -/
+noncomputable abbrev freqFin {p : ℕ} (f : Fin p → ℂ) (v : ℂ) := (univ.filter (f · = v)).card
 private lemma ciOfMem {M : ℕ} (hM : 0 < M) {x : ℂ} (hx : IsIntegral ℤ x ∧ x ∈ CF M) :
-    IsCyclotomicInt x := isCyclotomicInt_iff.mpr ⟨hx.1, M, hM, hx.2⟩
-/-! ### 1. Lemma 5.1.1: Relationship between $\ho{\beta}$ and $\mathscr{M}(\beta)$ -/
+    IsCyclotomicInt x := isCyclotomicInt_iff.mpr ⟨hx.left, M, hM, hx.right⟩
+/-! ### 1. Lemma 5.1.1: Relationship between $\mathrm{house}(\beta)$ and $\mathscr{M}(\beta)$ -/
 private lemma norm_sq_coe_eq_mul_star (z : ℂ) : ((‖z‖ ^ 2 : ℝ) : ℂ) = z * star z := by
   rw [← normSq_eq_norm_sq, Complex.star_def, mul_conj]
 private lemma map_aeval_int {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (x : R)
@@ -67,7 +68,7 @@ private lemma prod_conjFinset_aeval_norm_ge_one {β : ℂ} (hint : IsIntegral �
   have hγK_int : IsIntegral ℤ γK := by
     rw [show γK = aeval βK P from rfl, aeval_eq_sum_range]
     exact IsIntegral.sum _ fun i _ => by simpa [zsmul_eq_mul] using
-      (isIntegral_algebraMap (x := P.coeff i)).mul ((isIntegral_subtype βK.2 hint).pow i)
+      (isIntegral_algebraMap (x := P.coeff i)).mul ((isIntegral_subtype βK.property hint).pow i)
   obtain ⟨m, hm⟩ := IsIntegrallyClosed.isIntegral_iff.mp (Algebra.isIntegral_norm ℚ hγK_int)
   have hm_ne : m ≠ 0 := fun h => (Algebra.norm_ne_zero_iff.mpr fun (h0 : γK = 0) => hne
     ((map_aeval_int K.val.toRingHom βK P).symm.trans (by
@@ -77,7 +78,7 @@ private lemma prod_conjFinset_aeval_norm_ge_one {β : ℂ} (hint : IsIntegral �
       rw [mem_conjFinset_iff hβ, mem_rootSet]; refine ⟨minpoly.ne_zero hβQ, ?_⟩
       rw [aeval_algHom_apply σ βK (minpoly ℚ β), show aeval βK (minpoly ℚ β) = 0 from
         K.val.injective (by
-          change K.val (aeval βK (minpoly ℚ β)) = K.val 0
+          change K.val (aeval βK (minpoly ℚ β)) = K.val 0 -- view Subtype.val as K.val
           rw [map_zero, ← aeval_algHom_apply K.val βK]; exact minpoly.aeval ℚ β), map_zero])
       (fun _ _ _ _ heq => pb.algHom_ext (by
         simpa [pb, IntermediateField.adjoin.powerBasis_gen] using heq))
@@ -85,12 +86,12 @@ private lemma prod_conjFinset_aeval_norm_ge_one {β : ℂ} (hint : IsIntegral �
         have hr : aeval z (minpoly ℚ pb.gen) = 0 := by
           rw [IntermediateField.adjoin.powerBasis_gen,
             (minpoly.algHom_eq K.val K.val.injective βK).symm]
-          exact (mem_rootSet.mp ((mem_conjFinset_iff hβ).mp hz)).2
+          exact (mem_rootSet.mp ((mem_conjFinset_iff hβ).mp hz)).right
         exact ⟨pb.lift z hr, mem_univ _, by
           simpa [pb, IntermediateField.adjoin.powerBasis_gen, βK] using pb.lift_gen z hr⟩)
       (fun σ _ => by congr 1; exact map_aeval_int σ.toRingHom βK P)
   rw [← hbij, ← norm_prod, ← Algebra.norm_eq_prod_embeddings ℚ ℂ γK, ← hm,
-    show (algebraMap ℚ ℂ) ((algebraMap ℤ ℚ) m) = (m : ℂ) by simp, Complex.norm_intCast]
+    (by simp : (algebraMap ℚ ℂ) ((algebraMap ℤ ℚ) m) = (m : ℂ)), Complex.norm_intCast]
   exact_mod_cast Int.one_le_abs hm_ne
 private lemma exp_quarter_bounds (k : ℕ) :
     (5459 / 100 : ℝ) ^ (k / 16) * (878 / 323 : ℝ) ^ ((k % 16) / 4) * (321 / 250 : ℝ) ^ (k % 4) ≤
@@ -140,27 +141,28 @@ private lemma theta_cert {x a b : ℝ} (hax : a ≤ x) (hxb : x ≤ b)
   set M : ℝ := if neg then -((k : ℝ) / 4) else (k : ℝ) / 4
   have hpow' : u4 ^ 36 * u5 ^ 160 * u3 ^ 9 * Bq ^ 2 < Real.exp M := by
     cases neg <;> simp only [M, Bool.false_eq_true, ↓reduceIte] at hpow ⊢
-    · exact lt_of_lt_of_le hpow (exp_quarter_bounds k).1
+    · exact lt_of_lt_of_le hpow (exp_quarter_bounds k).left
     · rw [Real.exp_neg, inv_eq_one_div, lt_div_iff₀ (Real.exp_pos _)]
-      exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left (exp_quarter_bounds k).2 (by positivity)) hpow
+      exact (mul_le_mul_of_nonneg_left (exp_quarter_bounds k).right (by positivity)).trans_lt hpow
   have hll : ∀ {c m d u : ℝ}, x ≠ c → 0 < u → |a - c| ≤ m * a + d ∧ |b - c| ≤ m * b + d →
       Real.log |x - c| ≤ (m * x + d) / u - 1 + Real.log u := fun {c m d u} hne hu ⟨ha, hb⟩ => by
     have hx : |x - c| ≤ m * x + d := by
       rw [abs_le] at ha hb ⊢; constructor
-      · by_cases h : 0 ≤ m + 1 <;> nlinarith only [hax, hxb, ha.1, hb.1, h]
-      · by_cases h : 0 ≤ 1 - m <;> nlinarith only [hax, hxb, ha.2, hb.2, h]
+      · by_cases h : 0 ≤ m + 1 <;> nlinarith only [hax, hxb, ha.left, hb.left, h]
+      · by_cases h : 0 ≤ 1 - m <;> nlinarith only [hax, hxb, ha.right, hb.right, h]
     have h1 := Real.log_le_sub_one_of_pos (div_pos (abs_pos.mpr (sub_ne_zero.mpr hne)) hu)
     rw [Real.log_div (abs_ne_zero.mpr (sub_ne_zero.mpr hne)) hu.ne'] at h1
     linarith [div_le_div_of_nonneg_right hx hu.le]
-  have hl4 := hll hh.1 hu4 ha4; have hl5 := hll hh.2.1 hu5 ha5; have hl3 := hll hh.2.2.1 hu3 ha3
+  rcases hh with ⟨h4, h5, h3, hq⟩
+  have hl4 := hll h4 hu4 ha4; have hl5 := hll h5 hu5 ha5; have hl3 := hll h3 hu3 ha3
   have hlq : Real.log |x ^ 2 - 7 * x + 9| ≤ Real.log Bq := by
-    refine Real.log_le_log (abs_pos.mpr hh.2.2.2) (abs_le.mpr ⟨?_, ?_⟩)
+    refine Real.log_le_log (abs_pos.mpr hq) (abs_le.mpr ⟨?_, ?_⟩)
     · rcases hqlo with h | ⟨h1, h2⟩ | ⟨h1, h2⟩
       · nlinarith only [h, sq_nonneg (x - 7 / 2)]
       · nlinarith only [hxb, h1, h2]
       · nlinarith only [hax, h1, h2]
     · have hmul := mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr hax) (sub_nonpos.mpr hxb)
-      by_cases h : 0 ≤ a + b - 7 <;> nlinarith only [hax, hxb, hqhi.1, hqhi.2, h, hmul]
+      by_cases h : 0 ≤ a + b - 7 <;> nlinarith only [hax, hxb, hqhi.left, hqhi.right, h, hmul]
   have hlp : 36 * Real.log u4 + 160 * Real.log u5 + 9 * Real.log u3 + 2 * Real.log Bq < M := by
     have hlt := Real.log_lt_log (by positivity) hpow'
     rw [Real.log_exp, Real.log_mul (by positivity) (by positivity),
@@ -200,7 +202,7 @@ private lemma normTrace_of_quad_pm_three {β : ℂ} (hint : IsIntegral ℤ β) (
   have hsub : conjFinset β ⊆ {β, (s : ℂ) - β} := fun z hz => by
     rcases hdvd with ⟨q, hq⟩
     have hr : z ^ 2 - (s : ℂ) * z - 3 = 0 := by
-      simpa [P, (mem_rootSet.mp ((mem_conjFinset_iff hβ).mp hz)).2] using congr_arg (aeval z) hq
+      simpa [P, (mem_rootSet.mp ((mem_conjFinset_iff hβ).mp hz)).right] using congrArg (aeval z) hq
     rcases mul_eq_zero.mp (show (z - β) * (z - ((s : ℂ) - β)) = 0 by linear_combination hr - hquad)
       with h1 | h2 <;> simp [sub_eq_zero.mp ‹_›]
   have hcard_ge : 2 ≤ (conjFinset β).card := by
@@ -231,12 +233,13 @@ private lemma normTrace_of_quad_pm_three {β : ℂ} (hint : IsIntegral ℤ β) (
   rw [normTrace_of_isAlgebraic hβ,
     eq_of_subset_of_card_le hsub (by rw [card_pair hne]; exact hcard_ge),
     sum_pair hne, card_pair hne,
-    show ‖β‖ ^ 2 = β.re ^ 2 by rw [← normSq_eq_norm_sq, normSq_apply, him]; ring,
-    show ‖(s : ℂ) - β‖ ^ 2 = ((s : ℝ) - β.re) ^ 2 by
-      rw [← normSq_eq_norm_sq, normSq_apply]; simp [him]; ring]
+    (by rw [← normSq_eq_norm_sq, normSq_apply, him]; ring : ‖β‖ ^ 2 = β.re ^ 2),
+    (by rw [← normSq_eq_norm_sq, normSq_apply, sub_re, sub_im, intCast_re, intCast_im, him]; ring
+      : ‖(s : ℂ) - β‖ ^ 2 = ((s : ℝ) - β.re) ^ 2)]
   rcases hs with rfl | rfl <;> push_cast at hre ⊢ <;> nlinarith
-/-- **Lemma 5.1.1 (`lemma:bound`)**: if $\beta$ is totally real algebraic integer with
-$\ho{\beta} < 76 / 33$, then $\beta^2 = 4$, $\beta^2 = 5$, or $\mathscr{M}(\beta) < 23 / 6$. -/
+/-- **Lemma 5.1.1 (`lemma:bound`)**: if $\beta$ is a totally real algebraic integer with
+$\mathrm{house}(\beta) < 76 / 33$, then $\beta^2 = 4$, $\beta^2 = 5$, or
+$\mathscr{M}(\beta) < 23 / 6$. -/
 theorem lemma_bound {β : ℂ} (hint : IsIntegral ℤ β) (htr : IsTotallyReal β)
     (hhouse : house β < 76 / 33) : β ^ 2 = 4 ∨ β ^ 2 = 5 ∨ normTrace β < 23 / 6 := by
   by_cases h4 : β ^ 2 = 4; · exact Or.inl h4
@@ -248,7 +251,7 @@ theorem lemma_bound {β : ℂ} (hint : IsIntegral ℤ β) (htr : IsTotallyReal �
     rw [show ∑ z ∈ conjFinset β, ‖z‖ ^ 2 = ∑ _z ∈ conjFinset β, (3 : ℝ) from
       sum_congr rfl fun z hz => by
         simpa [sub_eq_zero.mp (by
-          simpa [map_ofNat, (mem_rootSet.mp ((mem_conjFinset_iff hβ).mp hz)).2]
+          simpa [map_ofNat, (mem_rootSet.mp ((mem_conjFinset_iff hβ).mp hz)).right]
             using congr_arg (aeval z) hq)] using (norm_pow z 2).symm,
       sum_const, nsmul_eq_mul,
       mul_div_cancel_left₀ _ (Nat.cast_ne_zero.mpr (conjFinset_nonempty hβ).card_pos.ne')]; norm_num
@@ -274,7 +277,7 @@ theorem lemma_bound {β : ℂ} (hint : IsIntegral ℤ β) (htr : IsTotallyReal �
       have hdvd := minpoly.dvd ℚ z (show aeval z (P.map (algebraMap ℤ ℚ)) = 0 by
         rw [aeval_map_algebraMap, hf z hz, h0, ofReal_zero])
       rw [← (isGaloisConjugate_iff.mp
-        ((isGaloisConjugate_iff_mem_rootSet hβ).mpr ((mem_conjFinset_iff hβ).mp hz))).2] at hdvd
+        ((isGaloisConjugate_iff_mem_rootSet hβ).mpr ((mem_conjFinset_iff hβ).mp hz))).right] at hdvd
       rcases hdvd with ⟨q, hqP⟩
       exact hPne (by rw [← aeval_map_algebraMap ℚ, hqP, map_mul, minpoly.aeval, zero_mul])
     refine ⟨hne, by
@@ -311,7 +314,7 @@ theorem lemma_bound {β : ℂ} (hint : IsIntegral ℤ β) (htr : IsTotallyReal �
 private lemma cHom_mem {N : ℕ} [NeZero N] (u : (ZMod N)ˣ) {x : ℂ} (hx : x ∈ CF N) :
     cHom N u x ∈ CF N := by
   rw [cyclotomicRingHom_apply, cyclotomicRingEquiv_coe N u ⟨x, hx⟩]
-  exact (cyclotomicSubfieldAut N u ⟨x, hx⟩).2
+  exact (cyclotomicSubfieldAut N u ⟨x, hx⟩).property
 private lemma cHom_one {N : ℕ} [NeZero N] {x : ℂ} (hx : x ∈ CF N) : cHom N 1 x = x := by
   rw [cyclotomicRingHom_apply, cyclotomicRingEquiv_coe N 1 ⟨x, hx⟩]; simp [cyclotomicSubfieldAut]
 private lemma pow_eq_pow_of_modEq_local {n a b : ℕ} {z : ℂ} (h : a ≡ b [MOD n])
@@ -333,7 +336,7 @@ lemma cyclotomicRingHom_eq_of_dvd {M N : ℕ} [NeZero M] [NeZero N] (hdvd : M �
       algebraMap_mem' := fun _ => by simp }
   exact (cyclotomicIntermediateField_le_iff (F := S).mpr fun z _ hzM => by
     have hzN : z ^ N = 1 := by rcases hdvd with ⟨k, rfl⟩; rw [pow_mul, hzM, one_pow]
-    change cHom N u z = cHom M v z
+    change cHom N u z = cHom M v z -- unfold S carrier membership
     rw [cyclotomicRingHom_apply_of_pow_eq_one u hzN, cyclotomicRingHom_apply_of_pow_eq_one v hzM]
     exact pow_eq_pow_of_modEq_local hmod hzM) hx
 lemma cyclotomicRingHom_eq_self_of_mod_one {M N : ℕ} [NeZero M] [NeZero N] (hdvd : M ∣ N)
@@ -409,7 +412,7 @@ private lemma not_dvd_fin_sub {p : ℕ} {i j : Fin p} (hne : i ≠ j) :
   exact hne (Fin.ext (by omega))
 private def finCastSet (p : ℕ) : Finset ℤ := univ.image (fun i : Fin p => (i.val : ℤ))
 private def finExt {p : ℕ} (f : Fin p → ℂ) (k : ℤ) : ℂ :=
-  if h : 0 ≤ k ∧ k.toNat < p then f ⟨k.toNat, h.2⟩ else 0
+  if h : 0 ≤ k ∧ k.toNat < p then f ⟨k.toNat, h.right⟩ else 0
 private lemma finExt_val {p : ℕ} (f : Fin p → ℂ) (i : Fin p) : finExt f (i.val : ℤ) = f i := by
   simp [finExt, i.isLt]
 private lemma sum_finCastSet {α : Type*} [AddCommMonoid α] {p : ℕ} (g : ℤ → α) :
@@ -429,7 +432,7 @@ private lemma totient_mul_of_prime_dvd {q M : ℕ} (hM : 0 < M)
     (hprime : ∀ r : ℕ, r.Prime → r ∣ q → r ∣ M) : (q * M).totient = q * M.totient := by
   rw [mul_comm q M, mul_comm q M.totient]
   exact Nat.totient_mul_of_primeFactors_subset fun r hr => by
-    rw [Nat.mem_primeFactors] at hr ⊢; exact ⟨hr.1, hprime r hr.1 hr.2.1, hM.ne'⟩
+    rw [Nat.mem_primeFactors] at hr ⊢; exact ⟨hr.left, hprime r hr.left hr.right.left, hM.ne'⟩
 private def case2_ker {q M : ℕ} (hprime : ∀ r : ℕ, r.Prime → r ∣ q → r ∣ M)
     (t : Fin q) : (ZMod (q * M))ˣ :=
   ZMod.unitOfCoprime (1 + t.val * M) (coprime_one_add_mul hprime t.val)
@@ -448,7 +451,7 @@ private lemma case2_ker_apply_sum {q M : ℕ} [NeZero M] [NeZero (q * M)]
   obtain ⟨hN, hM⟩ := case2_ker_modEq hprime t; rw [map_sum]; refine sum_congr rfl fun i hi => ?_
   rw [map_mul, cyclotomicRingHom_eq_self_of_mod_one (dvd_mul_left M q) _ hM (hα i hi), map_zpow₀,
     cyclotomicRingHom_apply_of_modEq _ hζN hN, pow_add, pow_one, mul_zpow,
-    show (ζ ^ (t.val * M)) ^ i = (ζ ^ M) ^ ((t.val : ℤ) * i) by
+    show (ζ ^ (t.val * M)) ^ i = (ζ ^ M) ^ ((t.val : ℤ) * i) by -- rewrite zpow exponent
       rw [mul_comm t.val M, pow_mul, ← zpow_natCast (ζ ^ M), ← zpow_mul], mul_assoc]
 private lemma case2_setup {p m M : ℕ} (hp : p.Prime) (hm : 2 ≤ m)
     (hpM : p ∣ M) (hp2M : ¬ p ^ 2 ∣ M) {ζ : ℂ} (hζ : IsPrimitiveRoot ζ (p ^ m)) :
@@ -508,8 +511,8 @@ theorem normTrace_sum_case2_general {q M : ℕ} (hq : 0 < q) (hM : 0 < M)
       simpa [e, lift, case2_ker, ZMod.coe_unitOfCoprime, map_mul, map_add] using congr_arg
         (fun u : (ZMod (q * M))ˣ => ZMod.castHom (dvd_mul_left M q) (ZMod M) u) heq)
     subst hv_eq; have hkt : case2_ker hprime t₁ = case2_ker hprime t₂ := mul_left_cancel heq
-    rcases Int.modEq_iff_dvd.mp (Int.natCast_modEq_iff.mpr ((case2_ker_modEq hprime t₁).1.symm.trans
-      (hkt ▸ (case2_ker_modEq hprime t₂).1))) with ⟨k, hk⟩
+    have hm := (case2_ker_modEq hprime t₁).left.symm.trans (hkt ▸ (case2_ker_modEq hprime t₂).left)
+    rcases Int.modEq_iff_dvd.mp (Int.natCast_modEq_iff.mpr hm) with ⟨k, hk⟩
     exact Prod.ext rfl (not_not.mp fun hne => not_dvd_fin_sub (Ne.symm hne)
       ⟨k, mul_right_cancel₀ (Nat.cast_ne_zero.mpr hM.ne')
         (by push_cast at hk; linear_combination hk)⟩), by
@@ -570,7 +573,7 @@ private lemma exists_int_poly_zeta {n : ℕ} (hn : 0 < n) {β : ℂ} (hint : IsI
   have hIC := IsCyclotomicExtension.Rat.isIntegralClosure_adjoin_singleton (n := n) (K := K) hprimK
   obtain ⟨y, hy⟩ := hIC.isIntegral_iff.mp (isIntegral_subtype hmem hint)
   rcases (show (y : K) ∈ (aeval ζK : ℤ[X] →ₐ[ℤ] K).range by
-    rw [← Algebra.adjoin_singleton_eq_range_aeval ℤ ζK]; exact y.2) with ⟨P, hP⟩
+    rw [← Algebra.adjoin_singleton_eq_range_aeval ℤ ζK]; exact y.property) with ⟨P, hP⟩
   exact ⟨P, ((congr_arg Subtype.val (hP.trans hy)).symm).trans (map_aeval_int K.val.toRingHom ζK P)⟩
 private lemma exists_integral_decomp_of_zeta_factor {q M : ℕ} (hq : 0 < q) (hM : 0 < M)
     {ζ : ℂ} (hζN : ζ ^ (q * M) = 1) {w : ℂ} (hwM : w ^ M = 1) {r : ℤ}
@@ -598,7 +601,7 @@ private lemma exists_integral_decomp_of_zeta_factor {q M : ℕ} (hq : 0 < q) (hM
       congr 1; linarith [hquot k]]; simp only [cf]; ring,
     ← sum_fiberwise_of_maps_to (g := rep) (t := S) (fun k _ => hrep_mem k)]
   exact sum_congr rfl fun i _ => by
-    rw [sum_mul]; exact sum_congr rfl fun k hk => by rw [(mem_filter.mp hk).2]
+    rw [sum_mul]; exact sum_congr rfl fun k hk => by rw [(mem_filter.mp hk).right]
 private lemma bezout_zeta_factor {A B M q : ℕ} (hA : 0 < A) (hcop : Nat.Coprime A B)
     (hN : q * M = A * B) (hBM : B ∣ M) {ζ : ℂ} (hζ : IsPrimitiveRoot ζ A) :
     ∃ (w : ℂ) (r : ℕ), w ^ M = 1 ∧ zeta (q * M) = w * ζ ^ (r : ℤ) := by
@@ -714,7 +717,7 @@ theorem cyclotomic_decomp_real_two {m M : ℕ} (hm : 2 ≤ m) (hM : 0 < M)
           (fun _ _ _ _ h => neg_inj.mp h)
           (fun j hj => ⟨-j, by simp only [mem_erase, S, mem_Icc] at hj ⊢; omega, neg_neg j⟩)
           fun i hi => by
-            simp only [γ, (mem_erase.mp hi).1, ↓reduceIte]
+            simp only [γ, (mem_erase.mp hi).left, ↓reduceIte]
             rw [star_mul', star_zpow₀, hζ_root.star_eq_inv, inv_zpow, zpow_neg, inv_inv, mul_comm])
   refine ⟨fun i hi hlt => ?_, ?_⟩
   · simpa [γ, show -i ≠ H by simp only [S, mem_Icc] at hi; omega, neg_neg] using
@@ -744,7 +747,7 @@ private lemma crt_hom_apply_sum {p M : ℕ} [NeZero p] [NeZero M] [NeZero (p * M
   have hap : ZMod.chineseRemainder (hp.coprime_iff_not_dvd.mpr hndvd) (u : ZMod (p * M)) =
       ((k : ZMod p), (v : ZMod M)) := by
     have h := (units_crt_equiv hp hndvd).apply_symm_apply (k, v)
-    exact Prod.ext (congr_arg (fun x => (x.1 : ZMod p)) h) (congr_arg (fun x => (x.2 : ZMod M)) h)
+    exact Prod.ext (congrArg (fun x => (x.fst : ZMod p)) h) (congrArg (fun x => (x.snd : ZMod M)) h)
   rw [← ZMod.natCast_zmod_val (u : ZMod (p * M)), map_natCast] at hap; rw [map_sum]
   exact sum_congr rfl fun i _ => by
     rw [map_mul, map_pow, cyclotomicRingHom_eq_of_dvd (dvd_mul_left M p) u v
@@ -820,7 +823,7 @@ theorem cassels_eq_one_symm {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hndvd : ¬ 
         ∑ k : (ZMod p)ˣ, ‖∑ i : Fin p, a i * ζ ^ ((k : ZMod p).val * (i : ℕ))‖ ^ 2 := by
       rw [← add_sum_erase _ _ (mem_univ (⟨0, hp.pos⟩ : Fin p))]; congr 1; · simp
       refine sum_bij (fun (t : Fin p) ht => ZMod.unitOfCoprime t.val ((hp.coprime_iff_not_dvd.mpr
-          (Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero fun h => (mem_erase.mp ht).1 (Fin.ext h))
+          (Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero fun h => (mem_erase.mp ht).left (Fin.ext h))
             t.isLt)).symm)) (fun _ _ => mem_univ _)
         (fun t₁ _ t₂ _ heq => Fin.ext (by
           simpa only [ZMod.coe_unitOfCoprime, ZMod.val_natCast_of_lt t₁.isLt,
@@ -858,7 +861,7 @@ private lemma normTrace_sub_comm {M : ℕ} (hM : 0 < M) {x y : ℂ}
     (hx : IsIntegral ℤ x ∧ x ∈ CF M) (hy : IsIntegral ℤ y ∧ y ∈ CF M) :
     normTrace (y - x) = normTrace (x - y) := by
   simpa [neg_sub] using
-    normTrace_neg (isCyclotomicInt_iff.mpr ⟨hx.1.sub hy.1, M, hM, sub_mem hx.2 hy.2⟩)
+    normTrace_neg (isCyclotomicInt_iff.mpr ⟨hx.left.sub hy.left, M, hM, sub_mem hx.right hy.right⟩)
 private lemma sum_double_eq_two_mul_sum_lt {ι : Type*} [LinearOrder ι] (s : Finset ι)
     (f : ι → ι → ℝ) (hsym : ∀ i ∈ s, ∀ j ∈ s, f j i = f i j) (hdiag : ∀ i ∈ s, f i i = 0) :
     ∑ i ∈ s, ∑ j ∈ s, f i j = 2 * ∑ i ∈ s, ∑ j ∈ s.filter (i < ·), f i j := by
@@ -868,7 +871,7 @@ private lemma sum_double_eq_two_mul_sum_lt {ι : Type*} [LinearOrder ι] (s : Fi
     rw [← sum_union (disjoint_filter.mpr fun _ _ h1 h2 => lt_asymm h1 h2)]
     exact (sum_subset (union_subset (filter_subset _ _) (filter_subset _ _)) fun j hj hnot => by
       simp only [mem_union, mem_filter, hj, true_and, not_or, not_lt] at hnot
-      rw [le_antisymm hnot.2 hnot.1, hdiag j hj]).symm
+      rw [le_antisymm hnot.right hnot.left, hdiag j hj]).symm
   have hgt : ∑ i ∈ s, ∑ j ∈ s.filter (· < i), f i j = ∑ i ∈ s, ∑ j ∈ s.filter (i < ·), f i j := by
     simp_rw [sum_filter]; rw [sum_comm]
     exact sum_congr rfl fun i hi => sum_congr rfl fun j hj => by
@@ -891,7 +894,7 @@ private lemma sum_ne_eq_sq_sub_sum_fiber_sq {ι α : Type*} [DecidableEq α]
   rw [sum_congr rfl h1, sum_sub_distrib, sum_const, nsmul_eq_mul, ← sq]; congr 1
   rw [← sum_fiberwise_of_maps_to (g := g) (t := s.image g) (fun i hi => mem_image_of_mem g hi)]
   exact sum_congr rfl fun v _ =>
-    (sum_congr rfl fun i hi => by rw [(mem_filter.mp hi).2]).trans
+    (sum_congr rfl fun i hi => by rw [(mem_filter.mp hi).right]).trans
       (by rw [sum_const, nsmul_eq_mul, ← sq])
 /-- Ordered-pair form of **Cassels' Equation (1)**. -/
 theorem cassels_eq_one_lt {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hndvd : ¬ p ∣ M)
@@ -899,7 +902,7 @@ theorem cassels_eq_one_lt {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hndvd : ¬ p 
     (hα : ∀ i : Fin p, IsIntegral ℤ (α i) ∧ α i ∈ cyclotomicIntermediateField M) :
     ((p - 1 : ℕ) : ℝ) * normTrace (∑ i : Fin p, α i * ζ ^ (i : ℕ)) =
       ∑ i : Fin p, ∑ j ∈ univ.filter (i < ·), normTrace (α i - α j) := by
-  rw [cassels_eq_one_symm hp hM hndvd hζ (fun i => (hα i).2),
+  rw [cassels_eq_one_symm hp hM hndvd hζ (fun i => (hα i).right),
     sum_double_eq_two_mul_sum_lt univ (fun i j => normTrace (α i - α j))
       (fun i _ j _ => normTrace_sub_comm hM (hα i) (hα j))
       (fun i _ => by rw [sub_self, normTrace_zero])]; ring
@@ -911,29 +914,30 @@ theorem cassels_eq_one {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hndvd : ¬ p ∣
     ((p - 1 : ℕ) : ℝ) * normTrace (∑ i : Fin p, α i * ζ ^ (i : ℕ)) =
       ((p - Snz.card : ℕ) : ℝ) * (∑ i ∈ Snz, normTrace (α i)) +
       ∑ i ∈ Snz, ∑ j ∈ Snz.filter (i < ·), normTrace (α i - α j) := by
-  intro Snz; rw [cassels_eq_one_symm hp hM hndvd hζ (fun i => (hα i).2)]
+  intro Snz; rw [cassels_eq_one_symm hp hM hndvd hζ (fun i => (hα i).right)]
   set Sz := univ.filter (fun i : Fin p => α i = 0)
   have hpart : ∀ f : Fin p → ℝ, ∑ i : Fin p, f i = (∑ i ∈ Snz, f i) + (∑ i ∈ Sz, f i) := fun f => by
     simpa [Snz, Sz] using (sum_filter_add_sum_filter_not univ (fun i : Fin p => α i ≠ 0) f).symm
   have hSz_card : Sz.card = p - Snz.card := by
     have h1 := card_filter_add_card_filter_not (s := univ) (p := fun i : Fin p => α i ≠ 0)
-    simp only [card_univ, Fintype.card_fin, not_not] at h1; change Snz.card + Sz.card = p at h1
-    omega
+    simp only [card_univ, Fintype.card_fin, not_not] at h1; dsimp only [Snz, Sz]; omega
   have hfull : ∑ i : Fin p, ∑ j : Fin p, normTrace (α i - α j) =
       2 * ((Sz.card : ℝ) * ∑ i ∈ Snz, normTrace (α i)) +
       ∑ i ∈ Snz, ∑ j ∈ Snz, normTrace (α i - α j) := by
     rw [hpart]; simp_rw [hpart (fun j => normTrace (α _ - α j)), sum_add_distrib]
-    rw [show ∑ i ∈ Sz, ∑ j ∈ Sz, normTrace (α i - α j) = 0 from
-        sum_eq_zero fun i hi => sum_eq_zero fun j hj => by
-          rw [(mem_filter.mp hi).2, (mem_filter.mp hj).2, sub_self, normTrace_zero],
-      show ∑ i ∈ Snz, ∑ j ∈ Sz, normTrace (α i - α j) = (Sz.card : ℝ) * ∑ i ∈ Snz, normTrace (α i)
-        by rw [mul_sum]; exact sum_congr rfl fun i _ =>
-          (sum_congr rfl fun j hj => by rw [(mem_filter.mp hj).2, sub_zero]).trans (by simp),
-      show ∑ i ∈ Sz, ∑ j ∈ Snz, normTrace (α i - α j) = (Sz.card : ℝ) * ∑ i ∈ Snz, normTrace (α i)
-        by rw [sum_comm, mul_sum]; exact sum_congr rfl fun j _ =>
-          (sum_congr rfl fun i hi => by
-            rw [(mem_filter.mp hi).2, zero_sub, normTrace_neg (ciOfMem hM (hα j))]).trans (by simp)]
-    ring
+    have hzz : ∑ i ∈ Sz, ∑ j ∈ Sz, normTrace (α i - α j) = 0 :=
+      sum_eq_zero fun i hi => sum_eq_zero fun j hj => by
+        rw [(mem_filter.mp hi).right, (mem_filter.mp hj).right, sub_self, normTrace_zero]
+    have hnz : ∑ i ∈ Snz, ∑ j ∈ Sz, normTrace (α i - α j) =
+        (Sz.card : ℝ) * ∑ i ∈ Snz, normTrace (α i) := by
+      rw [mul_sum]; refine sum_congr rfl fun i _ => ?_
+      rw [sum_congr rfl fun j hj => by rw [(mem_filter.mp hj).right, sub_zero]]; simp
+    have hzn : ∑ i ∈ Sz, ∑ j ∈ Snz, normTrace (α i - α j) =
+        (Sz.card : ℝ) * ∑ i ∈ Snz, normTrace (α i) := by
+      rw [sum_comm, mul_sum]; refine sum_congr rfl fun j _ => ?_
+      rw [sum_congr rfl fun i hi => by
+        rw [(mem_filter.mp hi).right, zero_sub, normTrace_neg (ciOfMem hM (hα j))]]; simp
+    rw [hzz, hnz, hzn]; ring
   rw [hfull, sum_double_eq_two_mul_sum_lt Snz (fun i j => normTrace (α i - α j))
     (fun i _ j _ => normTrace_sub_comm hM (hα i) (hα j))
     (fun i _ => by rw [sub_self, normTrace_zero]), hSz_card]; ring
@@ -949,7 +953,7 @@ theorem cassels_eq_two {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hndvd : ¬ p ∣
   intro Snz; rw [cassels_eq_one hp hM hndvd hζ hα]
   have : ∑ i ∈ Snz, ∑ j ∈ Snz, (if α i ≠ α j then (1 : ℝ) else 0) ≤
       ∑ i ∈ Snz, ∑ j ∈ Snz, normTrace (α i - α j) := sum_le_sum fun i _ => sum_le_sum fun j _ => by
-      split_ifs with hne <;> [exact one_le_normTrace_of_ne_zero ((hα i).1.sub (hα j).1)
+      split_ifs with hne <;> [exact one_le_normTrace_of_ne_zero ((hα i).left.sub (hα j).left)
         (sub_ne_zero.mpr hne); exact normTrace_nonneg _]
   rw [sum_ne_eq_sq_sub_sum_fiber_sq Snz α, sum_double_eq_two_mul_sum_lt Snz
     (fun i j => normTrace (α i - α j)) (fun i _ j _ => normTrace_sub_comm hM (hα i) (hα j))
@@ -997,7 +1001,8 @@ theorem lemma_balanced {p : ℕ} (hp : p.Prime) (_hp2 : p ≠ 2)
     rw [card_image_of_injective Snz neg_injective, hcover, card_univ, Fintype.card_fin] at hcard_ui
     have : 1 ≤ (Snz ∩ Snz.image (fun i : Fin p => -i)).card := card_pos.mpr ⟨0, by simp [Snz, hα0]⟩
     omega
-  · have hre : lam.re = 0 := by have := congr_arg Complex.re hstar_lam; simp at this; linarith
+  · have hre : lam.re = 0 := by
+      have h := congrArg re hstar_lam; rw [Complex.star_def, conj_re, neg_re] at h; linarith
     have hsq : lam.im ^ 2 = 1 := by
       have h1 : ‖lam‖ ^ 2 = 1 := by rw [hroot.norm_eq_one]; norm_num
       rw [← normSq_eq_norm_sq, normSq_apply, hre] at h1; linarith
@@ -1033,7 +1038,7 @@ private lemma sum_sq_le_two_mul_sq_add_one {ι : Type*} (s : Finset ι) (f : ι 
   set R := ∑ x ∈ Slt, f x
   have hpart : Sk.card * k + R = 2 * k + 1 := by
     have h1 := sum_filter_add_sum_filter_not s (fun x => f x = k) f
-    rwa [hsum, sum_congr rfl fun x hx => (mem_filter.mp hx).2, sum_const, smul_eq_mul] at h1
+    rwa [hsum, sum_congr rfl fun x hx => (mem_filter.mp hx).right, sum_const, smul_eq_mul] at h1
   have hdiff : ∑ x ∈ s, f x ^ 2 + ∑ x ∈ s, f x * (k - f x) = k * (2 * k + 1) := by
     rw [← sum_add_distrib, ← hsum, mul_sum]; exact sum_congr rfl fun x hx => by
       have := hle x hx; rw [sq, ← mul_add, Nat.add_sub_of_le this, mul_comm]
@@ -1049,9 +1054,8 @@ private lemma sum_sq_le_two_mul_sq_add_one {ι : Type*} (s : Finset ι) (f : ι 
         nlinarith [show Sk.card ≤ 1 by omega]
       exact le_trans (by omega : k - 1 ≤ R) (le_trans (by simp [R] : R ≤ ∑ x ∈ Slt, f x * 1)
         (sum_le_sum fun x hx => Nat.mul_le_mul_left _ (by
-          have := hle x (mem_filter.mp hx).1; have := (mem_filter.mp hx).2; omega)))
-  have : ∑ x ∈ Slt, f x * (k - f x) ≤ ∑ x ∈ s, f x * (k - f x) :=
-    sum_le_sum_of_subset (filter_subset _ _)
+          have := hle x (mem_filter.mp hx).left; have := (mem_filter.mp hx).right; omega)))
+  have := hge.trans (sum_le_sum_of_subset (filter_subset _ _))
   have : 2 * k ^ 2 + k = k * (2 * k + 1) := by ring
   omega
 /-- **Cassels' Lemma 1**. -/
@@ -1071,15 +1075,15 @@ theorem cassels_lemma1 {p M : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hM : 0 < M) (
   have hsq_le : ∑ v ∈ S, f v ^ 2 ≤ 2 * k ^ 2 + 1 :=
     sum_sq_le_two_mul_sq_add_one S f k hf_sum fun v hv => by
       rcases mem_image.mp hv with ⟨i₀, _, rfl⟩
-      have hlt : f (α i₀) < (p + 1) / 2 := hno (α i₀) (hα i₀).2 (hα i₀).1; omega
+      have hlt : f (α i₀) < (p + 1) / 2 := hno (α i₀) (hα i₀).right (hα i₀).left; omega
   have hge : ((p : ℝ) ^ 2 - ∑ v ∈ S, (f v : ℝ) ^ 2) / 2 ≤
       ((p - 1 : ℕ) : ℝ) * normTrace (∑ i : Fin p, α i * ζ ^ (i : ℕ)) := by
-    rw [cassels_eq_one_symm hp hM hndvd hζ (fun i => (hα i).2)]
+    rw [cassels_eq_one_symm hp hM hndvd hζ (fun i => (hα i).right)]
     apply div_le_div_of_nonneg_right _ (by norm_num)
     have h1 : ∑ i : Fin p, ∑ j : Fin p, (if α i ≠ α j then (1 : ℝ) else 0) ≤
         ∑ i : Fin p, ∑ j : Fin p, normTrace (α i - α j) :=
       sum_le_sum fun i _ => sum_le_sum fun j _ => by
-        split_ifs with hne <;> [exact one_le_normTrace_of_ne_zero ((hα i).1.sub (hα j).1)
+        split_ifs with hne <;> [exact one_le_normTrace_of_ne_zero ((hα i).left.sub (hα j).left)
           (sub_ne_zero.mpr hne); exact normTrace_nonneg _]
     have h2 := sum_ne_eq_sq_sub_sum_fiber_sq (univ : Finset (Fin p)) α
     simp only [card_univ, Fintype.card_fin] at h2; linarith
@@ -1103,13 +1107,14 @@ theorem lemma_thirteen {p M : ℕ} (hp : p.Prime) (hp13 : 13 ≤ p) (hM : 0 < M)
     (by have : (13 : ℝ) ≤ (p : ℝ) := Nat.ofNat_le_cast.mpr hp13; linarith)
   let α' : Fin p → ℂ := fun i => α i - c
   have hα' : ∀ i : Fin p, IsIntegral ℤ (α' i) ∧ α' i ∈ CF M :=
-    fun i => ⟨(hα i).1.sub hc_int, sub_mem (hα i).2 hc_mem⟩
+    fun i => ⟨(hα i).left.sub hc_int, sub_mem (hα i).right hc_mem⟩
   obtain ⟨hsum_eq, hcard_eq⟩ := lemma_zero hp hζ α c
-  obtain ⟨lam, _, hbal⟩ := cyclotomic_decomp_coprime_real hp hM hndvd hζ (fun i => (hα' i).2)
+  obtain ⟨lam, _, hbal⟩ := cyclotomic_decomp_coprime_real hp hM hndvd hζ (fun i => (hα' i).right)
     (by rw [hsum_eq]; exact hreal)
   have hX_le : (univ.filter (fun i : Fin p => α' i ≠ 0)).card ≤ (p - 1) / 2 := by
     rw [hcard_eq]; omega
-  have hlam0 : lam = 0 := by by_contra hne; have := (lemma_balanced hp hp2 hbal).2.1 hne; omega
+  have hlam0 : lam = 0 := by
+    by_contra hne; have := (lemma_balanced hp hp2 hbal).right.left hne; omega
   exact ⟨α', hα', hsum_eq, hX_le, fun i => by rw [hbal i, hlam0, add_zero]⟩
 private lemma normTrace_ge_three_of_mem_cyclotomic_six {α : ℂ}
     (hint : IsIntegral ℤ α) (hmem : α ∈ CF 6) (hnum : 2 ≤ numRoots α) : 3 ≤ normTrace α := by
@@ -1118,11 +1123,11 @@ private lemma normTrace_ge_three_of_mem_cyclotomic_six {α : ℂ}
   obtain ⟨P, hα_eq⟩ := exists_int_poly_zeta h6 hint hmem
   have hζ6_val : ζ6 = (1 / 2 : ℝ) + (Real.sqrt 3 / 2 : ℝ) * I := by
     rw [show ζ6 = exp (2 * Real.pi * I / 6) from zeta_def_of_ne_zero (by norm_num),
-      show (2 : ℂ) * Real.pi * I / 6 = ((Real.pi / 3 : ℝ) : ℂ) * I by push_cast; ring,
+      (by push_cast; ring : (2 : ℂ) * Real.pi * I / 6 = ((Real.pi / 3 : ℝ) : ℂ) * I),
       exp_mul_I, ← ofReal_cos, ← ofReal_sin, Real.cos_pi_div_three, Real.sin_pi_div_three]
   have hζ6_sq : ζ6 ^ 2 = ζ6 - 1 := by
-    rw [hζ6_val]; exact Complex.ext
-      (by simp [sq]; nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)]) (by simp [sq]; ring)
+    have h3 : ((Real.sqrt 3 : ℝ) : ℂ) ^ 2 = 3 := by norm_cast; exact Real.sq_sqrt (by norm_num)
+    rw [hζ6_val]; push_cast; linear_combination (1 / 4 : ℂ) * I ^ 2 * h3 + (3 / 4 : ℂ) * I_sq
   have ⟨a, b, hα_eq_ab⟩ : ∃ a b : ℤ, α = (a : ℂ) + (b : ℂ) * ζ6 := by
     rw [hα_eq]; refine Polynomial.induction_on' P (fun _ _ ⟨a₁, b₁, h1⟩ ⟨a₂, b₂, h2⟩ =>
       ⟨a₁ + a₂, b₁ + b₂, by rw [map_add, h1, h2]; push_cast; ring⟩) fun n c => ?_
@@ -1158,20 +1163,17 @@ private lemma normTrace_ge_three_of_mem_cyclotomic_six {α : ℂ}
       (by omega)
   have ⟨_, _⟩ : -1 ≤ b ∧ b ≤ 1 := by constructor <;> nlinarith
   have ⟨_, _⟩ : -2 ≤ a ∧ a ≤ 2 := by constructor <;> nlinarith
-  interval_cases b <;> interval_cases a <;> try omega
-  · exact hnot_ru (by rw [hα_eq_ab]; push_cast; linear_combination (ζ6 ^ 3 - 1) * hζ6_3)
-  · exact hnot_ru (by rw [hα_eq_ab]; push_cast; linear_combination hζ6_2)
-  · exact hnot_ru (by rw [hα_eq_ab]; push_cast; norm_num)
-  · rw [show α = 0 by rw [hα_eq_ab]; simp, numRoots_zero] at hnum; omega
-  · exact hnot_ru (by rw [hα_eq_ab]; push_cast; norm_num)
-  · exact hnot_ru (by rw [hα_eq_ab]; push_cast; linear_combination hζ6_2)
-  · exact hnot_ru (by rw [hα_eq_ab]; push_cast; linear_combination (ζ6 ^ 3 - 1) * hζ6_3)
+  interval_cases b <;> interval_cases a <;>
+    first | omega | (refine hnot_ru ?_; rw [hα_eq_ab]; push_cast; norm_num; done)
+          | (refine hnot_ru ?_; rw [hα_eq_ab]; push_cast; linear_combination hζ6_2)
+          | (refine hnot_ru ?_; rw [hα_eq_ab]; push_cast; linear_combination (ζ6 ^ 3 - 1) * hζ6_3)
+          | (rw [(by rw [hα_eq_ab]; simp : α = 0), numRoots_zero] at hnum; omega)
 private lemma dvd_six_of_sf {n : ℕ} (hsf : Squarefree n) (h : ∀ q, q.Prime → q ∣ n → q ≤ 3) :
     n ∣ 6 := by
   simpa [Nat.prod_primeFactors_of_squarefree hsf] using
     prod_dvd_prod_of_subset n.primeFactors {2, 3} id fun q hq => by
       have ⟨hqp, hqd, _⟩ := Nat.mem_primeFactors.mp hq
-      have := h q hqp hqd; have := hqp.two_le; simp; omega
+      have := h q hqp hqd; have := hqp.two_le; simp only [mem_insert, mem_singleton]; omega
 private lemma cassels_strong_ind (k : ℕ) (hk : 2 ≤ k) (B : ℝ) (hB3 : B ≤ 3)
     (hstep_sq : ∀ {p M : ℕ}, p.Prime → 0 < M → p ∣ M → ∀ {γ : Fin p → ℂ},
       (∀ i, IsIntegral ℤ (γ i) ∧ γ i ∈ CF M) →
@@ -1212,7 +1214,7 @@ private lemma cassels_strong_ind (k : ℕ) (hk : 2 ≤ k) (B : ℝ) (hB3 : B ≤
             simp only [nzFin, mem_filter, mem_univ, true_and, not_not] at this; rw [this, zero_mul])
             (fun h => absurd (mem_univ i₀) h), mul_comm])
         have hci := ciOfMem hM (hγ i₀); rw [hse, normTrace_mul_rootOfUnity hci (hζ.pow i₀.val)]
-        exact ih M hMlt hM (γ i₀) (hγ i₀).1 (hγ i₀).2
+        exact ih M hMlt hM (γ i₀) (hγ i₀).left (hγ i₀).right
           (by rwa [hse, numRoots_mul_rootOfUnity hci (hζ.pow i₀.val)] at hnum)
     by_cases h6 : N ∣ 6
     · linarith [normTrace_ge_three_of_mem_cyclotomic_six hint
@@ -1224,7 +1226,7 @@ private lemma cassels_strong_ind (k : ℕ) (hk : 2 ≤ k) (B : ℝ) (hB3 : B ≤
       obtain ⟨γ, hγ, hβ_eq⟩ := exists_cyclotomic_decomp_step hp hM hint (hN_eq ▸ hmem)
       exact hred hM (hN_eq ▸ lt_mul_of_one_lt_left hM hp.one_lt)
         (isRootOfUnity_zeta (Nat.mul_pos hp.pos hM)) hγ hβ_eq fun hX2 => by
-          rw [hβ_eq, lemma_Mcase2_step hp hM (dvd_mul_right p r) (fun i => (hγ i).2)]
+          rw [hβ_eq, lemma_Mcase2_step hp hM (dvd_mul_right p r) (fun i => (hγ i).right)]
           exact hstep_sq hp hM (dvd_mul_right p r) hγ (hβ_eq ▸ hnum) hX2
     · push Not at hsq
       have hsf : Squarefree N := Nat.squarefree_iff_prime_squarefree.mpr fun r hr hr2 =>
@@ -1233,16 +1235,16 @@ private lemma cassels_strong_ind (k : ℕ) (hk : 2 ≤ k) (B : ℝ) (hB3 : B ≤
         obtain ⟨q, hq, hqd⟩ :=
           Nat.exists_prime_and_dvd (n := N) (fun h => h6 (by rw [h]; exact one_dvd 6))
         exact ⟨q, Nat.mem_primeFactors.mpr ⟨hq, hqd, hN.ne'⟩⟩)
-      rw [Nat.mem_primeFactors] at hp_mem
+      rcases Nat.mem_primeFactors.mp hp_mem with ⟨hp_pr, hp_dvd, _⟩
       have hp5 : 5 ≤ p := by
         by_contra hlt; apply h6; refine dvd_six_of_sf hsf fun q hqp hqN => ?_
         have : q ≠ 4 := fun h => absurd (h ▸ hqp) (by decide)
         have hle : q ≤ p := hp_max q (Nat.mem_primeFactors.mpr ⟨hqp, hqN, hN.ne'⟩); omega
-      rcases hp_mem.2.1 with ⟨M, hN_eq⟩; have hM : 0 < M := Nat.pos_of_mul_pos_left (hN_eq ▸ hN)
-      have hndvd : ¬ p ∣ M := fun ⟨r, hr⟩ => hsq p hp_mem.1 ⟨r, by rw [hN_eq, hr]; ring⟩
-      obtain ⟨γ₀, hγ₀, hβ_eq0⟩ := exists_cyclotomic_decomp_coprime hp_mem.1 hM hndvd
-        (isPrimitiveRoot_zeta hp_mem.1.pos) hint (hN_eq ▸ hmem)
-      have : Nonempty (Fin p) := ⟨⟨0, hp_mem.1.pos⟩⟩
+      rcases hp_dvd with ⟨M, hN_eq⟩; have hM : 0 < M := Nat.pos_of_mul_pos_left (hN_eq ▸ hN)
+      have hndvd : ¬ p ∣ M := fun ⟨r, hr⟩ => hsq p hp_pr ⟨r, by rw [hN_eq, hr]; ring⟩
+      obtain ⟨γ₀, hγ₀, hβ_eq0⟩ := exists_cyclotomic_decomp_coprime hp_pr hM hndvd
+        (isPrimitiveRoot_zeta hp_pr.pos) hint (hN_eq ▸ hmem)
+      have : Nonempty (Fin p) := ⟨⟨0, hp_pr.pos⟩⟩
       obtain ⟨c, hcS, hcmax⟩ :=
         exists_max_image (univ.image γ₀) (freqFin γ₀) (univ_nonempty.image γ₀)
       rcases mem_image.mp hcS with ⟨i_c, _, rfl⟩
@@ -1252,13 +1254,13 @@ private lemma cassels_strong_ind (k : ℕ) (hk : 2 ≤ k) (B : ℝ) (hB3 : B ≤
           simp
       let γ : Fin p → ℂ := fun i => γ₀ i - γ₀ i_c
       have hγ : ∀ i, IsIntegral ℤ (γ i) ∧ γ i ∈ CF M :=
-        fun i => ⟨(hγ₀ i).1.sub (hγ₀ i_c).1, sub_mem (hγ₀ i).2 (hγ₀ i_c).2⟩
+        fun i => ⟨(hγ₀ i).left.sub (hγ₀ i_c).left, sub_mem (hγ₀ i).right (hγ₀ i_c).right⟩
       obtain ⟨hsum_eq, hcard_eq⟩ :=
-        lemma_zero hp_mem.1 (isPrimitiveRoot_zeta hp_mem.1.pos) γ₀ (γ₀ i_c)
+        lemma_zero hp_pr (isPrimitiveRoot_zeta hp_pr.pos) γ₀ (γ₀ i_c)
       have hβ_eq : β = ∑ i : Fin p, γ i * zeta p ^ (i : ℕ) := hβ_eq0.trans hsum_eq.symm
-      exact hred hM (hN_eq ▸ lt_mul_of_one_lt_left hM hp_mem.1.one_lt)
-        (isRootOfUnity_zeta hp_mem.1.pos) hγ hβ_eq fun hX2 => by
-          rw [hβ_eq]; exact hstep_cop hp_mem.1 hp5 hM hndvd
+      exact hred hM (hN_eq ▸ lt_mul_of_one_lt_left hM hp_pr.one_lt)
+        (isRootOfUnity_zeta hp_pr.pos) hγ hβ_eq fun hX2 => by
+          rw [hβ_eq]; exact hstep_cop hp_pr hp5 hM hndvd
             (hsf.squarefree_of_dvd (hN_eq ▸ dvd_mul_left M p))
             (fun q hqp hqM => hp_max q (Nat.mem_primeFactors.mpr
               ⟨hqp, dvd_trans hqM (hN_eq ▸ dvd_mul_left M p), hN.ne'⟩))
@@ -1266,7 +1268,7 @@ private lemma cassels_strong_ind (k : ℕ) (hk : 2 ≤ k) (B : ℝ) (hB3 : B ≤
 private lemma card_le_sum_normTrace {p : ℕ} {γ : Fin p → ℂ} (hγ : ∀ i, IsIntegral ℤ (γ i)) :
     ((nzFin γ).card : ℝ) ≤ ∑ i ∈ nzFin γ, normTrace (γ i) :=
   (by simp : ((nzFin γ).card : ℝ) = ∑ _i ∈ nzFin γ, (1 : ℝ)).trans_le <|
-    sum_le_sum fun i hi => one_le_normTrace_of_ne_zero (hγ i) (mem_filter.mp hi).2
+    sum_le_sum fun i hi => one_le_normTrace_of_ne_zero (hγ i) (mem_filter.mp hi).right
 private lemma two_nz_sum_normTrace_ge {p M : ℕ} (hM : 0 < M) {γ : Fin p → ℂ} {ζ : ℂ}
     (hζ : IsRootOfUnity ζ) (hγ : ∀ i : Fin p, IsIntegral ℤ (γ i) ∧ γ i ∈ CF M)
     (hnum : 3 ≤ numRoots (∑ i : Fin p, γ i * ζ ^ (i : ℕ))) (h2 : (nzFin γ).card = 2)
@@ -1284,10 +1286,10 @@ private lemma two_nz_sum_normTrace_ge {p M : ℕ} (hM : 0 < M) {γ : Fin p → �
       (ciOfMem hM (hγ i₂)))
     rwa [numRoots_mul_rootOfUnity (ciOfMem hM (hγ i₁)) (hζ.pow i₁.val),
       numRoots_mul_rootOfUnity (ciOfMem hM (hγ i₂)) (hζ.pow i₂.val)] at h
-  have hnt1 := one_le_normTrace_of_ne_zero (hγ i₁).1
-    (mem_filter.mp (show i₁ ∈ nzFin γ by rw [hpair]; simp)).2
-  have hnt2 := one_le_normTrace_of_ne_zero (hγ i₂).1
-    (mem_filter.mp (show i₂ ∈ nzFin γ by rw [hpair]; simp)).2
+  have hnt1 := one_le_normTrace_of_ne_zero (hγ i₁).left
+    (mem_filter.mp (show i₁ ∈ nzFin γ by rw [hpair]; simp)).right
+  have hnt2 := one_le_normTrace_of_ne_zero (hγ i₂).left
+    (mem_filter.mp (show i₂ ∈ nzFin γ by rw [hpair]; simp)).right
   rw [hpair, sum_pair hne12]
   by_cases h1 : 2 ≤ numRoots (γ i₁) <;> [linarith [hB i₁ h1]; linarith [hB i₂ (by omega)]]
 private lemma cassels_eq_one_le {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hndvd : ¬ p ∣ M)
@@ -1310,13 +1312,13 @@ private lemma normTrace_ge_half_p_of_max_freq_one {p M : ℕ} (hp : p.Prime) (hM
       rcases hr with rfl | rfl <;> simp [sub_left_inj.mp heq])
     linarith [hmax1 (γ₀ i)]
   have hsym := cassels_eq_one_symm hp hM hndvd (isPrimitiveRoot_zeta hp.pos)
-    (fun i => sub_mem (hγ₀ i).2 (hγ₀ i_c).2)
+    (fun i => sub_mem (hγ₀ i).right (hγ₀ i_c).right)
   have hge : (p : ℝ) * ((p - 1 : ℕ) : ℝ) ≤ ∑ i : Fin p, ∑ j : Fin p, normTrace (γ i - γ j) :=
     (by simp : (p : ℝ) * ((p - 1 : ℕ) : ℝ) = ∑ _i : Fin p, ((p - 1 : ℕ) : ℝ)).trans_le <|
       sum_le_sum fun i _ => ((by simp [card_erase_of_mem (mem_univ i)] : ((p - 1 : ℕ) : ℝ) =
           ∑ _j ∈ univ.erase i, (1 : ℝ)).trans_le (sum_le_sum fun j hj => one_le_normTrace_of_ne_zero
-          (((hγ₀ i).1.sub (hγ₀ i_c).1).sub ((hγ₀ j).1.sub (hγ₀ i_c).1))
-          (sub_ne_zero.mpr fun he => (mem_erase.mp hj).1 (hinj he).symm))).trans
+          (((hγ₀ i).left.sub (hγ₀ i_c).left).sub ((hγ₀ j).left.sub (hγ₀ i_c).left))
+          (sub_ne_zero.mpr fun he => (mem_erase.mp hj).left (hinj he).symm))).trans
         (sum_le_univ_sum_of_nonneg fun _ => normTrace_nonneg _)
   have : (0 : ℝ) < ((p - 1 : ℕ) : ℝ) := Nat.cast_pos.mpr (Nat.sub_pos_of_lt hp.one_lt); nlinarith
 /-- **Cassels' Lemma 2**: $\mathscr{N}(\alpha) \ge 2 \implies \mathscr{M}(\alpha) \ge 3 / 2$. -/
@@ -1324,7 +1326,7 @@ theorem cassels_lemma2 {α : ℂ} (hα : IsCyclotomicInt α) (hnum : 2 ≤ numRo
     3 / 2 ≤ normTrace α := by
   refine cassels_strong_ind 2 (le_refl 2) (3 / 2) (by norm_num) ?_ ?_ hα hnum
   · intro p M _ _ _ γ hγ _ hX2
-    have := (card_le_sum_normTrace fun i => (hγ i).1).trans
+    have := (card_le_sum_normTrace fun i => (hγ i).left).trans
       (sum_le_univ_sum_of_nonneg fun _ => normTrace_nonneg _)
     have : (2 : ℝ) ≤ ((nzFin γ).card : ℝ) := Nat.ofNat_le_cast.mpr hX2; linarith
   · intro p M hp hp5 hM hndvd _ _ γ₀ i_c γ hγ₀ hγ hcmax hcard_eq _ hY_pos _ hX2
@@ -1333,7 +1335,7 @@ theorem cassels_lemma2 {α : ℂ} (hα : IsCyclotomicInt α) (hnum : 2 ≤ numRo
       have := normTrace_ge_half_p_of_max_freq_one hp hM hndvd (i_c := i_c) hγ₀
         (fun v => hY1 ▸ hcmax v)
       have : (5 : ℝ) ≤ (p : ℝ) := Nat.ofNat_le_cast.mpr hp5; linarith
-    · have h1 := (mul_le_mul_of_nonneg_left (card_le_sum_normTrace fun i => (hγ i).1)
+    · have h1 := (mul_le_mul_of_nonneg_left (card_le_sum_normTrace fun i => (hγ i).left)
         (Nat.cast_nonneg (p - (nzFin γ).card))).trans (cassels_eq_one_le hp hM hndvd hγ)
       rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega), Nat.cast_one] at h1
       have : (2 : ℝ) ≤ ((nzFin γ).card : ℝ) := Nat.ofNat_le_cast.mpr hX2
@@ -1349,7 +1351,7 @@ theorem cassels_lemma3 {α : ℂ} (hα : IsCyclotomicInt α) (hnum : 3 ≤ numRo
     · linarith [(two_nz_sum_normTrace_ge hM (isRootOfUnity_zeta (Nat.mul_pos hp.pos hM)) hγ hnum h2
           (B := 3 / 2) fun i hi => cassels_lemma2 (ciOfMem hM (hγ i)) hi).trans
         (sum_le_univ_sum_of_nonneg fun _ => normTrace_nonneg _)]
-    · have := (card_le_sum_normTrace fun i => (hγ i).1).trans
+    · have := (card_le_sum_normTrace fun i => (hγ i).left).trans
         (sum_le_univ_sum_of_nonneg fun _ => normTrace_nonneg _)
       have : (3 : ℝ) ≤ ((nzFin γ).card : ℝ) := Nat.ofNat_le_cast.mpr (by omega); linarith
   · intro p M hp hp5 hM hndvd hM_sf hpmax γ₀ i_c γ hγ₀ hγ hcmax hcard_eq hsum_eq hY_pos hnum hX2
@@ -1368,7 +1370,7 @@ theorem cassels_lemma3 {α : ℂ} (hα : IsCyclotomicInt α) (hnum : 3 ≤ numRo
         rw [h2] at hle1; norm_num at hle1; nlinarith
       · have h3R : (3 : ℝ) ≤ ((nzFin γ).card : ℝ) := Nat.ofNat_le_cast.mpr (by omega)
         have hhiR : ((nzFin γ).card : ℝ) + 3 ≤ (p : ℝ) := by exact_mod_cast (by omega : _ + 3 ≤ p)
-        have := mul_le_mul_of_nonneg_left (card_le_sum_normTrace fun i => (hγ i).1)
+        have := mul_le_mul_of_nonneg_left (card_le_sum_normTrace fun i => (hγ i).left)
           (show (0 : ℝ) ≤ (p : ℝ) - ((nzFin γ).card : ℝ) by linarith); nlinarith
     · have hp_eq5 : p = 5 := by have : p ≠ 6 := fun h => absurd (h ▸ hp) (by decide); omega
       subst hp_eq5
@@ -1378,12 +1380,12 @@ theorem cassels_lemma3 {α : ℂ} (hα : IsCyclotomicInt α) (hnum : 3 ≤ numRo
       rcases (by omega : (nzFin γ).card = 2 ∨ (nzFin γ).card = 3 ∨ (nzFin γ).card = 4)
         with h2 | h3 | h4
       · have hsum_ge := two_nz_sum_normTrace_ge hM (isRootOfUnity_zeta hp.pos) hγ hnum h2 (B := 3)
-          fun i hi => normTrace_ge_three_of_mem_cyclotomic_six (hγ i).1
-            (cyclotomicIntermediateField_le_of_dvd (by norm_num) hM_dvd6 (hγ i).2) hi
+          fun i hi => normTrace_ge_three_of_mem_cyclotomic_six (hγ i).left
+            (cyclotomicIntermediateField_le_of_dvd (by norm_num) hM_dvd6 (hγ i).right) hi
         rw [h2] at hle1; norm_num at hle1; linarith
       · have heq2 := cassels_eq_two hp hM hndvd (isPrimitiveRoot_zeta hp.pos) hγ; dsimp only at heq2
         have hsum_ge : 3 ≤ ∑ i ∈ nzFin γ, normTrace (γ i) := by
-          have h := card_le_sum_normTrace fun i => (hγ i).1; rw [h3] at h; norm_num at h; exact h
+          have h := card_le_sum_normTrace fun i => (hγ i).left; rw [h3] at h; norm_num at h; exact h
         let f : ℂ → ℕ := fun v => ((nzFin γ).filter (fun i => γ i = v)).card
         have hf_sum : ∑ v ∈ (nzFin γ).image γ, f v = 3 := h3 ▸
           (card_eq_sum_card_fiberwise (f := γ) (s := nzFin γ) (t := (nzFin γ).image γ)
@@ -1392,9 +1394,9 @@ theorem cassels_lemma3 {α : ℂ} (hα : IsCyclotomicInt α) (hnum : 3 ≤ numRo
           rcases mem_image.mp hv with ⟨i, hi, rfl⟩
           exact ⟨card_pos.mpr ⟨i, mem_filter.mpr ⟨hi, rfl⟩⟩, (card_le_card fun j hj => by
             simp only [nzFin, mem_filter, mem_univ, true_and, γ] at hj ⊢
-            exact eq_add_of_sub_eq hj.2).trans ((hcmax _).trans (by omega))⟩
+            exact eq_add_of_sub_eq hj.right).trans ((hcmax _).trans (by omega))⟩
         have hfib_sqR : ∑ v ∈ (nzFin γ).image γ, (f v : ℝ) ^ 2 ≤ 5 := by
-          have hle := sum_le_sum fun v hv => (hf_bnd v hv).2; rw [hf_sum, sum_const] at hle
+          have hle := sum_le_sum fun v hv => (hf_bnd v hv).right; rw [hf_sum, sum_const] at hle
           have hid : ∑ v ∈ (nzFin γ).image γ, (f v ^ 2 + 2) = ∑ v ∈ (nzFin γ).image γ, 3 * f v :=
             sum_congr rfl fun v hv => by rcases hf_bnd v hv with ⟨_, _⟩; interval_cases f v <;> rfl
           rw [sum_add_distrib, sum_const, ← mul_sum, hf_sum] at hid
@@ -1422,7 +1424,7 @@ theorem normTrace_one_add_zeta {n : ℕ} (hn : 0 < n) :
       (fun _ _ _ _ h => Units.ext (ZMod.val_injective n h)) (fun a ha => by
         rcases mem_filter.mp ha with ⟨haI, hcop⟩
         refine ⟨ZMod.unitOfCoprime a hcop, mem_univ _, ?_⟩; simp only [ZMod.coe_unitOfCoprime]
-        exact ZMod.val_natCast_of_lt (lt_of_le_of_ne (mem_Icc.mp haI).2 fun he =>
+        exact ZMod.val_natCast_of_lt (lt_of_le_of_ne (mem_Icc.mp haI).right fun he =>
           hn1 (by subst he; exact (Nat.coprime_self a).mp hcop)))
       (fun u _ => by rw [zeta_def_of_ne_zero hn.ne', mul_one])
   have hsum_sq : ∑ u : (ZMod n)ˣ, ‖cHom n u (1 + zeta n)‖ ^ 2 =
@@ -1454,7 +1456,7 @@ theorem normTrace_mul_deg_mem_int {β : ℂ} (hβ : IsCyclotomicInt β) :
     minpoly.monic hβ.isIntegral, by
     have hrootQ : aeval z (minpoly ℚ β) = 0 := by
       rw [(isGaloisConjugate_iff.mp ((isGaloisConjugate_iff_mem_rootSet hβ.isAlgebraic).mpr
-        ((mem_conjFinset_iff hβ.isAlgebraic).mp hz))).2]; exact minpoly.aeval ℚ z
+        ((mem_conjFinset_iff hβ.isAlgebraic).mp hz))).right]; exact minpoly.aeval ℚ z
     rwa [minpoly.isIntegrallyClosed_eq_field_fractions' ℚ hβ.isIntegral, aeval_def, eval₂_map,
       RingHom.ext_int ((algebraMap ℚ ℂ).comp (algebraMap ℤ ℚ)) (algebraMap ℤ ℂ)] at hrootQ⟩
   let S : ℂ := ∑ z ∈ conjFinset β, z * star z

@@ -104,7 +104,7 @@ lemma normTrace_add_mul_zeta3 {γ δ : ℂ}
     · exact hδm
     · exact zero_mem _
   have hconst := eq_of_sum_mul_zeta_prime_eq_zero (p := 3) (M := 7) Nat.prime_three (by norm_num)
-    (by decide) (fun r => sub_mem (hα r).2 (hg7 r)) hdiff
+    (by decide) (fun r => sub_mem (hα r).right (hg7 r)) hdiff
   have h01 : α 0 - α 1 = γ - δ := by
     have h := hconst 0 1; simp only [g, Matrix.cons_val_zero, Matrix.cons_val_one] at h
     linear_combination h
@@ -147,10 +147,10 @@ private lemma exists_decomp_21_sorted {α : ℂ} (hint : IsIntegral ℤ α)
       hmem37
   set γ0 : ℂ := c 0 - c 2
   set δ0 : ℂ := c 1 - c 2
-  have hγ0i : IsIntegral ℤ γ0 := (hc 0).1.sub (hc 2).1
-  have hγ0m : γ0 ∈ Complex.cyclotomicIntermediateField 7 := sub_mem (hc 0).2 (hc 2).2
-  have hδ0i : IsIntegral ℤ δ0 := (hc 1).1.sub (hc 2).1
-  have hδ0m : δ0 ∈ Complex.cyclotomicIntermediateField 7 := sub_mem (hc 1).2 (hc 2).2
+  have hγ0i : IsIntegral ℤ γ0 := (hc 0).left.sub (hc 2).left
+  have hγ0m : γ0 ∈ Complex.cyclotomicIntermediateField 7 := sub_mem (hc 0).right (hc 2).right
+  have hδ0i : IsIntegral ℤ δ0 := (hc 1).left.sub (hc 2).left
+  have hδ0m : δ0 ∈ Complex.cyclotomicIntermediateField 7 := sub_mem (hc 1).right (hc 2).right
   have hα0 : α = γ0 + δ0 * zeta 3 := by
     rw [hα, Fin.sum_univ_three]
     simp only [Fin.val_zero, pow_zero, mul_one, Fin.val_one, pow_one, Fin.val_two, γ0, δ0]
@@ -188,7 +188,7 @@ private lemma exists_decomp_21_sorted {α : ℂ} (hint : IsIntegral ℤ α)
       · rw [show g - d - (-d) = g by ring]; exact hle.le
       · rw [show g - d - (-d) = g by ring, normTrace_neg hdc]; linarith
   by_cases h1 : normTrace δ0 ≤ normTrace γ0 ∧ normTrace δ0 ≤ normTrace (γ0 - δ0)
-  · exact hstep 0 γ0 δ0 hγ0i hγ0m hδ0i hδ0m (by simpa using hα0) h1.1 h1.2
+  · exact hstep 0 γ0 δ0 hγ0i hγ0m hδ0i hδ0m (by simpa using hα0) h1.left h1.right
   · by_cases h2 : normTrace γ0 ≤ normTrace δ0 ∧ normTrace γ0 ≤ normTrace (γ0 - δ0)
     · have heq : zeta 3 ^ (2 : Fin 3).val * α = (δ0 - γ0) + (-γ0) * zeta 3 := by
         rw [hα0]
@@ -200,8 +200,8 @@ private lemma exists_decomp_21_sorted {α : ℂ} (hint : IsIntegral ℤ α)
       have hnt_sub : normTrace (δ0 - γ0) = normTrace (γ0 - δ0) := by
         rw [show δ0 - γ0 = -(γ0 - δ0) by ring, normTrace_neg (hγ0c.sub hδ0c)]
       exact hstep 2 (δ0 - γ0) (-γ0) (hδ0i.sub hγ0i) (sub_mem hδ0m hγ0m) hγ0i.neg (neg_mem hγ0m)
-        heq (by rw [normTrace_neg hγ0c, hnt_sub]; exact h2.2)
-        (by rw [normTrace_neg hγ0c, hsub1]; exact h2.1)
+        heq (by rw [normTrace_neg hγ0c, hnt_sub]; exact h2.right)
+        (by rw [normTrace_neg hγ0c, hsub1]; exact h2.left)
     · have h3 : normTrace (γ0 - δ0) ≤ normTrace γ0 ∧ normTrace (γ0 - δ0) ≤ normTrace δ0 := by
         have hlt1 : normTrace γ0 < normTrace δ0 ∨ normTrace (γ0 - δ0) < normTrace δ0 := by
           by_contra hc; push Not at hc; exact h1 hc
@@ -215,8 +215,8 @@ private lemma exists_decomp_21_sorted {α : ℂ} (hint : IsIntegral ℤ α)
         linear_combination δ0 * zeta3_sq_add_zeta3_add_one
       have hsub1 : (-δ0) - (γ0 - δ0) = -γ0 := by ring
       exact hstep 1 (-δ0) (γ0 - δ0) hδ0i.neg (neg_mem hδ0m) (hγ0i.sub hδ0i) (sub_mem hγ0m hδ0m)
-        heq (by rw [normTrace_neg hδ0c]; exact h3.2)
-        (by rw [hsub1, normTrace_neg hγ0c]; exact h3.1)
+        heq (by rw [normTrace_neg hδ0c]; exact h3.right)
+        (by rw [hsub1, normTrace_neg hγ0c]; exact h3.left)
 
 /-! ### 2. Classification Helpers from `lemma_bound7` -/
 
@@ -530,7 +530,7 @@ private lemma bound21_case3_from_omega {α : ℂ} {k : Fin 3} {ω : ℂ}
     obtain ⟨a, b, c, hab, hac, hbc, hVeq⟩ := Finset.card_eq_three.mp hVcard
     have hmemV : ∀ x ∈ V, x ≠ 0 := fun x hx h0 => by
       subst h0
-      exact (Finset.mem_sdiff.mp hx).2 (by simp [U])
+      exact (Finset.mem_sdiff.mp hx).right (by simp [U])
     have ha : a ≠ 0 := hmemV a (hVeq ▸ Finset.mem_insert_self a _)
     have hb : b ≠ 0 := hmemV b (hVeq ▸ Finset.mem_insert_of_mem (Finset.mem_insert_self b _))
     have hc : c ≠ 0 := hmemV c
@@ -653,6 +653,190 @@ four cases:
    $\mathscr{M}(\alpha) = 5/2$),
 4. $\alpha = 1 + \zeta_7^i - (\zeta_7^j + \zeta_7^k)\zeta_3$ ($i, j, k$ distinct nonzero,
    $\mathscr{M}(\alpha) = 8/3$). -/
+private lemma field21_bound21_case_1_2 {α γ δ ω : ℂ} {k : Fin 3}
+    (hω : ω = zeta 3 ∨ ω = zeta 3 ^ 2)
+    (hγi : IsIntegral ℤ γ) (hγm : γ ∈ Complex.cyclotomicIntermediateField 7)
+    (hδi : IsIntegral ℤ δ) (hδm : δ ∈ Complex.cyclotomicIntermediateField 7)
+    (hαeq : zeta 3 ^ k.val * α = γ + δ * ω)
+    (hMδ : normTrace δ = 1) (hMγ : normTrace γ = 2)
+    (hMsub : normTrace (γ - δ) < 8 / 3) (hMsub_ge : 2 ≤ normTrace (γ - δ)) :
+    ∃ (ε : ℂ) (r : Fin 21), (ε = 1 ∨ ε = -1) ∧
+      ∃ i j l : Fin 7, i ≠ 0 ∧ j ≠ 0 ∧ l ≠ 0 ∧ i ≠ j ∧ i ≠ l ∧ j ≠ l ∧
+        ε * zeta 21 ^ r.val * α = zeta 7 ^ i.val + zeta 7 ^ j.val + zeta 7 ^ l.val - zeta 3 ∧
+        normTrace α = 5 / 2 := by
+  have hγc : IsCyclotomicInt γ := isCyclotomicInt_of_mem (by norm_num) hγi hγm
+  have hδc : IsCyclotomicInt δ := isCyclotomicInt_of_mem (by norm_num) hδi hδm
+  obtain ⟨εd, ad, hεd, hδeq⟩ := eq_pm_zeta7_of_normTrace_one hδi hδm hMδ
+  obtain ⟨εg, S, hεg, hScard, hγeq⟩ := eq_sum_three_of_normTrace_two hγi hγm hMγ
+  set S' : Finset (Fin 7) := S.image (· - ad)
+  have hS'card : S'.card = 3 := by
+    rw [Finset.card_image_of_injective S sub_left_injective]; exact hScard
+  have hS'sum : ∑ r ∈ S', zeta 7 ^ r.val = zeta 7 ^ (-ad).val * ∑ r ∈ S, zeta 7 ^ r.val := by
+    rw [Finset.sum_image (fun x _ y _ h => sub_left_injective h), Finset.mul_sum]
+    refine Finset.sum_congr rfl fun x _ => by rw [zeta_pow_add_fin, neg_add_eq_sub]
+  set ε' : ℂ := -εd * εg
+  have hε' : ε' = 1 ∨ ε' = -1 := by
+    rcases hεd with rfl | rfl <;> rcases hεg with rfl | rfl <;> simp [ε']
+  have hεd2 : (-εd) * εd = -1 := by rcases hεd with rfl | rfl <;> norm_num
+  have hnegεd : -εd = 1 ∨ -εd = -1 := by
+    rcases hεd with rfl | rfl <;> [right; left] <;> norm_num
+  have hrot_mul : (-εd) * zeta 7 ^ (-ad).val * (γ - δ) =
+      ε' * (∑ r ∈ S', zeta 7 ^ r.val) + 1 := by
+    rw [hγeq, hδeq, hS'sum]
+    calc (-εd) * zeta 7 ^ (-ad).val * (εg * ∑ r ∈ S, zeta 7 ^ r.val - εd * zeta 7 ^ ad.val)
+        = (-εd * εg) * (zeta 7 ^ (-ad).val * ∑ r ∈ S, zeta 7 ^ r.val) -
+          ((-εd) * εd) * (zeta 7 ^ (-ad).val * zeta 7 ^ ad.val) := by ring
+      _ = ε' * (zeta 7 ^ (-ad).val * ∑ r ∈ S, zeta 7 ^ r.val) + 1 := by
+          rw [hεd2, zeta_pow_neg_fin]; ring
+  have hnt_rot : normTrace (ε' * (∑ r ∈ S', zeta 7 ^ r.val) + 1) = normTrace (γ - δ) := by
+    rw [← hrot_mul]
+    exact normTrace_mul_rootOfUnity (hγc.sub hδc)
+      (isRootOfUnity_pm_zeta (by norm_num) hnegεd (-ad))
+  rcases hε' with hε'1 | hε'm1
+  · rw [hε'1, one_mul] at hnt_rot
+    by_cases h0in : (0 : Fin 7) ∈ S'
+    · have hadd : (∑ r ∈ S', zeta 7 ^ r.val) + 1 =
+          (∑ r ∈ S', zeta 7 ^ r.val) + ∑ r ∈ ({0} : Finset (Fin 7)), zeta 7 ^ r.val := by simp
+      rw [hadd, normTrace_add_indicators_fin7] at hnt_rot
+      have h1 : (S' ∩ {0}).card = 1 := by
+        rw [Finset.inter_singleton_of_mem h0in, Finset.card_singleton]
+      have h2 : (S' \ {0}).card = 2 := by
+        rw [Finset.card_sdiff_of_subset (Finset.singleton_subset_iff.mpr h0in), hS'card,
+          Finset.card_singleton]
+      have h3 : (({0} : Finset (Fin 7)) \ S').card = 0 := by
+        rw [Finset.card_eq_zero, Finset.sdiff_eq_empty_iff_subset, Finset.singleton_subset_iff]
+        exact h0in
+      rw [h1, h2, h3] at hnt_rot; norm_num at hnt_rot; linarith
+    · obtain ⟨i, j, l, hij, hil, hjl, hS'eq⟩ := Finset.card_eq_three.mp hS'card
+      have hi : i ≠ 0 := fun h => h0in (hS'eq ▸ h ▸ Finset.mem_insert_self _ _)
+      have hj : j ≠ 0 := fun h => h0in
+        (hS'eq ▸ h ▸ Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))
+      have hl : l ≠ 0 := fun h => h0in
+        (hS'eq ▸ h ▸ Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
+          (Finset.mem_singleton_self _)))
+      have hrotα : (-εd) * zeta 7 ^ (-ad).val * (zeta 3 ^ k.val * α) =
+          zeta 7 ^ i.val + zeta 7 ^ j.val + zeta 7 ^ l.val - ω := by
+        rw [hαeq, hγeq, hδeq]
+        have hsum3 : ∑ r ∈ S', zeta 7 ^ r.val =
+            zeta 7 ^ i.val + zeta 7 ^ j.val + zeta 7 ^ l.val := by
+          rw [hS'eq, Finset.sum_insert (by simp [hij, hil]), Finset.sum_pair hjl]; ring
+        calc (-εd) * zeta 7 ^ (-ad).val *
+              (εg * ∑ r ∈ S, zeta 7 ^ r.val + εd * zeta 7 ^ ad.val * ω)
+            = ε' * (zeta 7 ^ (-ad).val * ∑ r ∈ S, zeta 7 ^ r.val) +
+              ((-εd) * εd) * (zeta 7 ^ (-ad).val * zeta 7 ^ ad.val) * ω := by ring
+          _ = zeta 7 ^ i.val + zeta 7 ^ j.val + zeta 7 ^ l.val - ω := by
+              rw [hε'1, one_mul, ← hS'sum, hsum3, hεd2, zeta_pow_neg_fin]; ring
+      obtain ⟨ε'', r21, hε'', a, b, c, ha, hb, hc, hab, hac, hbc, hmain, hMα⟩ :=
+        bound21_case3_from_omega hω hi hj hl hij hil hjl hnegεd hrotα
+      exact ⟨ε'', r21, hε'', a, b, c, ha, hb, hc, hab, hac, hbc, hmain, hMα⟩
+  · rw [hε'm1] at hnt_rot
+    have hsub_eq : (-1 : ℂ) * ∑ r ∈ S', zeta 7 ^ r.val + 1 =
+        (∑ r ∈ ({0} : Finset (Fin 7)), zeta 7 ^ r.val) - ∑ r ∈ S', zeta 7 ^ r.val := by
+      simp [sub_eq_add_neg, add_comm]
+    rw [hsub_eq, normTrace_sub_indicators_fin7] at hnt_rot
+    by_cases h0in : (0 : Fin 7) ∈ S'
+    · have h1 : (S' \ {0}).card = 2 := by
+        rw [Finset.card_sdiff_of_subset (Finset.singleton_subset_iff.mpr h0in), hS'card,
+          Finset.card_singleton]
+      have h2 : (({0} : Finset (Fin 7)) \ S').card = 0 := by
+        rw [Finset.card_eq_zero, Finset.sdiff_eq_empty_iff_subset, Finset.singleton_subset_iff]
+        exact h0in
+      rw [h1, h2] at hnt_rot; norm_num at hnt_rot; linarith
+    · have h1 : (S' \ {0}).card = 3 := by
+        rw [Finset.sdiff_singleton_eq_erase, Finset.erase_eq_of_notMem h0in, hS'card]
+      have h2 : (({0} : Finset (Fin 7)) \ S').card = 1 := by
+        rw [Finset.sdiff_eq_self_iff_disjoint.mpr
+          (Finset.disjoint_singleton_left.mpr h0in), Finset.card_singleton]
+      rw [h1, h2] at hnt_rot; norm_num at hnt_rot; linarith
+
+private lemma field21_bound21_case_53_53 {α γ δ ω : ℂ} {k : Fin 3}
+    (hω : ω = zeta 3 ∨ ω = zeta 3 ^ 2)
+    (hγi : IsIntegral ℤ γ) (hγm : γ ∈ Complex.cyclotomicIntermediateField 7)
+    (hδi : IsIntegral ℤ δ) (hδm : δ ∈ Complex.cyclotomicIntermediateField 7)
+    (hαeq : zeta 3 ^ k.val * α = γ + δ * ω)
+    (hMδ : normTrace δ = 5 / 3) (hMγ : normTrace γ = 5 / 3)
+    (hMsub : normTrace (γ - δ) < 7 / 3) (hMsub_ge : 5 / 3 ≤ normTrace (γ - δ)) :
+    ∃ (ε : ℂ) (r : Fin 21), (ε = 1 ∨ ε = -1) ∧
+      ∃ i j l : Fin 7, i ≠ 0 ∧ j ≠ 0 ∧ l ≠ 0 ∧ i ≠ j ∧ i ≠ l ∧ j ≠ l ∧
+        ε * zeta 21 ^ r.val * α = 1 + zeta 7 ^ i.val - (zeta 7 ^ j.val + zeta 7 ^ l.val) * zeta 3 ∧
+        normTrace α = 8 / 3 := by
+  have hγc : IsCyclotomicInt γ := isCyclotomicInt_of_mem (by norm_num) hγi hγm
+  have hδc : IsCyclotomicInt δ := isCyclotomicInt_of_mem (by norm_num) hδi hδm
+  obtain ⟨εg, S, hεg, hScard, hγeq⟩ := eq_sum_two_of_normTrace_five_thirds hγi hγm hMγ
+  obtain ⟨εd, T, hεd, hTcard, hδeq⟩ := eq_sum_two_of_normTrace_five_thirds hδi hδm hMδ
+  set ε' : ℂ := εg * εd
+  have hε' : ε' = 1 ∨ ε' = -1 := by
+    rcases hεg with rfl | rfl <;> rcases hεd with rfl | rfl <;> simp [ε']
+  have hεg2 : εg * εg = 1 := by rcases hεg with rfl | rfl <;> norm_num
+  have hrot_sub : εg * (γ - δ) =
+      (∑ r ∈ S, zeta 7 ^ r.val) - ε' * ∑ r ∈ T, zeta 7 ^ r.val := by
+    rw [hγeq, hδeq]
+    calc εg * (εg * ∑ r ∈ S, zeta 7 ^ r.val - εd * ∑ r ∈ T, zeta 7 ^ r.val)
+        = (εg * εg) * ∑ r ∈ S, zeta 7 ^ r.val - (εg * εd) * ∑ r ∈ T, zeta 7 ^ r.val := by ring
+      _ = (∑ r ∈ S, zeta 7 ^ r.val) - ε' * ∑ r ∈ T, zeta 7 ^ r.val := by rw [hεg2, one_mul]
+  have hnt_rot : normTrace ((∑ r ∈ S, zeta 7 ^ r.val) - ε' * ∑ r ∈ T, zeta 7 ^ r.val) =
+      normTrace (γ - δ) := by
+    rw [← hrot_sub]
+    have hεgr : IsRootOfUnity εg := by
+      rcases hεg with rfl | rfl
+      · exact isRootOfUnity_one
+      · exact isRootOfUnity_neg_one
+    exact normTrace_mul_rootOfUnity (hγc.sub hδc) hεgr
+  have hST_le : (S ∩ T).card ≤ 2 :=
+    (Finset.card_le_card Finset.inter_subset_left).trans hScard.le
+  have hSdiff : (S \ T).card = 2 - (S ∩ T).card := by
+    have := Finset.card_sdiff_add_card_inter S T; omega
+  have hTdiff : (T \ S).card = 2 - (S ∩ T).card := by
+    have := Finset.card_sdiff_add_card_inter T S; rw [Finset.inter_comm] at this; omega
+  rcases hε' with hε'1 | hε'm1
+  · rw [hε'1, one_mul, normTrace_sub_indicators_fin7, hSdiff, hTdiff] at hnt_rot
+    have hk : (S ∩ T).card = 0 ∨ (S ∩ T).card = 1 ∨ (S ∩ T).card = 2 := by omega
+    rcases hk with hk | hk | hk <;> rw [hk] at hnt_rot <;> norm_num at hnt_rot <;> linarith
+  · rw [hε'm1] at hnt_rot
+    have hplus : (∑ r ∈ S, zeta 7 ^ r.val) - (-1 : ℂ) * ∑ r ∈ T, zeta 7 ^ r.val =
+        (∑ r ∈ S, zeta 7 ^ r.val) + ∑ r ∈ T, zeta 7 ^ r.val := by ring
+    rw [hplus, normTrace_add_indicators_fin7, hSdiff, hTdiff] at hnt_rot
+    have hk : (S ∩ T).card = 0 ∨ (S ∩ T).card = 1 ∨ (S ∩ T).card = 2 := by omega
+    rcases hk with hk | hk | hk
+    · have hdisj : Disjoint S T := Finset.disjoint_iff_inter_eq_empty.mpr
+        (Finset.card_eq_zero.mp hk)
+      obtain ⟨a, b, hab, hSeq⟩ := Finset.card_eq_two.mp hScard
+      obtain ⟨c, d, hcd, hTeq⟩ := Finset.card_eq_two.mp hTcard
+      have hac : a ≠ c := fun h => Finset.disjoint_left.mp hdisj
+        (hSeq ▸ Finset.mem_insert_self a _) (hTeq ▸ h ▸ Finset.mem_insert_self _ _)
+      have had : a ≠ d := fun h => Finset.disjoint_left.mp hdisj
+        (hSeq ▸ Finset.mem_insert_self a _)
+        (hTeq ▸ h ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
+      have hbc : b ≠ c := fun h => Finset.disjoint_left.mp hdisj
+        (hSeq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self b))
+        (hTeq ▸ h ▸ Finset.mem_insert_self _ _)
+      have hbd : b ≠ d := fun h => Finset.disjoint_left.mp hdisj
+        (hSeq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self b))
+        (hTeq ▸ h ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
+      have hrotα : εg * zeta 7 ^ (-a).val * (zeta 3 ^ k.val * α) =
+          1 + zeta 7 ^ (b - a).val -
+            (zeta 7 ^ (c - a).val + zeta 7 ^ (d - a).val) * ω := by
+        rw [hαeq, hγeq, hδeq, hSeq, hTeq, Finset.sum_pair hab, Finset.sum_pair hcd]
+        calc εg * zeta 7 ^ (-a).val *
+              (εg * (zeta 7 ^ a.val + zeta 7 ^ b.val) +
+                εd * (zeta 7 ^ c.val + zeta 7 ^ d.val) * ω)
+            = (εg * εg) * (zeta 7 ^ (-a).val * zeta 7 ^ a.val +
+                zeta 7 ^ (-a).val * zeta 7 ^ b.val) +
+              ε' * (zeta 7 ^ (-a).val * zeta 7 ^ c.val +
+                zeta 7 ^ (-a).val * zeta 7 ^ d.val) * ω := by ring
+          _ = 1 + zeta 7 ^ (b - a).val -
+                (zeta 7 ^ (c - a).val + zeta 7 ^ (d - a).val) * ω := by
+              rw [hεg2, one_mul, hε'm1, zeta_pow_neg_fin, zeta_pow_add_fin, zeta_pow_add_fin,
+                zeta_pow_add_fin, neg_add_eq_sub, neg_add_eq_sub, neg_add_eq_sub]; ring
+      obtain ⟨ε'', r21, hε'', i', j', l', hi', hj', hl', hij', hil', hjl', hmain, hMα⟩ :=
+        bound21_case4_from_omega hω (sub_ne_zero.mpr hab.symm) (sub_ne_zero.mpr hac.symm)
+          (sub_ne_zero.mpr had.symm) (fun h => hbc (sub_left_injective h))
+          (fun h => hbd (sub_left_injective h)) (fun h => hcd (sub_left_injective h))
+          hεg hrotα
+      exact ⟨ε'', r21, hε'', i', j', l', hi', hj', hl', hij', hil', hjl', hmain, hMα⟩
+    · rw [hk] at hnt_rot; norm_num at hnt_rot; linarith
+    · rw [hk] at hnt_rot; norm_num at hnt_rot; linarith
+
 theorem lemma_bound21 {α : ℂ} (hint : IsIntegral ℤ α)
     (hmem : α ∈ Complex.cyclotomicIntermediateField 21) (hM : normTrace α < 17 / 6) :
     ∃ (ε : ℂ) (r : Fin 21), (ε = 1 ∨ ε = -1) ∧
@@ -682,7 +866,6 @@ theorem lemma_bound21 {α : ℂ} (hint : IsIntegral ℤ α)
     exact hγm
   · have hMδ1 : 1 ≤ normTrace δ := one_le_normTrace_of_ne_zero hδi hδ0
     have hMδ_lt : normTrace δ < 2 := by linarith
-    have hMsub_lt4 : normTrace (γ - δ) < 4 := by linarith
     have hMγ_lt4 : normTrace γ < 4 := by linarith
     have hδvals := normTrace_bound7_vals hδi hδm (by linarith)
     have hγvals := normTrace_bound7_vals hγi hγm hMγ_lt4
@@ -695,8 +878,7 @@ theorem lemma_bound21 {α : ℂ} (hint : IsIntegral ℤ α)
         _ = numRoots γ + numRoots δ := by rw [mul_comm, numRoots_mul_rootOfUnity hδc hωr]
     rcases hδvals with hMδ | hMδ | hMδ | hMδ | hMδ | hMδ
     · linarith
-    · -- Case normTrace δ = 1
-      have hnrδ : numRoots δ = 1 := by
+    · have hnrδ : numRoots δ = 1 := by
         obtain ⟨ε, a, hε, rfl⟩ := eq_pm_zeta7_of_normTrace_one hδi hδm hMδ
         exact (numRoots_eq_one_iff hδc).mpr (isRootOfUnity_pm_zeta (by norm_num) hε a)
       rcases hγvals with hMγ | hMγ | hMγ | hMγ | hMγ | hMγ
@@ -705,188 +887,103 @@ theorem lemma_bound21 {α : ℂ} (hint : IsIntegral ℤ α)
         have := numRoots_le_two_of_normTrace_lt_two_7 hγi hγm (by linarith); omega
       · refine ⟨1, 0, Or.inl rfl, Or.inl ?_⟩
         have := numRoots_le_two_of_normTrace_lt_two_7 hγi hγm (by linarith); omega
-      · -- normTrace δ = 1, normTrace γ = 2, so normTrace (γ - δ) < 8/3
-        obtain ⟨εd, ad, hεd, hδeq⟩ := eq_pm_zeta7_of_normTrace_one hδi hδm hMδ
-        obtain ⟨εg, S, hεg, hScard, hγeq⟩ := eq_sum_three_of_normTrace_two hγi hγm hMγ
-        set S' : Finset (Fin 7) := S.image (· - ad)
-        have hS'card : S'.card = 3 := by
-          rw [Finset.card_image_of_injective S sub_left_injective]; exact hScard
-        have hS'sum : ∑ r ∈ S', zeta 7 ^ r.val = zeta 7 ^ (-ad).val * ∑ r ∈ S, zeta 7 ^ r.val := by
-          rw [Finset.sum_image (fun x _ y _ h => sub_left_injective h), Finset.mul_sum]
-          refine Finset.sum_congr rfl fun x _ => by rw [zeta_pow_add_fin, neg_add_eq_sub]
-        set ε' : ℂ := -εd * εg
-        have hε' : ε' = 1 ∨ ε' = -1 := by
-          rcases hεd with rfl | rfl <;> rcases hεg with rfl | rfl <;> simp [ε']
-        have hεd2 : (-εd) * εd = -1 := by rcases hεd with rfl | rfl <;> norm_num
-        have hnegεd : -εd = 1 ∨ -εd = -1 := by
-          rcases hεd with rfl | rfl <;> [right; left] <;> norm_num
-        have hrot_mul : (-εd) * zeta 7 ^ (-ad).val * (γ - δ) =
-            ε' * (∑ r ∈ S', zeta 7 ^ r.val) + 1 := by
-          rw [hγeq, hδeq, hS'sum]
-          calc (-εd) * zeta 7 ^ (-ad).val * (εg * ∑ r ∈ S, zeta 7 ^ r.val - εd * zeta 7 ^ ad.val)
-              = (-εd * εg) * (zeta 7 ^ (-ad).val * ∑ r ∈ S, zeta 7 ^ r.val) -
-                ((-εd) * εd) * (zeta 7 ^ (-ad).val * zeta 7 ^ ad.val) := by ring
-            _ = ε' * (zeta 7 ^ (-ad).val * ∑ r ∈ S, zeta 7 ^ r.val) + 1 := by
-                rw [hεd2, zeta_pow_neg_fin]; ring
-        have hnt_rot : normTrace (ε' * (∑ r ∈ S', zeta 7 ^ r.val) + 1) = normTrace (γ - δ) := by
-          rw [← hrot_mul]
-          exact normTrace_mul_rootOfUnity (hγc.sub hδc)
-            (isRootOfUnity_pm_zeta (by norm_num) hnegεd (-ad))
-        rcases hε' with hε'1 | hε'm1
-        · rw [hε'1, one_mul] at hnt_rot
-          by_cases h0in : (0 : Fin 7) ∈ S'
-          · have hadd : (∑ r ∈ S', zeta 7 ^ r.val) + 1 =
-                (∑ r ∈ S', zeta 7 ^ r.val) + ∑ r ∈ ({0} : Finset (Fin 7)), zeta 7 ^ r.val := by
-              simp
-            rw [hadd, normTrace_add_indicators_fin7] at hnt_rot
-            have h1 : (S' ∩ {0}).card = 1 := by
-              rw [Finset.inter_singleton_of_mem h0in, Finset.card_singleton]
-            have h2 : (S' \ {0}).card = 2 := by
-              rw [Finset.card_sdiff_of_subset (Finset.singleton_subset_iff.mpr h0in), hS'card,
-                Finset.card_singleton]
-            have h3 : (({0} : Finset (Fin 7)) \ S').card = 0 := by
-              rw [Finset.card_eq_zero, Finset.sdiff_eq_empty_iff_subset,
-                Finset.singleton_subset_iff]
-              exact h0in
-            rw [h1, h2, h3] at hnt_rot
-            norm_num at hnt_rot
-            linarith
-          · obtain ⟨i, j, l, hij, hil, hjl, hS'eq⟩ := Finset.card_eq_three.mp hS'card
-            have hi : i ≠ 0 := fun h => h0in (hS'eq ▸ h ▸ Finset.mem_insert_self _ _)
-            have hj : j ≠ 0 := fun h => h0in
-              (hS'eq ▸ h ▸ Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))
-            have hl : l ≠ 0 := fun h => h0in
-              (hS'eq ▸ h ▸ Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
-                (Finset.mem_singleton_self _)))
-            have hrotα : (-εd) * zeta 7 ^ (-ad).val * (zeta 3 ^ k.val * α) =
-                zeta 7 ^ i.val + zeta 7 ^ j.val + zeta 7 ^ l.val - ω := by
-              rw [hαeq, hγeq, hδeq]
-              have hsum3 : ∑ r ∈ S', zeta 7 ^ r.val =
-                  zeta 7 ^ i.val + zeta 7 ^ j.val + zeta 7 ^ l.val := by
-                rw [hS'eq, Finset.sum_insert (by simp [hij, hil]), Finset.sum_pair hjl]; ring
-              calc (-εd) * zeta 7 ^ (-ad).val *
-                    (εg * ∑ r ∈ S, zeta 7 ^ r.val + εd * zeta 7 ^ ad.val * ω)
-                  = ε' * (zeta 7 ^ (-ad).val * ∑ r ∈ S, zeta 7 ^ r.val) +
-                    ((-εd) * εd) * (zeta 7 ^ (-ad).val * zeta 7 ^ ad.val) * ω := by ring
-                _ = zeta 7 ^ i.val + zeta 7 ^ j.val + zeta 7 ^ l.val - ω := by
-                    rw [hε'1, one_mul, ← hS'sum, hsum3, hεd2, zeta_pow_neg_fin]; ring
-            obtain ⟨ε'', r21, hε'', a, b, c, ha, hb, hc, hab, hac, hbc, hmain, hMα⟩ :=
-              bound21_case3_from_omega hω hi hj hl hij hil hjl hnegεd hrotα
-            exact ⟨ε'', r21, hε'', Or.inr (Or.inr (Or.inl
-              ⟨a, b, c, ha, hb, hc, hab, hac, hbc, hmain, hMα⟩))⟩
-        · rw [hε'm1] at hnt_rot
-          have hsub_eq : (-1 : ℂ) * ∑ r ∈ S', zeta 7 ^ r.val + 1 =
-              (∑ r ∈ ({0} : Finset (Fin 7)), zeta 7 ^ r.val) - ∑ r ∈ S', zeta 7 ^ r.val := by
-            simp [sub_eq_add_neg, add_comm]
-          rw [hsub_eq, normTrace_sub_indicators_fin7] at hnt_rot
-          by_cases h0in : (0 : Fin 7) ∈ S'
-          · have h1 : (S' \ {0}).card = 2 := by
-              rw [Finset.card_sdiff_of_subset (Finset.singleton_subset_iff.mpr h0in), hS'card,
-                Finset.card_singleton]
-            have h2 : (({0} : Finset (Fin 7)) \ S').card = 0 := by
-              rw [Finset.card_eq_zero, Finset.sdiff_eq_empty_iff_subset,
-                Finset.singleton_subset_iff]
-              exact h0in
-            rw [h1, h2] at hnt_rot
-            norm_num at hnt_rot
-            linarith
-          · have h1 : (S' \ {0}).card = 3 := by
-              rw [Finset.sdiff_singleton_eq_erase, Finset.erase_eq_of_notMem h0in, hS'card]
-            have h2 : (({0} : Finset (Fin 7)) \ S').card = 1 := by
-              rw [Finset.sdiff_eq_self_iff_disjoint.mpr
-                (Finset.disjoint_singleton_left.mpr h0in), Finset.card_singleton]
-            rw [h1, h2] at hnt_rot
-            norm_num at hnt_rot
-            linarith
+      · obtain ⟨ε'', r21, hε'', a, b, c, ha, hb, hc, hab, hac, hbc, hmain, hMα⟩ :=
+          field21_bound21_case_1_2 hω hγi hγm hδi hδm hαeq hMδ hMγ (by linarith) (by linarith)
+        exact ⟨ε'', r21, hε'', Or.inr (Or.inr (Or.inl
+          ⟨a, b, c, ha, hb, hc, hab, hac, hbc, hmain, hMα⟩))⟩
       · refine ⟨1, 0, Or.inl rfl, Or.inl ?_⟩
         have := numRoots_le_two_of_normTrace_seven_thirds hγi hγm hMγ; omega
       · linarith
-    · -- Case normTrace δ = 5/3: forces normTrace γ = 5/3 and normTrace (γ - δ) < 7/3
-      have hMγ_lt2 : normTrace γ < 2 := by linarith
-      have hMγ : normTrace γ = 5 / 3 := by
+    · have hMγ : normTrace γ = 5 / 3 := by
         rcases hγvals with h | h | h | h | h | h <;> linarith
-      have hMsub_lt : normTrace (γ - δ) < 7 / 3 := by linarith
-      obtain ⟨εg, S, hεg, hScard, hγeq⟩ := eq_sum_two_of_normTrace_five_thirds hγi hγm hMγ
-      obtain ⟨εd, T, hεd, hTcard, hδeq⟩ := eq_sum_two_of_normTrace_five_thirds hδi hδm hMδ
-      set ε' : ℂ := εg * εd
-      have hε' : ε' = 1 ∨ ε' = -1 := by
-        rcases hεg with rfl | rfl <;> rcases hεd with rfl | rfl <;> simp [ε']
-      have hεg2 : εg * εg = 1 := by rcases hεg with rfl | rfl <;> norm_num
-      have hrot_sub : εg * (γ - δ) =
-          (∑ r ∈ S, zeta 7 ^ r.val) - ε' * ∑ r ∈ T, zeta 7 ^ r.val := by
-        rw [hγeq, hδeq]
-        calc εg * (εg * ∑ r ∈ S, zeta 7 ^ r.val - εd * ∑ r ∈ T, zeta 7 ^ r.val)
-            = (εg * εg) * ∑ r ∈ S, zeta 7 ^ r.val - (εg * εd) * ∑ r ∈ T, zeta 7 ^ r.val := by ring
-          _ = (∑ r ∈ S, zeta 7 ^ r.val) - ε' * ∑ r ∈ T, zeta 7 ^ r.val := by rw [hεg2, one_mul]
-      have hnt_rot : normTrace ((∑ r ∈ S, zeta 7 ^ r.val) - ε' * ∑ r ∈ T, zeta 7 ^ r.val) =
-          normTrace (γ - δ) := by
-        rw [← hrot_sub]
-        have hεgr : IsRootOfUnity εg := by
-          rcases hεg with rfl | rfl
-          · exact isRootOfUnity_one
-          · exact isRootOfUnity_neg_one
-        exact normTrace_mul_rootOfUnity (hγc.sub hδc) hεgr
-      have hST_le : (S ∩ T).card ≤ 2 :=
-        (Finset.card_le_card Finset.inter_subset_left).trans hScard.le
-      have hSdiff : (S \ T).card = 2 - (S ∩ T).card := by
-        have := Finset.card_sdiff_add_card_inter S T; omega
-      have hTdiff : (T \ S).card = 2 - (S ∩ T).card := by
-        have := Finset.card_sdiff_add_card_inter T S
-        rw [Finset.inter_comm] at this; omega
-      rcases hε' with hε'1 | hε'm1
-      · rw [hε'1, one_mul, normTrace_sub_indicators_fin7, hSdiff, hTdiff] at hnt_rot
-        have hk : (S ∩ T).card = 0 ∨ (S ∩ T).card = 1 ∨ (S ∩ T).card = 2 := by omega
-        rcases hk with hk | hk | hk <;> rw [hk] at hnt_rot <;> norm_num at hnt_rot <;> linarith
-      · rw [hε'm1] at hnt_rot
-        have hplus : (∑ r ∈ S, zeta 7 ^ r.val) - (-1 : ℂ) * ∑ r ∈ T, zeta 7 ^ r.val =
-            (∑ r ∈ S, zeta 7 ^ r.val) + ∑ r ∈ T, zeta 7 ^ r.val := by ring
-        rw [hplus, normTrace_add_indicators_fin7, hSdiff, hTdiff] at hnt_rot
-        have hk : (S ∩ T).card = 0 ∨ (S ∩ T).card = 1 ∨ (S ∩ T).card = 2 := by omega
-        rcases hk with hk | hk | hk
-        · have hdisj : Disjoint S T := Finset.disjoint_iff_inter_eq_empty.mpr
-            (Finset.card_eq_zero.mp hk)
-          obtain ⟨a, b, hab, hSeq⟩ := Finset.card_eq_two.mp hScard
-          obtain ⟨c, d, hcd, hTeq⟩ := Finset.card_eq_two.mp hTcard
-          have hac : a ≠ c := fun h => Finset.disjoint_left.mp hdisj
-            (hSeq ▸ Finset.mem_insert_self a _) (hTeq ▸ h ▸ Finset.mem_insert_self _ _)
-          have had : a ≠ d := fun h => Finset.disjoint_left.mp hdisj
-            (hSeq ▸ Finset.mem_insert_self a _)
-            (hTeq ▸ h ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
-          have hbc : b ≠ c := fun h => Finset.disjoint_left.mp hdisj
-            (hSeq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self b))
-            (hTeq ▸ h ▸ Finset.mem_insert_self _ _)
-          have hbd : b ≠ d := fun h => Finset.disjoint_left.mp hdisj
-            (hSeq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self b))
-            (hTeq ▸ h ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
-          have hrotα : εg * zeta 7 ^ (-a).val * (zeta 3 ^ k.val * α) =
-              1 + zeta 7 ^ (b - a).val -
-                (zeta 7 ^ (c - a).val + zeta 7 ^ (d - a).val) * ω := by
-            rw [hαeq, hγeq, hδeq, hSeq, hTeq, Finset.sum_pair hab, Finset.sum_pair hcd]
-            calc εg * zeta 7 ^ (-a).val *
-                  (εg * (zeta 7 ^ a.val + zeta 7 ^ b.val) +
-                    εd * (zeta 7 ^ c.val + zeta 7 ^ d.val) * ω)
-                = (εg * εg) * (zeta 7 ^ (-a).val * zeta 7 ^ a.val +
-                    zeta 7 ^ (-a).val * zeta 7 ^ b.val) +
-                  ε' * (zeta 7 ^ (-a).val * zeta 7 ^ c.val +
-                    zeta 7 ^ (-a).val * zeta 7 ^ d.val) * ω := by ring
-              _ = 1 + zeta 7 ^ (b - a).val -
-                    (zeta 7 ^ (c - a).val + zeta 7 ^ (d - a).val) * ω := by
-                  rw [hεg2, one_mul, hε'm1, zeta_pow_neg_fin, zeta_pow_add_fin, zeta_pow_add_fin,
-                    zeta_pow_add_fin, neg_add_eq_sub, neg_add_eq_sub, neg_add_eq_sub]; ring
-          obtain ⟨ε'', r21, hε'', i', j', l', hi', hj', hl', hij', hil', hjl', hmain, hMα⟩ :=
-            bound21_case4_from_omega hω (sub_ne_zero.mpr hab.symm) (sub_ne_zero.mpr hac.symm)
-              (sub_ne_zero.mpr had.symm) (fun h => hbc (sub_left_injective h))
-              (fun h => hbd (sub_left_injective h)) (fun h => hcd (sub_left_injective h))
-              hεg hrotα
-          exact ⟨ε'', r21, hε'', Or.inr (Or.inr (Or.inr
-            ⟨i', j', l', hi', hj', hl', hij', hil', hjl', hmain, hMα⟩))⟩
-        · rw [hk] at hnt_rot; norm_num at hnt_rot; linarith
-        · rw [hk] at hnt_rot; norm_num at hnt_rot; linarith
+      obtain ⟨ε'', r21, hε'', i', j', l', hi', hj', hl', hij', hil', hjl', hmain, hMα⟩ :=
+        field21_bound21_case_53_53 hω hγi hγm hδi hδm hαeq hMδ hMγ (by linarith) (by linarith)
+      exact ⟨ε'', r21, hε'', Or.inr (Or.inr (Or.inr
+        ⟨i', j', l', hi', hj', hl', hij', hil', hjl', hmain, hMα⟩))⟩
     · linarith
     · linarith
     · linarith
 
 /-! ### 4. Corollary 7.0.4 (`corr_9fourths`), Lemma 7.0.5 (`lemma_bound21b`), and Lemma 7.0.6 -/
+
+private lemma field21_corr9fourths_no_five_thirds {γ δ : ℂ}
+    (hγi : IsIntegral ℤ γ) (hγm : γ ∈ Complex.cyclotomicIntermediateField 7)
+    (hδi : IsIntegral ℤ δ) (hδm : δ ∈ Complex.cyclotomicIntermediateField 7)
+    (hMδ_eq1 : normTrace δ = 1) (hMγ53 : normTrace γ = 5 / 3)
+    (hle2 : normTrace γ ≤ normTrace (γ - δ))
+    (hsum : normTrace γ + normTrace δ + normTrace (γ - δ) < 9 / 2) :
+    False := by
+  have hγc : IsCyclotomicInt γ := isCyclotomicInt_of_mem (by norm_num) hγi hγm
+  have hδc : IsCyclotomicInt δ := isCyclotomicInt_of_mem (by norm_num) hδi hδm
+  obtain ⟨εd, ad, hεd, hδeq⟩ := eq_pm_zeta7_of_normTrace_one hδi hδm hMδ_eq1
+  obtain ⟨εg, S, hεg, hScard, hγeq⟩ := eq_sum_two_of_normTrace_five_thirds hγi hγm hMγ53
+  set S' : Finset (Fin 7) := S.image (· - ad)
+  have hS'card : S'.card = 2 := by
+    rw [Finset.card_image_of_injective S sub_left_injective]; exact hScard
+  have hS'sum : ∑ r ∈ S', zeta 7 ^ r.val = zeta 7 ^ (-ad).val * ∑ r ∈ S, zeta 7 ^ r.val := by
+    rw [Finset.sum_image (fun x _ y _ h => sub_left_injective h), Finset.mul_sum]
+    refine Finset.sum_congr rfl fun x _ => by rw [zeta_pow_add_fin, neg_add_eq_sub]
+  set ε' : ℂ := -εd * εg
+  have hε' : ε' = 1 ∨ ε' = -1 := by
+    rcases hεd with rfl | rfl <;> rcases hεg with rfl | rfl <;> simp [ε']
+  have hεd2 : (-εd) * εd = -1 := by rcases hεd with rfl | rfl <;> norm_num
+  have hnegεd : -εd = 1 ∨ -εd = -1 := by
+    rcases hεd with rfl | rfl <;> [right; left] <;> norm_num
+  have hrot_mul : (-εd) * zeta 7 ^ (-ad).val * (γ - δ) =
+      ε' * (∑ r ∈ S', zeta 7 ^ r.val) + 1 := by
+    rw [hγeq, hδeq, hS'sum]
+    calc (-εd) * zeta 7 ^ (-ad).val * (εg * ∑ r ∈ S, zeta 7 ^ r.val - εd * zeta 7 ^ ad.val)
+        = (-εd * εg) * (zeta 7 ^ (-ad).val * ∑ r ∈ S, zeta 7 ^ r.val) -
+          ((-εd) * εd) * (zeta 7 ^ (-ad).val * zeta 7 ^ ad.val) := by ring
+      _ = ε' * (zeta 7 ^ (-ad).val * ∑ r ∈ S, zeta 7 ^ r.val) + 1 := by
+          rw [hεd2, zeta_pow_neg_fin]; ring
+  have hnt_rot : normTrace (ε' * (∑ r ∈ S', zeta 7 ^ r.val) + 1) = normTrace (γ - δ) := by
+    rw [← hrot_mul]
+    exact normTrace_mul_rootOfUnity (hγc.sub hδc)
+      (isRootOfUnity_pm_zeta (by norm_num) hnegεd (-ad))
+  rcases hε' with hε'1 | hε'm1
+  · rw [hε'1, one_mul] at hnt_rot
+    have hadd : (∑ r ∈ S', zeta 7 ^ r.val) + 1 =
+        (∑ r ∈ S', zeta 7 ^ r.val) + ∑ r ∈ ({0} : Finset (Fin 7)), zeta 7 ^ r.val := by simp
+    rw [hadd, normTrace_add_indicators_fin7] at hnt_rot
+    by_cases h0in : (0 : Fin 7) ∈ S'
+    · have h1 : (S' ∩ {0}).card = 1 := by
+        rw [Finset.inter_singleton_of_mem h0in, Finset.card_singleton]
+      have h2 : (S' \ {0}).card = 1 := by
+        rw [Finset.card_sdiff_of_subset (Finset.singleton_subset_iff.mpr h0in), hS'card,
+          Finset.card_singleton]
+      have h3 : (({0} : Finset (Fin 7)) \ S').card = 0 := by
+        rw [Finset.card_eq_zero, Finset.sdiff_eq_empty_iff_subset, Finset.singleton_subset_iff]
+        exact h0in
+      rw [h1, h2, h3] at hnt_rot; norm_num at hnt_rot; linarith
+    · have h1 : (S' ∩ {0}).card = 0 := by
+        rw [Finset.card_eq_zero, Finset.disjoint_iff_inter_eq_empty.mp
+          (Finset.disjoint_singleton_right.mpr h0in)]
+      have h2 : (S' \ {0}).card = 2 := by
+        rw [Finset.sdiff_singleton_eq_erase, Finset.erase_eq_of_notMem h0in, hS'card]
+      have h3 : (({0} : Finset (Fin 7)) \ S').card = 1 := by
+        rw [Finset.sdiff_eq_self_iff_disjoint.mpr
+          (Finset.disjoint_singleton_left.mpr h0in), Finset.card_singleton]
+      rw [h1, h2, h3] at hnt_rot; norm_num at hnt_rot; linarith
+  · rw [hε'm1] at hnt_rot
+    have hsub_eq : (-1 : ℂ) * ∑ r ∈ S', zeta 7 ^ r.val + 1 =
+        (∑ r ∈ ({0} : Finset (Fin 7)), zeta 7 ^ r.val) - ∑ r ∈ S', zeta 7 ^ r.val := by
+      simp [sub_eq_add_neg, add_comm]
+    rw [hsub_eq, normTrace_sub_indicators_fin7] at hnt_rot
+    by_cases h0in : (0 : Fin 7) ∈ S'
+    · have h1 : (S' \ {0}).card = 1 := by
+        rw [Finset.card_sdiff_of_subset (Finset.singleton_subset_iff.mpr h0in), hS'card,
+          Finset.card_singleton]
+      have h2 : (({0} : Finset (Fin 7)) \ S').card = 0 := by
+        rw [Finset.card_eq_zero, Finset.sdiff_eq_empty_iff_subset, Finset.singleton_subset_iff]
+        exact h0in
+      rw [h1, h2] at hnt_rot; norm_num at hnt_rot; linarith
+    · have h1 : (S' \ {0}).card = 2 := by
+        rw [Finset.sdiff_singleton_eq_erase, Finset.erase_eq_of_notMem h0in, hS'card]
+      have h2 : (({0} : Finset (Fin 7)) \ S').card = 1 := by
+        rw [Finset.sdiff_eq_self_iff_disjoint.mpr
+          (Finset.disjoint_singleton_left.mpr h0in), Finset.card_singleton]
+      rw [h1, h2] at hnt_rot; norm_num at hnt_rot; linarith
 
 /-- **Corollary 7.0.4 (`corr:9fourths`)**: Every algebraic integer
 $\alpha \in \mathbb{Q}(\zeta_{21})$ with $\mathscr{M}(\alpha) < 9/4$ and
@@ -934,75 +1031,7 @@ theorem corr_9fourths {α : ℂ} (hint : IsIntegral ℤ α)
         obtain ⟨ε, a, hε, rfl⟩ := eq_pm_zeta7_of_normTrace_one hγi hγm hMγ1
         exact (numRoots_eq_one_iff hγc).mpr (isRootOfUnity_pm_zeta (by norm_num) hε a)
       omega
-    · obtain ⟨εd, ad, hεd, hδeq⟩ := eq_pm_zeta7_of_normTrace_one hδi hδm hMδ_eq1
-      obtain ⟨εg, S, hεg, hScard, hγeq⟩ := eq_sum_two_of_normTrace_five_thirds hγi hγm hMγ53
-      set S' : Finset (Fin 7) := S.image (· - ad)
-      have hS'card : S'.card = 2 := by
-        rw [Finset.card_image_of_injective S sub_left_injective]; exact hScard
-      have hS'sum : ∑ r ∈ S', zeta 7 ^ r.val = zeta 7 ^ (-ad).val * ∑ r ∈ S, zeta 7 ^ r.val := by
-        rw [Finset.sum_image (fun x _ y _ h => sub_left_injective h), Finset.mul_sum]
-        refine Finset.sum_congr rfl fun x _ => by rw [zeta_pow_add_fin, neg_add_eq_sub]
-      set ε' : ℂ := -εd * εg
-      have hε' : ε' = 1 ∨ ε' = -1 := by
-        rcases hεd with rfl | rfl <;> rcases hεg with rfl | rfl <;> simp [ε']
-      have hεd2 : (-εd) * εd = -1 := by rcases hεd with rfl | rfl <;> norm_num
-      have hnegεd : -εd = 1 ∨ -εd = -1 := by
-        rcases hεd with rfl | rfl <;> [right; left] <;> norm_num
-      have hrot_mul : (-εd) * zeta 7 ^ (-ad).val * (γ - δ) =
-          ε' * (∑ r ∈ S', zeta 7 ^ r.val) + 1 := by
-        rw [hγeq, hδeq, hS'sum]
-        calc (-εd) * zeta 7 ^ (-ad).val * (εg * ∑ r ∈ S, zeta 7 ^ r.val - εd * zeta 7 ^ ad.val)
-            = (-εd * εg) * (zeta 7 ^ (-ad).val * ∑ r ∈ S, zeta 7 ^ r.val) -
-              ((-εd) * εd) * (zeta 7 ^ (-ad).val * zeta 7 ^ ad.val) := by ring
-          _ = ε' * (zeta 7 ^ (-ad).val * ∑ r ∈ S, zeta 7 ^ r.val) + 1 := by
-              rw [hεd2, zeta_pow_neg_fin]; ring
-      have hnt_rot : normTrace (ε' * (∑ r ∈ S', zeta 7 ^ r.val) + 1) = normTrace (γ - δ) := by
-        rw [← hrot_mul]
-        exact normTrace_mul_rootOfUnity (hγc.sub hδc)
-          (isRootOfUnity_pm_zeta (by norm_num) hnegεd (-ad))
-      rcases hε' with hε'1 | hε'm1
-      · rw [hε'1, one_mul] at hnt_rot
-        have hadd : (∑ r ∈ S', zeta 7 ^ r.val) + 1 =
-            (∑ r ∈ S', zeta 7 ^ r.val) + ∑ r ∈ ({0} : Finset (Fin 7)), zeta 7 ^ r.val := by simp
-        rw [hadd, normTrace_add_indicators_fin7] at hnt_rot
-        by_cases h0in : (0 : Fin 7) ∈ S'
-        · have h1 : (S' ∩ {0}).card = 1 := by
-            rw [Finset.inter_singleton_of_mem h0in, Finset.card_singleton]
-          have h2 : (S' \ {0}).card = 1 := by
-            rw [Finset.card_sdiff_of_subset (Finset.singleton_subset_iff.mpr h0in), hS'card,
-              Finset.card_singleton]
-          have h3 : (({0} : Finset (Fin 7)) \ S').card = 0 := by
-            rw [Finset.card_eq_zero, Finset.sdiff_eq_empty_iff_subset, Finset.singleton_subset_iff]
-            exact h0in
-          rw [h1, h2, h3] at hnt_rot; norm_num at hnt_rot; linarith
-        · have h1 : (S' ∩ {0}).card = 0 := by
-            rw [Finset.card_eq_zero, Finset.disjoint_iff_inter_eq_empty.mp
-              (Finset.disjoint_singleton_right.mpr h0in)]
-          have h2 : (S' \ {0}).card = 2 := by
-            rw [Finset.sdiff_singleton_eq_erase, Finset.erase_eq_of_notMem h0in, hS'card]
-          have h3 : (({0} : Finset (Fin 7)) \ S').card = 1 := by
-            rw [Finset.sdiff_eq_self_iff_disjoint.mpr
-              (Finset.disjoint_singleton_left.mpr h0in), Finset.card_singleton]
-          rw [h1, h2, h3] at hnt_rot; norm_num at hnt_rot; linarith
-      · rw [hε'm1] at hnt_rot
-        have hsub_eq : (-1 : ℂ) * ∑ r ∈ S', zeta 7 ^ r.val + 1 =
-            (∑ r ∈ ({0} : Finset (Fin 7)), zeta 7 ^ r.val) - ∑ r ∈ S', zeta 7 ^ r.val := by
-          simp [sub_eq_add_neg, add_comm]
-        rw [hsub_eq, normTrace_sub_indicators_fin7] at hnt_rot
-        by_cases h0in : (0 : Fin 7) ∈ S'
-        · have h1 : (S' \ {0}).card = 1 := by
-            rw [Finset.card_sdiff_of_subset (Finset.singleton_subset_iff.mpr h0in), hS'card,
-              Finset.card_singleton]
-          have h2 : (({0} : Finset (Fin 7)) \ S').card = 0 := by
-            rw [Finset.card_eq_zero, Finset.sdiff_eq_empty_iff_subset, Finset.singleton_subset_iff]
-            exact h0in
-          rw [h1, h2] at hnt_rot; norm_num at hnt_rot; linarith
-        · have h1 : (S' \ {0}).card = 2 := by
-            rw [Finset.sdiff_singleton_eq_erase, Finset.erase_eq_of_notMem h0in, hS'card]
-          have h2 : (({0} : Finset (Fin 7)) \ S').card = 1 := by
-            rw [Finset.sdiff_eq_self_iff_disjoint.mpr
-              (Finset.disjoint_singleton_left.mpr h0in), Finset.card_singleton]
-          rw [h1, h2] at hnt_rot; norm_num at hnt_rot; linarith
+    · exact field21_corr9fourths_no_five_thirds hγi hγm hδi hδm hMδ_eq1 hMγ53 hle2 hsum
   rw [hδ0, zero_mul, add_zero] at hαeq
   have hMγ : normTrace γ = normTrace α := by
     rw [← hαeq]
@@ -1036,6 +1065,143 @@ theorem corr_9fourths {α : ℂ} (hint : IsIntegral ℤ α)
   · linarith
   · linarith
   · linarith
+
+private lemma field21_bound21b_neg_inter_one {S T : Finset (Fin 7)} {ω : ℂ}
+    (hωr : IsRootOfUnity ω) (hωsq : 1 + ω = -ω ^ 2)
+    (hScard : S.card = 3) (hTcard : T.card = 3) (hk : (S ∩ T).card = 1) :
+    numRoots ((∑ r ∈ S, zeta 7 ^ r.val) + (-1 : ℂ) * (∑ r ∈ T, zeta 7 ^ r.val) * ω) ≤ 5 := by
+  have hz7 : ∀ m : Fin 7, IsRootOfUnity (zeta 7 ^ m.val) := fun m =>
+    (isRootOfUnity_zeta (N := 7) (by norm_num)).pow m.val
+  obtain ⟨r0, hr0⟩ := Finset.card_eq_one.mp hk
+  have hSdiff2 : (S \ T).card = 2 := by
+    have := Finset.card_sdiff_add_card_inter S T; omega
+  obtain ⟨a, b, hab, hSdeq⟩ := Finset.card_eq_two.mp hSdiff2
+  set U : Finset (Fin 7) := Finset.univ \ (S ∪ T)
+  have hUcard : U.card = 2 := by
+    have hun : (S ∪ T).card = 5 := by
+      have := Finset.card_union_add_card_inter S T; omega
+    rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, Fintype.card_fin, hun]
+  obtain ⟨e, f, hef, hUeq⟩ := Finset.card_eq_two.mp hUcard
+  have hSsplit : ∑ r ∈ S, zeta 7 ^ r.val =
+      zeta 7 ^ r0.val + zeta 7 ^ a.val + zeta 7 ^ b.val := by
+    have hd : Disjoint (S ∩ T) (S \ T) := Finset.disjoint_left.mpr fun x h1 h2 =>
+      (Finset.mem_sdiff.mp h2).right (Finset.mem_inter.mp h1).right
+    have hun : (S ∩ T) ∪ (S \ T) = S := by
+      ext x; simp only [Finset.mem_union, Finset.mem_inter, Finset.mem_sdiff]; tauto
+    rw [← hun, Finset.sum_union hd, hr0, hSdeq, Finset.sum_singleton, Finset.sum_pair hab]
+    ring
+  have hTcomp : -(∑ r ∈ T, zeta 7 ^ r.val) =
+      zeta 7 ^ a.val + zeta 7 ^ b.val + zeta 7 ^ e.val + zeta 7 ^ f.val := by
+    have hd1 : Disjoint (S \ T) U := Finset.disjoint_left.mpr fun x h1 h2 =>
+      (Finset.mem_sdiff.mp h2).right (Finset.mem_union_left _ (Finset.mem_sdiff.mp h1).left)
+    have hun1 : (S \ T) ∪ U = Finset.univ \ T := by
+      ext x
+      simp only [U, Finset.mem_union, Finset.mem_sdiff, Finset.mem_univ, true_and]
+      tauto
+    have hd2 : Disjoint T (Finset.univ \ T) := Finset.disjoint_sdiff
+    have hun2 : T ∪ (Finset.univ \ T) = Finset.univ :=
+      Finset.union_sdiff_of_subset (Finset.subset_univ T)
+    have htot : (∑ r ∈ T, zeta 7 ^ r.val) +
+        (∑ r ∈ S \ T, zeta 7 ^ r.val) + (∑ r ∈ U, zeta 7 ^ r.val) = 0 := by
+      rw [add_assoc, ← Finset.sum_union hd1, hun1, ← Finset.sum_union hd2, hun2]
+      exact sum_zeta_prime_eq_zero (by decide)
+    rw [hSdeq, hUeq, Finset.sum_pair hab, Finset.sum_pair hef] at htot
+    linear_combination -htot
+  have hsum5 : (∑ r ∈ S, zeta 7 ^ r.val) + (-1 : ℂ) * (∑ r ∈ T, zeta 7 ^ r.val) * ω =
+      zeta 7 ^ r0.val + (-(zeta 7 ^ a.val * ω ^ 2)) + (-(zeta 7 ^ b.val * ω ^ 2)) +
+        zeta 7 ^ e.val * ω + zeta 7 ^ f.val * ω := by
+    have hT' : (-1 : ℂ) * (∑ r ∈ T, zeta 7 ^ r.val) = -(∑ r ∈ T, zeta 7 ^ r.val) := by ring
+    rw [hSsplit, hT', hTcomp]
+    linear_combination (zeta 7 ^ a.val + zeta 7 ^ b.val) * hωsq
+  rw [hsum5]
+  exact numRoots_le_five_of_add
+    (hz7 r0) ((hz7 a).mul (hωr.pow 2)).neg ((hz7 b).mul (hωr.pow 2)).neg
+    ((hz7 e).mul hωr) ((hz7 f).mul hωr)
+
+private lemma field21_bound21b_case_two_two {α γ δ ω : ℂ}
+    (hγi : IsIntegral ℤ γ) (hγm : γ ∈ Complex.cyclotomicIntermediateField 7)
+    (hδi : IsIntegral ℤ δ) (hδm : δ ∈ Complex.cyclotomicIntermediateField 7)
+    (hωr : IsRootOfUnity ω) (hωsq : 1 + ω = -ω ^ 2)
+    (hnr_eq : numRoots α = numRoots (γ + δ * ω))
+    (hδ2 : normTrace δ = 2) (hγ2 : normTrace γ = 2)
+    (hle2 : normTrace γ ≤ normTrace (γ - δ))
+    (hMsub : normTrace (γ - δ) < 11 / 3) :
+    numRoots α ≤ 5 := by
+  have hγc : IsCyclotomicInt γ := isCyclotomicInt_of_mem (by norm_num) hγi hγm
+  have hδc : IsCyclotomicInt δ := isCyclotomicInt_of_mem (by norm_num) hδi hδm
+  obtain ⟨εg, S, hεg, hScard, hγeq⟩ := eq_sum_three_of_normTrace_two hγi hγm hγ2
+  obtain ⟨εd, T, hεd, hTcard, hδeq⟩ := eq_sum_three_of_normTrace_two hδi hδm hδ2
+  set ε' : ℂ := εg * εd
+  have hε' : ε' = 1 ∨ ε' = -1 := by
+    rcases hεg with rfl | rfl <;> rcases hεd with rfl | rfl <;> simp [ε']
+  have hεg2 : εg * εg = 1 := by rcases hεg with rfl | rfl <;> norm_num
+  have hεgr : IsRootOfUnity εg := by
+    rcases hεg with rfl | rfl
+    · exact isRootOfUnity_one
+    · exact isRootOfUnity_neg_one
+  have hnr_rot : numRoots ((∑ r ∈ S, zeta 7 ^ r.val) +
+      ε' * (∑ r ∈ T, zeta 7 ^ r.val) * ω) = numRoots α := by
+    rw [hnr_eq, ← numRoots_mul_rootOfUnity
+      (hγc.add (hδc.mul (IsCyclotomicInt.of_isRootOfUnity hωr))) hεgr]
+    congr 1; symm; rw [hγeq, hδeq]
+    calc εg * (εg * ∑ r ∈ S, zeta 7 ^ r.val + εd * (∑ r ∈ T, zeta 7 ^ r.val) * ω)
+        = (εg * εg) * ∑ r ∈ S, zeta 7 ^ r.val +
+          (εg * εd) * (∑ r ∈ T, zeta 7 ^ r.val) * ω := by ring
+      _ = (∑ r ∈ S, zeta 7 ^ r.val) + ε' * (∑ r ∈ T, zeta 7 ^ r.val) * ω := by
+          rw [hεg2, one_mul]
+  have hnt_rot : normTrace ((∑ r ∈ S, zeta 7 ^ r.val) - ε' * ∑ r ∈ T, zeta 7 ^ r.val) =
+      normTrace (γ - δ) := by
+    have hsub : εg * (γ - δ) =
+        (∑ r ∈ S, zeta 7 ^ r.val) - ε' * ∑ r ∈ T, zeta 7 ^ r.val := by
+      rw [hγeq, hδeq]
+      calc εg * (εg * ∑ r ∈ S, zeta 7 ^ r.val - εd * ∑ r ∈ T, zeta 7 ^ r.val)
+          = (εg * εg) * ∑ r ∈ S, zeta 7 ^ r.val - (εg * εd) * ∑ r ∈ T, zeta 7 ^ r.val := by ring
+        _ = (∑ r ∈ S, zeta 7 ^ r.val) - ε' * ∑ r ∈ T, zeta 7 ^ r.val := by rw [hεg2, one_mul]
+    rw [← hsub]
+    exact normTrace_mul_rootOfUnity (hγc.sub hδc) hεgr
+  have hST_le : (S ∩ T).card ≤ 3 :=
+    (Finset.card_le_card Finset.inter_subset_left).trans hScard.le
+  have hSdiff : (S \ T).card = 3 - (S ∩ T).card := by
+    have := Finset.card_sdiff_add_card_inter S T; omega
+  have hTdiff : (T \ S).card = 3 - (S ∩ T).card := by
+    have := Finset.card_sdiff_add_card_inter T S; rw [Finset.inter_comm] at this; omega
+  have hz7 : ∀ m : Fin 7, IsRootOfUnity (zeta 7 ^ m.val) := fun m =>
+    (isRootOfUnity_zeta (N := 7) (by norm_num)).pow m.val
+  rcases hε' with hε'1 | hε'm1
+  · by_cases hne : (S ∩ T).Nonempty
+    · obtain ⟨r0, hr0⟩ := hne
+      have hr0S : r0 ∈ S := (Finset.mem_inter.mp hr0).left
+      have hr0T : r0 ∈ T := (Finset.mem_inter.mp hr0).right
+      have hS2 : (S.erase r0).card = 2 := by rw [Finset.card_erase_of_mem hr0S, hScard]
+      have hT2 : (T.erase r0).card = 2 := by rw [Finset.card_erase_of_mem hr0T, hTcard]
+      obtain ⟨a, b, hab, hSeq⟩ := Finset.card_eq_two.mp hS2
+      obtain ⟨c, d, hcd, hTeq⟩ := Finset.card_eq_two.mp hT2
+      have hsum5 : (∑ r ∈ S, zeta 7 ^ r.val) + (1 : ℂ) * (∑ r ∈ T, zeta 7 ^ r.val) * ω =
+          (-(zeta 7 ^ r0.val * ω ^ 2)) + zeta 7 ^ a.val + zeta 7 ^ b.val +
+            zeta 7 ^ c.val * ω + zeta 7 ^ d.val * ω := by
+        rw [← Finset.add_sum_erase S _ hr0S, ← Finset.add_sum_erase T _ hr0T,
+          hSeq, hTeq, Finset.sum_pair hab, Finset.sum_pair hcd]
+        linear_combination zeta 7 ^ r0.val * hωsq
+      rw [← hnr_rot, hε'1, hsum5]
+      exact numRoots_le_five_of_add
+        ((hz7 r0).mul (hωr.pow 2)).neg (hz7 a) (hz7 b)
+        ((hz7 c).mul hωr) ((hz7 d).mul hωr)
+    · have hk0 : (S ∩ T).card = 0 :=
+        Finset.card_eq_zero.mpr (Finset.not_nonempty_iff_eq_empty.mp hne)
+      rw [hε'1, one_mul, normTrace_sub_indicators_fin7, hSdiff, hTdiff, hk0] at hnt_rot
+      norm_num at hnt_rot; linarith
+  · rw [hε'm1] at hnt_rot
+    have hplus : (∑ r ∈ S, zeta 7 ^ r.val) - (-1 : ℂ) * ∑ r ∈ T, zeta 7 ^ r.val =
+        (∑ r ∈ S, zeta 7 ^ r.val) + ∑ r ∈ T, zeta 7 ^ r.val := by ring
+    rw [hplus, normTrace_add_indicators_fin7, hSdiff, hTdiff] at hnt_rot
+    have hk : (S ∩ T).card = 0 ∨ (S ∩ T).card = 1 ∨ (S ∩ T).card = 2 ∨ (S ∩ T).card = 3 := by
+      omega
+    rcases hk with hk | hk | hk | hk
+    · rw [hk] at hnt_rot; norm_num at hnt_rot; linarith
+    · rw [← hnr_rot, hε'm1]
+      exact field21_bound21b_neg_inter_one hωr hωsq hScard hTcard hk
+    · rw [hk] at hnt_rot; norm_num at hnt_rot; linarith
+    · rw [hk] at hnt_rot; norm_num at hnt_rot; linarith
 
 /-- **Lemma 7.0.5 (`lemma:bound21b`)**: Every algebraic integer $\alpha \in \mathbb{Q}(\zeta_{21})$
 with $\mathscr{M}(\alpha) < 23/6$ satisfies $\mathscr{N}(\alpha) \le 5$. -/
@@ -1099,142 +1265,21 @@ theorem lemma_bound21b {α : ℂ} (hint : IsIntegral ℤ α)
         by_contra h; linarith [corr_bound7 hi hm (by omega)]
       by_cases hδ73 : normTrace δ = 7 / 3
       · have := numRoots_le_two_of_normTrace_seven_thirds hδi hδm hδ73
-        have := hnr3 hγi hγm hMγ4
-        omega
+        have := hnr3 hγi hγm hMγ4; omega
       by_cases hγ73 : normTrace γ = 7 / 3
       · have := numRoots_le_two_of_normTrace_seven_thirds hγi hγm hγ73
-        have := hnr3 hδi hδm hMδ4
-        omega
+        have := hnr3 hδi hδm hMδ4; omega
       by_cases hsub73 : normTrace (γ - δ) = 7 / 3
       · have := numRoots_le_two_of_normTrace_seven_thirds (hγi.sub hδi) (sub_mem hγm hδm) hsub73
-        have := hnr3 hδi hδm hMδ4
-        omega
+        have := hnr3 hδi hδm hMδ4; omega
       have hδ2 : normTrace δ = 2 := by
         rcases normTrace_bound7_vals hδi hδm hMδ4 with h | h | h | h | h | h <;> first
           | exact h | contradiction | linarith
       have hγ2 : normTrace γ = 2 := by
         rcases normTrace_bound7_vals hγi hγm hMγ4 with h | h | h | h | h | h <;> first
           | exact h | contradiction | linarith
-      obtain ⟨εg, S, hεg, hScard, hγeq⟩ := eq_sum_three_of_normTrace_two hγi hγm hγ2
-      obtain ⟨εd, T, hεd, hTcard, hδeq⟩ := eq_sum_three_of_normTrace_two hδi hδm hδ2
-      set ε' : ℂ := εg * εd
-      have hε' : ε' = 1 ∨ ε' = -1 := by
-        rcases hεg with rfl | rfl <;> rcases hεd with rfl | rfl <;> simp [ε']
-      have hεg2 : εg * εg = 1 := by rcases hεg with rfl | rfl <;> norm_num
-      have hεgr : IsRootOfUnity εg := by
-        rcases hεg with rfl | rfl
-        · exact isRootOfUnity_one
-        · exact isRootOfUnity_neg_one
-      have hnr_rot : numRoots ((∑ r ∈ S, zeta 7 ^ r.val) +
-          ε' * (∑ r ∈ T, zeta 7 ^ r.val) * ω) = numRoots α := by
-        rw [hnr_eq, ← numRoots_mul_rootOfUnity
-          (hγc.add (hδc.mul (IsCyclotomicInt.of_isRootOfUnity hωr))) hεgr]
-        congr 1
-        symm
-        rw [hγeq, hδeq]
-        calc εg * (εg * ∑ r ∈ S, zeta 7 ^ r.val + εd * (∑ r ∈ T, zeta 7 ^ r.val) * ω)
-            = (εg * εg) * ∑ r ∈ S, zeta 7 ^ r.val +
-              (εg * εd) * (∑ r ∈ T, zeta 7 ^ r.val) * ω := by ring
-          _ = (∑ r ∈ S, zeta 7 ^ r.val) + ε' * (∑ r ∈ T, zeta 7 ^ r.val) * ω := by
-              rw [hεg2, one_mul]
-      have hnt_rot : normTrace ((∑ r ∈ S, zeta 7 ^ r.val) - ε' * ∑ r ∈ T, zeta 7 ^ r.val) =
-          normTrace (γ - δ) := by
-        have hsub : εg * (γ - δ) =
-            (∑ r ∈ S, zeta 7 ^ r.val) - ε' * ∑ r ∈ T, zeta 7 ^ r.val := by
-          rw [hγeq, hδeq]
-          calc εg * (εg * ∑ r ∈ S, zeta 7 ^ r.val - εd * ∑ r ∈ T, zeta 7 ^ r.val)
-              = (εg * εg) * ∑ r ∈ S, zeta 7 ^ r.val - (εg * εd) * ∑ r ∈ T, zeta 7 ^ r.val := by
-                  ring
-            _ = (∑ r ∈ S, zeta 7 ^ r.val) - ε' * ∑ r ∈ T, zeta 7 ^ r.val := by rw [hεg2, one_mul]
-        rw [← hsub]
-        exact normTrace_mul_rootOfUnity (hγc.sub hδc) hεgr
-      have hST_le : (S ∩ T).card ≤ 3 :=
-        (Finset.card_le_card Finset.inter_subset_left).trans hScard.le
-      have hSdiff : (S \ T).card = 3 - (S ∩ T).card := by
-        have := Finset.card_sdiff_add_card_inter S T; omega
-      have hTdiff : (T \ S).card = 3 - (S ∩ T).card := by
-        have := Finset.card_sdiff_add_card_inter T S
-        rw [Finset.inter_comm] at this; omega
-      have hz7 : ∀ m : Fin 7, IsRootOfUnity (zeta 7 ^ m.val) := fun m =>
-        (isRootOfUnity_zeta (N := 7) (by norm_num)).pow m.val
-      rcases hε' with hε'1 | hε'm1
-      · by_cases hne : (S ∩ T).Nonempty
-        · obtain ⟨r0, hr0⟩ := hne
-          have hr0S : r0 ∈ S := (Finset.mem_inter.mp hr0).1
-          have hr0T : r0 ∈ T := (Finset.mem_inter.mp hr0).2
-          have hS2 : (S.erase r0).card = 2 := by rw [Finset.card_erase_of_mem hr0S, hScard]
-          have hT2 : (T.erase r0).card = 2 := by rw [Finset.card_erase_of_mem hr0T, hTcard]
-          obtain ⟨a, b, hab, hSeq⟩ := Finset.card_eq_two.mp hS2
-          obtain ⟨c, d, hcd, hTeq⟩ := Finset.card_eq_two.mp hT2
-          have hsum5 : (∑ r ∈ S, zeta 7 ^ r.val) + (1 : ℂ) * (∑ r ∈ T, zeta 7 ^ r.val) * ω =
-              (-(zeta 7 ^ r0.val * ω ^ 2)) + zeta 7 ^ a.val + zeta 7 ^ b.val +
-                zeta 7 ^ c.val * ω + zeta 7 ^ d.val * ω := by
-            rw [← Finset.add_sum_erase S _ hr0S, ← Finset.add_sum_erase T _ hr0T,
-              hSeq, hTeq, Finset.sum_pair hab, Finset.sum_pair hcd]
-            linear_combination zeta 7 ^ r0.val * hωsq
-          rw [← hnr_rot, hε'1, hsum5]
-          exact numRoots_le_five_of_add
-            ((hz7 r0).mul (hωr.pow 2)).neg (hz7 a) (hz7 b)
-            ((hz7 c).mul hωr) ((hz7 d).mul hωr)
-        · have hk0 : (S ∩ T).card = 0 :=
-            Finset.card_eq_zero.mpr (Finset.not_nonempty_iff_eq_empty.mp hne)
-          rw [hε'1, one_mul, normTrace_sub_indicators_fin7, hSdiff, hTdiff, hk0] at hnt_rot
-          norm_num at hnt_rot; linarith
-      · rw [hε'm1] at hnt_rot
-        have hplus : (∑ r ∈ S, zeta 7 ^ r.val) - (-1 : ℂ) * ∑ r ∈ T, zeta 7 ^ r.val =
-            (∑ r ∈ S, zeta 7 ^ r.val) + ∑ r ∈ T, zeta 7 ^ r.val := by ring
-        rw [hplus, normTrace_add_indicators_fin7, hSdiff, hTdiff] at hnt_rot
-        have hk : (S ∩ T).card = 0 ∨ (S ∩ T).card = 1 ∨ (S ∩ T).card = 2 ∨ (S ∩ T).card = 3 := by
-          omega
-        rcases hk with hk | hk | hk | hk
-        · rw [hk] at hnt_rot; norm_num at hnt_rot; linarith
-        · obtain ⟨r0, hr0⟩ := Finset.card_eq_one.mp hk
-          have hSdiff2 : (S \ T).card = 2 := by omega
-          obtain ⟨a, b, hab, hSdeq⟩ := Finset.card_eq_two.mp hSdiff2
-          set U : Finset (Fin 7) := Finset.univ \ (S ∪ T)
-          have hUcard : U.card = 2 := by
-            have hun : (S ∪ T).card = 5 := by
-              have := Finset.card_union_add_card_inter S T; omega
-            rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ,
-              Fintype.card_fin, hun]
-          obtain ⟨e, f, hef, hUeq⟩ := Finset.card_eq_two.mp hUcard
-          have hSsplit : ∑ r ∈ S, zeta 7 ^ r.val =
-              zeta 7 ^ r0.val + zeta 7 ^ a.val + zeta 7 ^ b.val := by
-            have hd : Disjoint (S ∩ T) (S \ T) := Finset.disjoint_left.mpr fun x h1 h2 =>
-              (Finset.mem_sdiff.mp h2).2 (Finset.mem_inter.mp h1).2
-            have hun : (S ∩ T) ∪ (S \ T) = S := by
-              ext x; simp only [Finset.mem_union, Finset.mem_inter, Finset.mem_sdiff]; tauto
-            rw [← hun, Finset.sum_union hd, hr0, hSdeq, Finset.sum_singleton, Finset.sum_pair hab]
-            ring
-          have hTcomp : -(∑ r ∈ T, zeta 7 ^ r.val) =
-              zeta 7 ^ a.val + zeta 7 ^ b.val + zeta 7 ^ e.val + zeta 7 ^ f.val := by
-            have hd1 : Disjoint (S \ T) U := Finset.disjoint_left.mpr fun x h1 h2 =>
-              (Finset.mem_sdiff.mp h2).2 (Finset.mem_union_left _ (Finset.mem_sdiff.mp h1).1)
-            have hun1 : (S \ T) ∪ U = Finset.univ \ T := by
-              ext x
-              simp only [U, Finset.mem_union, Finset.mem_sdiff, Finset.mem_univ, true_and]
-              tauto
-            have hd2 : Disjoint T (Finset.univ \ T) := Finset.disjoint_sdiff
-            have hun2 : T ∪ (Finset.univ \ T) = Finset.univ :=
-              Finset.union_sdiff_of_subset (Finset.subset_univ T)
-            have htot : (∑ r ∈ T, zeta 7 ^ r.val) +
-                (∑ r ∈ S \ T, zeta 7 ^ r.val) + (∑ r ∈ U, zeta 7 ^ r.val) = 0 := by
-              rw [add_assoc, ← Finset.sum_union hd1, hun1, ← Finset.sum_union hd2, hun2]
-              exact sum_zeta_prime_eq_zero (by decide)
-            rw [hSdeq, hUeq, Finset.sum_pair hab, Finset.sum_pair hef] at htot
-            linear_combination -htot
-          have hsum5 : (∑ r ∈ S, zeta 7 ^ r.val) + (-1 : ℂ) * (∑ r ∈ T, zeta 7 ^ r.val) * ω =
-              zeta 7 ^ r0.val + (-(zeta 7 ^ a.val * ω ^ 2)) + (-(zeta 7 ^ b.val * ω ^ 2)) +
-                zeta 7 ^ e.val * ω + zeta 7 ^ f.val * ω := by
-            have hT' : (-1 : ℂ) * (∑ r ∈ T, zeta 7 ^ r.val) = -(∑ r ∈ T, zeta 7 ^ r.val) := by ring
-            rw [hSsplit, hT', hTcomp]
-            linear_combination (zeta 7 ^ a.val + zeta 7 ^ b.val) * hωsq
-          rw [← hnr_rot, hε'm1, hsum5]
-          exact numRoots_le_five_of_add
-            (hz7 r0) ((hz7 a).mul (hωr.pow 2)).neg ((hz7 b).mul (hωr.pow 2)).neg
-            ((hz7 e).mul hωr) ((hz7 f).mul hωr)
-        · rw [hk] at hnt_rot; norm_num at hnt_rot; linarith
-        · rw [hk] at hnt_rot; norm_num at hnt_rot; linarith
+      exact field21_bound21b_case_two_two hγi hγm hδi hδm hωr hωsq hnr_eq hδ2 hγ2 hle2
+        (by linarith)
 
 /-- **Lemma 7.0.6 (`lemma:bound21c`, sharp repaired version)**: Every algebraic integer
 $\alpha \in \mathbb{Q}(\zeta_{21})$ with $\mathscr{N}(\alpha) = 2$ satisfies

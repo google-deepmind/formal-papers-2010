@@ -32,10 +32,11 @@ finite check (`SmallRootFiniteCheck`), and the survivor and exceptional-orbit ho
 (`SmallRootSurvivors`, `SmallRootHouses`) to prove:
 
 - **Theorem 4.2.10** (`theorem_use`): Complete classification of totally real cyclotomic integers
-  $\beta$ with $\mathscr{N}(\beta) \le 5$ and $\ho{\beta} < 4\cos(2\pi/7)$ (up to sign).
+  $\beta$ with $\mathscr{N}(\beta) \le 5$ and $\mathrm{house}(\beta) < 4\cos(2\pi/7)$ (up to sign).
 - **Corollary 4.2.12** (`corr_useful`): Totally real cyclotomic integers $\beta$ with
-  $3 \le \mathscr{N}(\beta) \le 5$ satisfy $\ho{\beta} \ge 76/33$ or (up to sign) are conjugate
-  to one of $(\sqrt{3}+\sqrt{7})/2$, $\sqrt{5}$, $1+2\cos(2\pi/7)$, $(1+\sqrt{5})/\sqrt{2}$.
+  $3 \le \mathscr{N}(\beta) \le 5$ satisfy $\mathrm{house}(\beta) \ge 76/33$ or (up to sign) are
+  conjugate to one of $(\sqrt{3}+\sqrt{7})/2$, $\sqrt{5}$, $1+2\cos(2\pi/7)$,
+  $(1+\sqrt{5})/\sqrt{2}$.
 - `neg_one_add_sqrt_two_not_conj`: Unconditional witness documenting the missing "up to sign"
   clause in the printed statements of Theorem 4.2.10 and Corollary 4.2.12.
 -/
@@ -49,30 +50,9 @@ namespace Papers.arxiv_1004_0665
 
 /-! ### 1. Galois Conjugacy Transfer Helpers -/
 
-private lemma isGaloisConjugate_neg' {α β : ℂ} (h : IsGaloisConjugate α β) :
-    IsGaloisConjugate (-α) (-β) := by
-  have hα := (isGaloisConjugate_iff.mp h).1
-  have hnegα : IsAlgebraic ℚ (-α) := hα.neg
-  have hmin : minpoly ℚ (-α) = minpoly ℚ (-β) := by
-    have hdiv : ∀ x y : ℂ, IsGaloisConjugate x y → minpoly ℚ (-x) ∣ minpoly ℚ (-y) := by
-      intro x y hxy
-      refine minpoly.dvd ℚ (-x) ?_
-      have hcomp : Polynomial.aeval x ((minpoly ℚ (-y)).comp (-Polynomial.X)) = 0 := by
-        have h1 : Polynomial.aeval y ((minpoly ℚ (-y)).comp (-Polynomial.X)) = 0 := by
-          rw [Polynomial.aeval_comp, map_neg, Polynomial.aeval_X, minpoly.aeval]
-        have hdvd : minpoly ℚ y ∣ (minpoly ℚ (-y)).comp (-Polynomial.X) := minpoly.dvd ℚ y h1
-        rw [← (isGaloisConjugate_iff.mp hxy).2] at hdvd
-        obtain ⟨q, hq⟩ := hdvd
-        rw [hq, map_mul, minpoly.aeval, zero_mul]
-      simpa [Polynomial.aeval_comp] using hcomp
-    exact Polynomial.eq_of_monic_of_associated
-      (minpoly.monic hnegα.isIntegral) (minpoly.monic h.isAlgebraic_right.neg.isIntegral)
-      (associated_of_dvd_dvd (hdiv α β h) (hdiv β α h.symm))
-  exact isGaloisConjugate_iff.mpr ⟨hnegα, hmin⟩
-
 private lemma theoremUseExc_of_isGaloisConjugate {α β : ℂ} (h : IsGaloisConjugate α β)
     (he : TheoremUseExc β) : TheoremUseExc α := by
-  have hneg := isGaloisConjugate_neg' h
+  have hneg := isGaloisConjugate_neg h
   rw [theoremUseExc_iff] at he ⊢
   rcases he with (h1 | h1) | (h2 | h2) | (h3 | h3) | (h4 | h4) | (h5 | h5) |
       (h6 | h6) | (h7 | h7) | (h8 | h8) | (h9 | h9) | (h10 | h10)
@@ -368,9 +348,9 @@ theorem theorem_use {β : ℂ} (hβ : IsCyclotomicInt β) (hreal : IsTotallyReal
     · right; left; rw [house_eq_of_isGaloisConjugate h5d]; exact house_gamma8d_gt.le
     · right; left; rw [house_eq_of_isGaloisConjugate h5e]; exact house_gamma8e_gt.le
     · right; left; rw [house_eq_of_isGaloisConjugate h10a]
-      exact gamma10a1_real_and_house_gt.2.2.2.le
+      exact gamma10a1_real_and_house_gt.right.right.right.le
     · right; left; rw [house_eq_of_isGaloisConjugate h10b]
-      exact gamma10a2_real_and_house_gt.2.2.2.le
+      exact gamma10a2_real_and_house_gt.right.right.right.le
 
 /-- **Corollary 4.2.12** (`corr:useful`, sharp up-to-sign form): Let `β` be a totally real
 cyclotomic integer with `3 ≤ numRoots β ≤ 5`. Then either `±β` is Galois conjugate to one of
@@ -456,7 +436,7 @@ theorem neg_one_add_sqrt_two_not_conj :
             abs_neg, abs_of_nonneg (by positivity)]
         · rw [show 2 * Real.pi * 7 / 8 = -(Real.pi / 4) + 2 * Real.pi by ring,
             Real.cos_add_two_pi, Real.cos_neg, Real.cos_pi_div_four,
-            show 2 * (Real.sqrt 2 / 2) = Real.sqrt 2 by ring, abs_of_nonneg (by positivity)]
+            mul_div_cancel₀ _ (by norm_num), abs_of_nonneg (by positivity)]
       linarith [abs_add_le (1 : ℝ) (2 * Real.cos (2 * Real.pi * ((u : ZMod 8).val : ℝ) / 8)),
         abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 1)]
     have he8_lt : exc8 < 4 * Real.cos (2 * Real.pi / 7) := by
@@ -481,7 +461,7 @@ theorem neg_one_add_sqrt_two_not_conj :
         norm_cast; exact Real.sq_sqrt (by norm_num)
       linear_combination hsq
     have hdvd : minpoly ℚ (exc8 : ℂ) ∣ P := minpoly.dvd ℚ (exc8 : ℂ) hP0
-    rw [← (isGaloisConjugate_iff.mp hconj).2] at hdvd
+    rw [← (isGaloisConjugate_iff.mp hconj).right] at hdvd
     obtain ⟨q, hq⟩ := hdvd
     have hPneg : Polynomial.aeval (-(exc8 : ℂ)) P = 0 := by
       rw [hq, map_mul, minpoly.aeval, zero_mul]

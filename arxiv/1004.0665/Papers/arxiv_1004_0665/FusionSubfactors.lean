@@ -70,20 +70,6 @@ lemma isAbelianOverRat_iff {α : ℂ} :
     IsAbelianOverRat α ↔
       IsAlgebraic ℚ α ∧ IsAbelianGalois ℚ (IntermediateField.adjoin ℚ ({α} : Set ℂ)) := Iff.rfl
 
-private lemma mem_cyclotomic_of_mem_rootSet' {n : ℕ} [NeZero n] {β z : ℂ}
-    (hmem : β ∈ Complex.cyclotomicIntermediateField n) (hz : z ∈ (minpoly ℚ β).rootSet ℂ) :
-    z ∈ Complex.cyclotomicIntermediateField n := by
-  let K := Complex.cyclotomicIntermediateField n
-  have : FiniteDimensional ℚ K := IsCyclotomicExtension.finiteDimensional {n} ℚ K
-  have hβ : IsAlgebraic ℚ β :=
-    (Algebra.IsIntegral.isIntegral (⟨β, hmem⟩ : K)).map K.val |>.isAlgebraic
-  have hmem' : z ∈ conjFinset β := (mem_conjFinset_iff hβ).mpr hz
-  rw [← image_cyclotomicRingHom_eq_conjFinset hmem] at hmem'
-  rcases Finset.mem_image.mp hmem' with ⟨u, _, rfl⟩
-  have hcoe : Complex.cyclotomicRingHom n u β = (Complex.cyclotomicSubfieldAut n u ⟨β, hmem⟩ : ℂ) :=
-    Complex.cyclotomicRingEquiv_coe n u ⟨β, hmem⟩
-  rw [hcoe]; exact (Complex.cyclotomicSubfieldAut n u ⟨β, hmem⟩).2
-
 /-- **Kronecker–Weber bridge (forward)**: if `α ∈ ℂ` is algebraic over `ℚ` and `ℚ(α)/ℚ` is
 abelian, then `α ∈ ℚ(ζ_n)` for some `n ≥ 1`. -/
 theorem exists_mem_cyclotomic_of_isAbelianOverRat {α : ℂ} (hα : IsAbelianOverRat α) :
@@ -104,7 +90,7 @@ theorem exists_mem_cyclotomic_of_isAbelianOverRat {α : ℂ} (hα : IsAbelianOve
   have hmin : minpoly ℚ (ψ ⟨α, hαE⟩) = minpoly ℚ α :=
     (minpoly.algHom_eq ψ ψ.injective ⟨α, hαE⟩).trans
       (minpoly.algHom_eq E.val E.val.injective ⟨α, hαE⟩).symm
-  exact ⟨n, Nat.pos_of_ne_zero hn, mem_cyclotomic_of_mem_rootSet' (eCyc (φ ⟨α, hαE⟩)).2
+  exact ⟨n, Nat.pos_of_ne_zero hn, mem_cyclotomic_of_mem_rootSet (eCyc (φ ⟨α, hαE⟩)).property
     (hmin ▸ (isGaloisConjugate_iff_mem_rootSet halg).mp (IsGaloisConjugate.refl halg))⟩
 
 /-- **Kronecker–Weber bridge (converse)**: every element of `ℚ(ζ_n)` (`n > 0`) generates a
@@ -149,17 +135,18 @@ lemma isAbelianOverRat_of_intCast (n : ℤ) : IsAbelianOverRat (n : ℂ) := by
 private noncomputable def kerMatrixLmulEquiv {d : ℕ} (M : Matrix (Fin d) (Fin d) ℂ) (μ : ℂ) :
     LinearMap.ker (Algebra.lmul ℂ (Matrix (Fin d) (Fin d) ℂ) M - μ • 1) ≃ₗ[ℂ]
       (Fin d → LinearMap.ker ((M - μ • (1 : Matrix (Fin d) (Fin d) ℂ)).mulVecLin)) where
-  toFun Y j := ⟨fun i => Y.1 i j, by
+  toFun Y j := ⟨fun i => Y.val i j, by
     rw [LinearMap.mem_ker]; ext i
-    have hY : M * Y.1 - μ • Y.1 = 0 := LinearMap.mem_ker.mp Y.2
+    have hY : M * Y.val - μ • Y.val = 0 := LinearMap.mem_ker.mp Y.property
     simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct, Matrix.sub_mulVec,
       Matrix.smul_mulVec, Matrix.one_mulVec] using congrFun (congrFun hY i) j⟩
-  invFun f := ⟨Matrix.of fun i j => (f j).1 i, by
+  invFun f := ⟨Matrix.of fun i j => (f j).val i, by
     rw [LinearMap.mem_ker]
-    change M * Matrix.of (fun i j => (f j).1 i) - μ • Matrix.of (fun i j => (f j).1 i) = 0
+    -- Unfold `Algebra.lmul` and scalar action on `Matrix.of`.
+    change M * Matrix.of (fun i j => (f j).val i) - μ • Matrix.of (fun i j => (f j).val i) = 0
     ext i j
     simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct, Matrix.sub_mulVec,
-      Matrix.smul_mulVec, Matrix.one_mulVec] using congrFun (LinearMap.mem_ker.mp (f j).2) i⟩
+      Matrix.smul_mulVec, Matrix.one_mulVec] using congrFun (LinearMap.mem_ker.mp (f j).property) i⟩
   left_inv Y := by ext i j; rfl
   right_inv f := by ext j i; rfl
   map_add' _ _ := by ext j i; rfl
@@ -169,9 +156,9 @@ private noncomputable def kerPiLmulEquiv {k : ℕ} {B : Fin k → Type*}
     [∀ i, Ring (B i)] [∀ i, Algebra ℂ (B i)] (x : ∀ i, B i) (μ : ℂ) :
     LinearMap.ker (Algebra.lmul ℂ (∀ i, B i) x - μ • 1) ≃ₗ[ℂ]
       ∀ i, LinearMap.ker (Algebra.lmul ℂ (B i) (x i) - μ • 1) where
-  toFun Y i := ⟨Y.1 i, LinearMap.mem_ker.mpr (congrFun (LinearMap.mem_ker.mp Y.2) i)⟩
-  invFun f := ⟨fun i => (f i).1,
-    LinearMap.mem_ker.mpr (funext fun i => LinearMap.mem_ker.mp (f i).2)⟩
+  toFun Y i := ⟨Y.val i, LinearMap.mem_ker.mpr (congrFun (LinearMap.mem_ker.mp Y.property) i)⟩
+  invFun f := ⟨fun i => (f i).val,
+    LinearMap.mem_ker.mpr (funext fun i => LinearMap.mem_ker.mp (f i).property)⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
@@ -181,16 +168,16 @@ private noncomputable def kerAlgEquivLmulEquiv {A B : Type*} [Ring A] [Ring B]
     [Algebra ℂ A] [Algebra ℂ B] (e : A ≃ₐ[ℂ] B) (x : A) (μ : ℂ) :
     LinearMap.ker (Algebra.lmul ℂ A x - μ • 1) ≃ₗ[ℂ]
       LinearMap.ker (Algebra.lmul ℂ B (e x) - μ • 1) where
-  toFun y := ⟨e y.1, LinearMap.mem_ker.mpr <| by
-    have h1 : x * y.1 - μ • y.1 = 0 := LinearMap.mem_ker.mp y.2
+  toFun y := ⟨e y.val, LinearMap.mem_ker.mpr <| by
+    have h1 : x * y.val - μ • y.val = 0 := LinearMap.mem_ker.mp y.property
     simpa [map_sub, map_mul, map_smul] using congrArg e h1⟩
-  invFun z := ⟨e.symm z.1, LinearMap.mem_ker.mpr <| by
-    have h1 : e x * z.1 - μ • z.1 = 0 := LinearMap.mem_ker.mp z.2
+  invFun z := ⟨e.symm z.val, LinearMap.mem_ker.mpr <| by
+    have h1 : e x * z.val - μ • z.val = 0 := LinearMap.mem_ker.mp z.property
     simpa [map_sub, map_mul, map_smul] using congrArg e.symm h1⟩
-  left_inv y := Subtype.ext (e.symm_apply_apply y.1)
-  right_inv z := Subtype.ext (e.apply_symm_apply z.1)
-  map_add' y₁ y₂ := Subtype.ext (map_add e y₁.1 y₂.1)
-  map_smul' c y := Subtype.ext (map_smul e c y.1)
+  left_inv y := Subtype.ext (e.symm_apply_apply y.val)
+  right_inv z := Subtype.ext (e.apply_symm_apply z.val)
+  map_add' y₁ y₂ := Subtype.ext (map_add e y₁.val y₂.val)
+  map_smul' c y := Subtype.ext (map_smul e c y.val)
 
 /-- **Multi-matrix algebra multiplicity-one lemma** (Section 3, proof of Lemma 3.0.7):
 In a finite-dimensional semisimple `ℂ`-algebra `A`, any geometric multiplicity-one eigenvalue `μ`
@@ -240,8 +227,8 @@ theorem exists_algHom_eq_of_finrank_ker_lmul_eq_one {A : Type*} [Ring A] [Algebr
   have : Nontrivial (kerBlk i₀) :=
     Module.nontrivial_of_finrank_pos (by rw [hker]; exact Nat.one_pos)
   obtain ⟨⟨v, hv⟩, hv0⟩ := exists_ne (0 : kerBlk i₀)
-  have hv_ne : v zeroFin ≠ 0 := fun h0 => hv0 <| Subtype.ext <| funext fun j => by
-    change v j = 0; rw [huniq j, h0]
+  have hv_ne : v zeroFin ≠ 0 := fun h0 => hv0 <| Subtype.ext <| funext fun j =>
+    (huniq j).symm ▸ h0
   have hmul := congrFun (LinearMap.mem_ker.mp hv) zeroFin
   simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Matrix.sub_apply,
     Matrix.smul_apply, smul_eq_mul, Pi.zero_apply] at hmul
@@ -276,6 +263,7 @@ lemma finrank_ker_eq_one_of_rootMultiplicity_charpoly_eq_one {V : Type*} [AddCom
     have hmem : b.equivFun.symm v ∈ LinearMap.ker (f - μ • 1) := by
       rw [LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.smul_apply, sub_eq_zero]
       apply b.equivFun.injective
+      -- Unfold `LinearMap.one_apply` on the right-hand side.
       change b.equivFun (f (b.equivFun.symm v)) = b.equivFun (μ • b.equivFun.symm v)
       have h1 : b.equivFun (f (b.equivFun.symm v)) = LinearMap.toMatrix b b f *ᵥ v := by
         rw [Module.Basis.equivFun_apply, ← LinearMap.toMatrix_mulVec_repr b b f]
@@ -284,7 +272,7 @@ lemma finrank_ker_eq_one_of_rootMultiplicity_charpoly_eq_one {V : Type*} [AddCom
           (congrFun (b.equivFun.apply_symm_apply v) i)
       rw [h1, map_smul, LinearEquiv.apply_symm_apply]; exact hveig
     have hne0 : (⟨b.equivFun.symm v, hmem⟩ : LinearMap.ker (f - μ • 1)) ≠ 0 := fun h0 => hv_ne <| by
-      have h1 := congrArg (fun x : LinearMap.ker (f - μ • 1) => b.equivFun x.1) h0
+      have h1 := congrArg (fun x : LinearMap.ker (f - μ • 1) => b.equivFun x.val) h0
       rwa [b.equivFun.apply_symm_apply, ZeroMemClass.coe_zero, map_zero] at h1
     have : Nontrivial (LinearMap.ker (f - μ • 1)) := ⟨⟨_, 0, hne0⟩⟩
     exact Module.finrank_pos
@@ -297,7 +285,7 @@ lemma finrank_ker_eq_one_of_rootMultiplicity_charpoly_eq_one {V : Type*} [AddCom
     have hmat : LinearMap.toMatrix bK bK (f.restrict hinv) = Matrix.diagonal (fun _ => μ) := by
       ext i j
       have hres : f.restrict hinv (bK j) = μ • bK j :=
-        Subtype.ext (sub_eq_zero.mp (LinearMap.mem_ker.mp (bK j).2))
+        Subtype.ext (sub_eq_zero.mp (LinearMap.mem_ker.mp (bK j).property))
       simp [LinearMap.toMatrix_apply, hres, Matrix.diagonal_apply, Finsupp.single_apply, eq_comm]
     have hcp : (f.restrict hinv).charpoly =
         (Polynomial.X - Polynomial.C μ) ^ Module.finrank ℂ K := by
@@ -350,6 +338,7 @@ private lemma leftMulComplex_simpleBasis_dual [Fintype (SimpleClasses C)]
         SplitK0.fusionMatrix_eq_transpose_leftMulMatrix (k := ℂ) (C := C) S]
     simpa [Matrix.transpose_transpose] using h4
   ext i j
+  -- Unfold `leftMulComplex` and matrix conjugate transpose entrywise.
   change (((Algebra.leftMulMatrix (SplitK0.simpleBasis.{w} C)
       (SplitK0.simpleBasis C S.dual)) i j : ℤ) : ℂ) =
     star (((Algebra.leftMulMatrix (SplitK0.simpleBasis.{w} C)
@@ -397,7 +386,7 @@ noncomputable def complexGrothendieckAlgebra [Fintype (SimpleClasses C)]
         (fun _ _ _ _ hx hy => by rw [star_add]; exact Submodule.add_mem S₀ hx hy)
         (fun c _ _ hx => by rw [star_smul]; exact Submodule.smul_mem S₀ (star c) hx) ha
       rintro _ ⟨S, rfl⟩
-      change (leftMulComplex (C := C) (SplitK0.simpleBasis C S))ᴴ ∈ S₀
+      change (leftMulComplex (C := C) (SplitK0.simpleBasis C S))ᴴ ∈ S₀ -- star is conjTranspose
       rw [← leftMulComplex_simpleBasis_dual (C := C) S]
       exact Submodule.subset_span (Set.mem_range_self S.dual) }
 
@@ -416,13 +405,13 @@ private lemma isSemisimpleRing_complexGrothendieckAlgebra [Fintype (SimpleClasse
   let A := complexGrothendieckAlgebra (C := C)
   have : IsProperStar A := ⟨fun {a} ha => by
     apply Subtype.ext; ext i j
-    have h0 : ((a.1)ᴴ * a.1) j j = 0 := congrFun (congrFun (congrArg Subtype.val ha) j) j
+    have h0 : ((a.val)ᴴ * a.val) j j = 0 := congrFun (congrFun (congrArg Subtype.val ha) j) j
     have hre := congrArg Complex.re h0
     simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Complex.re_sum, RCLike.star_def,
       Complex.conj_mul', ← Complex.ofReal_pow, Complex.ofReal_re, Complex.zero_re] at hre
-    have hle := Finset.single_le_sum (f := fun k => ‖a.1 k j‖ ^ 2)
-      (fun k _ => sq_nonneg ‖a.1 k j‖) (Finset.mem_univ i)
-    exact norm_eq_zero.mp (sq_eq_zero_iff.mp (by linarith [sq_nonneg ‖a.1 i j‖]))⟩
+    have hle := Finset.single_le_sum (f := fun k => ‖a.val k j‖ ^ 2)
+      (fun k _ => sq_nonneg ‖a.val k j‖) (Finset.mem_univ i)
+    exact norm_eq_zero.mp (sq_eq_zero_iff.mp (by linarith [sq_nonneg ‖a.val i j‖]))⟩
   have : FiniteDimensional ℂ A := Submodule.finiteDimensional_of_le (le_top : A.toSubmodule ≤ ⊤)
   have : IsArtinianRing A := isArtinian_of_tower ℂ (inferInstance : IsArtinian ℂ A)
   exact TauCeti.isSemisimpleRing_of_isProperStar A
@@ -448,7 +437,7 @@ private noncomputable def vecEquivComplexGrothendieckAlgebra [Fintype (SimpleCla
       ⟨∑ S : SimpleClasses C, v S • leftMulComplex (C := C) (SplitK0.simpleBasis C S),
         Submodule.sum_mem _ fun S _ =>
           Submodule.smul_mem _ (v S) (Submodule.subset_span (Set.mem_range_self S))⟩
-    invFun := fun a U => a.1 U (SimpleClasses.classOf (𝟙_ C))
+    invFun := fun a U => a.val U (SimpleClasses.classOf (𝟙_ C))
     left_inv := fun v => funext fun U => leftMulComplex_mulVec_unit (C := C) v U
     right_inv := fun a => Subtype.ext <| by
       refine Submodule.span_induction (p := fun m _ =>
@@ -457,7 +446,7 @@ private noncomputable def vecEquivComplexGrothendieckAlgebra [Fintype (SimpleCla
         (fun _ _ _ _ hx hy => by
           simp only [Matrix.add_apply, add_smul, Finset.sum_add_distrib, hx, hy])
         (fun c _ _ hx => by
-          simp only [Matrix.smul_apply, smul_eq_mul, mul_smul, ← Finset.smul_sum, hx]) a.2
+          simp only [Matrix.smul_apply, smul_eq_mul, mul_smul, ← Finset.smul_sum, hx]) a.property
       rintro _ ⟨T, rfl⟩
       have h1 : ∀ S : SimpleClasses C,
           leftMulComplex (C := C) (SplitK0.simpleBasis C T) S (SimpleClasses.classOf (𝟙_ C)) =
@@ -470,8 +459,8 @@ private noncomputable def vecEquivComplexGrothendieckAlgebra [Fintype (SimpleCla
 
 private lemma vecEquivComplexGrothendieckAlgebra_mulVec [Fintype (SimpleClasses C)]
     [DecidableEq (SimpleClasses C)] (x : SplitK0.{w} C) (v : SimpleClasses C → ℂ) :
-    (vecEquivComplexGrothendieckAlgebra (C := C) (leftMulComplex (C := C) x *ᵥ v)).1 =
-      leftMulComplex (C := C) x * (vecEquivComplexGrothendieckAlgebra (C := C) v).1 := by
+    (vecEquivComplexGrothendieckAlgebra (C := C) (leftMulComplex (C := C) x *ᵥ v)).val =
+      leftMulComplex (C := C) x * (vecEquivComplexGrothendieckAlgebra (C := C) v).val := by
   simp only [vecEquivComplexGrothendieckAlgebra, LinearEquiv.coe_mk, LinearMap.coe_mk,
     AddHom.coe_mk, Matrix.mul_sum, Matrix.mul_smul]
   have hstep : ∀ S : SimpleClasses C,
@@ -502,27 +491,27 @@ theorem exists_ringHom_eq_of_finrank_ker_leftMul_eq_one [Fintype (SimpleClasses 
   let eqA := vecEquivComplexGrothendieckAlgebra (C := C)
   let e : LinearMap.ker ((leftMulComplex (C := C) x - μ • 1).mulVecLin) ≃ₗ[ℂ]
       LinearMap.ker (Algebra.lmul ℂ A xA - μ • 1) :=
-    { toFun := fun v => ⟨eqA v.1, by
+    { toFun := fun v => ⟨eqA v.val, by
         rw [LinearMap.mem_ker]; apply Subtype.ext
-        have hv : leftMulComplex (C := C) x *ᵥ v.1 - μ • v.1 = 0 := by
+        have hv : leftMulComplex (C := C) x *ᵥ v.val - μ • v.val = 0 := by
           simpa [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec] using
-            LinearMap.mem_ker.mp v.2
-        have h0 := congrArg (fun w => (eqA w).1) hv
+            LinearMap.mem_ker.mp v.property
+        have h0 := congrArg (fun w => (eqA w).val) hv
         simp only [map_sub, map_smul, map_zero, AddSubgroupClass.coe_sub, SetLike.val_smul,
           ZeroMemClass.coe_zero] at h0
         rw [vecEquivComplexGrothendieckAlgebra_mulVec] at h0; simpa [xA] using h0⟩
-      invFun := fun a => ⟨eqA.symm a.1, by
+      invFun := fun a => ⟨eqA.symm a.val, by
         rw [LinearMap.mem_ker]; apply eqA.injective; apply Subtype.ext
-        have hmv := vecEquivComplexGrothendieckAlgebra_mulVec (C := C) x (eqA.symm a.1)
+        have hmv := vecEquivComplexGrothendieckAlgebra_mulVec (C := C) x (eqA.symm a.val)
         simp only [eqA, LinearEquiv.apply_symm_apply] at hmv
-        have ha' : leftMulComplex (C := C) x * a.1.1 - μ • a.1.1 = 0 :=
-          congrArg Subtype.val (LinearMap.mem_ker.mp a.2)
+        have ha' : leftMulComplex (C := C) x * a.val.val - μ • a.val.val = 0 :=
+          congrArg Subtype.val (LinearMap.mem_ker.mp a.property)
         simpa [eqA, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, map_sub, map_smul,
           hmv] using ha'⟩
-      left_inv := fun v => Subtype.ext (eqA.symm_apply_apply v.1)
-      right_inv := fun a => Subtype.ext (eqA.apply_symm_apply a.1)
-      map_add' := fun v₁ v₂ => Subtype.ext (map_add _ v₁.1 v₂.1)
-      map_smul' := fun c v => Subtype.ext (map_smul _ c v.1) }
+      left_inv := fun v => Subtype.ext (eqA.symm_apply_apply v.val)
+      right_inv := fun a => Subtype.ext (eqA.apply_symm_apply a.val)
+      map_add' := fun v₁ v₂ => Subtype.ext (map_add _ v₁.val v₂.val)
+      map_smul' := fun c v => Subtype.ext (map_smul _ c v.val) }
   obtain ⟨φ, hφ⟩ :=
     exists_algHom_eq_of_finrank_ker_lmul_eq_one xA μ (e.symm.finrank_eq.trans hmult)
   let ι : SplitK0.{w} C →+* A :=
@@ -535,7 +524,7 @@ end FusionAlgebra
 
 /-! ### 3. Theorem 3.0.6 (`ENOCyclotomic`), Lemma 3.0.8 (`lemma_joe1`), and Theorem 1.0.1 -/
 
-/-- **Theorem 3.0.6** (Etingof–Nikshych–Ostrik 2005, Corollary 8.53), stated as an explicit
+/-- **Theorem 3.0.6** (Etingof–Nikshych–Ostrik 2005, Cor. 8.53), stated as an explicit
 hypothesis on a fusion category `C` over `ℂ`: for every dimension function `f : SplitK0 C →+* ℂ`
 and every object `X : C`, the field extension `ℚ(f([X]))/ℚ` is abelian. -/
 def ENOCyclotomic (C : Type u) [Category.{v} C] [Abelian C]
@@ -776,31 +765,31 @@ noncomputable def kerBipartiteEquivKerMulTranspose {ι κ : Type*} [Fintype ι] 
     [DecidableEq ι] [DecidableEq κ] (B : Matrix ι κ ℕ) {lam : ℂ} (hlam : lam ≠ 0) :
     LinearMap.ker ((bipartiteAdjacencyMatrixC B - lam • 1).mulVecLin) ≃ₗ[ℂ]
       LinearMap.ker ((((B * Bᵀ).map (Nat.cast : ℕ → ℂ)) - (lam ^ 2) • 1).mulVecLin) where
-  toFun w := ⟨fun i => w.1 (Sum.inl i), by
+  toFun w := ⟨fun i => w.val (Sum.inl i), by
     rw [LinearMap.mem_ker]
-    have hw := mulVec_eq_smul_of_mem_ker w.2
-    have htop : (B.map (Nat.cast : ℕ → ℂ)) *ᵥ (fun k => w.1 (Sum.inr k)) =
-        lam • (fun i => w.1 (Sum.inl i)) := funext fun i => by
+    have hw := mulVec_eq_smul_of_mem_ker w.property
+    have htop : (B.map (Nat.cast : ℕ → ℂ)) *ᵥ (fun k => w.val (Sum.inr k)) =
+        lam • (fun i => w.val (Sum.inl i)) := funext fun i => by
       simpa [bipartiteAdjacencyMatrixC, bipartiteAdjacencyMatrix, Matrix.mulVec, dotProduct,
         Fintype.sum_sum_type] using congrFun hw (Sum.inl i)
-    have hbot : (B.map (Nat.cast : ℕ → ℂ))ᵀ *ᵥ (fun i => w.1 (Sum.inl i)) =
-        lam • (fun k => w.1 (Sum.inr k)) := funext fun k => by
+    have hbot : (B.map (Nat.cast : ℕ → ℂ))ᵀ *ᵥ (fun i => w.val (Sum.inl i)) =
+        lam • (fun k => w.val (Sum.inr k)) := funext fun k => by
       simpa [bipartiteAdjacencyMatrixC, bipartiteAdjacencyMatrix, Matrix.mulVec, dotProduct,
         Fintype.sum_sum_type] using congrFun hw (Sum.inr k)
     simp only [Matrix.mulVecLin_apply, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec]
     rw [map_mul_transpose_nat, ← Matrix.mulVec_mulVec, hbot, Matrix.mulVec_smul, htop, smul_smul,
       sq, sub_self]⟩
-  invFun u := ⟨Sum.elim u.1 (lam⁻¹ • ((B.map (Nat.cast : ℕ → ℂ))ᵀ *ᵥ u.1)), by
+  invFun u := ⟨Sum.elim u.val (lam⁻¹ • ((B.map (Nat.cast : ℕ → ℂ))ᵀ *ᵥ u.val)), by
     rw [LinearMap.mem_ker]
-    have hu' : (B.map (Nat.cast : ℕ → ℂ)) *ᵥ ((B.map (Nat.cast : ℕ → ℂ))ᵀ *ᵥ u.1) =
-        (lam ^ 2) • u.1 := by
-      rw [Matrix.mulVec_mulVec, ← map_mul_transpose_nat]; exact mulVec_eq_smul_of_mem_ker u.2
+    have hu' : (B.map (Nat.cast : ℕ → ℂ)) *ᵥ ((B.map (Nat.cast : ℕ → ℂ))ᵀ *ᵥ u.val) =
+        (lam ^ 2) • u.val := by
+      rw [Matrix.mulVec_mulVec, ← map_mul_transpose_nat]; exact mulVec_eq_smul_of_mem_ker u.property
     simp only [Matrix.mulVecLin_apply, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec]
     rw [sub_eq_zero]; funext x
     cases x with
     | inl i =>
       have hmul : (B.map (Nat.cast : ℕ → ℂ)) *ᵥ
-          (lam⁻¹ • ((B.map (Nat.cast : ℕ → ℂ))ᵀ *ᵥ u.1)) = lam • u.1 := by
+          (lam⁻¹ • ((B.map (Nat.cast : ℕ → ℂ))ᵀ *ᵥ u.val)) = lam • u.val := by
         rw [Matrix.mulVec_smul, hu', smul_smul]; congr 1; rw [sq, inv_mul_cancel_left₀ hlam]
       simpa [bipartiteAdjacencyMatrixC, bipartiteAdjacencyMatrix, Matrix.mulVec, dotProduct,
         Fintype.sum_sum_type] using congrFun hmul i
@@ -808,12 +797,12 @@ noncomputable def kerBipartiteEquivKerMulTranspose {ι κ : Type*} [Fintype ι] 
       simp [bipartiteAdjacencyMatrixC, bipartiteAdjacencyMatrix, Matrix.mulVec, dotProduct,
         Fintype.sum_sum_type, mul_inv_cancel_left₀ hlam]⟩
   left_inv w := Subtype.ext <| funext fun x => by
-    have hw := mulVec_eq_smul_of_mem_ker w.2
+    have hw := mulVec_eq_smul_of_mem_ker w.property
     cases x with
     | inl i => rfl
     | inr k =>
-      have hk' : ((B.map (Nat.cast : ℕ → ℂ))ᵀ *ᵥ (fun i => w.1 (Sum.inl i))) k =
-          lam * w.1 (Sum.inr k) := by
+      have hk' : ((B.map (Nat.cast : ℕ → ℂ))ᵀ *ᵥ (fun i => w.val (Sum.inl i))) k =
+          lam * w.val (Sum.inr k) := by
         simpa [bipartiteAdjacencyMatrixC, bipartiteAdjacencyMatrix, Matrix.mulVec, dotProduct,
           Fintype.sum_sum_type] using congrFun hw (Sum.inr k)
       simp [hk', inv_mul_cancel_left₀ hlam]
@@ -859,7 +848,7 @@ theorem lemma_joe2_arith {α : ℝ} (hint : IsIntegral ℤ (α : ℂ))
   have hα_alg : IsAlgebraic ℚ (α : ℂ) := hint.tower_top.isAlgebraic
   have hα0 : 0 ≤ α := by
     simpa using (hconj (α : ℂ)
-      ((isGaloisConjugate_iff_mem_rootSet hα_alg).mp (IsGaloisConjugate.refl hα_alg))).2.1
+      ((isGaloisConjugate_iff_mem_rootSet hα_alg).mp (IsGaloisConjugate.refl hα_alg))).right.left
   let lam : ℝ := Real.sqrt α
   have hlam0 : 0 ≤ lam := Real.sqrt_nonneg α
   have hlamsq : (lam : ℂ) ^ 2 = (α : ℂ) := by rw [← Complex.ofReal_pow, Real.sq_sqrt hα0]
@@ -874,10 +863,10 @@ theorem lemma_joe2_arith {α : ℝ} (hint : IsIntegral ℤ (α : ℂ))
       Polynomial.mem_rootSet.mpr ⟨minpoly.ne_zero hα_alg.isIntegral, by
         rcases hdvd with ⟨q, hq⟩
         have := congrArg (Polynomial.aeval w) hq
-        simpa [Polynomial.aeval_comp, (Polynomial.mem_rootSet.mp hw).2] using this⟩
+        simpa [Polynomial.aeval_comp, (Polynomial.mem_rootSet.mp hw).right] using this⟩
     obtain ⟨him2, hre0, hre_le⟩ := hconj (w ^ 2) hw2_root
     have him_eq : 2 * w.re * w.im = 0 := by
-      have : (w ^ 2).im = 2 * w.re * w.im := by simp [sq, Complex.mul_im]; ring
+      have : (w ^ 2).im = 2 * w.re * w.im := by simp only [sq, Complex.mul_im]; ring
       linarith
     have hre_eq : (w ^ 2).re = w.re ^ 2 - w.im ^ 2 := by simp [sq, Complex.mul_re]
     have hw_im : w.im = 0 := by
@@ -891,7 +880,7 @@ theorem lemma_joe2_arith {α : ℝ} (hint : IsIntegral ℤ (α : ℂ))
     have hsq_le : w.re ^ 2 ≤ lam ^ 2 := by rw [Real.sq_sqrt hα0]; rw [hw_im] at hre_eq; linarith
     simpa [abs_of_nonneg hlam0] using sq_le_sq.mp hsq_le
   have hlam_house : house (lam : ℂ) = lam := le_antisymm
-    ((house_le_iff hlam_alg).mpr fun w hw => (hlam_conj w hw).2) (by
+    ((house_le_iff hlam_alg).mpr fun w hw => (hlam_conj w hw).right) (by
       have h := self_norm_le_house hlam_alg
       rwa [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hlam0] at h)
   have hlam_le_two : house (lam : ℂ) ≤ 2 := by
@@ -900,11 +889,12 @@ theorem lemma_joe2_arith {α : ℝ} (hint : IsIntegral ℤ (α : ℂ))
       rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
     linarith [Real.sqrt_le_sqrt hle]
   rcases house_le_two_cases hlam_int
-      (isTotallyReal_iff.mpr ⟨hlam_alg, fun w hw => (hlam_conj w hw).1⟩) hlam_le_two with
+      (isTotallyReal_iff.mpr ⟨hlam_alg, fun w hw => (hlam_conj w hw).left⟩) hlam_le_two with
     h2 | ⟨n, hn2, hcos⟩
   · rw [hlam_house] at h2
     have hα4 : α = 4 := by nlinarith [Real.sq_sqrt hα0]
-    exact ⟨1, le_refl 1, by simp [hα4], by simp [hα4]; norm_num⟩
+    exact ⟨1, le_refl 1, by simp [hα4],
+      by rw [hα4, Nat.cast_one, div_one, Real.cos_two_pi]; norm_num⟩
   · rw [hlam_house] at hcos
     have hα_eq : α = 4 * Real.cos (Real.pi / n) ^ 2 := by
       have := congrArg (· ^ 2) hcos; rw [Real.sq_sqrt hα0] at this; linarith
@@ -927,16 +917,17 @@ private lemma exists_rat_eq_sum_conjFinset {β : ℂ} (hβ : IsAlgebraic ℚ β)
     ext r; rw [mem_conjFinset_iff hβ, Multiset.mem_toFinset,
       Polynomial.mem_roots (Polynomial.map_ne_zero (minpoly.ne_zero hβ.isIntegral)),
       Polynomial.mem_rootSet, Polynomial.IsRoot, Polynomial.eval_map]
-    exact ⟨fun h => h.2, fun h => ⟨minpoly.ne_zero hβ.isIntegral, h⟩⟩
+    exact ⟨fun h => h.right, fun h => ⟨minpoly.ne_zero hβ.isIntegral, h⟩⟩
   have hcard : fC.roots.card = fC.natDegree := by
     rw [hdeg, ← card_conjFinset hβ, hcf, Multiset.toFinset_card_of_nodup hnodup]
   have hvieta := Polynomial.coeff_eq_esymm_roots_of_card hcard (Nat.sub_le fC.natDegree 1)
+  have hesymm1 : fC.roots.esymm 1 = fC.roots.sum := by
+    simp [Multiset.esymm, Multiset.powersetCard_one]
   rw [show fC.natDegree - (fC.natDegree - 1) = 1 by omega, hfC_monic.leadingCoeff, one_mul, pow_one,
-    show fC.roots.esymm 1 = fC.roots.sum by simp [Multiset.esymm, Multiset.powersetCard_one]]
-    at hvieta
+    hesymm1] at hvieta
   refine ⟨-(f.coeff (f.natDegree - 1)), ?_⟩
   have hsum_eq : ∑ r ∈ fC.roots.toFinset, r = fC.roots.sum := by
-    change (fC.roots.toFinset.val.map id).sum = fC.roots.sum
+    change (fC.roots.toFinset.val.map id).sum = fC.roots.sum -- unfold Finset.sum
     rw [Multiset.toFinset_val, hnodup.dedup, Multiset.map_id]
   rw [hcf, hsum_eq]; push_cast
   rw [← show fC.coeff (fC.natDegree - 1) = ((f.coeff (f.natDegree - 1) : ℚ) : ℂ) by
@@ -968,7 +959,8 @@ private lemma neg_mem_rootSet_of_biquadratic {β γ : ℝ} {a b : ℚ} (hb : b �
     intro r hr
     have hr_root := (mem_conjFinset_iff hβ).mp hr
     have hrp : Polynomial.aeval r p = 0 := by
-      rcases hdvd with ⟨q, hq⟩; rw [hq, map_mul, (Polynomial.mem_rootSet.mp hr_root).2, zero_mul]
+      rcases hdvd with ⟨q, hq⟩
+      rw [hq, map_mul, (Polynomial.mem_rootSet.mp hr_root).right, zero_mul]
     rw [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map, hp] at hrp
     simp only [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_add, Polynomial.eval_X,
       Polynomial.eval_C, mul_eq_zero] at hrp
@@ -980,7 +972,9 @@ private lemma neg_mem_rootSet_of_biquadratic {β γ : ℝ} {a b : ℚ} (hb : b �
   have hβ_mem := self_mem_conjFinset hβ
   have hγ_ne : (γ : ℂ) ≠ (β : ℂ) := fun h => hsub_irr 0 (by simp [Complex.ofReal_injective h])
   have hng_ne : -(γ : ℂ) ≠ (β : ℂ) := fun h =>
-    hadd_irr 0 (by have : -γ = β := Complex.ofReal_injective (by simpa using h); simp; linarith)
+    hadd_irr 0 (by
+      have : -γ = β := Complex.ofReal_injective (by simpa using h)
+      rw [Rat.cast_zero]; linarith)
   have hgn : (γ : ℂ) ≠ -(γ : ℂ) := fun h =>
     hγ0 (by have : γ = -γ := Complex.ofReal_injective (by simpa using h); linarith)
   obtain ⟨q, hq⟩ := exists_rat_eq_sum_conjFinset hβ
@@ -1049,7 +1043,7 @@ private lemma neg_mem_rootSet_sqrt_five :
   have hp : p.map (algebraMap ℚ ℂ) =
       (Polynomial.X - Polynomial.C (β : ℂ)) * (Polynomial.X + Polynomial.C (β : ℂ)) := by
     have : (Polynomial.X - Polynomial.C (β : ℂ)) * (Polynomial.X + Polynomial.C (β : ℂ)) =
-        Polynomial.X ^ 2 - Polynomial.C ((β : ℂ) ^ 2) := by simp [map_pow]; ring
+        Polynomial.X ^ 2 - Polynomial.C ((β : ℂ) ^ 2) := by simp only [map_pow]; ring
     rw [this, h5]; simp [p]
   have hβ_alg : IsAlgebraic ℚ (β : ℂ) := ⟨p, fun h0 => by
     have := congrArg (Polynomial.eval 0) h0; norm_num [p] at this,
@@ -1062,7 +1056,8 @@ private lemma neg_mem_rootSet_sqrt_five :
     refine ⟨fun hr => ?_, fun hr => by rw [hr]; exact self_mem_conjFinset hβ_alg⟩
     have hr_root := (mem_conjFinset_iff hβ_alg).mp hr
     have hrp : Polynomial.aeval r p = 0 := by
-      rcases hdvd with ⟨q, hq⟩; rw [hq, map_mul, (Polynomial.mem_rootSet.mp hr_root).2, zero_mul]
+      rcases hdvd with ⟨q, hq⟩
+      rw [hq, map_mul, (Polynomial.mem_rootSet.mp hr_root).right, zero_mul]
     rw [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map, hp] at hrp
     simp only [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_add, Polynomial.eval_X,
       Polynomial.eval_C, mul_eq_zero] at hrp
@@ -1107,7 +1102,7 @@ private lemma rootSet_sub_two {α : ℂ} (hα : IsAlgebraic ℚ α) (z : ℂ) :
   refine Polynomial.mem_rootSet.mpr ⟨minpoly.ne_zero hα.isIntegral, ?_⟩
   rcases hdvd with ⟨q, hq⟩
   have hzP : Polynomial.aeval z P = 0 := by
-    rw [hq, map_mul, (Polynomial.mem_rootSet.mp hz).2, zero_mul]
+    rw [hq, map_mul, (Polynomial.mem_rootSet.mp hz).right, zero_mul]
   simpa [P, Polynomial.aeval_comp] using hzP
 
 /-- **Theorem 1.0.8 (arithmetic form)**: Assuming Theorem 1.0.5 (`hmain`), if `α : ℝ` is a
@@ -1127,7 +1122,8 @@ theorem theorem_submain_arith (hmain : Theorem105MainStmt) {α : ℝ}
     intro z hz
     obtain ⟨him, h0, hle⟩ :=
       hconj (z + 2) (rootSet_sub_two hcyc.isAlgebraic z (by simpa [β] using hz))
-    exact ⟨by simpa using him, by simp at h0; linarith, by simp at hle; linarith⟩
+    have hre2 : (z + 2).re = z.re + 2 := by simp
+    exact ⟨by simpa using him, by linarith, by linarith⟩
   have hβ_gt : 2 < β := by dsimp only [β]; linarith
   have hβ_house : house (β : ℂ) = β := le_antisymm
     ((house_le_iff hβ_alg).mpr fun z hz => by
@@ -1143,11 +1139,12 @@ theorem theorem_submain_arith (hmain : Theorem105MainStmt) {α : ℝ}
   rw [hβ_house] at hmem
   rcases hmem with h1 | h2 | h3 | h4 | h5
   · have h := hβ_conj (-(β : ℂ)) (h1 ▸ neg_mem_rootSet_sqrt_seven_add_sqrt_three)
-    simp at h; linarith
-  · have h := hβ_conj (-(β : ℂ)) (h2 ▸ neg_mem_rootSet_sqrt_five); simp at h; linarith
+    rw [Complex.neg_re, Complex.ofReal_re] at h; linarith
+  · have h := hβ_conj (-(β : ℂ)) (h2 ▸ neg_mem_rootSet_sqrt_five)
+    rw [Complex.neg_re, Complex.ofReal_re] at h; linarith
   · left; dsimp only [β] at h3; linarith
   · have h := hβ_conj (-(β : ℂ)) (h4 ▸ neg_mem_rootSet_one_add_sqrt_five_div_sqrt_two)
-    simp at h; linarith
+    rw [Complex.neg_re, Complex.ofReal_re] at h; linarith
   · right; rw [Set.mem_singleton_iff] at h5; dsimp only [β] at h5; linarith
 
 section SubfactorTheorems
@@ -1223,7 +1220,7 @@ theorem not_principalGraph_of_not_isAbelianOverRat_sq (hENO : ENOCyclotomic.{u, 
     (hmult : Module.finrank ℂ
       (LinearMap.ker ((bipartiteAdjacencyMatrixC D.biadj - lam • 1).mulVecLin)) = 1)
     (hnot : ¬ IsAbelianOverRat (lam ^ 2)) : False :=
-  hnot (lemma_graphcyclo hENO D lam hmult).1
+  hnot (lemma_graphcyclo hENO D lam hmult).left
 
 /-- Every Galois conjugate of `D.index` is a nonnegative real number bounded above by `D.index`. -/
 theorem FiniteDepthSubfactorData.index_conjugates_bounds
@@ -1280,7 +1277,7 @@ theorem FiniteDepthSubfactorData.index_conjugates_bounds
   have hzcp : MC.charpoly.IsRoot z := by
     rcases hdvd with ⟨q, hq⟩
     have hz0 : Polynomial.aeval z MQ.charpoly = 0 := by
-      rw [hq, map_mul, (Polynomial.mem_rootSet.mp hz).2, zero_mul]
+      rw [hq, map_mul, (Polynomial.mem_rootSet.mp hz).right, zero_mul]
     rwa [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map, hcpC] at hz0
   obtain ⟨v, hv_ne, hveig⟩ := exists_eigenvector_of_isRoot_charpoly MC hzcp
   have hnn := mul_transpose_eigenvalue_nonneg D.biadj hv_ne hveig
@@ -1308,10 +1305,10 @@ theorem FiniteDepthSubfactorData.index_conjugates_bounds
     rw [← hcoe] at hmem_sr
     exact (ENNReal.ofReal_le_ofReal_iff (TauCeti.frobeniusPerronDim_nonneg.{w} ℂ D.genObj)).mp
       hmem_sr
-  refine ⟨hnn.1, hnn.2, ?_⟩
+  refine ⟨hnn.left, hnn.right, ?_⟩
   have hnorm : ‖z‖ = z.re := by
-    conv_lhs => rw [show z = (z.re : ℂ) from Complex.ext rfl (by simpa using hnn.1)]
-    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hnn.2]
+    conv_lhs => rw [show z = (z.re : ℂ) from Complex.ext rfl (by simpa using hnn.left)]
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hnn.right]
   linarith
 
 /-- Under `ENOCyclotomic C`, the index of a finite-depth subfactor is a cyclotomic integer. -/
@@ -1326,7 +1323,7 @@ theorem FiniteDepthSubfactorData.isAbelianOverRat_sq_of_sq_eq_index
     (hlam : lam ^ 2 = D.index) : IsAbelianOverRat ((lam : ℂ) ^ 2) := by
   rw [show ((lam : ℂ) ^ 2) = (D.index : ℂ) by exact_mod_cast hlam]
   exact ((isCyclotomicInt_iff_isIntegral_and_isAbelianOverRat _).mp
-    (D.index_isCyclotomicInt hENO)).2
+    (D.index_isCyclotomicInt hENO)).right
 
 /-- **Lemma 3.0.9 (`lemma:joe2`, finite-depth subfactor form)**:
 If `A < B` is a finite-depth subfactor with `[B : A] ≤ 4`, then `[B : A] = 4 cos(π/n)^2 =
@@ -1334,7 +1331,7 @@ If `A < B` is a finite-depth subfactor with `[B : A] ≤ 4`, then `[B : A] = 4 c
 theorem lemma_joe2 (D : FiniteDepthSubfactorData.{u, v, w} C) (hle : D.index ≤ 4) :
     ∃ n : ℕ, 1 ≤ n ∧ D.index = 4 * Real.cos (Real.pi / n) ^ 2 ∧
       D.index = 2 + 2 * Real.cos (2 * Real.pi / n) :=
-  lemma_joe2_arith D.index_conjugates_bounds.1 D.index_conjugates_bounds.2 hle
+  lemma_joe2_arith D.index_conjugates_bounds.left D.index_conjugates_bounds.right hle
 
 /-- **Theorem 1.0.8 (`theorem:submain`)**: Assuming Theorem 1.0.5 (`hmain`) and
 `ENOCyclotomic C`, if `4 < [B : A] < 4 + 10/33` is the index of a finite-depth subfactor, then
@@ -1342,7 +1339,7 @@ theorem lemma_joe2 (D : FiniteDepthSubfactorData.{u, v, w} C) (hle : D.index ≤
 theorem theorem_submain (hmain : Theorem105MainStmt) (hENO : ENOCyclotomic.{u, v, w} C)
     (D : FiniteDepthSubfactorData.{u, v, w} C) (hgt : 4 < D.index) (hlt : D.index < 4 + 10 / 33) :
     D.index = 3 + 2 * Real.cos (2 * Real.pi / 7) ∨ D.index = (5 + Real.sqrt 13) / 2 :=
-  theorem_submain_arith hmain (D.index_isCyclotomicInt hENO) D.index_conjugates_bounds.2 hgt hlt
+  theorem_submain_arith hmain (D.index_isCyclotomicInt hENO) D.index_conjugates_bounds.right hgt hlt
 
 end SubfactorTheorems
 
@@ -1370,7 +1367,7 @@ lemma exceptional_fourth_eq_cos_sum :
       2 * Real.cos (Real.pi / 20) + 2 * Real.cos (9 * Real.pi / 20) := by
   have hadd : Real.cos (Real.pi / 20) + Real.cos (9 * Real.pi / 20) =
       2 * Real.cos (Real.pi / 4) * Real.cos (Real.pi / 5) := by
-    rw [show Real.pi / 20 = Real.pi / 4 - Real.pi / 5 by ring,
+    rw [show Real.pi / 20 = Real.pi / 4 - Real.pi / 5 by ring, -- split angles
       show 9 * Real.pi / 20 = Real.pi / 4 + Real.pi / 5 by ring, Real.cos_sub, Real.cos_add]; ring
   have h2ne : Real.sqrt 2 ≠ 0 := by positivity
   have h2sq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
@@ -1453,7 +1450,7 @@ noncomputable def subfactorWitnessA3 :
     letI : DecidableEq (SimpleClasses (FDRep ℂ Unit)) := Classical.decEq _
     FiniteDepthSubfactorData.{1, 0, 0} (FDRep ℂ Unit) :=
   mkFDRepUnitSubfactor (𝟙_ (FDRep ℂ Unit) ⊞ 𝟙_ (FDRep ℂ Unit)) (Fin 2) 1 2 (by simp)
-    (by simp [SplitK0.of_biprod, ← SplitK0.one_def, zsmul_eq_mul]; ring)
+    (by simp only [SplitK0.of_biprod, ← SplitK0.one_def, zsmul_eq_mul]; ring)
 
 /-- The `A₃` subfactor witness has index `2 = 4 cos(π/4)^2`. -/
 theorem subfactorWitnessA3_index :
@@ -1464,7 +1461,8 @@ theorem subfactorWitnessA3_index :
   let _ : Fintype (SimpleClasses (FDRep ℂ Unit)) := Fintype.ofFinite _
   let _ : DecidableEq (SimpleClasses (FDRep ℂ Unit)) := Classical.decEq _
   have h2 : subfactorWitnessA3.index = 2 := by
-    simp [FiniteDepthSubfactorData.index, subfactorWitnessA3, mkFDRepUnitSubfactor]; norm_num
+    simp only [FiniteDepthSubfactorData.index, subfactorWitnessA3, mkFDRepUnitSubfactor,
+      TauCeti.frobeniusPerronDim_biprod, TauCeti.frobeniusPerronDim_tensorUnit]; norm_num
   refine ⟨h2, ?_⟩
   rw [h2, Nat.cast_ofNat, Real.cos_pi_div_four]
   have hsq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num); nlinarith
@@ -1478,7 +1476,7 @@ noncomputable def subfactorWitnessIndex4 :
   mkFDRepUnitSubfactor
     ((𝟙_ (FDRep ℂ Unit) ⊞ 𝟙_ (FDRep ℂ Unit)) ⊞ (𝟙_ (FDRep ℂ Unit) ⊞ 𝟙_ (FDRep ℂ Unit)))
     Unit 2 4 (by simp)
-    (by simp [SplitK0.of_biprod, ← SplitK0.one_def, zsmul_eq_mul]; ring)
+    (by simp only [SplitK0.of_biprod, ← SplitK0.one_def, zsmul_eq_mul]; ring)
 
 /-- The index-4 witness attains `[B : A] = 4 = 4 cos(π/1)^2`. -/
 theorem subfactorWitnessIndex4_index :
@@ -1489,7 +1487,8 @@ theorem subfactorWitnessIndex4_index :
   let _ : Fintype (SimpleClasses (FDRep ℂ Unit)) := Fintype.ofFinite _
   let _ : DecidableEq (SimpleClasses (FDRep ℂ Unit)) := Classical.decEq _
   have h4 : subfactorWitnessIndex4.index = 4 := by
-    simp [FiniteDepthSubfactorData.index, subfactorWitnessIndex4, mkFDRepUnitSubfactor]; norm_num
+    simp only [FiniteDepthSubfactorData.index, subfactorWitnessIndex4, mkFDRepUnitSubfactor,
+      TauCeti.frobeniusPerronDim_biprod, TauCeti.frobeniusPerronDim_tensorUnit]; norm_num
   exact ⟨h4, by simp [h4]⟩
 
 end NonVacuity

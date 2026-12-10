@@ -35,10 +35,10 @@ This module formalizes the core definitions and preliminary properties of Sectio
 ("Definitions and preliminaries") of Calegari–Morrison–Snyder (arXiv:1004.0665v2):
 - Standard $N$-th roots of unity $\zeta_N = \exp(2\pi i / N)$,
 - Cyclotomic integers and the minimal root-of-unity sum length $\mathscr{N}(\beta)$,
-- The house $\ho{\beta}$ (maximum modulus of Galois conjugates) and normalized trace
+- The house $\mathrm{house}(\beta)$ (maximum modulus of Galois conjugates) and normalized trace
   $\mathscr{M}(\beta)$ (average of $|\sigma(\beta)|^2$ over Galois conjugates),
-- Fundamental inequalities $\mathscr{N}(\beta) \ge \ho{\beta}$ and
-  $\ho{\beta}^2 \ge \mathscr{M}(\beta) \ge 1$ (for $\beta \ne 0$),
+- Fundamental inequalities $\mathscr{N}(\beta) \ge \mathrm{house}(\beta)$ and
+  $\mathrm{house}(\beta)^2 \ge \mathscr{M}(\beta) \ge 1$ (for $\beta \ne 0$),
 - Galois averaging formulas over $(\mathbb{Z}/N\mathbb{Z})^\times$.
 -/
 
@@ -94,10 +94,10 @@ lemma zeta_add_inv_eq_two_cos {N : ℕ} (hN : 0 < N) (k : ℤ) :
   set θ : ℝ := 2 * Real.pi * (k : ℝ) / (N : ℝ)
   have h1 : Complex.exp (2 * Real.pi * Complex.I / (N : ℂ)) ^ k =
       Complex.exp ((θ : ℂ) * Complex.I) := by
-    rw [← Complex.exp_int_mul]; congr 1; simp [θ]; ring
+    rw [← Complex.exp_int_mul]; congr 1; push_cast [θ]; ring
   have h2 : Complex.exp (2 * Real.pi * Complex.I / (N : ℂ)) ^ (-k) =
       Complex.exp (((-θ : ℝ) : ℂ) * Complex.I) := by
-    rw [← Complex.exp_int_mul]; congr 1; simp [θ]; ring
+    rw [← Complex.exp_int_mul]; congr 1; push_cast [θ]; ring
   rw [h1, h2, Complex.exp_mul_I, Complex.exp_mul_I]
   rw [Complex.ofReal_neg, Complex.cos_neg, Complex.sin_neg, ← Complex.ofReal_cos]
   push_cast
@@ -185,6 +185,7 @@ private lemma list_sum_eq_fin_sum (l : List ℂ) :
   induction l with
   | nil => simp
   | cons a t ih =>
+    -- unfold `List.length` and `List.sum` on `a :: t`
     change ∑ j : Fin (t.length + 1), (a :: t).get j = a + t.sum
     rw [Fin.sum_univ_succ]
     simp
@@ -249,7 +250,7 @@ lemma isCyclotomicInt_iff_exists_sum_rootsOfUnity (β : ℂ) :
     have hIC := IsCyclotomicExtension.Rat.isIntegralClosure_adjoin_singleton (n := n) (K := K)
       hprimK
     obtain ⟨y, hy⟩ := hIC.isIntegral_iff.mp hintK
-    have hy_mem : (y : K) ∈ (Algebra.adjoin ℤ ({ζK} : Set K) : Set K) := y.2
+    have hy_mem : (y : K) ∈ (Algebra.adjoin ℤ ({ζK} : Set K) : Set K) := y.property
     have hrange : (Algebra.adjoin ℤ ({ζK} : Set K) : Subalgebra ℤ K) =
         (Polynomial.aeval ζK : ℤ[X] →ₐ[ℤ] K).range :=
       Algebra.adjoin_singleton_eq_range_aeval ℤ ζK
@@ -281,7 +282,7 @@ lemma isCyclotomicInt_iff_exists_sum_rootsOfUnity (β : ℂ) :
       rw [List.mem_flatMap] at hj
       rcases hj with ⟨i, _, hrep⟩
       rw [List.mem_replicate] at hrep
-      rw [hrep.2]
+      rw [hrep.right]
       split_ifs
       · exact (isRootOfUnity_zeta hn).pow i
       · exact ((isRootOfUnity_zeta hn).pow i).neg
@@ -455,7 +456,7 @@ lemma numRoots_map_ringEquiv {β : ℂ} (hβ : IsCyclotomicInt β) (σ : ℂ ≃
   apply le_antisymm (hle σ hβ)
   simpa using hle σ.symm hσβ
 
-/-! ### 4. Galois conjugates, house $\ho{\beta}$, and normalized trace $\mathscr{M}(\beta)$ -/
+/-! ### 4. Galois conjugates, house, and normalized trace $\mathscr{M}(\beta)$ -/
 
 /-- Two complex algebraic numbers are Galois conjugate over $\mathbb{Q}$ if they have the same
 minimal polynomial over $\mathbb{Q}$ (and are algebraic over $\mathbb{Q}$). -/
@@ -469,21 +470,21 @@ lemma IsGaloisConjugate.isAlgebraic_right {α β : ℂ} (h : IsGaloisConjugate �
     IsAlgebraic ℚ β := by
   by_contra hnb
   have h0 : minpoly ℚ β = 0 := minpoly.eq_zero (fun hi => hnb hi.isAlgebraic)
-  exact minpoly.ne_zero h.1.isIntegral (h.2.trans h0)
+  exact minpoly.ne_zero h.left.isIntegral (h.right.trans h0)
 
 lemma IsGaloisConjugate.symm {α β : ℂ} (h : IsGaloisConjugate α β) : IsGaloisConjugate β α :=
-  ⟨h.isAlgebraic_right, h.2.symm⟩
+  ⟨h.isAlgebraic_right, h.right.symm⟩
 
 lemma IsGaloisConjugate.refl {α : ℂ} (hα : IsAlgebraic ℚ α) : IsGaloisConjugate α α :=
   ⟨hα, rfl⟩
 
 lemma IsGaloisConjugate.trans {α β γ : ℂ} (h1 : IsGaloisConjugate α β)
     (h2 : IsGaloisConjugate β γ) : IsGaloisConjugate α γ :=
-  ⟨h1.1, h1.2.trans h2.2⟩
+  ⟨h1.left, h1.right.trans h2.right⟩
 
 lemma IsGaloisConjugate.mem_rootSet {α β : ℂ} (h : IsGaloisConjugate α β) :
     β ∈ (minpoly ℚ α).rootSet ℂ := by
-  rw [h.2, Polynomial.mem_rootSet]
+  rw [h.right, Polynomial.mem_rootSet]
   exact ⟨minpoly.ne_zero h.isAlgebraic_right.isIntegral, minpoly.aeval ℚ β⟩
 
 lemma isGaloisConjugate_iff_mem_rootSet {α β : ℂ} (hα : IsAlgebraic ℚ α) :
@@ -494,8 +495,8 @@ lemma isGaloisConjugate_iff_mem_rootSet {α β : ℂ} (hα : IsAlgebraic ℚ α)
     rw [Polynomial.mem_rootSet] at hmem
     refine ⟨hα, ?_⟩
     have hirr : Irreducible (minpoly ℚ α) := minpoly.irreducible hα.isIntegral
-    have hdvd : minpoly ℚ β ∣ minpoly ℚ α := minpoly.dvd ℚ β hmem.2
-    have hβ_int : IsIntegral ℚ β := ⟨minpoly ℚ α, minpoly.monic hα.isIntegral, hmem.2⟩
+    have hdvd : minpoly ℚ β ∣ minpoly ℚ α := minpoly.dvd ℚ β hmem.right
+    have hβ_int : IsIntegral ℚ β := ⟨minpoly ℚ α, minpoly.monic hα.isIntegral, hmem.right⟩
     have hmon1 : (minpoly ℚ α).Monic := minpoly.monic hα.isIntegral
     have hmon2 : (minpoly ℚ β).Monic := minpoly.monic hβ_int
     rcases hirr.dvd_iff.mp hdvd with hunit | hassoc
@@ -510,13 +511,13 @@ def IsTotallyReal (β : ℂ) : Prop :=
 lemma isTotallyReal_iff {β : ℂ} :
     IsTotallyReal β ↔ IsAlgebraic ℚ β ∧ ∀ z ∈ (minpoly ℚ β).rootSet ℂ, z.im = 0 := Iff.rfl
 
-lemma IsTotallyReal.isAlgebraic {β : ℂ} (h : IsTotallyReal β) : IsAlgebraic ℚ β := h.1
+lemma IsTotallyReal.isAlgebraic {β : ℂ} (h : IsTotallyReal β) : IsAlgebraic ℚ β := h.left
 
 lemma IsTotallyReal.conj_im_eq_zero {β z : ℂ} (h : IsTotallyReal β)
-    (hz : z ∈ (minpoly ℚ β).rootSet ℂ) : z.im = 0 := h.2 z hz
+    (hz : z ∈ (minpoly ℚ β).rootSet ℂ) : z.im = 0 := h.right z hz
 
 lemma IsTotallyReal.im_eq_zero {β : ℂ} (h : IsTotallyReal β) : β.im = 0 :=
-  h.2 β ((isGaloisConjugate_iff_mem_rootSet h.1).mp (IsGaloisConjugate.refl h.1))
+  h.right β ((isGaloisConjugate_iff_mem_rootSet h.left).mp (IsGaloisConjugate.refl h.left))
 
 /-- The finite set of complex Galois conjugates of an algebraic number $\beta \in \mathbb{C}$. -/
 noncomputable def conjFinset (β : ℂ) : Finset ℂ :=
@@ -549,8 +550,9 @@ lemma card_conjFinset {β : ℂ} (hβ : IsAlgebraic ℚ β) :
   rw [conjFinset, Multiset.toFinset_card_of_nodup hnodup, hcard_roots,
     Polynomial.natDegree_map]
 
-/-- The **house** $\ho{\beta}$ of an algebraic number $\beta \in \mathbb{C}$: the maximum modulus
-of all its Galois conjugates over $\mathbb{Q}$ (and `0` if $\beta$ is not algebraic). -/
+/-- The **house** $\mathrm{house}(\beta)$ of an algebraic number $\beta \in \mathbb{C}$:
+the maximum modulus of all its Galois conjugates over $\mathbb{Q}$ (and `0` if $\beta$ is not
+algebraic). -/
 noncomputable def house (β : ℂ) : ℝ :=
   open Classical in
   if h : IsAlgebraic ℚ β then
@@ -625,14 +627,14 @@ lemma normTrace_le_house_sq {β : ℂ} (hβ : IsAlgebraic ℚ β) :
 
 lemma house_eq_of_isGaloisConjugate {α β : ℂ} (h : IsGaloisConjugate α β) :
     house α = house β := by
-  rw [house_of_isAlgebraic h.1, house_of_isAlgebraic h.isAlgebraic_right]
-  have hset : conjFinset α = conjFinset β := by simp [conjFinset, h.2]
+  rw [house_of_isAlgebraic h.left, house_of_isAlgebraic h.isAlgebraic_right]
+  have hset : conjFinset α = conjFinset β := by simp [conjFinset, h.right]
   simp [hset]
 
 lemma normTrace_eq_of_isGaloisConjugate {α β : ℂ} (h : IsGaloisConjugate α β) :
     normTrace α = normTrace β := by
-  rw [normTrace_of_isAlgebraic h.1, normTrace_of_isAlgebraic h.isAlgebraic_right]
-  have hset : conjFinset α = conjFinset β := by simp [conjFinset, h.2]
+  rw [normTrace_of_isAlgebraic h.left, normTrace_of_isAlgebraic h.isAlgebraic_right]
+  have hset : conjFinset α = conjFinset β := by simp [conjFinset, h.right]
   simp [hset]
 
 lemma house_zero : house 0 = 0 := by
@@ -641,7 +643,7 @@ lemma house_zero : house 0 = 0 := by
   rw [house_le_iff h0]
   intro z hz
   rw [minpoly.zero, Polynomial.mem_rootSet] at hz
-  have : z = 0 := by simpa using hz.2
+  have : z = 0 := by simpa using hz.right
   simp [this]
 
 lemma normTrace_zero : normTrace 0 = 0 := by
@@ -776,7 +778,9 @@ lemma isGaloisConjugate_cyclotomicRingHom {n : ℕ} [NeZero n] (u : (ZMod n)ˣ) 
     IsGaloisConjugate β (Complex.cyclotomicRingHom n u β) :=
   (isGaloisConjugate_iff_mem_rootSet hβ).mpr (cyclotomicRingHom_mem_rootSet u hβ)
 
-private lemma mem_cyclotomic_of_mem_rootSet {n : ℕ} {β z : ℂ}
+/-- Any complex root of the minimal polynomial over `ℚ` of an element of `ℚ(ζ_n)` also lies in
+`ℚ(ζ_n)` (by normality of `ℚ(ζ_n)/ℚ`). -/
+lemma mem_cyclotomic_of_mem_rootSet {n : ℕ} {β z : ℂ}
     (hmem : β ∈ Complex.cyclotomicIntermediateField n) (hz : z ∈ (minpoly ℚ β).rootSet ℂ) :
     z ∈ Complex.cyclotomicIntermediateField n := by
   let K := Complex.cyclotomicIntermediateField n
@@ -811,10 +815,10 @@ private lemma mem_cyclotomic_of_mem_rootSet {n : ℕ} {β z : ℂ}
   have hzroot : z ∈ ((minpoly ℚ β).map (algebraMap ℚ ℂ)).roots := by
     rw [Polynomial.mem_roots (Polynomial.map_ne_zero (minpoly.ne_zero hβ.isIntegral)),
       Polynomial.IsRoot.def, ← Polynomial.eval₂_eq_eval_map]
-    exact (Polynomial.mem_rootSet.mp hz).2
+    exact (Polynomial.mem_rootSet.mp hz).right
   rw [← hmap_roots, Multiset.mem_map] at hzroot
   rcases hzroot with ⟨w, _, rfl⟩
-  exact w.2
+  exact w.property
 
 lemma image_cyclotomicRingHom_eq_conjFinset {n : ℕ} [NeZero n] {β : ℂ}
     (hmem : β ∈ Complex.cyclotomicIntermediateField n) :
@@ -841,7 +845,7 @@ lemma image_cyclotomicRingHom_eq_conjFinset {n : ℕ} [NeZero n] {β : ℂ}
           Polynomial.eval₂ (algebraMap ℚ ℂ) z (minpoly ℚ β) := by
         rw [Polynomial.hom_eval₂]; rfl
       have hrootC : Polynomial.eval₂ (algebraMap ℚ ℂ) z (minpoly ℚ β) = 0 :=
-        (Polynomial.mem_rootSet.mp hz).2
+        (Polynomial.mem_rootSet.mp hz).right
       simpa [Polynomial.aeval_def] using hmap.trans hrootC
     have hβK_alg : IsAlgebraic ℚ (⟨β, hmem⟩ : K) :=
       (Algebra.IsIntegral.isIntegral (⟨β, hmem⟩ : K)).isAlgebraic
@@ -869,7 +873,7 @@ lemma isTotallyReal_of_mem_cyclotomic_of_im_zero {n : ℕ} [NeZero n] {β : ℂ}
   have hstarβ : star β = β := Complex.conj_eq_iff_im.mpr him
   have hmemz : Complex.cyclotomicRingHom n u β ∈ K := by
     rw [Complex.cyclotomicRingHom_apply, Complex.cyclotomicRingEquiv_coe n u ⟨β, hmem⟩]
-    exact (Complex.cyclotomicSubfieldAut n u ⟨β, hmem⟩).2
+    exact (Complex.cyclotomicSubfieldAut n u ⟨β, hmem⟩).property
   have hstar : star (Complex.cyclotomicRingHom n u β) = Complex.cyclotomicRingHom n u β := by
     have hnegz : (Complex.cyclotomicSubfieldAut n (-1)
         ⟨Complex.cyclotomicRingHom n u β, hmemz⟩ : ℂ) =
@@ -949,6 +953,7 @@ lemma normTrace_eq_avg_cyclotomic {n : ℕ} [NeZero n] {β : ℂ}
         ext; rw [← hf_coe u, ← hf_coe u₀]; exact hu
       have h2 : Complex.cyclotomicSubfieldAut n (u₀⁻¹ * u) ⟨β, hmem⟩ = ⟨β, hmem⟩ := by
         simp only [Complex.cyclotomicSubfieldAut, map_mul, map_inv, AlgEquiv.mul_apply]
+        -- rewrite group inverse as `AlgEquiv.symm` and fold `cyclotomicSubfieldAut`
         change ((Complex.cyclotomicGalEquivUnitsZMod n).symm u₀).symm
           (Complex.cyclotomicSubfieldAut n u ⟨β, hmem⟩) = ⟨β, hmem⟩
         rw [h1]
@@ -986,7 +991,7 @@ lemma normTrace_eq_avg_cyclotomic {n : ℕ} [NeZero n] {β : ℂ}
         = ∑ _u ∈ Finset.univ.filter (fun u => f u = z), ‖z‖ ^ 2 := by
           apply Finset.sum_congr rfl
           intro u hu
-          rw [(Finset.mem_filter.mp hu).2]
+          rw [(Finset.mem_filter.mp hu).right]
       _ = ((Finset.univ.filter (fun u => f u = z)).card : ℝ) * ‖z‖ ^ 2 := by
           rw [Finset.sum_const, nsmul_eq_mul]
       _ = (stab.card : ℝ) * ‖z‖ ^ 2 := by rw [hfiber_card z hz]

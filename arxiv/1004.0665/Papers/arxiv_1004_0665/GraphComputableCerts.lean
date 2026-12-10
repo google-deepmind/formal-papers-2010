@@ -261,8 +261,8 @@ private lemma cyclotomic_int_dvd_of_isPrimitiveRoot {N : ℕ} (hN : 0 < N)
   have hdvd_fQ : Polynomial.cyclotomic N ℚ ∣ f.map (Int.castRingHom ℚ) := by
     rw [← hmin_Q]
     apply minpoly.dvd
-    change Polynomial.aeval u (f.map (algebraMap ℤ ℚ)) = 0
-    rw [Polynomial.aeval_map_algebraMap]
+    have hcast_eq : Int.castRingHom ℚ = algebraMap ℤ ℚ := rfl
+    rw [hcast_eq, Polynomial.aeval_map_algebraMap]
     exact hf
   have hmap_cyc : (Polynomial.cyclotomic N ℤ).map (Int.castRingHom ℚ) =
       Polynomial.cyclotomic N ℚ := Polynomial.map_cyclotomic N (Int.castRingHom ℚ)
@@ -524,16 +524,16 @@ lemma evalListInt_eq (cs : List ℤ) (c : ℤ) :
 
 lemma remQuad8List_spec (cs : List ℤ) {z : ℂ} (hz : z ^ 2 - 4 * z + 2 = 0) :
     Polynomial.aeval z (listToPoly cs) =
-      ((remQuad8List cs).1 : ℂ) + ((remQuad8List cs).2 : ℂ) * z := by
+      ((remQuad8List cs).fst : ℂ) + ((remQuad8List cs).snd : ℂ) * z := by
   induction cs with
   | nil => simp [remQuad8List, listToPoly]
   | cons a as ih =>
     have hstep : remQuad8List (a :: as) =
-        (a - 2 * (remQuad8List as).2, (remQuad8List as).1 + 4 * (remQuad8List as).2) := by
+        (a - 2 * (remQuad8List as).snd, (remQuad8List as).fst + 4 * (remQuad8List as).snd) := by
       simp [remQuad8List]
     rw [hstep, listToPoly, map_add, map_mul, Polynomial.aeval_C, Polynomial.aeval_X, eq_intCast, ih]
     push_cast
-    linear_combination ((remQuad8List as).2 : ℂ) * hz
+    linear_combination ((remQuad8List as).snd : ℂ) * hz
 
 /-- Formal derivative of a `List ℤ` polynomial. -/
 @[expose] def derivList (cs : List ℤ) : List ℤ :=
@@ -641,16 +641,16 @@ lemma stripCyc6_spec (qs : List ℤ) :
   set fuel := 5
   have h0 := stripFactorFuel_spec fuel qs [0, 1] (divByLinearList · 0)
   set p0 := stripFactorFuel fuel qs [0, 1] (divByLinearList · 0)
-  have h1 := stripFactorFuel_spec fuel p0.2 [-1, 1] (divByLinearList · 1)
-  set p1 := stripFactorFuel fuel p0.2 [-1, 1] (divByLinearList · 1)
-  have h2 := stripFactorFuel_spec fuel p1.2 [-2, 1] (divByLinearList · 2)
-  set p2 := stripFactorFuel fuel p1.2 [-2, 1] (divByLinearList · 2)
-  have h3 := stripFactorFuel_spec fuel p2.2 [-3, 1] (divByLinearList · 3)
-  set p3 := stripFactorFuel fuel p2.2 [-3, 1] (divByLinearList · 3)
-  have h4 := stripFactorFuel_spec fuel p3.2 [-4, 1] (divByLinearList · 4)
-  set p4 := stripFactorFuel fuel p3.2 [-4, 1] (divByLinearList · 4)
-  have h8 := stripFactorFuel_spec fuel p4.2 [2, -4, 1] divByQuad8List
-  set p8 := stripFactorFuel fuel p4.2 [2, -4, 1] divByQuad8List
+  have h1 := stripFactorFuel_spec fuel p0.snd [-1, 1] (divByLinearList · 1)
+  set p1 := stripFactorFuel fuel p0.snd [-1, 1] (divByLinearList · 1)
+  have h2 := stripFactorFuel_spec fuel p1.snd [-2, 1] (divByLinearList · 2)
+  set p2 := stripFactorFuel fuel p1.snd [-2, 1] (divByLinearList · 2)
+  have h3 := stripFactorFuel_spec fuel p2.snd [-3, 1] (divByLinearList · 3)
+  set p3 := stripFactorFuel fuel p2.snd [-3, 1] (divByLinearList · 3)
+  have h4 := stripFactorFuel_spec fuel p3.snd [-4, 1] (divByLinearList · 4)
+  set p4 := stripFactorFuel fuel p3.snd [-4, 1] (divByLinearList · 4)
+  have h8 := stripFactorFuel_spec fuel p4.snd [2, -4, 1] divByQuad8List
+  set p8 := stripFactorFuel fuel p4.snd [2, -4, 1] divByQuad8List
   dsimp only at h0 h1 h2 h3 h4 h8 ⊢
   simp only [listToPoly_polyTrimList, listToPoly_polyMulList]
   rw [h0, h1, h2, h3, h4, h8]
@@ -674,7 +674,7 @@ lemma listToPoly_qStep (prev curr : List ℤ) :
 
 /-- Check a single `Q_m(y)` list against prime `p`. -/
 @[expose] def checkHenselQStep (qs : List ℤ) (p : ℕ) : Bool :=
-  checkHenselS (stripCyc6 qs).2 p
+  checkHenselS (stripCyc6 qs).snd p
 
 /-- Check a batch of `(offset, p)` pairs starting from `(prev, curr)` (advancing by `offset`
 2-steps from the previous entry's position, with total `fuel` steps). -/
@@ -804,6 +804,75 @@ private lemma intCast_eval_eq_map_eval {R : Type*} [CommRing R] (f : ℤ[X]) (c 
   · rw [Polynomial.eval_monomial, Polynomial.map_monomial, Polynomial.eval_monomial,
       Int.cast_mul, Int.cast_pow]; rfl
 
+private lemma graphCerts_zmod_roots_of_filter (s' : List ℤ) {p : ℕ} [hp : Fact p.Prime]
+    (hSdeg_eq : (listToPoly s').natDegree = s'.length - 1)
+    (hne_r : 0 < ((List.range p).filter (fun c => evalListMod s' c p == 0)).length)
+    (hlt_r : ((List.range p).filter (fun c => evalListMod s' c p == 0)).length < s'.length - 1)
+    (hsimp_r : ∀ c ∈ (List.range p).filter (fun c => evalListMod s' c p == 0),
+      evalListMod (derivList s') c p ≠ 0) :
+    let S : ℤ[X] := listToPoly s'
+    (∃ c : ZMod p, (S.map (Int.castRingHom (ZMod p))).eval c = 0) ∧
+    (∀ c : ZMod p, (S.map (Int.castRingHom (ZMod p))).eval c = 0 →
+      (S.derivative.map (Int.castRingHom (ZMod p))).eval c ≠ 0) ∧
+    (Finset.univ.filter (fun c : ZMod p =>
+      (S.map (Int.castRingHom (ZMod p))).eval c = 0)).card < S.natDegree := by
+  set S : ℤ[X] := listToPoly s'
+  have hp0 : p ≠ 0 := hp.out.ne_zero
+  have hZMod_eval : ∀ c : ℕ, (S.map (Int.castRingHom (ZMod p))).eval (c : ZMod p) = 0 ↔
+      evalListMod s' c p = 0 := fun c => by
+    have hcast : ((evalListMod s' c p : ℕ) : ZMod p) =
+        (S.map (Int.castRingHom (ZMod p))).eval (c : ZMod p) := by
+      have heq := (ZMod.intCast_eq_intCast_iff _ _ p).mpr (evalListMod_modEq s' c p hp0)
+      rw [Int.cast_natCast] at heq
+      rw [heq, intCast_eval_eq_map_eval (R := ZMod p) S (c : ℤ), Int.cast_natCast]
+    exact ⟨fun h0 => by
+      rw [← hcast] at h0
+      exact Nat.eq_zero_of_dvd_of_lt ((ZMod.natCast_eq_zero_iff _ p).mp h0)
+        (evalListMod_lt s' c p hp.out.pos),
+      fun h0 => by rw [← hcast, h0, Nat.cast_zero]⟩
+  have hZMod_deriv : ∀ c : ℕ,
+      (S.derivative.map (Int.castRingHom (ZMod p))).eval (c : ZMod p) ≠ 0 ↔
+      evalListMod (derivList s') c p ≠ 0 := fun c => by
+    have hmod := evalListMod_modEq (derivList s') c p hp0
+    rw [listToPoly_derivList] at hmod
+    have hcast : ((evalListMod (derivList s') c p : ℕ) : ZMod p) =
+        (S.derivative.map (Int.castRingHom (ZMod p))).eval (c : ZMod p) := by
+      have heq := (ZMod.intCast_eq_intCast_iff _ _ p).mpr hmod
+      rw [Int.cast_natCast] at heq
+      rw [heq, intCast_eval_eq_map_eval (R := ZMod p) S.derivative (c : ℤ), Int.cast_natCast]
+    exact ⟨fun hne h0 => hne (by rw [← hcast, h0, Nat.cast_zero]), fun hne h0 => by
+      apply hne; rw [← hcast] at h0
+      exact Nat.eq_zero_of_dvd_of_lt ((ZMod.natCast_eq_zero_iff _ p).mp h0)
+        (evalListMod_lt (derivList s') c p hp.out.pos)⟩
+  refine ⟨?_, ?_, ?_⟩
+  · obtain ⟨c, hc⟩ := List.exists_mem_of_length_pos hne_r
+    rw [List.mem_filter] at hc
+    exact ⟨(c : ZMod p), (hZMod_eval c).mpr (beq_iff_eq.mp hc.right)⟩
+  · intro c hc
+    have hc_eq : (c.val : ZMod p) = c := ZMod.natCast_zmod_val c
+    rw [← hc_eq] at hc ⊢
+    have hmem : c.val ∈ (List.range p).filter (fun k => evalListMod s' k p == 0) := by
+      rw [List.mem_filter, List.mem_range, beq_iff_eq]
+      exact ⟨ZMod.val_lt c, (hZMod_eval c.val).mp hc⟩
+    exact (hZMod_deriv c.val).mpr (hsimp_r c.val hmem)
+  · rw [hSdeg_eq]
+    have hcard_eq : (Finset.univ.filter (fun c : ZMod p =>
+        (S.map (Int.castRingHom (ZMod p))).eval c = 0)).card =
+        ((List.range p).filter (fun k => evalListMod s' k p == 0)).length := by
+      rw [← List.toFinset_card_of_nodup (List.Nodup.filter _ List.nodup_range)]
+      refine Finset.card_bij (fun c _ => c.val) ?_ (fun a _ b _ hab => ZMod.val_injective p hab) ?_
+      · intro c hc
+        rw [Finset.mem_filter] at hc
+        rw [List.mem_toFinset, List.mem_filter, List.mem_range, beq_iff_eq]
+        exact ⟨ZMod.val_lt c,
+          (hZMod_eval c.val).mp (by simpa [ZMod.natCast_zmod_val] using hc.right)⟩
+      · intro k hk
+        rw [List.mem_toFinset, List.mem_filter, List.mem_range, beq_iff_eq] at hk
+        refine ⟨(k : ZMod p), ?_, ZMod.val_natCast_of_lt hk.left⟩
+        rw [Finset.mem_filter]
+        exact ⟨Finset.mem_univ _, (hZMod_eval k).mpr hk.right⟩
+    rw [hcard_eq]; exact hlt_r
+
 /-- Soundness of `checkHenselQStep` for a single `extendGraph Γ v m`. -/
 theorem checkHenselQStep_sound {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (hconn : Γ.Connected) (hbip : Γ.IsBipartite)
@@ -835,9 +904,7 @@ theorem checkHenselQStep_sound {V : Type*} [Fintype V] [DecidableEq V]
     rcases hcheck with
       ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hd1, hlast⟩, h0⟩, h1⟩, h2⟩, h3⟩, h4⟩, h8⟩, hne_r⟩, hlt_r⟩, hsimp_r⟩
     set s' := polyTrimList s
-    have hs'_ne : s' ≠ [] := by
-      intro hnil
-      simp [hnil] at hd1
+    have hs'_ne : s' ≠ [] := fun hnil => by simp [hnil] at hd1
     have hs'_last : s'.getLast hs'_ne = 1 := by
       rw [List.getLast?_eq_some_getLast hs'_ne] at hlast
       exact Option.some.inj hlast
@@ -847,8 +914,7 @@ theorem checkHenselQStep_sound {V : Type*} [Fintype V] [DecidableEq V]
     set R : ℤ[X] := listToPoly r
     have hPQ : ((extendGraph Γ v m).adjMatrix ℤ).charpoly =
         Polynomial.X ^ (Fintype.card (V ⊕ Fin m) % 2) * Q.comp (Polynomial.X ^ 2) := by
-      rw [← extendCharpoly_eq_charpoly_adjMatrix, hcard]
-      exact hqs
+      rw [← extendCharpoly_eq_charpoly_adjMatrix, hcard]; exact hqs
     have hQRS : Q = R * S := by
       simpa [Q, R, S, s', listToPoly_polyTrimList] using hstrip
     have hSnocyc : ∀ y : ℂ, Polynomial.aeval y S = 0 →
@@ -860,13 +926,10 @@ theorem checkHenselQStep_sound {V : Type*} [Fintype V] [DecidableEq V]
         simp only [map_pow, Polynomial.aeval_X, hx, hQRS, map_mul, hy, mul_zero]
       have hcases := hcyc_ord x hx_root ⟨ζ, hζ, by rw [hx]; exact hy_eq⟩
       rw [hx] at hcases
-      have heval_int : ∀ c : ℤ, y = (c : ℂ) → evalListInt s' c = 0 := by
-        intro c hc
+      have heval_int : ∀ c : ℤ, y = (c : ℂ) → evalListInt s' c = 0 := fun c hc => by
         rw [evalListInt_eq]
         have h0c : ((S.eval c : ℤ) : ℂ) = 0 := by
-          rw [intCast_eval_eq_map_eval (R := ℂ) S c, Polynomial.eval_map]
-          rw [hc] at hy
-          exact hy
+          rw [intCast_eval_eq_map_eval (R := ℂ) S c, Polynomial.eval_map]; rwa [hc] at hy
         exact_mod_cast h0c
       rcases hcases with rfl | rfl | rfl | rfl | rfl | hq8
       · exact h0 (heval_int 0 (by simp))
@@ -875,6 +938,7 @@ theorem checkHenselQStep_sound {V : Type*} [Fintype V] [DecidableEq V]
       · exact h3 (heval_int 3 (by simp))
       · exact h4 (heval_int 4 (by simp))
       · have hrem := remQuad8List_spec s' hq8
+        -- `S` is `listToPoly s'` by `set`.
         change Polynomial.aeval y S = _ at hrem
         rw [hy] at hrem
         obtain ⟨hr0, hr1⟩ := quad8_int_linear_eq_zero hq8 hrem.symm
@@ -885,81 +949,8 @@ theorem checkHenselQStep_sound {V : Type*} [Fintype V] [DecidableEq V]
     obtain ⟨-, hS_ρ, hirr_Q, hmult1⟩ :=
       bipartite_salem_factor_properties (extendGraph Γ v m) hconn_ext hbip_ext (Sum.inl v)
         hdel_ext hPQ hQRS hSmon (by omega) hSnocyc
-    have hp0 : p ≠ 0 := hp.1.ne_zero
-    have hZMod_eval : ∀ c : ℕ, (S.map (Int.castRingHom (ZMod p))).eval (c : ZMod p) = 0 ↔
-        evalListMod s' c p = 0 := by
-      intro c
-      have hmod := evalListMod_modEq s' c p hp0
-      have hcast : ((evalListMod s' c p : ℕ) : ZMod p) =
-          (S.map (Int.castRingHom (ZMod p))).eval (c : ZMod p) := by
-        have heq := (ZMod.intCast_eq_intCast_iff _ _ p).mpr hmod
-        rw [Int.cast_natCast] at heq
-        rw [heq, intCast_eval_eq_map_eval (R := ZMod p) S (c : ℤ), Int.cast_natCast]
-      constructor
-      · intro h0
-        rw [← hcast] at h0
-        have hdvd : p ∣ evalListMod s' c p := (ZMod.natCast_eq_zero_iff _ p).mp h0
-        exact Nat.eq_zero_of_dvd_of_lt hdvd (evalListMod_lt s' c p hp.1.pos)
-      · intro h0
-        rw [← hcast, h0, Nat.cast_zero]
-    have hZMod_deriv : ∀ c : ℕ,
-        (S.derivative.map (Int.castRingHom (ZMod p))).eval (c : ZMod p) ≠ 0 ↔
-        evalListMod (derivList s') c p ≠ 0 := by
-      intro c
-      have hmod := evalListMod_modEq (derivList s') c p hp0
-      rw [listToPoly_derivList] at hmod
-      have hcast : ((evalListMod (derivList s') c p : ℕ) : ZMod p) =
-          (S.derivative.map (Int.castRingHom (ZMod p))).eval (c : ZMod p) := by
-        have heq := (ZMod.intCast_eq_intCast_iff _ _ p).mpr hmod
-        rw [Int.cast_natCast] at heq
-        rw [heq, intCast_eval_eq_map_eval (R := ZMod p) S.derivative (c : ℤ), Int.cast_natCast]
-      constructor
-      · intro hne h0
-        apply hne
-        rw [← hcast, h0, Nat.cast_zero]
-      · intro hne h0
-        apply hne
-        rw [← hcast] at h0
-        exact Nat.eq_zero_of_dvd_of_lt ((ZMod.natCast_eq_zero_iff _ p).mp h0)
-          (evalListMod_lt (derivList s') c p hp.1.pos)
-    have hex_zmod : ∃ c : ZMod p, (S.map (Int.castRingHom (ZMod p))).eval c = 0 := by
-      obtain ⟨c, hc⟩ := List.exists_mem_of_length_pos hne_r
-      rw [List.mem_filter] at hc
-      exact ⟨(c : ZMod p), (hZMod_eval c).mpr (beq_iff_eq.mp hc.2)⟩
-    have hsimp_zmod : ∀ c : ZMod p, (S.map (Int.castRingHom (ZMod p))).eval c = 0 →
-        (S.derivative.map (Int.castRingHom (ZMod p))).eval c ≠ 0 := by
-      intro c hc
-      have hval_lt : c.val < p := ZMod.val_lt c
-      have hc_eq : (c.val : ZMod p) = c := ZMod.natCast_zmod_val c
-      rw [← hc_eq] at hc ⊢
-      have hmem : c.val ∈ (List.range p).filter (fun k => evalListMod s' k p == 0) := by
-        rw [List.mem_filter, List.mem_range, beq_iff_eq]
-        exact ⟨hval_lt, (hZMod_eval c.val).mp hc⟩
-      exact (hZMod_deriv c.val).mpr (hsimp_r c.val hmem)
-    have hcard_zmod : (Finset.univ.filter (fun c : ZMod p =>
-        (S.map (Int.castRingHom (ZMod p))).eval c = 0)).card < S.natDegree := by
-      rw [hSdeg_eq]
-      have hcard_eq : (Finset.univ.filter (fun c : ZMod p =>
-          (S.map (Int.castRingHom (ZMod p))).eval c = 0)).card =
-          ((List.range p).filter (fun k => evalListMod s' k p == 0)).length := by
-        have hnodup : ((List.range p).filter (fun k => evalListMod s' k p == 0)).Nodup :=
-          List.Nodup.filter _ List.nodup_range
-        rw [← List.toFinset_card_of_nodup hnodup]
-        refine Finset.card_bij (fun c _ => c.val) ?_ ?_ ?_
-        · intro c hc
-          rw [Finset.mem_filter] at hc
-          rw [List.mem_toFinset, List.mem_filter, List.mem_range, beq_iff_eq]
-          refine ⟨ZMod.val_lt c, (hZMod_eval c.val).mp ?_⟩
-          simpa [ZMod.natCast_zmod_val] using hc.2
-        · intro a _ b _ hab
-          exact ZMod.val_injective p hab
-        · intro k hk
-          rw [List.mem_toFinset, List.mem_filter, List.mem_range, beq_iff_eq] at hk
-          refine ⟨(k : ZMod p), ?_, ZMod.val_natCast_of_lt hk.1⟩
-          rw [Finset.mem_filter]
-          exact ⟨Finset.mem_univ _, (hZMod_eval k).mpr hk.2⟩
-      rw [hcard_eq]
-      exact hlt_r
+    obtain ⟨hex_zmod, hsimp_zmod, hcard_zmod⟩ :=
+      graphCerts_zmod_roots_of_filter s' hSdeg_eq hne_r hlt_r hsimp_r
     obtain ⟨hnc, hna⟩ := hensel_not_isCyclotomicInt_of_zmod_roots hSmon hirr_Q hex_zmod
       hsimp_zmod hcard_zmod hS_ρ
     rw [extendCharpoly_eq_charpoly_adjMatrix]
@@ -976,10 +967,10 @@ theorem checkHenselQBatch_sound {V : Type*} [Fintype V] [DecidableEq V]
     (k0 : ℕ) (certs : List (ℕ × ℕ))
     (hbatch : checkHenselQBatch q0 q2 k0 certs = true) :
     ∀ kp ∈ certs, ∃ qk : List ℤ,
-      extendCharpoly Γ v (m0 + 2 * kp.1) =
-        Polynomial.X ^ ((Fintype.card V + (m0 + 2 * kp.1)) % 2) *
+      extendCharpoly Γ v (m0 + 2 * kp.fst) =
+        Polynomial.X ^ ((Fintype.card V + (m0 + 2 * kp.fst)) % 2) *
           (listToPoly qk).comp (Polynomial.X ^ 2) ∧
-      checkHenselQStep qk kp.2 = true := by
+      checkHenselQStep qk kp.snd = true := by
   have hgo : ∀ (steps k : ℕ) (prev curr : List ℤ) (rem : List (ℕ × ℕ)),
       extendCharpoly Γ v (m0 + 2 * k) =
         Polynomial.X ^ ((Fintype.card V + (m0 + 2 * k)) % 2) *
@@ -989,10 +980,10 @@ theorem checkHenselQBatch_sound {V : Type*} [Fintype V] [DecidableEq V]
           (listToPoly curr).comp (Polynomial.X ^ 2) →
       checkHenselQGo steps k prev curr rem = true →
       ∀ kp ∈ rem, ∃ qk : List ℤ,
-        extendCharpoly Γ v (m0 + 2 * kp.1) =
-          Polynomial.X ^ ((Fintype.card V + (m0 + 2 * kp.1)) % 2) *
+        extendCharpoly Γ v (m0 + 2 * kp.fst) =
+          Polynomial.X ^ ((Fintype.card V + (m0 + 2 * kp.fst)) % 2) *
             (listToPoly qk).comp (Polynomial.X ^ 2) ∧
-        checkHenselQStep qk kp.2 = true := by
+        checkHenselQStep qk kp.snd = true := by
     intro steps
     induction steps with
     | zero =>
@@ -1011,8 +1002,8 @@ theorem checkHenselQBatch_sound {V : Type*} [Fintype V] [DecidableEq V]
         · subst hk
           simp only [beq_self_eq_true, ↓reduceIte, Bool.and_eq_true] at hgo_eq
           rcases List.mem_cons.mp hkp with rfl | hmem_rest
-          · exact ⟨prev, hprev, hgo_eq.1⟩
-          · exact ih k prev curr rest hprev hcurr hgo_eq.2 kp hmem_rest
+          · exact ⟨prev, hprev, hgo_eq.left⟩
+          · exact ih k prev curr rest hprev hcurr hgo_eq.right kp hmem_rest
         · have hne : (k == target) = false := beq_false_of_ne hk
           simp only [hne] at hgo_eq
           by_cases hlt : k < target
@@ -1024,9 +1015,9 @@ theorem checkHenselQBatch_sound {V : Type*} [Fintype V] [DecidableEq V]
                   (Fintype.card V + (m0 + 2 * k)) % 2 := by omega
               have hpar2 : (Fintype.card V + (m0 + 2 * (k + 1) + 2)) % 2 =
                   (Fintype.card V + (m0 + 2 * k)) % 2 := by omega
+              have hm4 : m0 + 2 * (k + 1) + 2 = (m0 + 2 * k) + 4 := by omega
               rw [hpar2, listToPoly_qStep, Polynomial.sub_comp, Polynomial.mul_comp,
-                Polynomial.sub_comp, Polynomial.X_comp, Polynomial.C_comp,
-                show m0 + 2 * (k + 1) + 2 = (m0 + 2 * k) + 4 by omega,
+                Polynomial.sub_comp, Polynomial.X_comp, Polynomial.C_comp, hm4,
                 extendCharpoly_recurrence_two, hcurr, hprev, hpar1]
               have h2 : (Polynomial.C (2 : ℤ)) = 2 := rfl
               rw [h2]; ring
@@ -1041,9 +1032,71 @@ theorem checkHenselQBatch_sound {V : Type*} [Fintype V] [DecidableEq V]
   cases hpair : qAdvance k0 q0 q2 with
   | mk prev curr =>
     rw [hpair] at hbatch hadv
-    exact hgo (certs.length + 30) k0 prev curr certs hadv.1 hadv.2 hbatch
+    exact hgo (certs.length + 30) k0 prev curr certs hadv.left hadv.right hbatch
 
 /-! ### 3. Bipartite Even/Odd Factorization and Large-`m` Wrapper -/
+
+private lemma graphCerts_bipartite_charpoly_coeff_zero {W : Type*} [Fintype W] [DecidableEq W]
+    (G : SimpleGraph W) [DecidableRel G.Adj] (hbip : G.IsBipartite) :
+    ∀ k : ℕ, k % 2 ≠ Fintype.card W % 2 → ((G.adjMatrix ℤ).charpoly).coeff k = 0 := by
+  set P : ℤ[X] := (G.adjMatrix ℤ).charpoly
+  set n : ℕ := Fintype.card W
+  have hsym : P.comp (-Polynomial.X) = (-1 : ℤ[X]) ^ n * P := by
+    apply Polynomial.map_injective (Int.castRingHom ℂ) Int.cast_injective
+    have hPmap : P.map (Int.castRingHom ℂ) =
+        ∏ i : Fin n, (Polynomial.X - Polynomial.C (G.adjEigenvalues i : ℂ)) := by
+      have h1 : P.map (Int.castRingHom ℝ) = (G.adjMatrix ℝ).charpoly := by
+        rw [← Matrix.charpoly_map]; congr 1; ext a b; simp [SimpleGraph.adjMatrix_apply]
+      have hcomp : Int.castRingHom ℂ = Complex.ofRealHom.comp (Int.castRingHom ℝ) :=
+        RingHom.ext_int _ _
+      rw [hcomp, ← Polynomial.map_map, h1, SimpleGraph.charpoly_adjMatrix_real_eq_prod G,
+        Polynomial.map_prod]
+      exact Finset.prod_congr rfl fun i _ => by simp
+    rw [Polynomial.map_comp, Polynomial.map_neg, Polynomial.map_X, Polynomial.map_mul,
+      Polynomial.map_pow, Polynomial.map_neg, Polynomial.map_one, hPmap, Polynomial.prod_comp]
+    have hrev : ∏ i : Fin n, ((Polynomial.X - Polynomial.C (G.adjEigenvalues i : ℂ)).comp
+        (-Polynomial.X)) =
+        ∏ i : Fin n,
+          ((-1 : ℂ[X]) * (Polynomial.X - Polynomial.C (G.adjEigenvalues i.rev : ℂ))) :=
+      Finset.prod_congr rfl fun i _ => by
+        rw [Polynomial.sub_comp, Polynomial.X_comp, Polynomial.C_comp, hbip.adjEigenvalues_rev,
+          Complex.ofReal_neg, map_neg]; ring
+    rw [hrev, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+    congr 1
+    exact Fintype.prod_equiv (Equiv.ofBijective Fin.rev
+      ⟨Fin.rev_injective, Fin.rev_surjective⟩) _ _ (fun _ => rfl)
+  have hcoeff_neg : ∀ (p : ℤ[X]) (k : ℕ),
+      (p.comp (-Polynomial.X)).coeff k = (-1) ^ k * p.coeff k := fun p =>
+    Polynomial.induction_on' p
+      (fun _ _ ih1 ih2 k => by
+        rw [Polynomial.add_comp, Polynomial.coeff_add, Polynomial.coeff_add, ih1, ih2]; ring)
+      (fun d a k => by
+        rw [Polynomial.monomial_comp, Polynomial.coeff_C_mul]
+        have hpow : (-Polynomial.X : ℤ[X]) ^ d =
+            Polynomial.C ((-1 : ℤ) ^ d) * Polynomial.X ^ d := by
+          rw [neg_eq_neg_one_mul, mul_pow]; simp
+        rw [hpow, Polynomial.coeff_C_mul_X_pow, Polynomial.coeff_monomial]
+        by_cases hkd : k = d
+        · subst hkd; simp [mul_comm]
+        · simp [hkd])
+  intro k hk
+  have hc := congrArg (fun p : ℤ[X] => p.coeff k) hsym
+  rw [hcoeff_neg P k, show ((-1 : ℤ[X]) ^ n) = Polynomial.C ((-1 : ℤ) ^ n) by simp,
+    Polynomial.coeff_C_mul] at hc
+  have hpow_ne : (-1 : ℤ) ^ k = -((-1 : ℤ) ^ n) := by
+    rcases Nat.even_or_odd n with ⟨a, ha⟩ | ⟨a, ha⟩
+    · obtain ⟨b, hb⟩ : Odd k := Nat.odd_iff.mpr (by omega)
+      rw [ha, hb, show a + a = 2 * a by omega, pow_mul, neg_one_sq, one_pow,
+        pow_add, pow_mul, neg_one_sq, one_pow, pow_one, one_mul]
+    · obtain ⟨b, hb⟩ : Even k := Nat.even_iff.mpr (by omega)
+      rw [ha, hb, show b + b = 2 * b by omega, pow_mul, neg_one_sq, one_pow,
+        pow_add, pow_mul, neg_one_sq, one_pow, pow_one, one_mul]; ring
+  rw [hpow_ne] at hc
+  have h1 : (-1 : ℤ) ^ n ≠ 0 := by
+    rcases neg_one_pow_eq_or ℤ n with h | h <;> rw [h] <;> norm_num
+  have h2 : (-1 : ℤ) ^ n * (2 * P.coeff k) = 0 := by linarith
+  have h3 : 2 * P.coeff k = 0 := (mul_eq_zero.mp h2).resolve_left h1
+  omega
 
 /-- For any finite bipartite graph `G`, its integer characteristic polynomial factors as
 `(G.adjMatrix ℤ).charpoly = X^(|W| % 2) * Q.comp (X^2)` for a monic `Q : ℤ[X]` of degree `|W|/2`. -/
@@ -1056,87 +1109,21 @@ lemma exists_bipartite_charpoly_comp_sq {W : Type*} [Fintype W] [DecidableEq W]
   set n : ℕ := Fintype.card W
   have hPmon : P.Monic := Matrix.charpoly_monic _
   have hPdeg : P.natDegree = n := Matrix.charpoly_natDegree_eq_dim _
-  -- Symmetry `P.comp (-X) = (-1)^n * P` (from `hbip.adjEigenvalues_rev`).
-  have hsym : P.comp (-Polynomial.X) = (-1 : ℤ[X]) ^ n * P := by
-    apply Polynomial.map_injective (Int.castRingHom ℂ) Int.cast_injective
-    have hPmap : P.map (Int.castRingHom ℂ) =
-        ∏ i : Fin n, (Polynomial.X - Polynomial.C (G.adjEigenvalues i : ℂ)) := by
-      have h1 : P.map (Int.castRingHom ℝ) = (G.adjMatrix ℝ).charpoly := by
-        rw [← Matrix.charpoly_map]; congr 1; ext a b; simp [SimpleGraph.adjMatrix_apply]
-      have h2 := SimpleGraph.charpoly_adjMatrix_real_eq_prod G
-      have hcomp : Int.castRingHom ℂ = Complex.ofRealHom.comp (Int.castRingHom ℝ) :=
-        RingHom.ext_int _ _
-      rw [hcomp, ← Polynomial.map_map, h1, h2, Polynomial.map_prod]
-      refine Finset.prod_congr rfl fun i _ => ?_; simp
-    rw [Polynomial.map_comp, Polynomial.map_neg, Polynomial.map_X, Polynomial.map_mul,
-      Polynomial.map_pow, Polynomial.map_neg, Polynomial.map_one, hPmap]
-    rw [Polynomial.prod_comp]
-    have hrev : ∏ i : Fin n, ((Polynomial.X - Polynomial.C (G.adjEigenvalues i : ℂ)).comp
-        (-Polynomial.X)) =
-        ∏ i : Fin n,
-          ((-1 : ℂ[X]) * (Polynomial.X - Polynomial.C (G.adjEigenvalues i.rev : ℂ))) := by
-      refine Finset.prod_congr rfl fun i _ => ?_
-      rw [Polynomial.sub_comp, Polynomial.X_comp, Polynomial.C_comp, hbip.adjEigenvalues_rev]
-      rw [Complex.ofReal_neg, map_neg]
-      ring
-    rw [hrev, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-    congr 1
-    exact Fintype.prod_equiv (Equiv.ofBijective Fin.rev
-      ⟨Fin.rev_injective, Fin.rev_surjective⟩) _ _ (fun _ => rfl)
-  -- Coefficients of parity opposite to `n` vanish!
-  have hcoeff_neg : ∀ (p : ℤ[X]) (k : ℕ),
-      (p.comp (-Polynomial.X)).coeff k = (-1) ^ k * p.coeff k := by
-    intro p
-    refine Polynomial.induction_on' p (fun p1 p2 ih1 ih2 k => ?_) (fun d a k => ?_)
-    · rw [Polynomial.add_comp, Polynomial.coeff_add, Polynomial.coeff_add, ih1, ih2]; ring
-    · rw [Polynomial.monomial_comp, Polynomial.coeff_C_mul]
-      have hpow : (-Polynomial.X : ℤ[X]) ^ d =
-          Polynomial.C ((-1 : ℤ) ^ d) * Polynomial.X ^ d := by
-        rw [neg_eq_neg_one_mul, mul_pow]; simp
-      rw [hpow, Polynomial.coeff_C_mul_X_pow, Polynomial.coeff_monomial]
-      by_cases hkd : k = d
-      · subst hkd; simp [mul_comm]
-      · simp [hkd]
-  have hcoeff_zero : ∀ k : ℕ, k % 2 ≠ n % 2 → P.coeff k = 0 := by
-    intro k hk
-    have hc := congrArg (fun p : ℤ[X] => p.coeff k) hsym
-    rw [hcoeff_neg P k, show ((-1 : ℤ[X]) ^ n) = Polynomial.C ((-1 : ℤ) ^ n) by simp,
-      Polynomial.coeff_C_mul] at hc
-    have hpow_ne : (-1 : ℤ) ^ k = -((-1 : ℤ) ^ n) := by
-      rcases Nat.even_or_odd n with ⟨a, ha⟩ | ⟨a, ha⟩
-      · have hk1 : k % 2 = 1 := by omega
-        obtain ⟨b, hb⟩ : Odd k := Nat.odd_iff.mpr hk1
-        rw [ha, hb, show a + a = 2 * a by omega, pow_mul, neg_one_sq, one_pow,
-          pow_add, pow_mul, neg_one_sq, one_pow, pow_one, one_mul]
-      · have hk0 : k % 2 = 0 := by omega
-        obtain ⟨b, hb⟩ : Even k := Nat.even_iff.mpr hk0
-        rw [ha, hb, show b + b = 2 * b by omega, pow_mul, neg_one_sq, one_pow,
-          pow_add, pow_mul, neg_one_sq, one_pow, pow_one, one_mul]; ring
-    rw [hpow_ne] at hc
-    have h1 : (-1 : ℤ) ^ n ≠ 0 := by
-      rcases neg_one_pow_eq_or ℤ n with h | h <;> rw [h] <;> norm_num
-    have h2 : (-1 : ℤ) ^ n * (2 * P.coeff k) = 0 := by linarith
-    have h3 : 2 * P.coeff k = 0 := (mul_eq_zero.mp h2).resolve_left h1
-    omega
+  have hcoeff_zero := graphCerts_bipartite_charpoly_coeff_zero G hbip
   let Q : ℤ[X] := ∑ j ∈ Finset.range (n / 2 + 1),
     Polynomial.C (P.coeff (n % 2 + 2 * j)) * Polynomial.X ^ j
   have hQ_coeff : ∀ j : ℕ, Q.coeff j =
-      if j ≤ n / 2 then P.coeff (n % 2 + 2 * j) else 0 := by
-    intro j
+      if j ≤ n / 2 then P.coeff (n % 2 + 2 * j) else 0 := fun j => by
     have hsum : Q.coeff j = ∑ x ∈ Finset.range (n / 2 + 1),
-        (Polynomial.C (P.coeff (n % 2 + 2 * x)) * Polynomial.X ^ x).coeff j := by
-      simp [Q]
-    rw [hsum]
-    simp_rw [Polynomial.coeff_C_mul_X_pow]
-    rw [Finset.sum_ite_eq]
+        (Polynomial.C (P.coeff (n % 2 + 2 * x)) * Polynomial.X ^ x).coeff j := by simp [Q]
+    rw [hsum]; simp_rw [Polynomial.coeff_C_mul_X_pow]; rw [Finset.sum_ite_eq]
     split_ifs with h1 h2
     · rfl
     · exfalso; rw [Finset.mem_range] at h1; omega
     · exfalso; apply h1; rw [Finset.mem_range]; omega
     · rfl
   have hQcomp : ∀ m : ℕ, (Q.comp (Polynomial.X ^ 2)).coeff m =
-      if m % 2 = 0 then Q.coeff (m / 2) else 0 := by
-    intro m
+      if m % 2 = 0 then Q.coeff (m / 2) else 0 := fun m => by
     have hcomp_sum : Q.comp (Polynomial.X ^ 2) =
         ∑ j ∈ Finset.range (n / 2 + 1),
           Polynomial.C (P.coeff (n % 2 + 2 * j)) * Polynomial.X ^ (2 * j) := by
@@ -1146,25 +1133,21 @@ lemma exists_bipartite_charpoly_comp_sq {W : Type*} [Fintype W] [DecidableEq W]
     have hsum : (∑ j ∈ Finset.range (n / 2 + 1),
         Polynomial.C (P.coeff (n % 2 + 2 * j)) * Polynomial.X ^ (2 * j)).coeff m =
         ∑ j ∈ Finset.range (n / 2 + 1),
-          (Polynomial.C (P.coeff (n % 2 + 2 * j)) * Polynomial.X ^ (2 * j)).coeff m := by
-      simp
-    rw [hsum]
-    simp_rw [Polynomial.coeff_C_mul_X_pow]
+          (Polynomial.C (P.coeff (n % 2 + 2 * j)) * Polynomial.X ^ (2 * j)).coeff m := by simp
+    rw [hsum]; simp_rw [Polynomial.coeff_C_mul_X_pow]
     by_cases hm : m % 2 = 0
     · simp only [hm, ↓reduceIte, hQ_coeff (m / 2)]
       have heq : ∀ x, (m = 2 * x) ↔ (x = m / 2) := fun x => by omega
-      simp_rw [heq]
-      rw [Finset.sum_ite_eq']
+      simp_rw [heq]; rw [Finset.sum_ite_eq']
       split_ifs with h1 h2
       · rfl
       · exfalso; rw [Finset.mem_range] at h1; omega
       · exfalso; apply h1; rw [Finset.mem_range]; omega
       · rfl
     · simp only [hm, ↓reduceIte]
-      apply Finset.sum_eq_zero
-      intro x _
-      have hne : m ≠ 2 * x := by omega
-      simp [hne]
+      exact Finset.sum_eq_zero fun x _ => by
+        have hne : m ≠ 2 * x := by omega
+        simp [hne]
   have hPQ : P = Polynomial.X ^ (n % 2) * Q.comp (Polynomial.X ^ 2) := by
     ext k
     rw [Polynomial.coeff_X_pow_mul']
@@ -1175,25 +1158,20 @@ lemma exists_bipartite_charpoly_comp_sq {W : Type*} [Fintype W] [DecidableEq W]
         split_ifs with hdeg
         · congr 1; omega
         · apply Polynomial.coeff_eq_zero_of_natDegree_lt; omega
-      · simp only [hpar, ↓reduceIte]
-        exact hcoeff_zero k (by omega)
-    · simp only [hle, ↓reduceIte]
-      exact hcoeff_zero k (by omega)
+      · simp only [hpar, ↓reduceIte]; exact hcoeff_zero k (by omega)
+    · simp only [hle, ↓reduceIte]; exact hcoeff_zero k (by omega)
   have hQ_top : Q.coeff (n / 2) = 1 := by
-    rw [hQ_coeff]
-    simp only [le_refl, ↓reduceIte]
+    rw [hQ_coeff]; simp only [le_refl, ↓reduceIte]
     have hidx : n % 2 + 2 * (n / 2) = n := by omega
     rw [hidx, ← hPdeg, hPmon.coeff_natDegree]
-  have hQ_deg_le : Q.natDegree ≤ n / 2 := by
-    rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
-    intro j hj
-    rw [hQ_coeff]
-    have hnot : ¬ j ≤ n / 2 := by omega
-    simp [hnot]
+  have hQ_deg_le : Q.natDegree ≤ n / 2 :=
+    Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun j hj => by
+      rw [hQ_coeff]
+      have hnot : ¬ j ≤ n / 2 := by omega
+      simp [hnot]
   have hQ_deg : Q.natDegree = n / 2 :=
     le_antisymm hQ_deg_le (Polynomial.le_natDegree_of_ne_zero (by rw [hQ_top]; norm_num))
-  have hQ_mon : Q.Monic := by
-    rw [Polynomial.Monic, Polynomial.leadingCoeff, hQ_deg, hQ_top]
+  have hQ_mon : Q.Monic := by rw [Polynomial.Monic, Polynomial.leadingCoeff, hQ_deg, hQ_top]
   exact ⟨Q, hQ_mon, hQ_deg, hPQ⟩
 
 /-- Maximally strip a monic polynomial `d` of positive degree from a monic polynomial `p`. -/
@@ -1305,6 +1283,83 @@ private lemma no_six_roots_of_not_dvd {S : ℤ[X]}
     rw [hr0, zero_add] at hdiv
     exact h8 ⟨q, hdiv.symm⟩
 
+private lemma graphCerts_strip_six_cyclotomic_factors {Q : ℤ[X]} (hQmon : Q.Monic) :
+    ∃ (k0 k1 k2 k3 k4 k8 : ℕ) (R S : ℤ[X]),
+      S.Monic ∧ Q = R * S ∧ R.Monic ∧ R.natDegree = k0 + k1 + k2 + k3 + k4 + 2 * k8 ∧
+      R.comp (Polynomial.X ^ 2) =
+        Polynomial.X ^ (2 * k0) * (Polynomial.X ^ 2 - 1) ^ k1 * (Polynomial.X ^ 2 - 2) ^ k2 *
+        (Polynomial.X ^ 2 - 3) ^ k3 * (Polynomial.X ^ 2 - 4) ^ k4 *
+        (Polynomial.X ^ 4 - 4 * Polynomial.X ^ 2 + 2) ^ k8 ∧
+      (∀ y : ℂ, Polynomial.aeval y S = 0 →
+        ¬ (y = 0 ∨ y = 1 ∨ y = 2 ∨ y = 3 ∨ y = 4 ∨ y ^ 2 - 4 * y + 2 = 0)) := by
+  have hlin_deg : ∀ c : ℤ, 0 < (Polynomial.X - Polynomial.C c : ℤ[X]).natDegree := fun c => by
+    rw [Polynomial.natDegree_X_sub_C]; omega
+  set d8 : ℤ[X] := Polynomial.X ^ 2 - Polynomial.C 4 * Polynomial.X + Polynomial.C 2
+  obtain ⟨hd8_mon, hd8_deg⟩ := d8_monic_and_natDegree
+  obtain ⟨k0, S0, hS0m, hQ0, hnd0⟩ :=
+    exists_strip_monic_factor hQmon (Polynomial.monic_X_sub_C 0) (hlin_deg 0)
+  obtain ⟨k1, S1, hS1m, hQ1, hnd1⟩ :=
+    exists_strip_monic_factor hS0m (Polynomial.monic_X_sub_C 1) (hlin_deg 1)
+  obtain ⟨k2, S2, hS2m, hQ2, hnd2⟩ :=
+    exists_strip_monic_factor hS1m (Polynomial.monic_X_sub_C 2) (hlin_deg 2)
+  obtain ⟨k3, S3, hS3m, hQ3, hnd3⟩ :=
+    exists_strip_monic_factor hS2m (Polynomial.monic_X_sub_C 3) (hlin_deg 3)
+  obtain ⟨k4, S4, hS4m, hQ4, hnd4⟩ :=
+    exists_strip_monic_factor hS3m (Polynomial.monic_X_sub_C 4) (hlin_deg 4)
+  obtain ⟨k8, S, hSm, hQ8, hnd8⟩ := exists_strip_monic_factor hS4m hd8_mon (by omega)
+  set R : ℤ[X] :=
+    (Polynomial.X - Polynomial.C 0) ^ k0 * (Polynomial.X - Polynomial.C 1) ^ k1 *
+    (Polynomial.X - Polynomial.C 2) ^ k2 * (Polynomial.X - Polynomial.C 3) ^ k3 *
+    (Polynomial.X - Polynomial.C 4) ^ k4 * d8 ^ k8
+  have hm0 := (Polynomial.monic_X_sub_C (0 : ℤ)).pow k0
+  have hm1 := (Polynomial.monic_X_sub_C (1 : ℤ)).pow k1
+  have hm2 := (Polynomial.monic_X_sub_C (2 : ℤ)).pow k2
+  have hm3 := (Polynomial.monic_X_sub_C (3 : ℤ)).pow k3
+  have hm4 := (Polynomial.monic_X_sub_C (4 : ℤ)).pow k4
+  have hm8 := hd8_mon.pow k8
+  have hR_mon : R.Monic := ((((hm0.mul hm1).mul hm2).mul hm3).mul hm4).mul hm8
+  have hR_deg : R.natDegree = k0 + k1 + k2 + k3 + k4 + 2 * k8 := by
+    have hmul : ∀ a b : ℤ[X], a.Monic → b.Monic → (a * b).natDegree = a.natDegree + b.natDegree :=
+      fun a b ha hb => Polynomial.natDegree_mul ha.ne_zero hb.ne_zero
+    simp only [R]
+    rw [hmul _ _ ((((hm0.mul hm1).mul hm2).mul hm3).mul hm4) hm8,
+      hmul _ _ (((hm0.mul hm1).mul hm2).mul hm3) hm4,
+      hmul _ _ ((hm0.mul hm1).mul hm2) hm3, hmul _ _ (hm0.mul hm1) hm2, hmul _ _ hm0 hm1,
+      (Polynomial.monic_X_sub_C 0).natDegree_pow, (Polynomial.monic_X_sub_C 1).natDegree_pow,
+      (Polynomial.monic_X_sub_C 2).natDegree_pow, (Polynomial.monic_X_sub_C 3).natDegree_pow,
+      (Polynomial.monic_X_sub_C 4).natDegree_pow, hd8_mon.natDegree_pow,
+      Polynomial.natDegree_X_sub_C, Polynomial.natDegree_X_sub_C, Polynomial.natDegree_X_sub_C,
+      Polynomial.natDegree_X_sub_C, Polynomial.natDegree_X_sub_C, hd8_deg]
+    omega
+  have hS_nd0 : ¬ (Polynomial.X - Polynomial.C 0 : ℤ[X]) ∣ S := fun h =>
+    hnd0 (dvd_trans h ⟨(Polynomial.X - Polynomial.C 1) ^ k1 * (Polynomial.X - Polynomial.C 2) ^ k2 *
+      (Polynomial.X - Polynomial.C 3) ^ k3 * (Polynomial.X - Polynomial.C 4) ^ k4 * d8 ^ k8, by
+      rw [hQ1, hQ2, hQ3, hQ4, hQ8]; ring⟩)
+  have hS_nd1 : ¬ (Polynomial.X - Polynomial.C 1 : ℤ[X]) ∣ S := fun h =>
+    hnd1 (dvd_trans h ⟨(Polynomial.X - Polynomial.C 2) ^ k2 * (Polynomial.X - Polynomial.C 3) ^ k3 *
+      (Polynomial.X - Polynomial.C 4) ^ k4 * d8 ^ k8, by rw [hQ2, hQ3, hQ4, hQ8]; ring⟩)
+  have hS_nd2 : ¬ (Polynomial.X - Polynomial.C 2 : ℤ[X]) ∣ S := fun h =>
+    hnd2 (dvd_trans h ⟨(Polynomial.X - Polynomial.C 3) ^ k3 * (Polynomial.X - Polynomial.C 4) ^ k4 *
+      d8 ^ k8, by rw [hQ3, hQ4, hQ8]; ring⟩)
+  have hS_nd3 : ¬ (Polynomial.X - Polynomial.C 3 : ℤ[X]) ∣ S := fun h =>
+    hnd3 (dvd_trans h ⟨(Polynomial.X - Polynomial.C 4) ^ k4 * d8 ^ k8, by rw [hQ4, hQ8]; ring⟩)
+  have hS_nd4 : ¬ (Polynomial.X - Polynomial.C 4 : ℤ[X]) ∣ S := fun h =>
+    hnd4 (dvd_trans h ⟨d8 ^ k8, by rw [hQ8]; ring⟩)
+  have hRcomp : R.comp (Polynomial.X ^ 2) =
+      Polynomial.X ^ (2 * k0) * (Polynomial.X ^ 2 - 1) ^ k1 * (Polynomial.X ^ 2 - 2) ^ k2 *
+      (Polynomial.X ^ 2 - 3) ^ k3 * (Polynomial.X ^ 2 - 4) ^ k4 *
+      (Polynomial.X ^ 4 - 4 * Polynomial.X ^ 2 + 2) ^ k8 := by
+    simp only [R, d8, Polynomial.mul_comp, Polynomial.pow_comp, Polynomial.sub_comp,
+      Polynomial.add_comp, Polynomial.X_comp, Polynomial.C_comp, map_zero, sub_zero, ← pow_mul]
+    have h4 : (Polynomial.C (4 : ℤ)) = 4 := rfl
+    have h2 : (Polynomial.C (2 : ℤ)) = 2 := rfl
+    have h3 : (Polynomial.C (3 : ℤ)) = 3 := rfl
+    have h1 : (Polynomial.C (1 : ℤ)) = 1 := rfl
+    rw [h1, h2, h3, h4]
+  have hQRS : Q = R * S := by rw [hQ0, hQ1, hQ2, hQ3, hQ4, hQ8]; simp only [R]; ring
+  exact ⟨k0, k1, k2, k3, k4, k8, R, S, hSm, hQRS, hR_mon, hR_deg, hRcomp,
+    fun y hy => no_six_roots_of_not_dvd hS_nd0 hS_nd1 hS_nd2 hS_nd3 hS_nd4 hnd8 hy⟩
+
 /-- **Large-`m` bipartite Salem wrapper**: for any finite connected bipartite `Γ` with
 `ρ(Γ \ {v}) ≤ 2`, if for a given `m ≥ 1`:
 - every cyclotomic root `x` of `extendCharpoly Γ v m` has `x^2 ∈ {0, 1, 2, 3, 4} ∪ {2 ± √2}`,
@@ -1344,112 +1399,35 @@ theorem bipartite_extend_large_m_not_isCyclotomicInt {V : Type*} [Fintype V] [De
   have hdel_ext := extendGraph_induce_ne_spectralRadius_le_two Γ v hdel m
   have hcard : Fintype.card (V ⊕ Fin m) = Fintype.card V + m := by simp
   obtain ⟨Q, hQmon, hQdeg, hPQ⟩ := exists_bipartite_charpoly_comp_sq (extendGraph Γ v m) hbip_ext
-  -- Strip the 6 monic cyclotomic `y`-factors sequentially from `Q`!
-  have hmon_lin : ∀ c : ℤ, (Polynomial.X - Polynomial.C c : ℤ[X]).Monic ∧
-      0 < (Polynomial.X - Polynomial.C c : ℤ[X]).natDegree := fun c =>
-    ⟨Polynomial.monic_X_sub_C c, by rw [Polynomial.natDegree_X_sub_C]; omega⟩
-  set d8 : ℤ[X] := Polynomial.X ^ 2 - Polynomial.C 4 * Polynomial.X + Polynomial.C 2
-  obtain ⟨hd8_mon, hd8_deg⟩ := d8_monic_and_natDegree
-  obtain ⟨k0, S0, hS0m, hQ0, hnd0⟩ :=
-    exists_strip_monic_factor hQmon (hmon_lin 0).1 (hmon_lin 0).2
-  obtain ⟨k1, S1, hS1m, hQ1, hnd1⟩ :=
-    exists_strip_monic_factor hS0m (hmon_lin 1).1 (hmon_lin 1).2
-  obtain ⟨k2, S2, hS2m, hQ2, hnd2⟩ :=
-    exists_strip_monic_factor hS1m (hmon_lin 2).1 (hmon_lin 2).2
-  obtain ⟨k3, S3, hS3m, hQ3, hnd3⟩ :=
-    exists_strip_monic_factor hS2m (hmon_lin 3).1 (hmon_lin 3).2
-  obtain ⟨k4, S4, hS4m, hQ4, hnd4⟩ :=
-    exists_strip_monic_factor hS3m (hmon_lin 4).1 (hmon_lin 4).2
-  obtain ⟨k8, S, hSm, hQ8, hnd8⟩ :=
-    exists_strip_monic_factor hS4m hd8_mon (by omega)
-  set R : ℤ[X] :=
-    (Polynomial.X - Polynomial.C 0) ^ k0 * (Polynomial.X - Polynomial.C 1) ^ k1 *
-    (Polynomial.X - Polynomial.C 2) ^ k2 * (Polynomial.X - Polynomial.C 3) ^ k3 *
-    (Polynomial.X - Polynomial.C 4) ^ k4 * d8 ^ k8
-  have hQRS : Q = R * S := by
-    rw [hQ0, hQ1, hQ2, hQ3, hQ4, hQ8]
-    simp only [R]; ring
-  have hR_mon : R.Monic := by
-    simp only [R]
-    exact ((((((hmon_lin 0).1.pow k0).mul ((hmon_lin 1).1.pow k1)).mul
-      ((hmon_lin 2).1.pow k2)).mul ((hmon_lin 3).1.pow k3)).mul
-      ((hmon_lin 4).1.pow k4)).mul (hd8_mon.pow k8)
-  have hR_deg : R.natDegree = k0 + k1 + k2 + k3 + k4 + 2 * k8 := by
-    simp only [R]
-    have hmul : ∀ a b : ℤ[X], a.Monic → b.Monic → (a * b).natDegree = a.natDegree + b.natDegree :=
-      fun a b ha hb => Polynomial.natDegree_mul ha.ne_zero hb.ne_zero
-    have hpow : ∀ (a : ℤ[X]) (k : ℕ), a.Monic → (a ^ k).natDegree = k * a.natDegree :=
-      fun a k ha => ha.natDegree_pow k
-    have hm01 := ((hmon_lin 0).1.pow k0).mul ((hmon_lin 1).1.pow k1)
-    have hm02 := hm01.mul ((hmon_lin 2).1.pow k2)
-    have hm03 := hm02.mul ((hmon_lin 3).1.pow k3)
-    have hm04 := hm03.mul ((hmon_lin 4).1.pow k4)
-    rw [hmul _ _ hm04 (hd8_mon.pow k8), hmul _ _ hm03 ((hmon_lin 4).1.pow k4),
-      hmul _ _ hm02 ((hmon_lin 3).1.pow k3), hmul _ _ hm01 ((hmon_lin 2).1.pow k2),
-      hmul _ _ ((hmon_lin 0).1.pow k0) ((hmon_lin 1).1.pow k1),
-      hpow _ _ (hmon_lin 0).1, hpow _ _ (hmon_lin 1).1, hpow _ _ (hmon_lin 2).1,
-      hpow _ _ (hmon_lin 3).1, hpow _ _ (hmon_lin 4).1, hpow _ _ hd8_mon,
-      Polynomial.natDegree_X_sub_C, Polynomial.natDegree_X_sub_C, Polynomial.natDegree_X_sub_C,
-      Polynomial.natDegree_X_sub_C, Polynomial.natDegree_X_sub_C, hd8_deg]
-    omega
-  -- `S` is not divisible by any of the 6 factors (since `S ∣ S_j` for each `j`).
-  have hS_nd0 : ¬ (Polynomial.X - Polynomial.C 0 : ℤ[X]) ∣ S := fun h =>
-    hnd0 (dvd_trans h ⟨(Polynomial.X - Polynomial.C 1) ^ k1 * (Polynomial.X - Polynomial.C 2) ^ k2 *
-      (Polynomial.X - Polynomial.C 3) ^ k3 * (Polynomial.X - Polynomial.C 4) ^ k4 * d8 ^ k8, by
-      rw [hQ1, hQ2, hQ3, hQ4, hQ8]; ring⟩)
-  have hS_nd1 : ¬ (Polynomial.X - Polynomial.C 1 : ℤ[X]) ∣ S := fun h =>
-    hnd1 (dvd_trans h ⟨(Polynomial.X - Polynomial.C 2) ^ k2 *
-      (Polynomial.X - Polynomial.C 3) ^ k3 * (Polynomial.X - Polynomial.C 4) ^ k4 * d8 ^ k8, by
-      rw [hQ2, hQ3, hQ4, hQ8]; ring⟩)
-  have hS_nd2 : ¬ (Polynomial.X - Polynomial.C 2 : ℤ[X]) ∣ S := fun h =>
-    hnd2 (dvd_trans h ⟨(Polynomial.X - Polynomial.C 3) ^ k3 * (Polynomial.X - Polynomial.C 4) ^ k4 *
-      d8 ^ k8, by rw [hQ3, hQ4, hQ8]; ring⟩)
-  have hS_nd3 : ¬ (Polynomial.X - Polynomial.C 3 : ℤ[X]) ∣ S := fun h =>
-    hnd3 (dvd_trans h ⟨(Polynomial.X - Polynomial.C 4) ^ k4 * d8 ^ k8, by rw [hQ4, hQ8]; ring⟩)
-  have hS_nd4 : ¬ (Polynomial.X - Polynomial.C 4 : ℤ[X]) ∣ S := fun h =>
-    hnd4 (dvd_trans h ⟨d8 ^ k8, by rw [hQ8]; ring⟩)
+  obtain ⟨k0, k1, k2, k3, k4, k8, R, S, hSm, hQRS, hR_mon, hR_deg, hRcomp, hSno6⟩ :=
+    graphCerts_strip_six_cyclotomic_factors hQmon
   have hSnocyc : ∀ y : ℂ, Polynomial.aeval y S = 0 →
-      ¬ ∃ ζ : ℂ, IsRootOfUnity ζ ∧ y = 2 + ζ + ζ⁻¹ := by
-    intro y hy ⟨ζ, hζ, hy_eq⟩
+      ¬ ∃ ζ : ℂ, IsRootOfUnity ζ ∧ y = 2 + ζ + ζ⁻¹ := fun y hy ⟨ζ, hζ, hy_eq⟩ => by
     obtain ⟨x, hx⟩ := IsAlgClosed.exists_pow_nat_eq y (show 0 < 2 by omega)
     have hx_root : Polynomial.aeval x (extendCharpoly Γ v m) = 0 := by
       rw [extendCharpoly_eq_charpoly_adjMatrix, hPQ, map_mul, Polynomial.aeval_comp]
       simp only [map_pow, Polynomial.aeval_X, hx, hQRS, map_mul, hy, mul_zero]
     have hcases := hcyc_ord x hx_root ⟨ζ, hζ, by rw [hx]; exact hy_eq⟩
     rw [hx] at hcases
-    exact no_six_roots_of_not_dvd hS_nd0 hS_nd1 hS_nd2 hS_nd3 hS_nd4 hnd8 hy hcases
+    exact hSno6 y hy hcases
   have hdvd_P : (Polynomial.X ^ (2 * k0 + (Fintype.card V + m) % 2) *
       (Polynomial.X ^ 2 - 1) ^ k1 * (Polynomial.X ^ 2 - 2) ^ k2 *
       (Polynomial.X ^ 2 - 3) ^ k3 * (Polynomial.X ^ 2 - 4) ^ k4 *
       (Polynomial.X ^ 4 - 4 * Polynomial.X ^ 2 + 2) ^ k8 : ℤ[X]) ∣
         extendCharpoly Γ v m := by
     refine ⟨S.comp (Polynomial.X ^ 2), ?_⟩
-    rw [extendCharpoly_eq_charpoly_adjMatrix, hPQ, hcard, hQRS, Polynomial.mul_comp]
-    have hRcomp : R.comp (Polynomial.X ^ 2) =
-        Polynomial.X ^ (2 * k0) * (Polynomial.X ^ 2 - 1) ^ k1 * (Polynomial.X ^ 2 - 2) ^ k2 *
-        (Polynomial.X ^ 2 - 3) ^ k3 * (Polynomial.X ^ 2 - 4) ^ k4 *
-        (Polynomial.X ^ 4 - 4 * Polynomial.X ^ 2 + 2) ^ k8 := by
-      simp only [R, d8, Polynomial.mul_comp, Polynomial.pow_comp, Polynomial.sub_comp,
-        Polynomial.add_comp, Polynomial.X_comp, Polynomial.C_comp, map_zero, sub_zero, ← pow_mul]
-      have h4 : (Polynomial.C (4 : ℤ)) = 4 := rfl
-      have h2 : (Polynomial.C (2 : ℤ)) = 2 := rfl
-      have h3 : (Polynomial.C (3 : ℤ)) = 3 := rfl
-      have h1 : (Polynomial.C (1 : ℤ)) = 1 := rfl
-      rw [h1, h2, h3, h4]
-    rw [hRcomp, pow_add]
+    rw [extendCharpoly_eq_charpoly_adjMatrix, hPQ, hcard, hQRS, Polynomial.mul_comp, hRcomp,
+      pow_add]
     ring
   have hCmax_le := hmult_bound k0 k1 k2 k3 k4 k8 hdvd_P
   have hQdeg_sum : Q.natDegree = R.natDegree + S.natDegree := by
     rw [hQRS, Polynomial.natDegree_mul hR_mon.ne_zero hSm.ne_zero]
-  have h2S_ge : Fintype.card V + m - Cmax ≤ 2 * S.natDegree := by
-    rw [hcard] at hQdeg
-    omega
+  have h2S_ge : Fintype.card V + m - Cmax ≤ 2 * S.natDegree := by rw [hcard] at hQdeg; omega
   have hS_gt48 : 48 < S.natDegree := by omega
   have htrace : ∑ i : Fin (Fintype.card (V ⊕ Fin m)),
       ((extendGraph Γ v m).adjEigenvalues i ^ 2 - 2) ^ 2 =
       2 * (Fintype.card (V ⊕ Fin m) : ℝ) + (graphK Γ v : ℝ) := by
-    have h := sum_extendGraph_eigenvalues_sq_sub_two_sq Γ v hm
-    simpa [hcard] using h
+    simpa [hcard] using sum_extendGraph_eigenvalues_sq_sub_two_sq Γ v hm
   have hineq_S : 2 * (Fintype.card (V ⊕ Fin m) : ℝ) + (graphK Γ v : ℝ) <
       (9 / 4 : ℝ) * (2 * (S.natDegree : ℝ)) := by
     rw [hcard]

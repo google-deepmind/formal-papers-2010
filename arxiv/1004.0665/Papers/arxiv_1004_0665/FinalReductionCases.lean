@@ -306,8 +306,8 @@ lemma exists_k_re_mul_zeta5_ge (a : ℂ) :
 /-! ### 5. Section 8.2 (`X = 2, p = 5`) -/
 
 /-- **Section 8.2 (`X = 2, p = 5`)**: if $\alpha \in \mathbb{Q}(\zeta_{84})$ is a nonzero
-algebraic integer and $\beta = \alpha \zeta_5 + \bar\alpha \zeta_5^4$ has $\ho{\beta} < 76/33$,
-then $\mathscr{N}(\beta) \le 2$ or `CorrUsefulExc β`. -/
+algebraic integer and $\beta = \alpha \zeta_5 + \bar\alpha \zeta_5^4$ has
+$\mathrm{house}(\beta) < 76/33$, then $\mathscr{N}(\beta) \le 2$ or `CorrUsefulExc β`. -/
 theorem final_reduction_X2 {α : ℂ} (hαi : IsIntegral ℤ α)
     (hαm : α ∈ Complex.cyclotomicIntermediateField 84)
     (hhouse : house (α * zeta 5 + star α * zeta 5 ^ 4) < 76 / 33) :
@@ -332,7 +332,9 @@ theorem final_reduction_X2 {α : ℂ} (hαi : IsIntegral ℤ α)
       have h16 : zeta 5 ^ (4 * 4) = zeta 5 := by
         rw [zeta_pow_mod 5 16]; simp
       rw [← pow_mul, h16]; ring
-    have := congr_arg Complex.im hst; simp at this; linarith
+    have := congr_arg Complex.im hst
+    rw [Complex.star_def, Complex.conj_im] at this
+    linarith
   have hβtr : IsTotallyReal β := isTotallyReal_of_mem_cyclotomic_of_im_zero hβm hβim
   have hαci : IsCyclotomicInt α := isCyclotomicInt_iff.mpr ⟨hαi, 84, by norm_num, hαm⟩
   by_cases hle2 : numRoots α ≤ 2
@@ -413,29 +415,24 @@ private lemma exists_unit_84_mul_12 (k : Fin 7) (hk : k ≠ 0) :
   rw [ZMod.coe_unitOfCoprime, ZMod.val_natCast, Nat.mod_eq_of_lt hnlt]
   exact beq_iff_eq.mp hn_eq
 
-/-- **Section 8.4 (`X = 3, p = 5, λ ≠ 0`)**: there is no algebraic integer
-$\alpha \in \mathbb{Q}(\zeta_{84})$ with $\alpha \ne \bar\alpha$ such that
-$\beta = \alpha + (\alpha - \bar\alpha)(\zeta_5 + \zeta_5^2)$ has $\ho{\beta} < 76/33$. -/
-theorem final_reduction_X3_lam_ne0 {α : ℂ} (hαi : IsIntegral ℤ α)
-    (hαm : α ∈ Complex.cyclotomicIntermediateField 84) (hαr : α ≠ star α)
-    (hhouse : house (α + (α - star α) * (zeta 5 + zeta 5 ^ 2)) < 76 / 33) : False := by
-  set β := α + (α - star α) * (zeta 5 + zeta 5 ^ 2)
-  have hβm : β ∈ Complex.cyclotomicIntermediateField 420 :=
-    add_mem (mem_420_of_mem_84 hαm)
-      (mul_mem (sub_mem (mem_420_of_mem_84 hαm)
-        (mem_420_of_mem_84 (star_mem_cyclotomicIntermediateField hαm)))
-        (add_mem zeta5_mem_420 (pow_mem zeta5_mem_420 2)))
-  have hα0 : α ≠ 0 := fun h0 => hαr (by rw [h0, star_zero])
+private lemma finalReductionCases_sub_star_eq (a : ℂ) :
+    a - star a = ((2 * a.im : ℝ) : ℂ) * Complex.I := by
+  apply Complex.ext
+  · simp only [Complex.sub_re, Complex.star_def, Complex.conj_re, Complex.mul_re,
+      Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
+    ring
+  · simp only [Complex.sub_im, Complex.star_def, Complex.conj_im, Complex.mul_im,
+      Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
+    ring
+
+private lemma finalReductionCases_zeta5_sums :
+    zeta 5 + zeta 5 ^ 2 = ((-1 / 2 : ℝ) : ℂ) +
+      ((Real.sqrt (5 + 2 * Real.sqrt 5) / 2 : ℝ) : ℂ) * Complex.I ∧
+    zeta 5 ^ 4 + zeta 5 ^ 3 = ((-1 / 2 : ℝ) : ℂ) -
+      ((Real.sqrt (5 + 2 * Real.sqrt 5) / 2 : ℝ) : ℂ) * Complex.I := by
   set C := Real.sqrt (5 + 2 * Real.sqrt 5)
   have hC_sq : C ^ 2 = 5 + 2 * Real.sqrt 5 := Real.sq_sqrt (by positivity)
   have h5_sq : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
-  have hs5_lo : (2236 / 1000 : ℝ) < Real.sqrt 5 := by
-    rw [← Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 2236 / 1000)]
-    exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
-  have hC_lo : (3077 / 1000 : ℝ) < C := by
-    have : (3077 / 1000 : ℝ) ^ 2 < 5 + 2 * Real.sqrt 5 := by nlinarith
-    rw [← Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 3077 / 1000)]
-    exact Real.sqrt_lt_sqrt (by norm_num) this
   have hsin_sum : Real.sin (2 * Real.pi / 5) + Real.sin (4 * Real.pi / 5) = C / 2 := by
     have hs1sq := sin_two_pi_div_five_sq
     have hs2sq := sin_four_pi_div_five_sq
@@ -480,172 +477,291 @@ theorem final_reduction_X3_lam_ne0 {α : ℂ} (hαi : IsIntegral ℤ α)
     rw [star_add, h4, h3, star_add, star_mul', Complex.star_def, Complex.conj_I,
       Complex.conj_ofReal, Complex.conj_ofReal] at hst
     linear_combination hst
-  -- For every v : (ZMod 84)ˣ, |a.re| + C * |a.im| ≤ house β
-  have hpt : ∀ v : (ZMod 84)ˣ,
-      |(Complex.cyclotomicRingHom 84 v α).re| + C * |(Complex.cyclotomicRingHom 84 v α).im| ≤
-        house β := by
-    intro v
-    set a := Complex.cyclotomicRingHom 84 v α
-    have hasub : a - star a = ((2 * a.im : ℝ) : ℂ) * Complex.I := by
-      apply Complex.ext <;> simp; ring
-    have ha_eq : a = (a.re : ℂ) + (a.im : ℂ) * Complex.I := (Complex.re_add_im a).symm
-    let k4 : (ZMod 5)ˣ := ZMod.unitOfCoprime 4 (by norm_num)
-    have hk4 : (k4 : ZMod 5).val = 4 := by
-      rw [ZMod.coe_unitOfCoprime, ZMod.val_natCast]
-    have h1v : ((1 : (ZMod 5)ˣ) : ZMod 5).val = 1 := by decide
-    have hconj1 : Complex.cyclotomicRingHom 420 (crtUnit420 1 v) β =
-        ((a.re - C * a.im : ℝ) : ℂ) := by
-      dsimp only [β]
-      rw [map_add, map_mul, map_sub, map_add, cHom420_crt_apply_84 1 v hαm,
-        cHom420_crt_apply_84 1 v (star_mem_cyclotomicIntermediateField hαm),
-        cHom420_crt_zeta5, cHom420_crt_zeta5_pow, h1v, pow_one, one_mul,
-        ← cyclotomicRingHom_comm_star v hαm]
-      change a + (a - star a) * (zeta 5 + zeta 5 ^ 2) = _
-      rw [hasub, hz5_12]
-      conv_lhs => arg 1; rw [ha_eq]
-      push_cast; linear_combination ((a.im : ℂ) * C) * Complex.I_sq
-    have hconj4 : Complex.cyclotomicRingHom 420 (crtUnit420 k4 v) β =
-        ((a.re + C * a.im : ℝ) : ℂ) := by
-      dsimp only [β]
-      rw [map_add, map_mul, map_sub, map_add, cHom420_crt_apply_84 k4 v hαm,
-        cHom420_crt_apply_84 k4 v (star_mem_cyclotomicIntermediateField hαm),
-        cHom420_crt_zeta5, cHom420_crt_zeta5_pow, hk4]
-      have h8 : zeta 5 ^ (4 * 2) = zeta 5 ^ 3 := by rw [zeta_pow_mod 5 8]
-      rw [h8, ← cyclotomicRingHom_comm_star v hαm]
-      change a + (a - star a) * (zeta 5 ^ 4 + zeta 5 ^ 3) = _
-      rw [hasub, hz5_43]
-      conv_lhs => arg 1; rw [ha_eq]
-      push_cast; linear_combination -((a.im : ℂ) * C) * Complex.I_sq
-    have hle1 : |a.re - C * a.im| ≤ house β := by
-      have h := Finset.le_sup' (fun u : (ZMod 420)ˣ => ‖Complex.cyclotomicRingHom 420 u β‖)
-        (Finset.mem_univ (crtUnit420 1 v))
-      rw [← house_eq_sup_cyclotomic hβm, hconj1, Complex.norm_real, Real.norm_eq_abs] at h
-      exact h
-    have hle4 : |a.re + C * a.im| ≤ house β := by
-      have h := Finset.le_sup' (fun u : (ZMod 420)ˣ => ‖Complex.cyclotomicRingHom 420 u β‖)
-        (Finset.mem_univ (crtUnit420 k4 v))
-      rw [← house_eq_sup_cyclotomic hβm, hconj4, Complex.norm_real, Real.norm_eq_abs] at h
-      exact h
-    have hmax : |a.re| + |C * a.im| = max |a.re - C * a.im| |a.re + C * a.im| := by
-      rcases le_total 0 a.re with hu | hu <;> rcases le_total 0 (C * a.im) with hv | hv
-      · rw [abs_of_nonneg hu, abs_of_nonneg hv,
-          show |a.re + C * a.im| = a.re + C * a.im from abs_of_nonneg (by linarith),
-          max_eq_right (abs_le.mpr ⟨by linarith, by linarith⟩)]
-      · rw [abs_of_nonneg hu, abs_of_nonpos hv,
-          show |a.re - C * a.im| = a.re - C * a.im from abs_of_nonneg (by linarith),
-          max_eq_left (abs_le.mpr ⟨by linarith, by linarith⟩)]; ring
-      · rw [abs_of_nonpos hu, abs_of_nonneg hv,
-          show |a.re - C * a.im| = -(a.re - C * a.im) from abs_of_nonpos (by linarith),
-          max_eq_left (abs_le.mpr ⟨by linarith, by linarith⟩)]; ring
-      · rw [abs_of_nonpos hu, abs_of_nonpos hv,
-          show |a.re + C * a.im| = -(a.re + C * a.im) from abs_of_nonpos (by linarith),
-          max_eq_right (abs_le.mpr ⟨by linarith, by linarith⟩)]; ring
-    rw [abs_mul, abs_of_pos (by linarith : 0 < C)] at hmax
-    rw [hmax]; exact max_le hle1 hle4
+  exact ⟨hz5_12, hz5_43⟩
+
+private lemma finalReductionCases_X3_pointwise_bound {α : ℂ}
+    (hαm : α ∈ Complex.cyclotomicIntermediateField 84) (v : (ZMod 84)ˣ) :
+    |(Complex.cyclotomicRingHom 84 v α).re| +
+      Real.sqrt (5 + 2 * Real.sqrt 5) * |(Complex.cyclotomicRingHom 84 v α).im| ≤
+      house (α + (α - star α) * (zeta 5 + zeta 5 ^ 2)) := by
+  set β := α + (α - star α) * (zeta 5 + zeta 5 ^ 2)
+  set C := Real.sqrt (5 + 2 * Real.sqrt 5)
+  have hβm : β ∈ Complex.cyclotomicIntermediateField 420 :=
+    add_mem (mem_420_of_mem_84 hαm)
+      (mul_mem (sub_mem (mem_420_of_mem_84 hαm)
+        (mem_420_of_mem_84 (star_mem_cyclotomicIntermediateField hαm)))
+        (add_mem zeta5_mem_420 (pow_mem zeta5_mem_420 2)))
+  obtain ⟨hz5_12, hz5_43⟩ := finalReductionCases_zeta5_sums
+  set a := Complex.cyclotomicRingHom 84 v α
+  have ha_def : Complex.cyclotomicRingHom 84 v α = a := rfl
+  have hasub : a - star a = ((2 * a.im : ℝ) : ℂ) * Complex.I :=
+    finalReductionCases_sub_star_eq a
+  have ha_eq : a = (a.re : ℂ) + (a.im : ℂ) * Complex.I := (Complex.re_add_im a).symm
+  let k4 : (ZMod 5)ˣ := ZMod.unitOfCoprime 4 (by norm_num)
+  have hk4 : (k4 : ZMod 5).val = 4 := by
+    rw [ZMod.coe_unitOfCoprime, ZMod.val_natCast]
+  have h1v : ((1 : (ZMod 5)ˣ) : ZMod 5).val = 1 := by decide
+  have hconj1 : Complex.cyclotomicRingHom 420 (crtUnit420 1 v) β =
+      ((a.re - C * a.im : ℝ) : ℂ) := by
+    dsimp only [β]
+    rw [map_add, map_mul, map_sub, map_add, cHom420_crt_apply_84 1 v hαm,
+      cHom420_crt_apply_84 1 v (star_mem_cyclotomicIntermediateField hαm),
+      cHom420_crt_zeta5, cHom420_crt_zeta5_pow, h1v, pow_one, one_mul,
+      ← cyclotomicRingHom_comm_star v hαm, ha_def, hasub, hz5_12]
+    conv_lhs => arg 1; rw [ha_eq]
+    push_cast; linear_combination ((a.im : ℂ) * C) * Complex.I_sq
+  have hconj4 : Complex.cyclotomicRingHom 420 (crtUnit420 k4 v) β =
+      ((a.re + C * a.im : ℝ) : ℂ) := by
+    dsimp only [β]
+    rw [map_add, map_mul, map_sub, map_add, cHom420_crt_apply_84 k4 v hαm,
+      cHom420_crt_apply_84 k4 v (star_mem_cyclotomicIntermediateField hαm),
+      cHom420_crt_zeta5, cHom420_crt_zeta5_pow, hk4]
+    have h8 : zeta 5 ^ (4 * 2) = zeta 5 ^ 3 := by rw [zeta_pow_mod 5 8]
+    rw [h8, ← cyclotomicRingHom_comm_star v hαm, ha_def, hasub, hz5_43]
+    conv_lhs => arg 1; rw [ha_eq]
+    push_cast; linear_combination -((a.im : ℂ) * C) * Complex.I_sq
+  have hle1 : |a.re - C * a.im| ≤ house β := by
+    have h := Finset.le_sup' (fun u : (ZMod 420)ˣ => ‖Complex.cyclotomicRingHom 420 u β‖)
+      (Finset.mem_univ (crtUnit420 1 v))
+    rw [← house_eq_sup_cyclotomic hβm, hconj1, Complex.norm_real, Real.norm_eq_abs] at h
+    exact h
+  have hle4 : |a.re + C * a.im| ≤ house β := by
+    have h := Finset.le_sup' (fun u : (ZMod 420)ˣ => ‖Complex.cyclotomicRingHom 420 u β‖)
+      (Finset.mem_univ (crtUnit420 k4 v))
+    rw [← house_eq_sup_cyclotomic hβm, hconj4, Complex.norm_real, Real.norm_eq_abs] at h
+    exact h
+  have hmax : |a.re| + |C * a.im| = max |a.re - C * a.im| |a.re + C * a.im| := by
+    rcases le_total 0 a.re with hu | hu <;> rcases le_total 0 (C * a.im) with hv | hv
+    · rw [abs_of_nonneg hu, abs_of_nonneg hv,
+        show |a.re + C * a.im| = a.re + C * a.im from abs_of_nonneg (by linarith),
+        max_eq_right (abs_le.mpr ⟨by linarith, by linarith⟩)]
+    · rw [abs_of_nonneg hu, abs_of_nonpos hv,
+        show |a.re - C * a.im| = a.re - C * a.im from abs_of_nonneg (by linarith),
+        max_eq_left (abs_le.mpr ⟨by linarith, by linarith⟩)]; ring
+    · rw [abs_of_nonpos hu, abs_of_nonneg hv,
+        show |a.re - C * a.im| = -(a.re - C * a.im) from abs_of_nonpos (by linarith),
+        max_eq_left (abs_le.mpr ⟨by linarith, by linarith⟩)]; ring
+    · rw [abs_of_nonpos hu, abs_of_nonpos hv,
+        show |a.re + C * a.im| = -(a.re + C * a.im) from abs_of_nonpos (by linarith),
+        max_eq_right (abs_le.mpr ⟨by linarith, by linarith⟩)]; ring
+  have hC_pos : 0 < C := Real.sqrt_pos.mpr (by positivity)
+  rw [abs_mul, abs_of_pos hC_pos] at hmax
+  rw [hmax]; exact max_le hle1 hle4
+
+private lemma finalReductionCases_X3_lam_le_one_contra {α : ℂ} (hαi : IsIntegral ℤ α)
+    (hαm : α ∈ Complex.cyclotomicIntermediateField 84) (hαr : α ≠ star α)
+    (hhouse : house (α + (α - star α) * (zeta 5 + zeta 5 ^ 2)) < 76 / 33)
+    (hlam1 : numRoots (α - star α) ≤ 1) : False := by
+  set β := α + (α - star α) * (zeta 5 + zeta 5 ^ 2)
+  set C := Real.sqrt (5 + 2 * Real.sqrt 5)
+  have hα0 : α ≠ 0 := fun h0 => hαr (by rw [h0, star_zero])
+  have hs5_lo : (2236 / 1000 : ℝ) < Real.sqrt 5 := by
+    rw [← Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 2236 / 1000)]
+    exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
+  have hC_lo : (3077 / 1000 : ℝ) < C := by
+    have : (3077 / 1000 : ℝ) ^ 2 < 5 + 2 * Real.sqrt 5 := by nlinarith
+    rw [← Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 3077 / 1000)]
+    exact Real.sqrt_lt_sqrt (by norm_num) this
   have hlam_i : IsIntegral ℤ (α - star α) := hαi.sub (hαi.map (starRingEnd ℂ).toIntAlgHom)
   have hlam_m : α - star α ∈ Complex.cyclotomicIntermediateField 84 :=
     sub_mem hαm (star_mem_cyclotomicIntermediateField hαm)
   have hlam_ci : IsCyclotomicInt (α - star α) :=
     isCyclotomicInt_iff.mpr ⟨hlam_i, 84, by norm_num, hlam_m⟩
-  have hlam_ne : α - star α ≠ 0 := sub_ne_zero.mpr hαr
-  by_cases hlam1 : numRoots (α - star α) ≤ 1
-  · -- α - star α is a root of unity, so α - star α = ±I, hence |Im(σ α)| = 1/2 for all σ
-    have hlam_eq1 : numRoots (α - star α) = 1 := by
-      have := numRoots_pos_of_ne_zero hlam_ci hlam_ne; omega
-    have hru : IsRootOfUnity (α - star α) := (numRoots_eq_one_iff hlam_ci).mp hlam_eq1
-    have hpmI : α - star α = Complex.I ∨ α - star α = -Complex.I := by
-      have hre : (α - star α).re = 0 := by simp
-      have hnorm : ‖α - star α‖ = 1 := by
-        obtain ⟨n, hn, hpow⟩ := isRootOfUnity_iff.mp hru
-        have : ‖α - star α‖ ^ n = 1 := by rw [← norm_pow, hpow, norm_one]
-        exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) hn.ne').mp this
-      have him_sq : (α - star α).im ^ 2 = 1 := by
-        have h1 : Complex.normSq (α - star α) = ‖α - star α‖ ^ 2 := Complex.normSq_eq_norm_sq _
-        rw [Complex.normSq_apply, hnorm, hre] at h1; nlinarith only [h1]
-      rcases sq_eq_one_iff.mp him_sq with hi | hi
-      · left; exact Complex.ext (by rw [hre]; simp) (by rw [hi]; simp)
-      · right; exact Complex.ext (by rw [hre]; simp) (by rw [hi]; simp)
-    -- Then for every v, ‖cHom 84 v α‖^2 < 1, contradicting 1 ≤ normTrace α
-    have hlt1 : ∀ v : (ZMod 84)ˣ, ‖Complex.cyclotomicRingHom 84 v α‖ ^ 2 < 1 := by
-      intro v
-      set a := Complex.cyclotomicRingHom 84 v α
-      have haim : |a.im| = 1 / 2 := by
-        have h1 : a - star a = Complex.cyclotomicRingHom 84 v (α - star α) := by
-          rw [map_sub, cyclotomicRingHom_comm_star v hαm]
-        have hI_sq : (Complex.cyclotomicRingHom 84 v (α - star α)) ^ 2 = -1 := by
-          rw [← map_pow]
-          rcases hpmI with h | h <;> rw [h] <;> simp [Complex.I_sq]
-        have hnorm1 : ‖a - star a‖ = 1 := by
-          rw [h1]
-          have hns : ‖Complex.cyclotomicRingHom 84 v (α - star α)‖ ^ 2 = 1 := by
-            rw [← norm_pow, hI_sq, norm_neg, norm_one]
-          nlinarith only [hns, norm_nonneg (Complex.cyclotomicRingHom 84 v (α - star α))]
-        have hasub : a - star a = ((2 * a.im : ℝ) : ℂ) * Complex.I := by
-          apply Complex.ext <;> simp; ring
-        rw [hasub, norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs,
-          abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)] at hnorm1
-        linarith
-      have hre_lt : |a.re| < 77 / 100 := by
-        have h1 := hpt v
-        rw [haim] at h1
-        nlinarith only [h1, hC_lo, hhouse]
-      have hnsq : ‖a‖ ^ 2 = a.re ^ 2 + a.im ^ 2 := by
-        rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; ring
-      rw [hnsq, ← sq_abs a.re, ← sq_abs a.im, haim]
-      nlinarith only [hre_lt, abs_nonneg a.re]
-    have hM_lt1 : normTrace α < 1 := by
-      have hcard84 : Fintype.card (ZMod 84)ˣ = 24 := by
-        rw [ZMod.card_units_eq_totient]; decide
-      rw [normTrace_eq_avg_cyclotomic (n := 84) hαm, hcard84]
-      have hsum : ∑ v : (ZMod 84)ˣ, ‖Complex.cyclotomicRingHom 84 v α‖ ^ 2 < 24 := by
-        calc ∑ v : (ZMod 84)ˣ, ‖Complex.cyclotomicRingHom 84 v α‖ ^ 2
-            < ∑ _v : (ZMod 84)ˣ, (1 : ℝ) :=
-              Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty (fun v _ => hlt1 v)
-          _ = 24 := by simp [hcard84]
+  have hlam_eq1 : numRoots (α - star α) = 1 := by
+    have := numRoots_pos_of_ne_zero hlam_ci (sub_ne_zero.mpr hαr); omega
+  have hru : IsRootOfUnity (α - star α) := (numRoots_eq_one_iff hlam_ci).mp hlam_eq1
+  have hpmI : α - star α = Complex.I ∨ α - star α = -Complex.I := by
+    have hre : (α - star α).re = 0 := by simp
+    have hnorm : ‖α - star α‖ = 1 := by
+      obtain ⟨n, hn, hpow⟩ := isRootOfUnity_iff.mp hru
+      have : ‖α - star α‖ ^ n = 1 := by rw [← norm_pow, hpow, norm_one]
+      exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) hn.ne').mp this
+    have him_sq : (α - star α).im ^ 2 = 1 := by
+      have h1 : Complex.normSq (α - star α) = ‖α - star α‖ ^ 2 := Complex.normSq_eq_norm_sq _
+      rw [Complex.normSq_apply, hnorm, hre] at h1; nlinarith only [h1]
+    rcases sq_eq_one_iff.mp him_sq with hi | hi
+    · left; exact Complex.ext (by rw [hre]; simp) (by rw [hi]; simp)
+    · right; exact Complex.ext (by rw [hre]; simp) (by rw [hi]; simp)
+  have hlt1 : ∀ v : (ZMod 84)ˣ, ‖Complex.cyclotomicRingHom 84 v α‖ ^ 2 < 1 := by
+    intro v
+    set a := Complex.cyclotomicRingHom 84 v α
+    have haim : |a.im| = 1 / 2 := by
+      have h1 : a - star a = Complex.cyclotomicRingHom 84 v (α - star α) := by
+        rw [map_sub, cyclotomicRingHom_comm_star v hαm]
+      have hI_sq : (Complex.cyclotomicRingHom 84 v (α - star α)) ^ 2 = -1 := by
+        rw [← map_pow]
+        rcases hpmI with h | h <;> rw [h] <;> simp [Complex.I_sq]
+      have hnorm1 : ‖a - star a‖ = 1 := by
+        rw [h1]
+        have hns : ‖Complex.cyclotomicRingHom 84 v (α - star α)‖ ^ 2 = 1 := by
+          rw [← norm_pow, hI_sq, norm_neg, norm_one]
+        nlinarith only [hns, norm_nonneg (Complex.cyclotomicRingHom 84 v (α - star α))]
+      rw [finalReductionCases_sub_star_eq a, norm_mul, Complex.norm_I, mul_one, Complex.norm_real,
+        Real.norm_eq_abs, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)] at hnorm1
       linarith
-    linarith [one_le_normTrace_of_ne_zero hαi hα0]
-  · -- 2 ≤ numRoots (α - star α), so M(α - star α) ≥ 5/3 and M(α) < 11/6
-    have hlam2 : 2 ≤ numRoots (α - star α) := by omega
+    have hre_lt : |a.re| < 77 / 100 := by
+      have h1 := finalReductionCases_X3_pointwise_bound hαm v
+      rw [haim] at h1
+      nlinarith only [h1, hC_lo, hhouse]
+    have hnsq : ‖a‖ ^ 2 = a.re ^ 2 + a.im ^ 2 := by
+      rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; ring
+    rw [hnsq, ← sq_abs a.re, ← sq_abs a.im, haim]
+    nlinarith only [hre_lt, abs_nonneg a.re]
+  have hM_lt1 : normTrace α < 1 := by
+    have hcard84 : Fintype.card (ZMod 84)ˣ = 24 := by
+      rw [ZMod.card_units_eq_totient]; decide
+    rw [normTrace_eq_avg_cyclotomic (n := 84) hαm, hcard84]
+    have hsum : ∑ v : (ZMod 84)ˣ, ‖Complex.cyclotomicRingHom 84 v α‖ ^ 2 < 24 := by
+      calc ∑ v : (ZMod 84)ˣ, ‖Complex.cyclotomicRingHom 84 v α‖ ^ 2
+          < ∑ _v : (ZMod 84)ˣ, (1 : ℝ) :=
+            Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty (fun v _ => hlt1 v)
+        _ = 24 := by simp [hcard84]
+    linarith
+  linarith [one_le_normTrace_of_ne_zero hαi hα0]
+
+private lemma finalReductionCases_X3_avg_ineq {α : ℂ}
+    (hαm : α ∈ Complex.cyclotomicIntermediateField 84) :
+    normTrace α + ((2 + Real.sqrt 5) / 2) * normTrace (α - star α) ≤
+      house (α + (α - star α) * (zeta 5 + zeta 5 ^ 2)) ^ 2 := by
+  set β := α + (α - star α) * (zeta 5 + zeta 5 ^ 2)
+  set C := Real.sqrt (5 + 2 * Real.sqrt 5)
+  have hC_sq : C ^ 2 = 5 + 2 * Real.sqrt 5 := Real.sq_sqrt (by positivity)
+  have hlam_m : α - star α ∈ Complex.cyclotomicIntermediateField 84 :=
+    sub_mem hαm (star_mem_cyclotomicIntermediateField hαm)
+  have hcard84 : Fintype.card (ZMod 84)ˣ = 24 := by
+    rw [ZMod.card_units_eq_totient]; decide
+  rw [normTrace_eq_avg_cyclotomic (n := 84) hαm,
+    normTrace_eq_avg_cyclotomic (n := 84) hlam_m, hcard84]
+  have hpt_sq : ∀ v : (ZMod 84)ˣ,
+      ‖Complex.cyclotomicRingHom 84 v α‖ ^ 2 +
+      ((2 + Real.sqrt 5) / 2) * ‖Complex.cyclotomicRingHom 84 v (α - star α)‖ ^ 2 ≤
+      house β ^ 2 := by
+    intro v
+    set a := Complex.cyclotomicRingHom 84 v α
+    have h1 : Complex.cyclotomicRingHom 84 v (α - star α) = a - star a := by
+      rw [map_sub, cyclotomicRingHom_comm_star v hαm]
+    rw [h1]
+    have hna : ‖a‖ ^ 2 = a.re ^ 2 + a.im ^ 2 := by
+      rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; ring
+    have hnas : ‖a - star a‖ ^ 2 = 4 * a.im ^ 2 := by
+      rw [finalReductionCases_sub_star_eq a, norm_mul, Complex.norm_I, mul_one, Complex.norm_real,
+        Real.norm_eq_abs, sq_abs]; ring
+    rw [hna, hnas]
+    have hptv := finalReductionCases_X3_pointwise_bound hαm v
+    have h0 : 0 ≤ |a.re| + C * |a.im| := by positivity
+    have hsq := sq_le_sq₀ h0 (house_nonneg β) |>.mpr hptv
+    rw [add_sq, sq_abs, mul_pow, hC_sq, sq_abs] at hsq
+    have hcross : 0 ≤ 2 * |a.re| * (C * |a.im|) := by positivity
+    nlinarith only [hsq, hcross]
+  have hsum : ∑ v : (ZMod 84)ˣ, (‖Complex.cyclotomicRingHom 84 v α‖ ^ 2 +
+      ((2 + Real.sqrt 5) / 2) * ‖Complex.cyclotomicRingHom 84 v (α - star α)‖ ^ 2) ≤
+      24 * house β ^ 2 := by
+    calc _ ≤ ∑ _v : (ZMod 84)ˣ, house β ^ 2 := Finset.sum_le_sum (fun v _ => hpt_sq v)
+      _ = 24 * house β ^ 2 := by simp [hcard84]
+  rw [Finset.sum_add_distrib, ← Finset.mul_sum] at hsum
+  norm_num at hsum ⊢; linarith
+
+private lemma finalReductionCases_X3_numRoots_two_contra {α : ℂ} (hαi : IsIntegral ℤ α)
+    (hαm : α ∈ Complex.cyclotomicIntermediateField 84) (hαr : α ≠ star α)
+    (hhouse : house (α + (α - star α) * (zeta 5 + zeta 5 ^ 2)) < 76 / 33)
+    (h2 : numRoots α = 2) (hMα_lt : normTrace α < 11 / 6) : False := by
+  set β := α + (α - star α) * (zeta 5 + zeta 5 ^ 2)
+  have hα0 : α ≠ 0 := fun h0 => hαr (by rw [h0, star_zero])
+  have hM_53 : normTrace α = 5 / 3 := by
+    rcases lemma_bound84_numRoots_two hαi hαm h2 with h | h | h <;> linarith
+  obtain ⟨a, b, hα_ab⟩ := exists_two_zeta84_of_numRoots_le_two_mem_84 hαi hαm hα0 h2.le
+  have h24 := twenty_four_mul_normTrace_evalTerms84 [(1, a.val), (1, b.val)] (by simp)
+  have heval : evalTerms84 [(1, a.val), (1, b.val)] = α := by
+    rw [hα_ab]; simp [evalTerms84_cons, evalTerms84_nil]
+  rw [heval, hM_53, ← m24TwoNat_eq a.val b.val b.isLt] at h24
+  have hr20 : r84Nat ((a.val + 84 - b.val) % 84) = 20 := by
+    have hm40 : m24TwoNat a.val b.val = 40 := by
+      have : ((m24TwoNat a.val b.val : ℕ) : ℝ) = 40 := by
+        rw [← Int.cast_natCast, ← h24]; norm_num
+      exact_mod_cast this
+    rw [m24TwoNat] at hm40
+    have hmod : r84Nat ((a.val + 84 - b.val) % 84) = r84Nat (a.val + 84 - b.val) := by
+      have h4 : (a.val + 84 - b.val) % 84 % 4 = (a.val + 84 - b.val) % 4 := by omega
+      have h3 : (a.val + 84 - b.val) % 84 % 3 = (a.val + 84 - b.val) % 3 := by omega
+      have h7 : (a.val + 84 - b.val) % 84 % 7 = (a.val + 84 - b.val) % 7 := by omega
+      simp only [r84Nat, h4, h3, h7]
+    rw [hmod]; omega
+  obtain ⟨hd12, hne0⟩ := r84Nat_eq_twenty_dvd_12
+    ⟨(a.val + 84 - b.val) % 84, Nat.mod_lt _ (by norm_num)⟩ hr20
+  obtain ⟨k_nat, hk_eq⟩ := hd12
+  dsimp only at hk_eq hne0
+  have hk_lt7 : k_nat < 7 := by
+    have : (a.val + 84 - b.val) % 84 < 84 := Nat.mod_lt _ (by norm_num)
+    omega
+  have hk_ne0 : k_nat ≠ 0 := by omega
+  let k : Fin 7 := ⟨k_nat, hk_lt7⟩
+  have ha_mod : a.val = (b.val + 12 * k.val) % 84 := by
+    have := a.isLt; have := b.isLt; dsimp only [k]; omega
+  have hα_prod : α = zeta 84 ^ b.val * (1 + zeta 7 ^ k.val) := by
+    rw [hα_ab, ha_mod, ← zeta_pow_mod, pow_add, zeta7_eq_zeta84, ← zeta_pow_mod]
+    ring
+  obtain ⟨v, hv⟩ := exists_unit_84_mul_12 k (fun h0 => hk_ne0 (congr_arg Fin.val h0))
+  set r' : Fin 84 := ⟨((v : ZMod 84).val * b.val) % 84, Nat.mod_lt _ (by norm_num)⟩
+  have hα'_eq : Complex.cyclotomicRingHom 84 v α = zeta 84 ^ r'.val * (1 + zeta 7) := by
+    rw [hα_prod, map_mul, map_add, map_one, cyclotomicRingHom_zeta_pow, zeta_pow_mod]
+    have hz7 : Complex.cyclotomicRingHom 84 v (zeta 7 ^ k.val) = zeta 7 := by
+      rw [zeta7_eq_zeta84, cyclotomicRingHom_zeta_pow, zeta_pow_mod]
+      have hmod : ((v : ZMod 84).val * (12 * k.val % 84)) % 84 = 12 := by
+        rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod, hv]
+      rw [hmod]
+      have h12 := zeta7_eq_zeta84 1
+      simp only [pow_one, mul_one, show (12 : ℕ) % 84 = 12 by norm_num] at h12
+      exact h12.symm
+    rw [hz7]
+  have hβ'_eq : Complex.cyclotomicRingHom 420 (crtUnit420 1 v) β =
+      (zeta 84 ^ r'.val * (1 + zeta 7)) +
+      ((zeta 84 ^ r'.val * (1 + zeta 7)) - star (zeta 84 ^ r'.val * (1 + zeta 7))) *
+        (zeta 5 + zeta 5 ^ 2) := by
+    dsimp only [β]
+    rw [map_add, map_mul, map_sub, map_add, cHom420_crt_apply_84 1 v hαm,
+      cHom420_crt_apply_84 1 v (star_mem_cyclotomicIntermediateField hαm),
+      cHom420_crt_zeta5, cHom420_crt_zeta5_pow, ← cyclotomicRingHom_comm_star v hαm, hα'_eq]
+    have h1v : ((1 : (ZMod 5)ˣ) : ZMod 5).val = 1 := by decide
+    rw [h1v, pow_one, one_mul]
+  have hα'_ne : zeta 84 ^ r'.val * (1 + zeta 7) ≠ star (zeta 84 ^ r'.val * (1 + zeta 7)) := by
+    rw [← hα'_eq, cyclotomicRingHom_comm_star v hαm]
+    intro heq; apply hαr
+    have := congr_arg (Complex.cyclotomicRingHom 84 v⁻¹) heq
+    rw [← cyclotomicRingHom_mul_apply v⁻¹ v hαm,
+      ← cyclotomicRingHom_mul_apply v⁻¹ v (star_mem_cyclotomicIntermediateField hαm),
+      inv_mul_cancel, cHom_one_apply hαm,
+      cHom_one_apply (star_mem_cyclotomicIntermediateField hαm)] at this
+    exact this
+  have hgt := case84_two_house_gt r' hα'_ne
+  dsimp only at hgt
+  have hβi : IsIntegral ℤ β :=
+    hαi.add ((hαi.sub (hαi.map (starRingEnd ℂ).toIntAlgHom)).mul
+      ((isRootOfUnity_zeta (N := 5) (by norm_num)).isIntegral.add
+        (isRootOfUnity_zeta_pow 5 (by norm_num) 2).isIntegral))
+  rw [← hβ'_eq, cHom_preserves_house _ hβi.tower_top.isAlgebraic] at hgt
+  linarith
+
+/-- **Section 8.4 (`X = 3, p = 5, λ ≠ 0`)**: there is no algebraic integer
+$\alpha \in \mathbb{Q}(\zeta_{84})$ with $\alpha \ne \bar\alpha$ such that
+$\beta = \alpha + (\alpha - \bar\alpha)(\zeta_5 + \zeta_5^2)$ has
+$\mathrm{house}(\beta) < 76/33$. -/
+theorem final_reduction_X3_lam_ne0 {α : ℂ} (hαi : IsIntegral ℤ α)
+    (hαm : α ∈ Complex.cyclotomicIntermediateField 84) (hαr : α ≠ star α)
+    (hhouse : house (α + (α - star α) * (zeta 5 + zeta 5 ^ 2)) < 76 / 33) : False := by
+  set β := α + (α - star α) * (zeta 5 + zeta 5 ^ 2)
+  have hα0 : α ≠ 0 := fun h0 => hαr (by rw [h0, star_zero])
+  have hs5_lo : (2236 / 1000 : ℝ) < Real.sqrt 5 := by
+    rw [← Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 2236 / 1000)]
+    exact Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
+  have hlam_i : IsIntegral ℤ (α - star α) := hαi.sub (hαi.map (starRingEnd ℂ).toIntAlgHom)
+  have hlam_m : α - star α ∈ Complex.cyclotomicIntermediateField 84 :=
+    sub_mem hαm (star_mem_cyclotomicIntermediateField hαm)
+  by_cases hlam1 : numRoots (α - star α) ≤ 1
+  · exact finalReductionCases_X3_lam_le_one_contra hαi hαm hαr hhouse hlam1
+  · have hlam2 : 2 ≤ numRoots (α - star α) := by omega
     have hM_lam : (5 / 3 : ℝ) ≤ normTrace (α - star α) :=
       five_thirds_le_normTrace_of_two_le_numRoots_84 hlam_i hlam_m hlam2
-    have havg_ineq : normTrace α + ((2 + Real.sqrt 5) / 2) * normTrace (α - star α) ≤
-        house β ^ 2 := by
-      have hcard84 : Fintype.card (ZMod 84)ˣ = 24 := by
-        rw [ZMod.card_units_eq_totient]; decide
-      rw [normTrace_eq_avg_cyclotomic (n := 84) hαm,
-        normTrace_eq_avg_cyclotomic (n := 84) hlam_m, hcard84]
-      have hpt_sq : ∀ v : (ZMod 84)ˣ,
-          ‖Complex.cyclotomicRingHom 84 v α‖ ^ 2 +
-          ((2 + Real.sqrt 5) / 2) * ‖Complex.cyclotomicRingHom 84 v (α - star α)‖ ^ 2 ≤
-          house β ^ 2 := by
-        intro v
-        set a := Complex.cyclotomicRingHom 84 v α
-        have h1 : Complex.cyclotomicRingHom 84 v (α - star α) = a - star a := by
-          rw [map_sub, cyclotomicRingHom_comm_star v hαm]
-        rw [h1]
-        have hna : ‖a‖ ^ 2 = a.re ^ 2 + a.im ^ 2 := by
-          rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; ring
-        have hnas : ‖a - star a‖ ^ 2 = 4 * a.im ^ 2 := by
-          have hasub : a - star a = ((2 * a.im : ℝ) : ℂ) * Complex.I := by
-            apply Complex.ext <;> simp; ring
-          rw [hasub, norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs,
-            sq_abs]; ring
-        rw [hna, hnas]
-        have hptv := hpt v
-        have h0 : 0 ≤ |a.re| + C * |a.im| := by positivity
-        have hsq := sq_le_sq₀ h0 (house_nonneg β) |>.mpr hptv
-        rw [add_sq, sq_abs, mul_pow, hC_sq, sq_abs] at hsq
-        have hcross : 0 ≤ 2 * |a.re| * (C * |a.im|) := by
-          have hC0 : 0 ≤ C := by linarith
-          positivity
-        nlinarith only [hsq, hcross]
-      have hsum : ∑ v : (ZMod 84)ˣ, (‖Complex.cyclotomicRingHom 84 v α‖ ^ 2 +
-          ((2 + Real.sqrt 5) / 2) * ‖Complex.cyclotomicRingHom 84 v (α - star α)‖ ^ 2) ≤
-          24 * house β ^ 2 := by
-        calc _ ≤ ∑ _v : (ZMod 84)ˣ, house β ^ 2 := Finset.sum_le_sum (fun v _ => hpt_sq v)
-          _ = 24 * house β ^ 2 := by simp [hcard84]
-      rw [Finset.sum_add_distrib, ← Finset.mul_sum] at hsum
-      norm_num at hsum ⊢; linarith
+    have havg_ineq := finalReductionCases_X3_avg_ineq hαm
     have hMα_lt : normTrace α < 11 / 6 := by
       have hho_sq : house β ^ 2 < (76 / 33 : ℝ) ^ 2 := by
         nlinarith only [hhouse, house_nonneg β]
@@ -657,8 +773,7 @@ theorem final_reduction_X3_lam_ne0 {α : ℂ} (hαi : IsIntegral ℤ α)
     have hα_pos : 0 < numRoots α := numRoots_pos_of_ne_zero hαci hα0
     have h12 : numRoots α = 1 ∨ numRoots α = 2 := by omega
     rcases h12 with h1 | h2
-    · -- numRoots α = 1: α = ζ_84^r
-      obtain ⟨r, rfl⟩ :=
+    · obtain ⟨r, rfl⟩ :=
         exists_zeta84_of_isRootOfUnity_mem_84 ((numRoots_eq_one_iff hαci).mp h1) hαm
       have hi1 : zeta 84 ^ r.val - star (zeta 84 ^ r.val) ≠ Complex.I := by
         intro heq; apply hlam1
@@ -671,80 +786,7 @@ theorem final_reduction_X3_lam_ne0 {α : ℂ} (hαi : IsIntegral ℤ α)
           rw [neg_pow]; norm_num [Complex.I_pow_four]⟩
         rw [heq]; exact ((numRoots_eq_one_iff (IsCyclotomicInt.of_isRootOfUnity hru)).mpr hru).le
       linarith [case84_one_house_gt r hαr hi1 hi2]
-    · -- numRoots α = 2 with M(α) < 11/6 ⇒ M(α) = 5/3 ⇒ α = ζ_84^a (1 + ζ_7^k)
-      have hM_53 : normTrace α = 5 / 3 := by
-        rcases lemma_bound84_numRoots_two hαi hαm h2 with h | h | h <;> linarith
-      obtain ⟨a, b, hα_ab⟩ := exists_two_zeta84_of_numRoots_le_two_mem_84 hαi hαm hα0 hα_le2
-      have h24 := twenty_four_mul_normTrace_evalTerms84 [(1, a.val), (1, b.val)] (by simp)
-      have heval : evalTerms84 [(1, a.val), (1, b.val)] = α := by
-        rw [hα_ab]; simp [evalTerms84_cons, evalTerms84_nil]
-      rw [heval, hM_53, ← m24TwoNat_eq a.val b.val b.isLt] at h24
-      have hr20 : r84Nat ((a.val + 84 - b.val) % 84) = 20 := by
-        have hm40 : m24TwoNat a.val b.val = 40 := by
-          have : ((m24TwoNat a.val b.val : ℕ) : ℝ) = 40 := by
-            rw [← Int.cast_natCast, ← h24]; norm_num
-          exact_mod_cast this
-        rw [m24TwoNat] at hm40
-        have hmod : r84Nat ((a.val + 84 - b.val) % 84) = r84Nat (a.val + 84 - b.val) := by
-          have h4 : (a.val + 84 - b.val) % 84 % 4 = (a.val + 84 - b.val) % 4 := by omega
-          have h3 : (a.val + 84 - b.val) % 84 % 3 = (a.val + 84 - b.val) % 3 := by omega
-          have h7 : (a.val + 84 - b.val) % 84 % 7 = (a.val + 84 - b.val) % 7 := by omega
-          simp only [r84Nat, h4, h3, h7]
-        rw [hmod]; omega
-      obtain ⟨hd12, hne0⟩ := r84Nat_eq_twenty_dvd_12
-        ⟨(a.val + 84 - b.val) % 84, Nat.mod_lt _ (by norm_num)⟩ hr20
-      obtain ⟨k_nat, hk_eq⟩ := hd12
-      dsimp only at hk_eq hne0
-      have hk_lt7 : k_nat < 7 := by
-        have : (a.val + 84 - b.val) % 84 < 84 := Nat.mod_lt _ (by norm_num)
-        omega
-      have hk_ne0 : k_nat ≠ 0 := by omega
-      let k : Fin 7 := ⟨k_nat, hk_lt7⟩
-      have ha_mod : a.val = (b.val + 12 * k.val) % 84 := by
-        have := a.isLt; have := b.isLt; dsimp only [k]; omega
-      have hα_prod : α = zeta 84 ^ b.val * (1 + zeta 7 ^ k.val) := by
-        rw [hα_ab, ha_mod, ← zeta_pow_mod, pow_add, zeta7_eq_zeta84, ← zeta_pow_mod]
-        ring
-      obtain ⟨v, hv⟩ := exists_unit_84_mul_12 k (fun h0 => hk_ne0 (congr_arg Fin.val h0))
-      set r' : Fin 84 := ⟨((v : ZMod 84).val * b.val) % 84, Nat.mod_lt _ (by norm_num)⟩
-      have hα'_eq : Complex.cyclotomicRingHom 84 v α = zeta 84 ^ r'.val * (1 + zeta 7) := by
-        rw [hα_prod, map_mul, map_add, map_one, cyclotomicRingHom_zeta_pow, zeta_pow_mod]
-        have hz7 : Complex.cyclotomicRingHom 84 v (zeta 7 ^ k.val) = zeta 7 := by
-          rw [zeta7_eq_zeta84, cyclotomicRingHom_zeta_pow, zeta_pow_mod]
-          have hmod : ((v : ZMod 84).val * (12 * k.val % 84)) % 84 = 12 := by
-            rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod, hv]
-          rw [hmod]
-          have h12 := zeta7_eq_zeta84 1
-          simp only [pow_one, mul_one, show (12 : ℕ) % 84 = 12 by norm_num] at h12
-          exact h12.symm
-        rw [hz7]
-      have hβ'_eq : Complex.cyclotomicRingHom 420 (crtUnit420 1 v) β =
-          (zeta 84 ^ r'.val * (1 + zeta 7)) +
-          ((zeta 84 ^ r'.val * (1 + zeta 7)) - star (zeta 84 ^ r'.val * (1 + zeta 7))) *
-            (zeta 5 + zeta 5 ^ 2) := by
-        dsimp only [β]
-        rw [map_add, map_mul, map_sub, map_add, cHom420_crt_apply_84 1 v hαm,
-          cHom420_crt_apply_84 1 v (star_mem_cyclotomicIntermediateField hαm),
-          cHom420_crt_zeta5, cHom420_crt_zeta5_pow, ← cyclotomicRingHom_comm_star v hαm, hα'_eq]
-        have h1v : ((1 : (ZMod 5)ˣ) : ZMod 5).val = 1 := by decide
-        rw [h1v, pow_one, one_mul]
-      have hα'_ne : zeta 84 ^ r'.val * (1 + zeta 7) ≠ star (zeta 84 ^ r'.val * (1 + zeta 7)) := by
-        rw [← hα'_eq, cyclotomicRingHom_comm_star v hαm]
-        intro heq; apply hαr
-        have := congr_arg (Complex.cyclotomicRingHom 84 v⁻¹) heq
-        rw [← cyclotomicRingHom_mul_apply v⁻¹ v hαm,
-          ← cyclotomicRingHom_mul_apply v⁻¹ v (star_mem_cyclotomicIntermediateField hαm),
-          inv_mul_cancel, cHom_one_apply hαm,
-          cHom_one_apply (star_mem_cyclotomicIntermediateField hαm)] at this
-        exact this
-      have hgt := case84_two_house_gt r' hα'_ne
-      dsimp only at hgt
-      have hβi : IsIntegral ℤ β :=
-        hαi.add ((hαi.sub (hαi.map (starRingEnd ℂ).toIntAlgHom)).mul
-          ((isRootOfUnity_zeta (N := 5) (by norm_num)).isIntegral.add
-            (isRootOfUnity_zeta_pow 5 (by norm_num) 2).isIntegral))
-      rw [← hβ'_eq, cHom_preserves_house _ hβi.tower_top.isAlgebraic] at hgt
-      linarith
+    · exact finalReductionCases_X3_numRoots_two_contra hαi hαm hαr hhouse h2 hMα_lt
 
 
 end Papers.arxiv_1004_0665

@@ -33,7 +33,7 @@ import Mathlib.Tactic.NormNum
 This module proves, under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 - CRT Galois automorphisms on $\mathbb{Q}(\zeta_{420})$ and conjugacy transfer helpers.
 - **Corollary 7.0.10 (`corr_cor84`)**: Classification of totally real cyclotomic integers in
-  $\mathbb{Q}(\zeta_{84})$ with $\ho{\beta} < 76/33$.
+  $\mathbb{Q}(\zeta_{84})$ with $\mathrm{house}(\beta) < 76/33$.
 - **Structure lemmas in $\mathbb{Q}(\zeta_{84})$**: `exists_zeta84_of_isRootOfUnity_mem_84`,
   `exists_two_zeta84_of_numRoots_le_two_mem_84`,
   `exists_symm_zeta84_of_real_numRoots_le_two_mem_84`, and
@@ -63,11 +63,12 @@ noncomputable def crtUnit420 (k : (ZMod 5)ˣ) (v : (ZMod 84)ˣ) : (ZMod 420)ˣ :
 lemma crtUnit420_mod_five (k : (ZMod 5)ˣ) (v : (ZMod 84)ˣ) :
     ((crtUnit420 k v : ZMod 420).val) ≡ (k : ZMod 5).val [MOD 5] := by
   have h1 : ((((crtUnit420 k v : ZMod 420).val : ℕ) : ZMod 5)) = (k : ZMod 5) := by
-    have h := congr_arg (fun p => (p.1 : ZMod 5)) (unitsCrt420.apply_symm_apply (k, v))
-    have hlhs : (unitsCrt420 (crtUnit420 k v)).1.1 =
+    have h := congr_arg (fun p => (p.fst : ZMod 5)) (unitsCrt420.apply_symm_apply (k, v))
+    have hlhs : (unitsCrt420 (crtUnit420 k v)).fst.val =
         (((crtUnit420 k v : ZMod 420).val : ℕ) : ZMod 5) := by
+      -- Unfold `unitsCrt420` via `ZMod.chineseRemainder` on the first component.
       change (ZMod.chineseRemainder (by norm_num : Nat.Coprime 5 84)
-        (crtUnit420 k v : ZMod 420)).1 = _
+        (crtUnit420 k v : ZMod 420)).fst = _
       rw [ZMod.chineseRemainder, RingEquiv.coe_mk, Equiv.coe_fn_mk, ZMod.castHom_apply,
         ZMod.cast_eq_val]
       simp
@@ -78,11 +79,12 @@ lemma crtUnit420_mod_five (k : (ZMod 5)ˣ) (v : (ZMod 84)ˣ) :
 lemma crtUnit420_mod_84 (k : (ZMod 5)ˣ) (v : (ZMod 84)ˣ) :
     ((crtUnit420 k v : ZMod 420).val) ≡ (v : ZMod 84).val [MOD 84] := by
   have h2 : ((((crtUnit420 k v : ZMod 420).val : ℕ) : ZMod 84)) = (v : ZMod 84) := by
-    have h := congr_arg (fun p => (p.2 : ZMod 84)) (unitsCrt420.apply_symm_apply (k, v))
-    have hlhs : (unitsCrt420 (crtUnit420 k v)).2.1 =
+    have h := congr_arg (fun p => (p.snd : ZMod 84)) (unitsCrt420.apply_symm_apply (k, v))
+    have hlhs : (unitsCrt420 (crtUnit420 k v)).snd.val =
         (((crtUnit420 k v : ZMod 420).val : ℕ) : ZMod 84) := by
+      -- Unfold `unitsCrt420` via `ZMod.chineseRemainder` on the second component.
       change (ZMod.chineseRemainder (by norm_num : Nat.Coprime 5 84)
-        (crtUnit420 k v : ZMod 420)).2 = _
+        (crtUnit420 k v : ZMod 420)).snd = _
       rw [ZMod.chineseRemainder, RingEquiv.coe_mk, Equiv.coe_fn_mk, ZMod.castHom_apply,
         ZMod.cast_eq_val]
       simp
@@ -121,7 +123,7 @@ lemma cHom_mem_cyclotomic {N : ℕ} [NeZero N] (u : (ZMod N)ˣ) {x : ℂ}
     (hx : x ∈ Complex.cyclotomicIntermediateField N) :
     Complex.cyclotomicRingHom N u x ∈ Complex.cyclotomicIntermediateField N := by
   rw [Complex.cyclotomicRingHom_apply, Complex.cyclotomicRingEquiv_coe N u ⟨x, hx⟩]
-  exact (Complex.cyclotomicSubfieldAut N u ⟨x, hx⟩).2
+  exact (Complex.cyclotomicSubfieldAut N u ⟨x, hx⟩).property
 
 lemma cHom_one_apply {N : ℕ} [NeZero N] {x : ℂ}
     (hx : x ∈ Complex.cyclotomicIntermediateField N) :
@@ -167,7 +169,7 @@ lemma isGaloisConjugate_neg_local {α β : ℂ} (h : IsGaloisConjugate α β) :
     have h0 : Polynomial.aeval β ((minpoly ℚ (-α)).comp (-Polynomial.X)) = 0 :=
       Polynomial.aeval_eq_zero_of_dvd_aeval_eq_zero hdvd (minpoly.aeval ℚ β)
     simpa [Polynomial.aeval_comp] using h0
-  exact (isGaloisConjugate_iff.mp ((isGaloisConjugate_iff_mem_rootSet hα).mpr hmem)).2
+  exact (isGaloisConjugate_iff.mp ((isGaloisConjugate_iff_mem_rootSet hα).mpr hmem)).right
 
 lemma corrUsefulExc_of_isGaloisConjugate {α β : ℂ} (h : IsGaloisConjugate α β)
     (he : CorrUsefulExc β) : CorrUsefulExc α := by
@@ -253,7 +255,7 @@ private lemma not_conj_exc2_of_mem_84 {β : ℂ} (hmem : β ∈ Complex.cyclotom
     have hP : Polynomial.aeval (exc2 : ℂ) ((Polynomial.X : ℚ[X]) ^ 2 - 5) = 0 := by
       simp only [map_sub, map_pow, Polynomial.aeval_X, map_ofNat, he2, sub_self]
     have hdvd : minpoly ℚ (exc2 : ℂ) ∣ (Polynomial.X : ℚ[X]) ^ 2 - 5 := minpoly.dvd ℚ _ hP
-    rw [← (isGaloisConjugate_iff.mp hconj).2] at hdvd
+    rw [← (isGaloisConjugate_iff.mp hconj).right] at hdvd
     have hx0 : Polynomial.aeval x ((Polynomial.X : ℚ[X]) ^ 2 - 5) = 0 :=
       Polynomial.aeval_eq_zero_of_dvd_aeval_eq_zero hdvd (minpoly.aeval ℚ x)
     simp only [map_sub, map_pow, Polynomial.aeval_X, map_ofNat] at hx0
@@ -279,7 +281,7 @@ private lemma not_conj_exc4_of_mem_84 {β : ℂ} (hmem : β ∈ Complex.cyclotom
     have hP : Polynomial.aeval (exc4 : ℂ) P = 0 := by
       simp only [P, map_sub, map_pow, Polynomial.aeval_X, map_ofNat, he4, sub_self]
     have hdvd : minpoly ℚ (exc4 : ℂ) ∣ P := minpoly.dvd ℚ _ hP
-    rw [← (isGaloisConjugate_iff.mp hconj).2] at hdvd
+    rw [← (isGaloisConjugate_iff.mp hconj).right] at hdvd
     have hx0 : Polynomial.aeval x P = 0 :=
       Polynomial.aeval_eq_zero_of_dvd_aeval_eq_zero hdvd (minpoly.aeval ℚ x)
     simp only [P, map_sub, map_pow, Polynomial.aeval_X, map_ofNat] at hx0
@@ -293,9 +295,9 @@ private lemma not_conj_exc4_of_mem_84 {β : ℂ} (hmem : β ∈ Complex.cyclotom
 /-! ### 2. Corollary 7.0.10 (`corr_cor84`) and House Lower Bound for `Num ≥ 3` -/
 
 /-- **Corollary 7.0.10 (`corr:cor84`)** of Calegari–Morrison–Snyder:
-Every totally real cyclotomic integer $\beta \in \mathbb{Q}(\zeta_{84})$ with $\ho{\beta} < 76/33$
-satisfies either $\mathscr{N}(\beta) \le 2$, or $\pm\beta$ is Galois conjugate to
-$(\sqrt{3} + \sqrt{7})/2$ or $1 + 2\cos(2\pi/7)$. -/
+Every totally real cyclotomic integer $\beta \in \mathbb{Q}(\zeta_{84})$ with
+$\mathrm{house}(\beta) < 76/33$ satisfies either $\mathscr{N}(\beta) \le 2$, or $\pm\beta$ is
+Galois conjugate to $(\sqrt{3} + \sqrt{7})/2$ or $1 + 2\cos(2\pi/7)$. -/
 theorem corr_cor84 {β : ℂ} (hβ : IsCyclotomicInt β) (hreal : IsTotallyReal β)
     (hmem : β ∈ Complex.cyclotomicIntermediateField 84) (hhouse : house β < 76 / 33) :
     numRoots β ≤ 2 ∨
@@ -457,10 +459,8 @@ private lemma exists_unit_mod_84_prime_pow {N p e a : ℕ} (hN : 0 < N) (h84N : 
     omega
   have hcop_pvM : Nat.Coprime (p ^ v) M' :=
     (hp.coprime_iff_not_dvd.mpr hM'_ndvd).pow_left v
-  let cr := Nat.chineseRemainder hcop_pvM a 1
-  have hcr_pv : cr.1 ≡ a [MOD p ^ v] := cr.2.1
-  have hcr_M' : cr.1 ≡ 1 [MOD M'] := cr.2.2
-  have hcop_cr : Nat.Coprime cr.1 N := by
+  rcases Nat.chineseRemainder hcop_pvM a 1 with ⟨cr, hcr_pv, hcr_M'⟩
+  have hcop_cr : Nat.Coprime cr N := by
     rw [← hN_eq]
     refine Nat.Coprime.mul_right ?_ ?_
     · rw [Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec, hcr_pv, ← Nat.gcd_rec, Nat.gcd_comm]
@@ -468,14 +468,14 @@ private lemma exists_unit_mod_84_prime_pow {N p e a : ℕ} (hN : 0 < N) (h84N : 
     · rw [Nat.Coprime, Nat.gcd_comm, Nat.gcd_rec, hcr_M', ← Nat.gcd_rec, Nat.gcd_comm]
       exact Nat.coprime_one_left M'
   have : NeZero N := ⟨hN.ne'⟩
-  have hu_mod : ((ZMod.unitOfCoprime cr.1 hcop_cr : ZMod N).val) ≡ cr.1 [MOD N] := by
+  have hu_mod : ((ZMod.unitOfCoprime cr hcop_cr : ZMod N).val) ≡ cr [MOD N] := by
     rw [ZMod.coe_unitOfCoprime, ZMod.val_natCast]
-    exact Nat.mod_modEq cr.1 N
-  have hx_pv : ((ZMod.unitOfCoprime cr.1 hcop_cr : ZMod N).val) ≡ a [MOD p ^ v] :=
+    exact Nat.mod_modEq cr N
+  have hx_pv : ((ZMod.unitOfCoprime cr hcop_cr : ZMod N).val) ≡ a [MOD p ^ v] :=
     (hu_mod.of_dvd hpv_dvd).trans hcr_pv
-  have hx_M' : ((ZMod.unitOfCoprime cr.1 hcop_cr : ZMod N).val) ≡ 1 [MOD M'] :=
+  have hx_M' : ((ZMod.unitOfCoprime cr hcop_cr : ZMod N).val) ≡ 1 [MOD M'] :=
     (hu_mod.of_dvd ⟨p ^ v, by rw [mul_comm, hN_eq]⟩).trans hcr_M'
-  refine ⟨ZMod.unitOfCoprime cr.1 hcop_cr, ?_, hx_pv.of_dvd (Nat.pow_dvd_pow p hv_ge), ?_⟩
+  refine ⟨ZMod.unitOfCoprime cr hcop_cr, ?_, hx_pv.of_dvd (Nat.pow_dvd_pow p hv_ge), ?_⟩
   · set g := p ^ (Nat.factorization 84 p)
     set h := 84 / g
     have hg_dvd : g ∣ 84 := Nat.ordProj_dvd 84 p
@@ -491,12 +491,12 @@ private lemma exists_unit_mod_84_prime_pow {N p e a : ℕ} (hN : 0 < N) (h84N : 
     have hcop_gh : Nat.Coprime g h := (hp.coprime_iff_not_dvd.mpr hh_ndvd).pow_left _
     have hg_le : Nat.factorization 84 p ≤ v :=
       (hp.pow_dvd_iff_le_factorization hN.ne').mp (hg_dvd.trans h84N)
-    have hmod_g : ((ZMod.unitOfCoprime cr.1 hcop_cr : ZMod N).val) ≡ 1 [MOD g] :=
+    have hmod_g : ((ZMod.unitOfCoprime cr hcop_cr : ZMod N).val) ≡ 1 [MOD g] :=
       (hx_pv.of_dvd (Nat.pow_dvd_pow p hg_le)).trans h84a
     have hh_dvd_M' : h ∣ M' := by
       have hhN : h ∣ p ^ v * M' := hN_eq.symm ▸ (dvd_trans ⟨g, by rw [mul_comm, h84_eq]⟩ h84N)
       exact ((hp.coprime_iff_not_dvd.mpr hh_ndvd).symm.pow_right v).dvd_of_dvd_mul_left hhN
-    have hmod_h : ((ZMod.unitOfCoprime cr.1 hcop_cr : ZMod N).val) ≡ 1 [MOD h] :=
+    have hmod_h : ((ZMod.unitOfCoprime cr hcop_cr : ZMod N).val) ≡ 1 [MOD h] :=
       hx_M'.of_dvd hh_dvd_M'
     rw [← h84_eq]
     exact (Nat.modEq_and_modEq_iff_modEq_mul hcop_gh).mp ⟨hmod_g, hmod_h⟩
@@ -539,9 +539,7 @@ theorem exists_zeta84_of_isRootOfUnity_mem_84 {ω : ℂ} (hω : IsRootOfUnity ω
   classical
   have hω_ex : ∃ n : ℕ, 0 < n ∧ ω ^ n = 1 := isRootOfUnity_iff.mp hω
   set m := Nat.find hω_ex
-  have hm_spec : 0 < m ∧ ω ^ m = 1 := Nat.find_spec hω_ex
-  have hm_pos : 0 < m := hm_spec.1
-  have hm_pow : ω ^ m = 1 := hm_spec.2
+  obtain ⟨hm_pos, hm_pow⟩ : 0 < m ∧ ω ^ m = 1 := Nat.find_spec hω_ex
   have hm_min : ∀ k, 0 < k → k < m → ω ^ k ≠ 1 := fun k hk hlt h1 =>
     Nat.find_min hω_ex hlt ⟨hk, h1⟩
   set N := 84 * m
@@ -673,6 +671,200 @@ private lemma unit_circle_sum_unique {a b w : ℂ} (ha : ‖a‖ = 1) (hb : ‖b
     · exact Or.inr (sub_eq_zero.mp h2)
   · exact False.elim (hne (by simpa using congr_arg star hs))
 
+private lemma field84_zeta84_14_add_70 : zeta 84 ^ 14 + zeta 84 ^ 70 = 1 := by
+  have h14 : zeta 84 ^ 14 = zeta 6 := by
+    simpa using (zeta_mul_pow_left_field (a := 14) (b := 6) (by norm_num) (by norm_num))
+  have h70 : zeta 84 ^ 70 = zeta 6 ^ 5 := by
+    rw [show (70 : ℕ) = 14 * 5 by norm_num, pow_mul, h14]
+  rw [h14, h70]
+  have h3 : zeta 6 ^ 3 = -1 := by
+    have := neg_one_eq_zeta_even 3 (by norm_num); simpa using this.symm
+  have h2' : zeta 6 ^ 2 = zeta 3 := by
+    simpa using (zeta_mul_pow_left_field (a := 2) (b := 3) (by norm_num) (by norm_num))
+  have hz6_ne : zeta 6 + 1 ≠ 0 := by
+    intro h0
+    have hneg : zeta 6 = -1 := eq_neg_of_add_eq_zero_left h0
+    have hsq1 : zeta 3 = 1 := by rw [← h2', hneg]; norm_num
+    have hprim3 := isPrimitiveRoot_zeta (N := 3) (by norm_num)
+    have hd := (hprim3.pow_eq_one_iff_dvd 1).mp (by simpa using hsq1)
+    omega
+  have hprod : (zeta 6 + 1) * (zeta 6 + zeta 6 ^ 5 - 1) = 0 := by
+    linear_combination (zeta 6 ^ 3 + zeta 6 ^ 2 - 1) * h3
+  exact sub_eq_zero.mp ((mul_eq_zero.mp hprod).resolve_left hz6_ne)
+
+private lemma field84_dvd_168_of_sq_fix {N m₁ : ℕ} (hN_pos : 0 < N)
+    (h84N : 84 ∣ N) (hm₁_pos : 0 < m₁) (hm₁N : m₁ ∣ N)
+    (hsq_fix : ∀ u : (ZMod N)ˣ, (u : ZMod N).val ≡ 1 [MOD 84] →
+      (u : ZMod N).val ^ 2 ≡ 1 [MOD m₁]) : m₁ ∣ 168 := by
+  rw [← Nat.factorization_le_iff_dvd hm₁_pos.ne' (by norm_num)]
+  intro p
+  by_cases hp : p.Prime
+  · by_cases hp2 : p = 2
+    · subst hp2
+      have h168_2 : (168 : ℕ).factorization 2 = 3 := by
+        have : (168 : ℕ) = 2 ^ 3 * 21 := by norm_num
+        rw [this, Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
+          Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_eq_same,
+          Nat.factorization_eq_zero_of_not_dvd (by norm_num : ¬ 2 ∣ 21)]
+      have h84_2 : (84 : ℕ).factorization 2 = 2 := by
+        have : (84 : ℕ) = 2 ^ 2 * 21 := by norm_num
+        rw [this, Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
+          Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_eq_same,
+          Nat.factorization_eq_zero_of_not_dvd (by norm_num : ¬ 2 ∣ 21)]
+      rw [h168_2]
+      by_contra hgt; push Not at hgt
+      have h16m : 2 ^ 4 ∣ m₁ :=
+        (Nat.prime_two.pow_dvd_iff_le_factorization hm₁_pos.ne').mpr hgt
+      obtain ⟨u, hu84, hu16, _⟩ := exists_unit_mod_84_prime_pow hN_pos h84N Nat.prime_two
+        (by norm_num) (h16m.trans hm₁N) (by norm_num : Nat.Coprime 5 2)
+        (by rw [h84_2]; norm_num [Nat.ModEq])
+      have h1 := (hsq_fix u hu84).of_dvd h16m
+      have h25 : (5 ^ 2 : ℕ) ≡ 1 [MOD 16] := (hu16.pow 2).symm.trans h1
+      rw [Nat.ModEq] at h25; norm_num at h25
+    · by_cases hp3 : p = 3
+      · subst hp3
+        have h168_3 : (168 : ℕ).factorization 3 = 1 := by
+          have : (168 : ℕ) = 3 ^ 1 * 56 := by norm_num
+          rw [this, Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
+            Nat.Prime.factorization_pow Nat.prime_three, Finsupp.single_eq_same,
+            Nat.factorization_eq_zero_of_not_dvd (by norm_num : ¬ 3 ∣ 56)]
+        have h84_3 : (84 : ℕ).factorization 3 = 1 := by
+          have : (84 : ℕ) = 3 ^ 1 * 28 := by norm_num
+          rw [this, Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
+            Nat.Prime.factorization_pow Nat.prime_three, Finsupp.single_eq_same,
+            Nat.factorization_eq_zero_of_not_dvd (by norm_num : ¬ 3 ∣ 28)]
+        rw [h168_3]
+        by_contra hgt; push Not at hgt
+        have h9m : 3 ^ 2 ∣ m₁ :=
+          (Nat.prime_three.pow_dvd_iff_le_factorization hm₁_pos.ne').mpr hgt
+        obtain ⟨u, hu84, hu9, _⟩ := exists_unit_mod_84_prime_pow hN_pos h84N Nat.prime_three
+          (by norm_num) (h9m.trans hm₁N) (by norm_num : Nat.Coprime 4 3)
+          (by rw [h84_3]; norm_num [Nat.ModEq])
+        have h1 := (hsq_fix u hu84).of_dvd h9m
+        have h16 : (4 ^ 2 : ℕ) ≡ 1 [MOD 9] := (hu9.pow 2).symm.trans h1
+        rw [Nat.ModEq] at h16; norm_num at h16
+      · by_cases hp7 : p = 7
+        · subst hp7
+          have hp7' : Nat.Prime 7 := by decide
+          have h168_7 : (168 : ℕ).factorization 7 = 1 := by
+            have : (168 : ℕ) = 7 ^ 1 * 24 := by norm_num
+            rw [this, Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
+              Nat.Prime.factorization_pow hp7', Finsupp.single_eq_same,
+              Nat.factorization_eq_zero_of_not_dvd (by norm_num : ¬ 7 ∣ 24)]
+          have h84_7 : (84 : ℕ).factorization 7 = 1 := by
+            have : (84 : ℕ) = 7 ^ 1 * 12 := by norm_num
+            rw [this, Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
+              Nat.Prime.factorization_pow hp7', Finsupp.single_eq_same,
+              Nat.factorization_eq_zero_of_not_dvd (by norm_num : ¬ 7 ∣ 12)]
+          rw [h168_7]
+          by_contra hgt; push Not at hgt
+          have h49m : 7 ^ 2 ∣ m₁ := (hp7'.pow_dvd_iff_le_factorization hm₁_pos.ne').mpr hgt
+          obtain ⟨u, hu84, hu49, _⟩ := exists_unit_mod_84_prime_pow hN_pos h84N hp7'
+            (by norm_num) (h49m.trans hm₁N) (by norm_num : Nat.Coprime 8 7)
+            (by rw [h84_7]; norm_num [Nat.ModEq])
+          have h1 := (hsq_fix u hu84).of_dvd h49m
+          have h64 : (8 ^ 2 : ℕ) ≡ 1 [MOD 49] := (hu49.pow 2).symm.trans h1
+          rw [Nat.ModEq] at h64; norm_num at h64
+        · have hndvd : ¬ p ∣ 168 := by
+            intro hpd
+            have h168f : (168 : ℕ) = 2 * 2 * 2 * 3 * 7 := by norm_num
+            rw [h168f] at hpd
+            rcases hp.dvd_mul.mp hpd with h1 | h7
+            · rcases hp.dvd_mul.mp h1 with h2 | h3
+              · rcases hp.dvd_mul.mp h2 with h4 | h5
+                · rcases hp.dvd_mul.mp h4 with h | h
+                  · exact hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp h)
+                  · exact hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp h)
+                · exact hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp h5)
+              · exact hp3 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).mp h3)
+            · exact hp7 ((Nat.prime_dvd_prime_iff_eq hp (by decide)).mp h7)
+          have hndvd84 : ¬ p ∣ 84 := fun h => hndvd (h.trans ⟨2, by norm_num⟩)
+          rw [Nat.factorization_eq_zero_of_not_dvd hndvd]
+          by_contra hgt; push Not at hgt
+          have hpm : p ^ 1 ∣ m₁ := (hp.pow_dvd_iff_le_factorization hm₁_pos.ne').mpr hgt
+          have hcop2p : Nat.Coprime 2 p :=
+            (hp.coprime_iff_not_dvd.mpr (fun h => hp2
+              ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp h))).symm
+          obtain ⟨u, hu84, hup, _⟩ := exists_unit_mod_84_prime_pow hN_pos h84N hp
+            (by norm_num) (hpm.trans hm₁N) hcop2p
+            (by rw [Nat.factorization_eq_zero_of_not_dvd hndvd84, pow_zero]
+                exact Nat.modEq_one)
+          have h1 := (hsq_fix u hu84).of_dvd hpm
+          have h41 : (2 ^ 2 : ℕ) ≡ 1 [MOD p] := by simpa using (hup.pow 2).symm.trans h1
+          have hp3' : p ∣ 3 := by
+            simpa using (Nat.modEq_iff_dvd' (by norm_num : 1 ≤ 4)).mp h41.symm
+          exact hp3 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).mp hp3')
+  · rw [Nat.factorization_eq_zero_of_not_prime m₁ hp]; exact Nat.zero_le _
+
+private lemma field84_not_eight_dvd_order {N m₁ : ℕ} {ω₁ ω₂ : ℂ}
+    (hN_pos : 0 < N) (h84N : 84 ∣ N) (hm₁_pos : 0 < m₁) (hm₁N : m₁ ∣ N)
+    (hm₁_pow : ω₁ ^ m₁ = 1) (hm₁_min : ∀ k, 0 < k → k < m₁ → ω₁ ^ k ≠ 1)
+    (hne : ω₁ + ω₂ ≠ 0)
+    (hact : ∀ u : (ZMod N)ˣ, (u : ZMod N).val ≡ 1 [MOD 84] →
+      ω₁ ^ (u : ZMod N).val = ω₁ ∨ ω₁ ^ (u : ZMod N).val = ω₂)
+    (hm₁_168 : m₁ ∣ 168) : ¬ 8 ∣ m₁ := by
+  intro h8
+  obtain ⟨d, hd_eq⟩ := h8
+  have hd_dvd : d ∣ 21 := by
+    obtain ⟨c, hc⟩ := hm₁_168
+    exact ⟨c, by rw [hd_eq] at hc; linarith⟩
+  have hd_odd : Nat.Coprime d 2 := by
+    have : Nat.Coprime 21 2 := by norm_num
+    exact this.coprime_dvd_left hd_dvd
+  have h84_2 : (84 : ℕ).factorization 2 = 2 := by
+    have : (84 : ℕ) = 2 ^ 2 * 21 := by norm_num
+    rw [this, Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
+      Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_eq_same,
+      Nat.factorization_eq_zero_of_not_dvd (by norm_num : ¬ 2 ∣ 21)]
+  have h8N : 2 ^ 3 ∣ N := dvd_trans ⟨d, by simpa using hd_eq⟩ hm₁N
+  obtain ⟨u, hu84, hu8, hud⟩ := exists_unit_mod_84_prime_pow hN_pos h84N Nat.prime_two
+    (by norm_num : 0 < 3) h8N (by norm_num : Nat.Coprime 5 2)
+    (by rw [h84_2]; norm_num [Nat.ModEq])
+  have hu_d : (u : ZMod N).val ≡ 1 [MOD d] :=
+    hud d (by rw [hd_eq] at hm₁N; exact dvd_trans ⟨8, by ring⟩ hm₁N) hd_odd
+  have hcop_8d : Nat.Coprime 8 d := by
+    simpa using (hd_odd.symm.pow_left 3)
+  have hmod_m1 : (u : ZMod N).val ≡ 1 + 4 * d [MOD m₁] := by
+    rw [hd_eq]
+    refine (Nat.modEq_and_modEq_iff_modEq_mul hcop_8d).mp ⟨?_, ?_⟩
+    · have hd_odd_mod : d % 2 = 1 := by
+        have hnd2 : ¬ 2 ∣ d := fun h => by
+          have h1 := Nat.dvd_gcd h (dvd_refl 2)
+          rw [hd_odd.gcd_eq_one] at h1; omega
+        omega
+      have hu8' : (u : ZMod N).val ≡ 5 [MOD 8] := by simpa using hu8
+      exact hu8'.trans (by rw [Nat.ModEq]; omega)
+    · exact hu_d.trans (by rw [Nat.ModEq]; simp [Nat.add_mod])
+  have hhalf : ω₁ ^ (4 * d) = -1 := by
+    have hsq' : (ω₁ ^ (4 * d)) ^ 2 = 1 := by
+      rw [← pow_mul, show 4 * d * 2 = m₁ by omega, hm₁_pow]
+    rcases sq_eq_one_iff.mp hsq' with hpos1 | hneg1
+    · exfalso
+      have hdpos : 0 < d := by omega
+      exact hm₁_min (4 * d) (by omega) (by omega) hpos1
+    · exact hneg1
+  have hpow_neg : ω₁ ^ (u : ZMod N).val = -ω₁ := by
+    have h1 : ω₁ ^ (u : ZMod N).val = ω₁ ^ (1 + 4 * d) := by
+      have hmod' : ∀ a b, a ≡ b [MOD m₁] → ω₁ ^ a = ω₁ ^ b := by
+        intro a b hab
+        rw [show ω₁ ^ a = ω₁ ^ (a % m₁) by
+          have := Nat.div_add_mod a m₁
+          conv_lhs => rw [← this, pow_add, pow_mul, hm₁_pow, one_pow, one_mul]]
+        rw [show ω₁ ^ b = ω₁ ^ (b % m₁) by
+          have := Nat.div_add_mod b m₁
+          conv_lhs => rw [← this, pow_add, pow_mul, hm₁_pow, one_pow, one_mul]]
+        rw [hab]
+      exact hmod' _ _ hmod_m1
+    rw [h1, pow_add, pow_one, hhalf]; ring
+  rcases hact u hu84 with hsame | hswap
+  · rw [hpow_neg] at hsame
+    have h0 : ω₁ = 0 := by
+      have : (2 : ℂ) * ω₁ = 0 := by linear_combination -hsame
+      exact (mul_eq_zero.mp this).resolve_left (by norm_num)
+    rw [h0, zero_pow hm₁_pos.ne'] at hm₁_pow; norm_num at hm₁_pow
+  · rw [hpow_neg] at hswap
+    exact hne (by rw [← hswap]; ring)
+
 /-- Every nonzero algebraic integer $\alpha \in \mathbb{Q}(\zeta_{84})$ with
 $\mathscr{N}(\alpha) \le 2$ can be written as $\zeta_{84}^a + \zeta_{84}^b$. -/
 theorem exists_two_zeta84_of_numRoots_le_two_mem_84 {α : ℂ} (hint : IsIntegral ℤ α)
@@ -684,30 +876,10 @@ theorem exists_two_zeta84_of_numRoots_le_two_mem_84 {α : ℂ} (hint : IsIntegra
   rcases hcases with h1 | h2
   · have hru : IsRootOfUnity α := (numRoots_eq_one_iff hα).mp h1
     obtain ⟨r, rfl⟩ := exists_zeta84_of_isRootOfUnity_mem_84 hru hmem
-    have h6 : zeta 84 ^ 14 + zeta 84 ^ 70 = 1 := by
-      have h14 : zeta 84 ^ 14 = zeta 6 := by
-        simpa using (zeta_mul_pow_left_field (a := 14) (b := 6) (by norm_num) (by norm_num))
-      have h70 : zeta 84 ^ 70 = zeta 6 ^ 5 := by
-        rw [show (70 : ℕ) = 14 * 5 by norm_num, pow_mul, h14]
-      rw [h14, h70]
-      have h3 : zeta 6 ^ 3 = -1 := by
-        have := neg_one_eq_zeta_even 3 (by norm_num); simpa using this.symm
-      have h2' : zeta 6 ^ 2 = zeta 3 := by
-        simpa using (zeta_mul_pow_left_field (a := 2) (b := 3) (by norm_num) (by norm_num))
-      have hz6_ne : zeta 6 + 1 ≠ 0 := by
-        intro h0
-        have hneg : zeta 6 = -1 := eq_neg_of_add_eq_zero_left h0
-        have hsq1 : zeta 3 = 1 := by rw [← h2', hneg]; norm_num
-        have hprim3 := isPrimitiveRoot_zeta (N := 3) (by norm_num)
-        have hd := (hprim3.pow_eq_one_iff_dvd 1).mp (by simpa using hsq1)
-        omega
-      have hprod : (zeta 6 + 1) * (zeta 6 + zeta 6 ^ 5 - 1) = 0 := by
-        linear_combination (zeta 6 ^ 3 + zeta 6 ^ 2 - 1) * h3
-      exact sub_eq_zero.mp ((mul_eq_zero.mp hprod).resolve_left hz6_ne)
     refine ⟨⟨(r.val + 14) % 84, Nat.mod_lt _ (by norm_num)⟩,
       ⟨(r.val + 70) % 84, Nat.mod_lt _ (by norm_num)⟩, ?_⟩
     simp only [← zeta_pow_mod, pow_add]
-    linear_combination -zeta 84 ^ r.val * h6
+    linear_combination -zeta 84 ^ r.val * field84_zeta84_14_add_70
   · obtain ⟨f, hf, hsum⟩ := numRoots_mem_of_isCyclotomicInt hα
     let f' : Fin 2 → ℂ := fun i => f (i.cast h2.symm)
     set ω₁ := f' 0
@@ -723,9 +895,7 @@ theorem exists_two_zeta84_of_numRoots_le_two_mem_84 {α : ℂ} (hint : IsIntegra
     classical
     have hω₁_ex : ∃ n : ℕ, 0 < n ∧ ω₁ ^ n = 1 := isRootOfUnity_iff.mp hω₁
     set m₁ := Nat.find hω₁_ex
-    have hm₁_spec : 0 < m₁ ∧ ω₁ ^ m₁ = 1 := Nat.find_spec hω₁_ex
-    have hm₁_pos : 0 < m₁ := hm₁_spec.1
-    have hm₁_pow : ω₁ ^ m₁ = 1 := hm₁_spec.2
+    obtain ⟨hm₁_pos, hm₁_pow⟩ : 0 < m₁ ∧ ω₁ ^ m₁ = 1 := Nat.find_spec hω₁_ex
     have hm₁_min : ∀ k, 0 < k → k < m₁ → ω₁ ^ k ≠ 1 := fun k hk hlt h1 =>
       Nat.find_min hω₁_ex hlt ⟨hk, h1⟩
     obtain ⟨m₂, hm₂_pos, hm₂_pow⟩ := isRootOfUnity_iff.mp hω₂
@@ -738,8 +908,7 @@ theorem exists_two_zeta84_of_numRoots_le_two_mem_84 {α : ℂ} (hint : IsIntegra
     have hnorm1 : ∀ z : ℂ, IsRootOfUnity z → ‖z‖ = 1 := fun z hz => by
       obtain ⟨n, hn, hzn⟩ := isRootOfUnity_iff.mp hz
       have : ‖z‖ ^ n = 1 := by rw [← norm_pow, hzn, norm_one]
-      have h0 : 0 ≤ ‖z‖ := norm_nonneg z
-      exact (pow_eq_one_iff_of_nonneg h0 hn.ne').mp this
+      exact (pow_eq_one_iff_of_nonneg (norm_nonneg z) hn.ne').mp this
     have hact : ∀ u : (ZMod N)ˣ, (u : ZMod N).val ≡ 1 [MOD 84] →
         ω₁ ^ (u : ZMod N).val = ω₁ ∨ ω₁ ^ (u : ZMod N).val = ω₂ := by
       intro u hu
@@ -755,16 +924,9 @@ theorem exists_two_zeta84_of_numRoots_le_two_mem_84 {α : ℂ} (hint : IsIntegra
     have hsq_fix : ∀ u : (ZMod N)ˣ, (u : ZMod N).val ≡ 1 [MOD 84] →
         (u : ZMod N).val ^ 2 ≡ 1 [MOD m₁] := by
       intro u hu
-      have hu2_84 : ((u * u : (ZMod N)ˣ) : ZMod N).val ≡ 1 [MOD 84] := by
-        have h1 : ((u * u : (ZMod N)ˣ) : ZMod N).val ≡
-            (u : ZMod N).val * (u : ZMod N).val [MOD N] := by
-          rw [Units.val_mul, ZMod.val_mul]
-          exact Nat.mod_modEq _ N
-        exact (h1.of_dvd h84N).trans (by simpa using hu.mul hu)
       have hω1_sq : ω₁ ^ ((u : ZMod N).val ^ 2) = ω₁ := by
         have h1 := cyclotomicRingHom_eq_self_of_mod_one h84N u hu hmem
-        have hσ := hact u hu
-        rcases hσ with h | h
+        rcases hact u hu with h | h
         · rw [sq, pow_mul, h, h]
         · have hσ2 : ω₂ ^ (u : ZMod N).val = ω₁ := by
             rw [hα_eq, map_add, cHom_root_pow u hm₁_pos hm₁N hm₁_pow,
@@ -785,180 +947,22 @@ theorem exists_two_zeta84_of_numRoots_le_two_mem_84 {α : ℂ} (hint : IsIntegra
         rw [mul_one, ← pow_succ', Nat.sub_add_cancel hpos, hω1_sq]
       exact ((Nat.modEq_iff_dvd' hpos).mpr
         ((pow_eq_one_iff_dvd_of_min hm₁_pos hm₁_pow hm₁_min _).mp hsub)).symm
+    have hm₁_168 : m₁ ∣ 168 :=
+      field84_dvd_168_of_sq_fix hN_pos h84N hm₁_pos hm₁N hsq_fix
+    have hnot8 : ¬ 8 ∣ m₁ :=
+      field84_not_eight_dvd_order hN_pos h84N hm₁_pos hm₁N hm₁_pow hm₁_min (hα_eq ▸ hne) hact
+        hm₁_168
     have hm₁_dvd : m₁ ∣ 84 := by
-      have hm₁_168 : m₁ ∣ 168 := by
-        rw [← Nat.factorization_le_iff_dvd hm₁_pos.ne' (by norm_num)]
-        intro p
-        by_cases hp : p.Prime
-        · by_cases hp2 : p = 2
-          · subst hp2
-            have h168_2 : (168 : ℕ).factorization 2 = 3 := by
-              have : (168 : ℕ) = 2 ^ 3 * 21 := by norm_num
-              rw [this, Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
-                Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_eq_same,
-                Nat.factorization_eq_zero_of_not_dvd (by norm_num : ¬ 2 ∣ 21)]
-            have h84_2 : (84 : ℕ).factorization 2 = 2 := by
-              have : (84 : ℕ) = 2 ^ 2 * 21 := by norm_num
-              rw [this, Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
-                Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_eq_same,
-                Nat.factorization_eq_zero_of_not_dvd (by norm_num : ¬ 2 ∣ 21)]
-            rw [h168_2]
-            by_contra hgt; push Not at hgt
-            have h16m : 2 ^ 4 ∣ m₁ :=
-              (Nat.prime_two.pow_dvd_iff_le_factorization hm₁_pos.ne').mpr hgt
-            obtain ⟨u, hu84, hu16, _⟩ := exists_unit_mod_84_prime_pow hN_pos h84N Nat.prime_two
-              (by norm_num) (h16m.trans hm₁N) (by norm_num : Nat.Coprime 5 2)
-              (by rw [h84_2]; norm_num [Nat.ModEq])
-            have h1 := (hsq_fix u hu84).of_dvd h16m
-            have h25 : (5 ^ 2 : ℕ) ≡ 1 [MOD 16] := (hu16.pow 2).symm.trans h1
-            rw [Nat.ModEq] at h25; norm_num at h25
-          · by_cases hp3 : p = 3
-            · subst hp3
-              have h168_3 : (168 : ℕ).factorization 3 = 1 := by
-                have : (168 : ℕ) = 3 ^ 1 * 56 := by norm_num
-                rw [this, Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
-                  Nat.Prime.factorization_pow Nat.prime_three, Finsupp.single_eq_same,
-                  Nat.factorization_eq_zero_of_not_dvd (by norm_num : ¬ 3 ∣ 56)]
-              have h84_3 : (84 : ℕ).factorization 3 = 1 := by
-                have : (84 : ℕ) = 3 ^ 1 * 28 := by norm_num
-                rw [this, Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
-                  Nat.Prime.factorization_pow Nat.prime_three, Finsupp.single_eq_same,
-                  Nat.factorization_eq_zero_of_not_dvd (by norm_num : ¬ 3 ∣ 28)]
-              rw [h168_3]
-              by_contra hgt; push Not at hgt
-              have h9m : 3 ^ 2 ∣ m₁ :=
-                (Nat.prime_three.pow_dvd_iff_le_factorization hm₁_pos.ne').mpr hgt
-              obtain ⟨u, hu84, hu9, _⟩ := exists_unit_mod_84_prime_pow hN_pos h84N Nat.prime_three
-                (by norm_num) (h9m.trans hm₁N) (by norm_num : Nat.Coprime 4 3)
-                (by rw [h84_3]; norm_num [Nat.ModEq])
-              have h1 := (hsq_fix u hu84).of_dvd h9m
-              have h16 : (4 ^ 2 : ℕ) ≡ 1 [MOD 9] := (hu9.pow 2).symm.trans h1
-              rw [Nat.ModEq] at h16; norm_num at h16
-            · by_cases hp7 : p = 7
-              · subst hp7
-                have hp7' : Nat.Prime 7 := by decide
-                have h168_7 : (168 : ℕ).factorization 7 = 1 := by
-                  have : (168 : ℕ) = 7 ^ 1 * 24 := by norm_num
-                  rw [this, Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
-                    Nat.Prime.factorization_pow hp7', Finsupp.single_eq_same,
-                    Nat.factorization_eq_zero_of_not_dvd (by norm_num : ¬ 7 ∣ 24)]
-                have h84_7 : (84 : ℕ).factorization 7 = 1 := by
-                  have : (84 : ℕ) = 7 ^ 1 * 12 := by norm_num
-                  rw [this, Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
-                    Nat.Prime.factorization_pow hp7', Finsupp.single_eq_same,
-                    Nat.factorization_eq_zero_of_not_dvd (by norm_num : ¬ 7 ∣ 12)]
-                rw [h168_7]
-                by_contra hgt; push Not at hgt
-                have h49m : 7 ^ 2 ∣ m₁ := (hp7'.pow_dvd_iff_le_factorization hm₁_pos.ne').mpr hgt
-                obtain ⟨u, hu84, hu49, _⟩ := exists_unit_mod_84_prime_pow hN_pos h84N hp7'
-                  (by norm_num) (h49m.trans hm₁N) (by norm_num : Nat.Coprime 8 7)
-                  (by rw [h84_7]; norm_num [Nat.ModEq])
-                have h1 := (hsq_fix u hu84).of_dvd h49m
-                have h64 : (8 ^ 2 : ℕ) ≡ 1 [MOD 49] := (hu49.pow 2).symm.trans h1
-                rw [Nat.ModEq] at h64; norm_num at h64
-              · have hndvd : ¬ p ∣ 168 := by
-                  intro hpd
-                  have h168f : (168 : ℕ) = 2 * 2 * 2 * 3 * 7 := by norm_num
-                  rw [h168f] at hpd
-                  rcases hp.dvd_mul.mp hpd with h1 | h7
-                  · rcases hp.dvd_mul.mp h1 with h2 | h3
-                    · rcases hp.dvd_mul.mp h2 with h4 | h5
-                      · rcases hp.dvd_mul.mp h4 with h | h
-                        · exact hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp h)
-                        · exact hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp h)
-                      · exact hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp h5)
-                    · exact hp3 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).mp h3)
-                  · exact hp7 ((Nat.prime_dvd_prime_iff_eq hp (by decide)).mp h7)
-                have hndvd84 : ¬ p ∣ 84 := fun h => hndvd (h.trans ⟨2, by norm_num⟩)
-                rw [Nat.factorization_eq_zero_of_not_dvd hndvd]
-                by_contra hgt; push Not at hgt
-                have hpm : p ^ 1 ∣ m₁ := (hp.pow_dvd_iff_le_factorization hm₁_pos.ne').mpr hgt
-                have hcop2p : Nat.Coprime 2 p :=
-                  (hp.coprime_iff_not_dvd.mpr (fun h => hp2
-                    ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp h))).symm
-                obtain ⟨u, hu84, hup, _⟩ := exists_unit_mod_84_prime_pow hN_pos h84N hp
-                  (by norm_num) (hpm.trans hm₁N) hcop2p
-                  (by rw [Nat.factorization_eq_zero_of_not_dvd hndvd84, pow_zero]
-                      exact Nat.modEq_one)
-                have h1 := (hsq_fix u hu84).of_dvd hpm
-                have h41 : (2 ^ 2 : ℕ) ≡ 1 [MOD p] := by simpa using (hup.pow 2).symm.trans h1
-                have hp3' : p ∣ 3 := by
-                  simpa using (Nat.modEq_iff_dvd' (by norm_num : 1 ≤ 4)).mp h41.symm
-                exact hp3 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).mp hp3')
-        · rw [Nat.factorization_eq_zero_of_not_prime m₁ hp]; exact Nat.zero_le _
-      by_cases h8 : 8 ∣ m₁
-      · exfalso
-        obtain ⟨d, hd_eq⟩ := h8
-        have hd_dvd : d ∣ 21 := by
-          obtain ⟨c, hc⟩ := hm₁_168
-          exact ⟨c, by rw [hd_eq] at hc; linarith⟩
-        have hd_odd : Nat.Coprime d 2 := by
-          have : Nat.Coprime 21 2 := by norm_num
-          exact this.coprime_dvd_left hd_dvd
-        have h84_2 : (84 : ℕ).factorization 2 = 2 := by
-          have : (84 : ℕ) = 2 ^ 2 * 21 := by norm_num
-          rw [this, Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
-            Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_eq_same,
-            Nat.factorization_eq_zero_of_not_dvd (by norm_num : ¬ 2 ∣ 21)]
-        have h8N : 2 ^ 3 ∣ N := dvd_trans ⟨d, by simpa using hd_eq⟩ hm₁N
-        obtain ⟨u, hu84, hu8, hud⟩ := exists_unit_mod_84_prime_pow hN_pos h84N Nat.prime_two
-          (by norm_num : 0 < 3) h8N (by norm_num : Nat.Coprime 5 2)
-          (by rw [h84_2]; norm_num [Nat.ModEq])
-        have hu_d : (u : ZMod N).val ≡ 1 [MOD d] :=
-          hud d (by rw [hd_eq] at hm₁N; exact dvd_trans ⟨8, by ring⟩ hm₁N) hd_odd
-        have hcop_8d : Nat.Coprime 8 d := by
-          simpa using (hd_odd.symm.pow_left 3)
-        have hmod_m1 : (u : ZMod N).val ≡ 1 + 4 * d [MOD m₁] := by
-          rw [hd_eq]
-          refine (Nat.modEq_and_modEq_iff_modEq_mul hcop_8d).mp ⟨?_, ?_⟩
-          · have hd_odd_mod : d % 2 = 1 := by
-              have hnd2 : ¬ 2 ∣ d := fun h => by
-                have h1 := Nat.dvd_gcd h (dvd_refl 2)
-                rw [hd_odd.gcd_eq_one] at h1; omega
-              omega
-            have hu8' : (u : ZMod N).val ≡ 5 [MOD 8] := by simpa using hu8
-            exact hu8'.trans (by rw [Nat.ModEq]; omega)
-          · exact hu_d.trans (by rw [Nat.ModEq]; simp [Nat.add_mod])
-        have hhalf : ω₁ ^ (4 * d) = -1 := by
-          have hsq' : (ω₁ ^ (4 * d)) ^ 2 = 1 := by
-            rw [← pow_mul, show 4 * d * 2 = m₁ by omega, hm₁_pow]
-          rcases sq_eq_one_iff.mp hsq' with hpos1 | hneg1
-          · exfalso
-            have hdpos : 0 < d := by omega
-            exact hm₁_min (4 * d) (by omega) (by omega) hpos1
-          · exact hneg1
-        have hpow_neg : ω₁ ^ (u : ZMod N).val = -ω₁ := by
-          have h1 : ω₁ ^ (u : ZMod N).val = ω₁ ^ (1 + 4 * d) := by
-            have := congr_arg (fun k => ω₁ ^ k) hmod_m1
-            have hmod' : ∀ a b, a ≡ b [MOD m₁] → ω₁ ^ a = ω₁ ^ b := by
-              intro a b hab
-              rw [show ω₁ ^ a = ω₁ ^ (a % m₁) by
-                have := Nat.div_add_mod a m₁
-                conv_lhs => rw [← this, pow_add, pow_mul, hm₁_pow, one_pow, one_mul]]
-              rw [show ω₁ ^ b = ω₁ ^ (b % m₁) by
-                have := Nat.div_add_mod b m₁
-                conv_lhs => rw [← this, pow_add, pow_mul, hm₁_pow, one_pow, one_mul]]
-              rw [hab]
-            exact hmod' _ _ hmod_m1
-          rw [h1, pow_add, pow_one, hhalf]; ring
-        rcases hact u hu84 with hsame | hswap
-        · rw [hpow_neg] at hsame
-          have h0 : ω₁ = 0 := by
-            have : (2 : ℂ) * ω₁ = 0 := by linear_combination -hsame
-            exact (mul_eq_zero.mp this).resolve_left (by norm_num)
-          rw [h0, zero_pow hm₁_pos.ne'] at hm₁_pow; norm_num at hm₁_pow
-        · rw [hpow_neg] at hswap
-          exact hne (by rw [hα_eq, ← hswap]; ring)
-      · obtain ⟨c, hc⟩ := hm₁_168
-        have hc_even : 2 ∣ c := by
-          by_contra hodd
-          have hcop8c : Nat.Coprime 8 c := by
-            have h2c : Nat.Coprime 2 c := Nat.prime_two.coprime_iff_not_dvd.mpr hodd
-            simpa using h2c.pow_left 3
-          have h8_168 : 8 ∣ m₁ * c := by rw [← hc]; norm_num
-          exact h8 (hcop8c.dvd_of_dvd_mul_right h8_168)
-        obtain ⟨k, rfl⟩ := hc_even
-        exact ⟨k, by linarith⟩
+      obtain ⟨c, hc⟩ := hm₁_168
+      have hc_even : 2 ∣ c := by
+        by_contra hodd
+        have hcop8c : Nat.Coprime 8 c := by
+          have h2c : Nat.Coprime 2 c := Nat.prime_two.coprime_iff_not_dvd.mpr hodd
+          simpa using h2c.pow_left 3
+        have h8_168 : 8 ∣ m₁ * c := by rw [← hc]; norm_num
+        exact hnot8 (hcop8c.dvd_of_dvd_mul_right h8_168)
+      obtain ⟨k, rfl⟩ := hc_even
+      exact ⟨k, by linarith⟩
     have hω₁_84 : ω₁ ^ 84 = 1 := by
       obtain ⟨c, hc⟩ := hm₁_dvd; rw [hc, pow_mul, hm₁_pow, one_pow]
     have hprim := Complex.isPrimitiveRoot_exp 84 (by norm_num)
@@ -989,7 +993,9 @@ theorem exists_symm_zeta84_of_real_numRoots_le_two_mem_84 {γ : ℂ} (hint : IsI
     have hpm : ∀ z : ℂ, ‖z‖ = 1 → star z = z → z = 1 ∨ z = -1 := by
       intro z hz hzr
       have him : z.im = 0 := by
-        have := congr_arg Complex.im hzr; simp at this; linarith
+        have := congr_arg Complex.im hzr
+        simp only [Complex.star_def, Complex.conj_im] at this
+        linarith
       have hsq : z.re ^ 2 = 1 := by
         have h1 : Complex.normSq z = ‖z‖ ^ 2 := Complex.normSq_eq_norm_sq z
         rw [Complex.normSq_apply, hz, him] at h1; nlinarith
@@ -1013,7 +1019,7 @@ private lemma exists_int_three_mul_normTrace_7 {w : ℂ} (hint : IsIntegral ℤ 
     (by norm_num : 0 < 1) (by norm_num : ¬ 7 ∣ 1)
     (Complex.isPrimitiveRoot_exp 7 (by norm_num)) hint hmem'
   have hb_ex : ∀ i : Fin 7, ∃ b : ℤ, α i = (b : ℂ) := fun i =>
-    exists_int_of_mem_cyclotomic_one (hα i).1 (hα i).2
+    exists_int_of_mem_cyclotomic_one (hα i).left (hα i).right
   choose b hb using hb_ex
   have hw_eq : w = ∑ r : Fin 7, (b r : ℂ) * zeta 7 ^ r.val := by
     rw [hsum]
@@ -1079,16 +1085,17 @@ theorem normTrace_lt_nine_fourths_of_lt_seven_thirds_84 {α : ℂ} (hint : IsInt
       rw [hsum, Fin.sum_univ_three, ← zeta_def_of_ne_zero (by norm_num : (3 : ℕ) ≠ 0)]
       simp only [Fin.val_zero, Fin.val_one, Fin.val_two]
       linear_combination c 2 * hz3
-    have h2M := normTrace_add_mul_zeta3 ((hc 0).1.sub (hc 2).1) (sub_mem (hc 0).2 (hc 2).2)
-      ((hc 1).1.sub (hc 2).1) (sub_mem (hc 1).2 (hc 2).2)
+    have h2M := normTrace_add_mul_zeta3 ((hc 0).left.sub (hc 2).left)
+      (sub_mem (hc 0).right (hc 2).right)
+      ((hc 1).left.sub (hc 2).left) (sub_mem (hc 1).right (hc 2).right)
     rw [← hδ_eq] at h2M
-    obtain ⟨n1, hn1⟩ := exists_int_three_mul_normTrace_7 ((hc 0).1.sub (hc 2).1)
-      (sub_mem (hc 0).2 (hc 2).2)
-    obtain ⟨n2, hn2⟩ := exists_int_three_mul_normTrace_7 ((hc 1).1.sub (hc 2).1)
-      (sub_mem (hc 1).2 (hc 2).2)
+    obtain ⟨n1, hn1⟩ := exists_int_three_mul_normTrace_7 ((hc 0).left.sub (hc 2).left)
+      (sub_mem (hc 0).right (hc 2).right)
+    obtain ⟨n2, hn2⟩ := exists_int_three_mul_normTrace_7 ((hc 1).left.sub (hc 2).left)
+      (sub_mem (hc 1).right (hc 2).right)
     obtain ⟨n3, hn3⟩ := exists_int_three_mul_normTrace_7
-      (((hc 0).1.sub (hc 2).1).sub ((hc 1).1.sub (hc 2).1))
-      (sub_mem (sub_mem (hc 0).2 (hc 2).2) (sub_mem (hc 1).2 (hc 2).2))
+      (((hc 0).left.sub (hc 2).left).sub ((hc 1).left.sub (hc 2).left))
+      (sub_mem (sub_mem (hc 0).right (hc 2).right) (sub_mem (hc 1).right (hc 2).right))
     have h6 : 6 * normTrace α = ((n1 + n2 + n3 : ℤ) : ℝ) := by push_cast; linarith
     have hlt14 : n1 + n2 + n3 < 14 := by
       have : ((n1 + n2 + n3 : ℤ) : ℝ) < 14 := by linarith
@@ -1107,16 +1114,17 @@ theorem normTrace_lt_nine_fourths_of_lt_seven_thirds_84 {α : ℂ} (hint : IsInt
         rw [hsum, Fin.sum_univ_three, ← zeta_def_of_ne_zero (by norm_num : (3 : ℕ) ≠ 0)]
         simp only [Fin.val_zero, Fin.val_one, Fin.val_two]
         linear_combination c 2 * hz3
-      have h2M := normTrace_add_mul_zeta3 ((hc 0).1.sub (hc 2).1) (sub_mem (hc 0).2 (hc 2).2)
-        ((hc 1).1.sub (hc 2).1) (sub_mem (hc 1).2 (hc 2).2)
+      have h2M := normTrace_add_mul_zeta3 ((hc 0).left.sub (hc 2).left)
+        (sub_mem (hc 0).right (hc 2).right)
+        ((hc 1).left.sub (hc 2).left) (sub_mem (hc 1).right (hc 2).right)
       rw [← hγ_eq] at h2M
-      obtain ⟨n1, hn1⟩ := exists_int_three_mul_normTrace_7 ((hc 0).1.sub (hc 2).1)
-        (sub_mem (hc 0).2 (hc 2).2)
-      obtain ⟨n2, hn2⟩ := exists_int_three_mul_normTrace_7 ((hc 1).1.sub (hc 2).1)
-        (sub_mem (hc 1).2 (hc 2).2)
+      obtain ⟨n1, hn1⟩ := exists_int_three_mul_normTrace_7 ((hc 0).left.sub (hc 2).left)
+        (sub_mem (hc 0).right (hc 2).right)
+      obtain ⟨n2, hn2⟩ := exists_int_three_mul_normTrace_7 ((hc 1).left.sub (hc 2).left)
+        (sub_mem (hc 1).right (hc 2).right)
       obtain ⟨n3, hn3⟩ := exists_int_three_mul_normTrace_7
-        (((hc 0).1.sub (hc 2).1).sub ((hc 1).1.sub (hc 2).1))
-        (sub_mem (sub_mem (hc 0).2 (hc 2).2) (sub_mem (hc 1).2 (hc 2).2))
+        (((hc 0).left.sub (hc 2).left).sub ((hc 1).left.sub (hc 2).left))
+        (sub_mem (sub_mem (hc 0).right (hc 2).right) (sub_mem (hc 1).right (hc 2).right))
       have h6 : 6 * normTrace α = ((n1 + n2 + n3 : ℤ) : ℝ) := by push_cast; linarith
       have hlt14 : n1 + n2 + n3 < 14 := by
         have : ((n1 + n2 + n3 : ℤ) : ℝ) < 14 := by linarith

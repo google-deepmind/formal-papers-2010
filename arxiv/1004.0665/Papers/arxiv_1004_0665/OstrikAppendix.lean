@@ -97,8 +97,8 @@ theorem dim_G2_level3_eq :
   have h7prod : 8 * Real.sin t * Real.sin (2 * t) * Real.sin (3 * t) = √7 := by
     have hprod := sin_triple_prod_eq t (2 * t) (3 * t)
     rw [show t + 2 * t - 3 * t = 0 by ring, show t - 2 * t + 3 * t = 2 * t by ring,
-      show -t + 2 * t + 3 * t = 4 * t by ring,
-      show t + 2 * t + 3 * t = π - t by simp only [t]; ring,
+      show -t + 2 * t + 3 * t = 4 * t by ring, -- simplify angle multiples of t
+      show t + 2 * t + 3 * t = π - t by simp only [t]; ring, -- 6t = π - t
       Real.sin_zero, zero_add, Real.sin_pi_sub] at hprod; linarith
   have h21prod :
       8 * Real.sin (π / 21) * Real.sin (4 * π / 21) * Real.sin (5 * π / 21) = (√7 - √3) / 2 := by
@@ -106,9 +106,9 @@ theorem dim_G2_level3_eq :
     have hsub (θ : ℝ) : Real.sin (2 * π / 3 - θ) = √3 / 2 * Real.cos θ + 1 / 2 * Real.sin θ := by
       rw [Real.sin_sub, show 2 * π / 3 = π - π / 3 by ring, Real.sin_pi_sub, Real.cos_pi_sub,
         Real.sin_pi_div_three, Real.cos_pi_div_three]; ring
-    rw [show π / 21 + 4 * π / 21 - 5 * π / 21 = 0 by ring,
-      show π / 21 - 4 * π / 21 + 5 * π / 21 = 2 * π / 3 - 4 * t by simp only [t]; ring,
-      show -(π / 21) + 4 * π / 21 + 5 * π / 21 = 2 * π / 3 - 2 * t by simp only [t]; ring,
+    rw [show π / 21 + 4 * π / 21 - 5 * π / 21 = 0 by ring, -- t = π / 7
+      show π / 21 - 4 * π / 21 + 5 * π / 21 = 2 * π / 3 - 4 * t by simp only [t]; ring, -- 2π/21
+      show -(π / 21) + 4 * π / 21 + 5 * π / 21 = 2 * π / 3 - 2 * t by simp only [t]; ring, -- 8π/21
       show π / 21 + 4 * π / 21 + 5 * π / 21 = π - (2 * π / 3 - t) by simp only [t]; ring,
       Real.sin_zero, zero_add, Real.sin_pi_sub, hsub, hsub, hsub] at hprod
     linear_combination 2 * hprod + √3 * (hcos_sum - hc1) + hS
@@ -164,7 +164,7 @@ private lemma minpoly_quadratic_21 {q r : ℚ} (hr : r ≠ 0) :
     simp only [α, add_re, mul_re, ofReal_re, ofReal_im, ratCast_re, ratCast_im, mul_zero, sub_zero,
       zero_re] at hre
     exact hr (rat_linear_indep_sqrt_21 (q₁ := q + (minpoly ℚ α).coeff 0) (r₁ := r) (q₂ := 0)
-      (r₂ := 0) (by push_cast; linarith)).2
+      (r₂ := 0) (by push_cast; linarith)).right
   rcases minpoly.dvd ℚ α hP_eval with ⟨Q, hQ⟩
   have hQd0 : Q.natDegree = 0 := by
     have := natDegree_mul (minpoly.ne_zero hα_int) (show Q ≠ 0 from fun h0 =>
@@ -180,9 +180,10 @@ private lemma mem_adjoin_sqrt_21_iff (α : ℂ) :
     rw [eval₂_sub, eval₂_X_pow, eval₂_C, eq_ratCast, Rat.cast_ofNat, sq_s21_C]; norm_num⟩ :
     IsIntegral ℚ (√21 : ℂ))
   have hdim : pb.dim = 2 := by
-    change (minpoly ℚ (√21 : ℂ)).natDegree = 2
+    change (minpoly ℚ (√21 : ℂ)).natDegree = 2 -- unfold pb.dim
     rw [show minpoly ℚ (√21 : ℂ) = X ^ 2 - C 0 * X + C (-21) by
-      simpa using minpoly_quadratic_21 (q := 0) (r := 1) one_ne_zero]; exact (monic_quad_poly 0 _).2
+      simpa using minpoly_quadratic_21 (q := 0) (r := 1) one_ne_zero]
+    exact (monic_quad_poly 0 _).right
   have hval := pb.basis.sum_repr ⟨α, hα⟩
   rw [← Fintype.sum_equiv (finCongr hdim.symm) _ _ (fun _ => rfl), Fin.sum_univ_two] at hval
   exact ⟨pb.basis.repr ⟨α, hα⟩ (finCongr hdim.symm 0), pb.basis.repr ⟨α, hα⟩ (finCongr hdim.symm 1),
@@ -231,7 +232,7 @@ private lemma ring_of_integers_sqrt_21 {q r : ℚ}
         have h0 : (a ^ 2 - 21 * b ^ 2) % 2 = 0 := (by omega) <;>
         simp [sq, Int.sub_emod, Int.mul_emod, ha2, hb2] at h0 ⊢
     exact ⟨a, b, heven, by
-      rw [show (q : ℂ) = (a : ℂ) / 2 by exact_mod_cast (by linarith : (q : ℚ) = a / 2),
+      rw [show (q : ℂ) = (a : ℂ) / 2 by exact_mod_cast (by linarith : (q : ℚ) = a / 2), -- cast
         show (r : ℂ) = (b : ℂ) / 2 by exact_mod_cast (by linarith : (r : ℚ) = b / 2)]; ring⟩
 private lemma norm_eq_re_of_im_zero {z : ℂ} (him : z.im = 0) (hpos : 0 < z.re) : ‖z‖ = z.re := by
   conv_lhs => rw [show z = (z.re : ℂ) from Complex.ext (ofReal_re z.re).symm (by simpa)]
@@ -241,9 +242,9 @@ private lemma isTotallyPosMax_of_roots {α : ℂ} (hint : IsIntegral ℤ α) (hi
     (hroots : ∀ z ∈ (minpoly ℚ α).rootSet ℂ, z.im = 0 ∧ 0 < z.re ∧ ‖z‖ ≤ α.re) :
     IsTotallyPosMax α := by
   have halg := (hint.tower_top : IsIntegral ℚ α).isAlgebraic
-  refine ⟨hint, isTotallyReal_iff.mpr ⟨halg, fun z hz => (hroots z hz).1⟩,
-    fun z hz => (hroots z hz).2.1, le_antisymm
-      (by rw [house_le_iff halg]; exact fun z hz => (hroots z hz).2.2)
+  refine ⟨hint, isTotallyReal_iff.mpr ⟨halg, fun z hz => (hroots z hz).left⟩,
+    fun z hz => (hroots z hz).right.left, le_antisymm
+      (by rw [house_le_iff halg]; exact fun z hz => (hroots z hz).right.right)
       (by rw [← norm_eq_re_of_im_zero him hpos]; exact self_norm_le_house halg)⟩
 private lemma isTotallyPosMax_quadratic_21_iff {a b : ℤ} (heven : Even (a - b)) :
     IsTotallyPosMax (((a : ℂ) + (b : ℂ) * (√21 : ℂ)) / 2) ↔ 0 ≤ b ∧ (b : ℝ) * √21 < a := by
@@ -251,7 +252,7 @@ private lemma isTotallyPosMax_quadratic_21_iff {a b : ℤ} (heven : Even (a - b)
   set α' : ℂ := ((a : ℂ) - (b : ℂ) * (√21 : ℂ)) / 2
   have hint_α : IsIntegral ℤ α := by
     rcases heven with ⟨k, hk⟩; have hab : a = b + 2 * k := (by omega)
-    refine ⟨X ^ 2 - C a * X + C (k ^ 2 + k * b - 5 * b ^ 2), (monic_quad_poly a _).1, ?_⟩
+    refine ⟨X ^ 2 - C a * X + C (k ^ 2 + k * b - 5 * b ^ 2), (monic_quad_poly a _).left, ?_⟩
     simp only [eval₂_add, eval₂_sub, eval₂_X_pow, eval₂_mul, eval₂_C, eval₂_X]
     simp only [α, hab, eq_intCast]; push_cast; linear_combination (b : ℂ) ^ 2 * sq_s21_C / 4
   have hα_re : α.re = ((a : ℝ) + b * √21) / 2 := (by simp [α])
@@ -278,7 +279,7 @@ private lemma isTotallyPosMax_quadratic_21_iff {a b : ℤ} (heven : Even (a - b)
     have hmin : minpoly ℚ α = X ^ 2 - C (a : ℚ) * X + C (((a : ℚ) ^ 2 - 21 * b ^ 2) / 4) := by
       rw [show α = (((a : ℚ) / 2 : ℚ) : ℂ) + (((b : ℚ) / 2 : ℚ) : ℂ) * (√21 : ℂ) by
           simp only [α]; push_cast; ring, minpoly_quadratic_21 hr_ne,
-        show 2 * ((a : ℚ) / 2) = a by ring,
+        show 2 * ((a : ℚ) / 2) = a by ring, -- clear /2 in coefficients
         show ((a : ℚ) / 2) ^ 2 - 21 * ((b : ℚ) / 2) ^ 2 = ((a : ℚ) ^ 2 - 21 * b ^ 2) / 4 by ring]
     have hroots (z : ℂ) : z ∈ (minpoly ℚ α).rootSet ℂ ↔ z = α ∨ z = α' := by
       rw [hmin, mem_rootSet]; have hne0 := hmin ▸ minpoly.ne_zero hint_α.tower_top
@@ -340,7 +341,7 @@ private lemma ostrik_galois_mem_quad21 (S : Multiset ℂ) (hS : ∀ α ∈ S, Is
   obtain ⟨_, _, _, hmemS⟩ := normalClosure_adjoin_galois s fun x hx =>
     (Set.mem_insert_iff.mp hx).elim (· ▸ ⟨X ^ 2 - C 21, monic_X_pow_sub_C 21 (by norm_num), by
       rw [eval₂_sub, eval₂_X_pow, eval₂_C, eq_ratCast, Rat.cast_ofNat, sq_s21_C]; norm_num⟩)
-      fun hxS => (hS x (Multiset.mem_toFinset.mp hxS)).1.tower_top
+      fun hxS => (hS x (Multiset.mem_toFinset.mp hxS)).left.tower_top
   let L : IntermediateField ℚ ℂ := normalClosure ℚ (adjoin ℚ s) ℂ
   have hmem_L (α : ℂ) (hα : α ∈ S) : α ∈ L :=
     hmemS α (Set.mem_insert_of_mem _ (Multiset.mem_toFinset.mpr hα))
@@ -348,42 +349,43 @@ private lemma ostrik_galois_mem_quad21 (S : Multiset ℂ) (hS : ∀ α ∈ S, Is
   let M : IntermediateField ℚ L := adjoin ℚ ({rL} : Set L)
   have hfix (α : ℂ) (hα : α ∈ S) : (⟨α, hmem_L α hα⟩ : L) ∈ fixedField M.fixingSubgroup := by
     intro σ; let τ : L ≃ₐ[ℚ] L := σ
-    have hτ_r : τ rL = rL := σ.2 ⟨rL, subset_adjoin ℚ _ (Set.mem_singleton _)⟩
-    set S' : Multiset L := S.attach.map (fun x => ⟨x.1, hmem_L x.1 x.2⟩)
+    have hτ_r : τ rL = rL := σ.property ⟨rL, subset_adjoin ℚ _ (Set.mem_singleton _)⟩
+    set S' : Multiset L := S.attach.map (fun x => ⟨x.val, hmem_L x.val x.property⟩)
     have hS'_val : S'.map L.val = S := by
       simpa only [S', Multiset.map_map, Function.comp_def, IntermediateField.coe_val] using
         Multiset.attach_map_val S
-    have hroot (x : L) (hx : x.1 ∈ S) : L.val (τ x) ∈ (minpoly ℚ x.1).rootSet ℂ :=
-      mem_rootSet.mpr ⟨minpoly.ne_zero (hS x.1 hx).1.tower_top, by
+    have hroot (x : L) (hx : x.val ∈ S) : L.val (τ x) ∈ (minpoly ℚ x.val).rootSet ℂ :=
+      mem_rootSet.mpr ⟨minpoly.ne_zero (hS x.val hx).left.tower_top, by
         rw [aeval_algHom_apply L.val, aeval_algHom_apply τ,
-          show aeval x (minpoly ℚ x.1) = 0 from L.val.injective <| by
-            change L.val (aeval x (minpoly ℚ x.1)) = L.val 0
-            rw [map_zero, ← aeval_algHom_apply L.val]; exact minpoly.aeval ℚ x.1,
+          show aeval x (minpoly ℚ x.val) = 0 from L.val.injective <| by
+            change L.val (aeval x (minpoly ℚ x.val)) = L.val 0 -- coe_val
+            rw [map_zero, ← aeval_algHom_apply L.val]; exact minpoly.aeval ℚ x.val,
           map_zero, map_zero]⟩
-    have hle (x : L) (hx : x ∈ S') : (L.val (τ x)).re ≤ x.1.re := by
-      have hxS : x.1 ∈ S := hS'_val ▸ Multiset.mem_map_of_mem L.val hx; have hr := hroot x hxS
-      rw [← norm_eq_re_of_im_zero ((hS x.1 hxS).2.1.conj_im_eq_zero hr) ((hS x.1 hxS).2.2.1 _ hr),
-        ← (hS x.1 hxS).2.2.2]; exact norm_le_house (hS x.1 hxS).1.tower_top.isAlgebraic hr
-    have hdiff0 : (S'.map (fun x => x.1.re - (L.val (τ x)).re)).sum = 0 := by
-      have hsub (T : Multiset L) : (T.map (fun x => x.1.re - (L.val (τ x)).re)).sum =
+    have hle (x : L) (hx : x ∈ S') : (L.val (τ x)).re ≤ x.val.re := by
+      have hxS : x.val ∈ S := hS'_val ▸ Multiset.mem_map_of_mem L.val hx; have hr := hroot x hxS
+      obtain ⟨hxi, hxr, hxp, hxh⟩ := hS x.val hxS
+      rw [← norm_eq_re_of_im_zero (hxr.conj_im_eq_zero hr) (hxp _ hr), ← hxh]
+      exact norm_le_house hxi.tower_top.isAlgebraic hr
+    have hdiff0 : (S'.map (fun x => x.val.re - (L.val (τ x)).re)).sum = 0 := by
+      have hsub (T : Multiset L) : (T.map (fun x => x.val.re - (L.val (τ x)).re)).sum =
           (L.val T.sum).re - (L.val (τ T.sum)).re := by
         induction T using Multiset.induction_on with
         | empty => simp | cons a t ih =>
-          simp only [map_cons, sum_cons, map_add, add_re, ih]; change _ = (a.1.re + _) - _; ring
+          simp only [map_cons, sum_cons, map_add, add_re, ih]; change _ = (a.val.re + _) - _; ring
       rw [hsub, show S'.sum = (15 + 3 * rL) / 2 from L.val.injective <| by
-        change L.val S'.sum = L.val ((15 + 3 * rL) / 2)
+        change L.val S'.sum = L.val ((15 + 3 * rL) / 2) -- coe_val
         rw [map_multiset_sum, hS'_val, hsum, map_div₀, map_add, map_mul]; rfl,
-        show τ ((15 + 3 * rL) / 2) = (15 + 3 * rL) / 2 by
+        show τ ((15 + 3 * rL) / 2) = (15 + 3 * rL) / 2 by -- τ fixes rL
           simp only [map_div₀, map_add, map_mul, map_ofNat, hτ_r], sub_self]
     let αL : L := ⟨α, hmem_L α hα⟩
     have hre_eq : (L.val (τ αL)).re = α.re := by
       have h0 := multiset_eq_zero_of_sum_zero (fun r hr => by
         rcases mem_map.mp hr with ⟨x, hx, rfl⟩; linarith [hle x hx]) hdiff0 _
         (mem_map.mpr ⟨αL, mem_map.mpr ⟨⟨α, hα⟩, Multiset.mem_attach _ _, rfl⟩, rfl⟩)
-      change α.re - (L.val (τ αL)).re = 0 at h0; linarith
+      change α.re - (L.val (τ αL)).re = 0 at h0; linarith -- unfold αL
     exact L.val.injective (Complex.ext hre_eq (by
-      change (L.val (τ αL)).im = α.im
-      rw [(hS α hα).2.1.conj_im_eq_zero (hroot αL hα), (hS α hα).2.1.im_eq_zero]))
+      change (L.val (τ αL)).im = α.im -- unfold αL
+      rw [(hS α hα).right.left.conj_im_eq_zero (hroot αL hα), (hS α hα).right.left.im_eq_zero]))
   intro α hα
   have hmap : M.map L.val ≤ adjoin ℚ ({(√21 : ℂ)} : Set ℂ) :=
     IntermediateField.map_le_iff_le_comap.mpr <| IntermediateField.adjoin_le_iff.mpr fun x hx =>
@@ -419,9 +421,9 @@ theorem ostrik_lemma_decom (S : Multiset ℂ) (hS : ∀ α ∈ S, IsTotallyPosMa
   have hmemQ (α : ℂ) (hα : α ∈ S) : ∃ a b : ℤ, Even (a - b) ∧ 0 ≤ b ∧ (b : ℝ) * √21 < a ∧
       α = ((a : ℂ) + (b : ℂ) * (√21 : ℂ)) / 2 := by
     obtain ⟨q, r, hqr⟩ := (mem_adjoin_sqrt_21_iff α).mp (ostrik_galois_mem_quad21 S hS hsum α hα)
-    obtain ⟨a, b, heven, hab⟩ := ring_of_integers_sqrt_21 (hqr ▸ (hS α hα).1)
+    obtain ⟨a, b, heven, hab⟩ := ring_of_integers_sqrt_21 (hqr ▸ (hS α hα).left)
     have hc := (isTotallyPosMax_quadratic_21_iff heven).mp ((hqr.trans hab) ▸ hS α hα)
-    exact ⟨a, b, heven, hc.1, hc.2, hqr.trans hab⟩
+    exact ⟨a, b, heven, hc.left, hc.right, hqr.trans hab⟩
   let aFn : ℂ → ℤ := fun α => if h : α ∈ S then (hmemQ α h).choose else 0
   let bFn : ℂ → ℤ := fun α => if h : α ∈ S then (hmemQ α h).choose_spec.choose else 0
   have hprop (α : ℂ) (hα : α ∈ S) : Even (aFn α - bFn α) ∧ 0 ≤ bFn α ∧ (bFn α : ℝ) * √21 < aFn α ∧
@@ -432,7 +434,7 @@ theorem ostrik_lemma_decom (S : Multiset ℂ) (hS : ∀ α ∈ S, IsTotallyPosMa
       rw [show S.sum = (S.map (fun x => (1 / 2 : ℂ) * aFn x + ((√21 : ℂ) / 2) * bFn x)).sum by
         conv_lhs => rw [← Multiset.map_id' S]
         exact congr_arg Multiset.sum (Multiset.map_congr rfl fun α hα => by
-          conv_lhs => rw [(hprop α hα).2.2.2]
+          conv_lhs => rw [(hprop α hα).right.right.right]
           ring), multiset_sum_lin, multiset_sum_cast, multiset_sum_cast]; ring
     set A : ℤ := (S.map aFn).sum; set B : ℤ := (S.map bFn).sum; rw [hsum] at h1
     have hre := congr_arg Complex.re h1
@@ -440,22 +442,22 @@ theorem ostrik_lemma_decom (S : Multiset ℂ) (hS : ∀ α ∈ S, IsTotallyPosMa
       re_ofNat, mul_zero, sub_zero] at hre
     have h := rat_linear_indep_sqrt_21 (q₁ := A) (r₁ := B) (q₂ := 15) (r₂ := 3)
       (by push_cast; linarith)
-    exact ⟨by exact_mod_cast h.1, by exact_mod_cast h.2⟩
+    exact ⟨by exact_mod_cast h.left, by exact_mod_cast h.right⟩
   have hb_pos (α : ℂ) (hα : α ∈ S) : 1 ≤ bFn α := by
-    by_contra hlt; have hb0 : bFn α = 0 := (by linarith [(hprop α hα).2.1])
+    by_contra hlt; have hb0 : bFn α = 0 := (by linarith [(hprop α hα).right.left])
     have ha_ge2 : (2 : ℝ) ≤ aFn α := by
-      rcases (by simpa [hb0] using (hprop α hα).1 : Even (aFn α)) with ⟨k, hk⟩
-      have : 0 < aFn α := (by simpa [hb0] using (hprop α hα).2.2.1)
+      rcases (by simpa [hb0] using (hprop α hα).left : Even (aFn α)) with ⟨k, hk⟩
+      have : 0 < aFn α := (by simpa [hb0] using (hprop α hα).right.right.left)
       exact_mod_cast (by omega : (2 : ℤ) ≤ aFn α)
     have hle := multiset_le_sum_map (f := fun x => (1 : ℝ) * aFn x + (-√21) * bFn x)
-      (fun x hx => by linarith [(hprop x hx).2.2.1]) hα
-    rw [multiset_sum_lin, multiset_sum_cast, multiset_sum_cast, hab_sums.1, hab_sums.2, hb0,
-      Int.cast_zero, mul_zero, add_zero, one_mul] at hle
+      (fun x hx => by linarith [(hprop x hx).right.right.left]) hα
+    rw [multiset_sum_lin, multiset_sum_cast, multiset_sum_cast, hab_sums.left, hab_sums.right,
+      hb0, Int.cast_zero, mul_zero, add_zero, one_mul] at hle
     push_cast at hle; nlinarith [sq_s21, s21_pos]
   have ha_ge_5b (α : ℂ) (hα : α ∈ S) : 5 * bFn α ≤ aFn α := by
-    have hb1 := hb_pos α hα; have hlt := (hprop α hα).2.2.1; rcases (hprop α hα).1 with ⟨k, hk⟩
+    obtain ⟨he, -, hlt, -⟩ := hprop α hα; have hb1 := hb_pos α hα; rcases he with ⟨k, hk⟩
     have hb3 : bFn α ≤ 3 :=
-      hab_sums.2 ▸ multiset_le_sum_map (f := bFn) (fun x hx => (hprop x hx).2.1) hα
+      hab_sums.right ▸ multiset_le_sum_map (f := bFn) (fun x hx => (hprop x hx).right.left) hα
     have hbd (m : ℤ) (hm : (m : ℝ) < (bFn α : ℝ) * √21) : m < aFn α :=
       (by exact_mod_cast lt_trans hm hlt)
     rcases (by omega : bFn α = 1 ∨ bFn α = 2 ∨ bFn α = 3) with hb | hb | hb
@@ -465,22 +467,20 @@ theorem ostrik_lemma_decom (S : Multiset ℂ) (hS : ∀ α ∈ S, IsTotallyPosMa
   have ha_eq_5b (α : ℂ) (hα : α ∈ S) : aFn α = 5 * bFn α := by
     have h0 := multiset_eq_zero_of_sum_zero (T := S.map (fun x => (1 : ℤ) * aFn x + (-5) * bFn x))
       (fun r hr => by rcases mem_map.mp hr with ⟨x, hx, rfl⟩; linarith [ha_ge_5b x hx])
-      (by rw [multiset_sum_lin S aFn bFn 1 (-5), hab_sums.1, hab_sums.2]; norm_num)
+      (by rw [multiset_sum_lin S aFn bFn 1 (-5), hab_sums.left, hab_sums.right]; norm_num)
       _ (mem_map.mpr ⟨α, hα, rfl⟩); omega
   have hS_eq : S = (S.map bFn).map (fun k : ℤ => (k : ℂ) * ((5 + (√21 : ℂ)) / 2)) := by
     rw [Multiset.map_map]; conv_lhs => rw [← Multiset.map_id' S]
     refine Multiset.map_congr rfl fun α hα => ?_; change α = (bFn α : ℂ) * ((5 + (√21 : ℂ)) / 2)
-    conv_lhs => rw [(hprop α hα).2.2.2, ha_eq_5b α hα]
+    conv_lhs => rw [(hprop α hα).right.right.right, ha_eq_5b α hα]
     push_cast; ring
   rw [hS_eq]
   rcases multiset_pos_sum_three (fun k hk => by
-    rcases mem_map.mp hk with ⟨x, hx, rfl⟩; exact hb_pos x hx) hab_sums.2 with h1 | h2 | h3
+    rcases mem_map.mp hk with ⟨x, hx, rfl⟩; exact hb_pos x hx) hab_sums.right with h1 | h2 | h3
   · rw [h1, map_singleton]; left; congr 1; push_cast; ring
   · rw [h2]; right; left
-    change Multiset.map _ (1 ::ₘ {2}) = ((5 + (√21 : ℂ)) / 2) ::ₘ {5 + (√21 : ℂ)}
-    rw [map_cons, map_singleton,
-      show ((1 : ℤ) : ℂ) * ((5 + (√21 : ℂ)) / 2) = (5 + (√21 : ℂ)) / 2 by push_cast; ring,
-      show ((2 : ℤ) : ℂ) * ((5 + (√21 : ℂ)) / 2) = 5 + (√21 : ℂ) by push_cast; ring]
+    simp only [Multiset.insert_eq_cons, map_cons, map_singleton, Int.cast_one, one_mul]
+    congr 2; push_cast; ring
   · rw [h3]; right; right; simp
 /-- Converse of Lemma A.4.2: all 3 multisets satisfy `IsTotallyPosMax` and sum to `(15+3√21)/2`. -/
 theorem ostrik_lemma_decom_converse :
@@ -497,8 +497,8 @@ theorem ostrik_lemma_decom_converse :
   have h1 : IsTotallyPosMax ((5 + (√21 : ℂ)) / 2) := (by simpa using hk 1 (by omega))
   have h2 : IsTotallyPosMax (5 + (√21 : ℂ)) := (by convert hk 2 (by omega) using 1; push_cast; ring)
   have h3 : IsTotallyPosMax ((15 + 3 * (√21 : ℂ)) / 2) := (by simpa using hk 3 (by omega))
-  exact ⟨⟨by simp [h3], by simp⟩, ⟨by simp [h1, h2], by simp; ring⟩,
-    ⟨by simp [h1], by simp; ring⟩⟩
+  exact ⟨⟨by simp [h3], by simp⟩, ⟨by simp [h1, h2], by rw [Multiset.sum_pair]; ring⟩,
+    ⟨by simp [h1], by simp only [Multiset.insert_eq_cons, sum_cons, Multiset.sum_singleton]; ring⟩⟩
 /-- Non-closure under multiplication in Case (2) of Lemma A.4.2. -/
 theorem ostrik_decom_case2_not_closed :
     ¬ ∃ k m n : ℤ, ((√3 + √7) / 2) ^ 2 =
@@ -518,7 +518,7 @@ theorem ostrik_decom_case2_not_closed :
         have h0 : ((c : ℝ) + √21) ^ 2 = (n : ℝ) ^ 2 * √2 ^ 2 * u ^ 2 :=
           (by rw [show (c : ℝ) + √21 = (n : ℝ) * √2 * u by simpa using hA]; ring)
         rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2), hu2] at h0; push_cast; nlinarith [sq_s21])
-    have : 2 * c = 4 * n ^ 2 := (by exact_mod_cast hsq.2); omega
+    have : 2 * c = 4 * n ^ 2 := (by exact_mod_cast hsq.right); omega
   · have hlin : (c : ℝ) + √21 - (m : ℝ) * u = (n : ℝ) * √2 * u := (by linarith)
     set P : ℚ := (c : ℚ) ^ 2 + 21 + 10 * ((m : ℚ) ^ 2 - 2 * (n : ℚ) ^ 2)
     set Q : ℚ := 2 * (c : ℚ) + 2 * ((m : ℚ) ^ 2 - 2 * (n : ℚ) ^ 2)
@@ -545,7 +545,7 @@ theorem ostrik_decom_case2_not_closed :
         push_cast; linear_combination -this + hu2 - (q : ℝ) ^ 2 * sq_s21)
     have hp0 : p ≠ 0 := fun h0 => by rw [h0] at hpq; norm_num at hpq
     rcases mul_eq_zero.mp (by
-      have h1 := hpq.1; rw [show q = 1 / p by field_simp [hp0]; linarith [hpq.2]] at h1
+      have h1 := hpq.left; rw [show q = 1 / p by field_simp [hp0]; linarith [hpq.right]] at h1
       field_simp [pow_ne_zero 2 hp0] at h1; linarith : (p ^ 2 - 3) * (p ^ 2 - 7) = 0) with h | h
     exacts [rat_sq_ne_of_irrational (N := 3) (irrational_sqrt_of_sq_bounds (m := 1)
       (by norm_num) (by norm_num)) (sub_eq_zero.mp h),
@@ -627,12 +627,12 @@ theorem isTotallyPosMax_sq_frobeniusPerronDim (S : SimpleClasses C) :
         exact roots_map_of_injective_of_card_eq_natDegree E.val.injective
           (by rw [← hcardE, natDegree_map]),
       mem_roots (Polynomial.map_ne_zero (minpoly.ne_zero hα_int.tower_top)), IsRoot.def,
-      ← eval₂_eq_eval_map, ← aeval_def]; exact (mem_rootSet.mp hz).2
+      ← eval₂_eq_eval_map, ← aeval_def]; exact (mem_rootSet.mp hz).right
   rcases mem_map.mp hz_root with ⟨zE, _, rfl⟩
   obtain ⟨σ, hσ⟩ := minpoly.exists_algEquiv_of_root'
     (Algebra.IsIntegral.isIntegral αE).isAlgebraic (E.val.injective <| by
-      change E.val (aeval zE (minpoly ℚ αE)) = E.val 0
-      rw [map_zero, ← aeval_algHom_apply E.val, hminE]; exact (mem_rootSet.mp hz).2)
+      change E.val (aeval zE (minpoly ℚ αE)) = E.val 0 -- coe_val
+      rw [map_zero, ← aeval_algHom_apply E.val, hminE]; exact (mem_rootSet.mp hz).right)
   let ψ : SplitK0.{0} C →+* ℂ := (E.val.toRingHom.comp σ.toRingHom).comp φ
   have hψ (T : SC C) : ψ (k0b C T) = E.val (σ (dE T)) := (by simp [ψ, φ, dE, d, fpDim, k0b])
   have hσ_im : (E.val (σ (dE S))).im = 0 := conj_eq_iff_im.mp <| by
@@ -698,9 +698,9 @@ private lemma z3_invertible_dims {g g2 : SC C} (hgg : k0b C g * k0b C g = k0b C 
   have hm1 := congr_arg (SplitK0.frobeniusPerronChar.{0} ℂ C) hgg
   have hm2 := congr_arg (SplitK0.frobeniusPerronChar.{0} ℂ C) hgg2
   simp only [map_mul, k0b, SplitK0.simpleBasis_apply, SplitK0.frobeniusPerronChar_of] at hm1 hm2
-  change fpDim g * fpDim g = fpDim g2 at hm1; change fpDim g * fpDim g2 = fpDim (k0e C) at hm2
+  dsimp only [fpDim, k0e] at hfe ⊢
   rw [hfe] at hm2; have hfg : fpDim g = 1 := (by nlinarith [fpPos g, sq_nonneg (fpDim g - 1)])
-  exact ⟨hfe, hfg, by rw [hfg] at hm1; linarith⟩
+  exact ⟨hfe, hfg, by dsimp only [fpDim] at hfg ⊢; rw [hfg] at hm1; linarith⟩
 private lemma dim_le_of_pos_fusionCoeff {A B z : SC C} (hpos : 0 < fc A B z) :
     fpDim z ≤ fpDim A * fpDim B := by
   let _ : Fintype (SC C) := Fintype.ofFinite _
@@ -850,7 +850,7 @@ theorem prop_izumi_xu (h : IzumiXuInput IX) :
         ⟨∑ U : SC IX, if fpDim U = 1 then (fc S₁ S₁ U : ℤ) else 0,
          ∑ U : SC IX, if fpDim U ≠ 1 ∧ fpDim U = d1 then (fc S₁ S₁ U : ℤ) else 0,
          ∑ U : SC IX, if fpDim U ≠ 1 ∧ fpDim U ≠ d1 then (fc S₁ S₁ U : ℤ) else 0, ?_⟩
-      change d1 ^ 2 = _; conv_lhs => rw [sq, ← hd1]
+      change d1 ^ 2 = _; conv_lhs => rw [sq, ← hd1] -- fold d1
       rw [show fpDim S₁ * fpDim S₁ = ∑ U : SC IX, (fc S₁ S₁ U : ℝ) * fpDim U from
         frobeniusPerronDim_mul_eq_sum_fusionCoeff S₁ S₁]
       simp only [Int.cast_sum, sum_mul, ← sum_add_distrib]; refine sum_congr rfl fun U _ => ?_
@@ -871,7 +871,7 @@ theorem prop_izumi_xu (h : IzumiXuInput IX) :
         rw [h3] at hα; exact (mem_cons.mp hα).elim Or.inl fun h' =>
           (mem_cons.mp h').elim Or.inl fun h'' => Or.inl (Multiset.mem_singleton.mp h'')).elim
   obtain ⟨X, hRX⟩ := card_eq_one.mp (by simpa [S_mult] using congr_arg Multiset.card hcase1)
-  have hX_notP : X ∉ P := (mem_sdiff.mp (hRX ▸ Finset.mem_singleton_self X)).2
+  have hX_notP : X ∉ P := (mem_sdiff.mp (hRX ▸ Finset.mem_singleton_self X)).right
   have hXne (u : SC IX) (hu : u ∈ P) : X ≠ u := fun h => hX_notP (h ▸ hu)
   have hXe := hXne e (by simp [P]); have hXg := hXne h.g (by simp [P])
   have hXg2 := hXne h.g2 (by simp [P])
@@ -966,7 +966,7 @@ private lemma ostrik_V0_dims (h : OstrikCategoryInput V) :
   have hfX : fpDim h.X = (3 + √21) / 2 := by
     have hm := congr_arg (SplitK0.frobeniusPerronChar.{0} ℂ V) h.X_mul_X
     rw [map_mul, map_add, map_add, map_add, map_zsmul, zsmul_eq_mul, Int.cast_ofNat] at hm
-    simp only [SplitK0.simpleBasis_apply, SplitK0.frobeniusPerronChar_of] at hm
+    simp only [SplitK0.simpleBasis_apply, SplitK0.frobeniusPerronChar_of] at hm -- fold fpDim
     change fpDim h.X * fpDim h.X = fpDim (k0e V) + fpDim h.g + fpDim h.g2 + 3 * fpDim h.X at hm
     rw [hfe, hfg, hfg2] at hm
     exact (sq_eq_sq_iff_eq_or_eq_neg.mp
@@ -1004,7 +1004,7 @@ private lemma ostrik_mul_deg1_eq (h : OstrikCategoryInput V) {A B : SC V}
       (fc A B h.g2 : ℤ) • k0b V h.g2 + (fc A B h.X : ℤ) • k0b V h.X := by
   classical
   rw [basis_mul_eq_sum_of_supp A B {k0e V, h.g, h.g2, h.X} fun U hU =>
-    (ostrik_sum_deg0_mul h hAd hBd).2 U fun h0 => hU (by
+    (ostrik_sum_deg0_mul h hAd hBd).right U fun h0 => hU (by
       rcases h.V0_complete U h0 with rfl | rfl | rfl | rfl <;> simp [k0e]),
     finset_sum_four h.g_ne_unit.symm h.g2_ne_unit.symm h.X_ne_unit.symm
       h.g_ne_g2 h.g_ne_X h.g2_ne_X]
@@ -1017,8 +1017,9 @@ private lemma ostrik_deg0_coeffs_of_prod (h : OstrikCategoryInput V) {A B : SC V
     (q₁ := (fc A B (k0e V) : ℚ) + (fc A B h.g : ℚ) + (fc A B h.g2 : ℚ) + (3 / 2 : ℚ) * fc A B h.X)
     (r₁ := (1 / 2 : ℚ) * fc A B h.X) (q₂ := (m : ℚ) + 3 / 2) (r₂ := 1 / 2)
     (by push_cast at hm ⊢; linarith)
-  have hNX : fc A B h.X = 1 := (by exact_mod_cast (by linarith [hrat.2] : (fc A B h.X : ℚ) = 1))
-  exact ⟨hNX, by have h1 := hrat.1; rw [hNX] at h1; exact_mod_cast (by push_cast at h1 ⊢; linarith :
+  have hNX : fc A B h.X = 1 := (by exact_mod_cast (by linarith [hrat.right] : (fc A B h.X : ℚ) = 1))
+  have h1 := hrat.left; rw [hNX] at h1
+  exact ⟨hNX, by exact_mod_cast (by push_cast at h1 ⊢; linarith :
     ((fc A B (k0e V) + fc A B h.g + fc A B h.g2 : ℕ) : ℚ) = m)⟩
 private lemma ostrik_V1_dim_eq_V0 (h : OstrikCategoryInput V) (T : SC V) (hT : h.deg T = 1) :
     ∑ S ∈ univ.filter (fun S => h.deg S = 1), fpDim S ^ 2 =
@@ -1034,11 +1035,11 @@ private lemma ostrik_V1_dim_eq_V0 (h : OstrikCategoryInput V) (T : SC V) (hT : h
   have heq : fpDim T * ∑ S ∈ F 0, fpDim S ^ 2 = fpDim T * ∑ U ∈ F 1, fpDim U ^ 2 := calc
     _ = ∑ S ∈ F 0, ∑ U ∈ F 1, (fc T S U : ℝ) * fpDim S * fpDim U := by
       rw [mul_sum]; refine sum_congr rfl fun S hS => ?_
-      rw [sq, ← mul_assoc, hfilt T S 1 (by rw [hT, (mem_filter.mp hS).2, add_zero]), sum_mul]
+      rw [sq, ← mul_assoc, hfilt T S 1 (by rw [hT, (mem_filter.mp hS).right, add_zero]), sum_mul]
       exact sum_congr rfl fun _ _ => by ring
     _ = _ := by
       rw [Finset.sum_comm, mul_sum]; refine sum_congr rfl fun U hU => ?_
-      have hm := hfilt T.dual U 0 (by rw [h.deg_dual, hT, (mem_filter.mp hU).2]; decide)
+      have hm := hfilt T.dual U 0 (by rw [h.deg_dual, hT, (mem_filter.mp hU).right]; decide)
       rw [fpDim_dual] at hm; simp_rw [← fc_dl T U]; rw [← sum_mul, ← hm]; ring
   nlinarith [fpPos T]
 private lemma ostrik_exists_fixed_of_involution {α : Type*} {a b c : α}
@@ -1080,12 +1081,28 @@ private lemma ostrik_comm_K0_absurd (h : OstrikCategoryInput V) {M v gv g2v : SC
       (by change y ∈ R; rw [htop]; trivial)
   obtain ⟨n, hn_pos, hn_dual⟩ := h.eno_lemma_8_49 (fun x y =>
     hcent y (hcent (b h.g) rfl hcomm_gv y).symm (hcent (b v) hcomm_gv.symm rfl y).symm x) (b h.g)
-  rw [map_nsmul, show SplitK0.dual (b h.g) = b h.g.dual from SplitK0.dual_simpleBasis h.g, hg_dual]
-    at hn_dual
+  rw [map_nsmul, SplitK0.dual_simpleBasis, hg_dual] at hn_dual
   have hcoord := congr_arg (fun x => b.repr x h.g) hn_dual
-  rw [map_nsmul, map_nsmul, Finsupp.coe_smul, Finsupp.coe_smul, Pi.smul_apply, Pi.smul_apply,
-    b.repr_self, b.repr_self, single_eq_of_ne h.g_ne_g2, single_eq_same,
-    smul_zero, nsmul_eq_mul, mul_one] at hcoord; omega
+  rw [map_nsmul, map_nsmul, Finsupp.smul_apply, Finsupp.smul_apply, b.repr_self, b.repr_self,
+    single_eq_of_ne h.g_ne_g2, single_eq_same, smul_zero, nsmul_eq_mul, mul_one] at hcoord; omega
+private lemma ostrik_XM_sq (h : OstrikCategoryInput V) {M : SC V} (hX_dual : h.X.dual = h.X)
+    (hgM : k0b V h.g * k0b V M = k0b V M) (hg2M : k0b V h.g2 * k0b V M = k0b V M)
+    (hXM_M : fc h.X M M = 0) : ∑ U : SC V, fc h.X M U ^ 2 = 3 := by
+  set b := k0b V
+  have hlhs : b.repr ((b h.X * b h.X) * b M) M = 3 := by
+    rw [h.X_mul_X, add_mul, add_mul, add_mul, smul_mul_assoc, ← SplitK0.one_eq_simpleBasis,
+      one_mul, hgM, hg2M, map_add, map_add, map_add, map_zsmul]
+    simp only [Finsupp.add_apply, Finsupp.smul_apply, b.repr_self, single_eq_same]
+    rw [show b.repr (b h.X * b M) M = 0 by rw [repr_mul_basis, hXM_M]; rfl]; norm_num
+  have hrhs : b.repr ((b h.X * b h.X) * b M) M = ∑ U, (fc h.X M U : ℤ) ^ 2 := by
+    rw [mul_assoc, SplitK0.simpleBasis_mul_simpleBasis_eq_sum_fusionCoeff ℂ h.X M, mul_sum,
+      map_sum, show (∑ U : SC V, b.repr (b h.X * ((fc h.X M U : ℤ) • b U))) M =
+        ∑ U : SC V, b.repr (b h.X * ((fc h.X M U : ℤ) • b U)) M from
+        map_sum (AddMonoidHom.mk' (fun f : SC V →₀ ℤ => f M) fun _ _ => rfl) _ _]
+    refine sum_congr rfl fun U _ => ?_
+    rw [mul_smul_comm, map_zsmul, Finsupp.smul_apply, zsmul_eq_mul, repr_mul_basis,
+      (by simpa [hX_dual] using (fc_dl h.X M U).symm : fc h.X U M = fc h.X M U), sq]; rfl
+  exact_mod_cast (by push_cast; exact hrhs.symm.trans hlhs : ((∑ U, fc h.X M U ^ 2 : ℕ) : ℤ) = 3)
 /-- **Theorem A.5.1** (Ostrik): `V₁` consists of one self-dual simple `M` of dimension `√3` and
 three simples `V₁, V₂, V₃` of dimension `(√3 + √7) / 2`, with `M² = 1 ⊕ g ⊕ g²` and `X M = ∑ Vᵢ`. -/
 theorem thm_ostrik_main (h : OstrikCategoryInput V) :
@@ -1136,23 +1153,7 @@ theorem thm_ostrik_main (h : OstrikCategoryInput V) :
     · have hg2M := hfix h.g2 hfg2 h2; rw [← ostrik_g2_mul_g2 h, mul_assoc, hg2M, hg2M]
   have h_g2_M : b h.g2 * b M = b M := (by rw [← h.g_mul_g, mul_assoc, h_g_M, h_g_M])
   have hXM_M : fc h.X M M = 0 := (by rw [← fc_dr M M h.X]; exact hMMd_X)
-  have hXM_sq : ∑ U : SC V, fc h.X M U ^ 2 = 3 := by
-    have hlhs : b.repr ((b h.X * b h.X) * b M) M = 3 := by
-      rw [h.X_mul_X, add_mul, add_mul, add_mul, smul_mul_assoc, ← SplitK0.one_eq_simpleBasis,
-        one_mul, h_g_M, h_g2_M, map_add, map_add, map_add, map_zsmul]
-      simp only [Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply,
-        b.repr_self, single_eq_same]
-      rw [show b.repr (b h.X * b M) M = 0 by rw [repr_mul_basis, hXM_M]; rfl]; norm_num
-    have hrhs : b.repr ((b h.X * b h.X) * b M) M = ∑ U, (fc h.X M U : ℤ) ^ 2 := by
-      rw [mul_assoc, SplitK0.simpleBasis_mul_simpleBasis_eq_sum_fusionCoeff ℂ h.X M, mul_sum,
-        map_sum, show (∑ U : SC V, b.repr (b h.X * ((fc h.X M U : ℤ) • b U))) M =
-          ∑ U : SC V, b.repr (b h.X * ((fc h.X M U : ℤ) • b U)) M from
-          map_sum (AddMonoidHom.mk' (fun f : SC V →₀ ℤ => f M) fun _ _ => rfl) _ _]
-      refine sum_congr rfl fun U _ => ?_
-      rw [mul_smul_comm, map_zsmul, Finsupp.coe_smul, Pi.smul_apply, zsmul_eq_mul, repr_mul_basis,
-        show fc h.X U M = fc h.X M U by simpa [hX_dual] using (fc_dl h.X M U).symm, sq]; rfl
-    exact_mod_cast (by push_cast; exact hrhs.symm.trans hlhs :
-      ((∑ U : SC V, fc h.X M U ^ 2 : ℕ) : ℤ) = 3)
+  have hXM_sq := ostrik_XM_sq h hX_dual h_g_M h_g2_M hXM_M
   let S_XM : Finset (SC V) := univ.filter (fun U => 0 < fc h.X M U)
   have hXM_le1 (U : SC V) : fc h.X M U ≤ 1 := by
     have := single_le_sum (f := fun W => fc h.X M W ^ 2) (fun _ _ => Nat.zero_le _) (mem_univ U)
@@ -1164,7 +1165,7 @@ theorem thm_ostrik_main (h : OstrikCategoryInput V) :
   obtain ⟨V₁, V₂, V₃, h12, h13, h23, hS_XM_eq⟩ := card_eq_three.mp hXM_card
   have hV_mem (U : SC V) (hU : U ∈ ({V₁, V₂, V₃} : Finset _)) :
       h.deg U = 1 ∧ U ≠ M ∧ fc h.X M U = 1 := by
-    have hp : 0 < fc h.X M U := (mem_filter.mp (hS_XM_eq ▸ hU : U ∈ S_XM)).2
+    have hp : 0 < fc h.X M U := (mem_filter.mp (hS_XM_eq ▸ hU : U ∈ S_XM)).right
     have hdU := h.deg_mul h.X M U hp; rw [h.X_deg, hM_deg, zero_add] at hdU
     exact ⟨hdU, fun heq => by rw [heq, hXM_M] at hp; omega, by have := hXM_le1 U; omega⟩
   have hV1 := hV_mem V₁ (by simp); have hV2 := hV_mem V₂ (by simp); have hV3 := hV_mem V₃ (by simp)
@@ -1176,14 +1177,16 @@ theorem thm_ostrik_main (h : OstrikCategoryInput V) :
       h.g_ne_unit.symm h.g2_ne_unit.symm h.X_ne_unit.symm h.g_ne_g2 h.g_ne_X h.g2_ne_X,
       hfe, hfg, hfg2, hfX] at hsp; nlinarith [sq_s21]
   have hsub3 : ({V₁, V₂, V₃} : Finset (SC V)) ⊆ R1 := fun U hU => mem_erase.mpr
-    ⟨(hV_mem U hU).2.1, mem_filter.mpr ⟨mem_univ U, (hV_mem U hU).1⟩⟩
+    ⟨(hV_mem U hU).right.left, mem_filter.mpr ⟨mem_univ U, (hV_mem U hU).left⟩⟩
   have hR1_ge3 : 3 ≤ R1.card := finset_card_three h12 h13 h23 ▸ card_le_card hsub3
   let S1_mult : Multiset ℂ := R1.val.map (fun S => ((fpDim S ^ 2 : ℝ) : ℂ))
   have hS1_case3 : S1_mult = {(5 + (√21 : ℂ)) / 2, (5 + (√21 : ℂ)) / 2, (5 + (√21 : ℂ)) / 2} := by
     have hdec : S1_mult = _ ∨ S1_mult = _ ∨ S1_mult = _ := ostrik_decom_of_finset R1 hR1_sum
+    have hcs : S1_mult.card = R1.card := by simp [S1_mult]
     rcases hdec with h1 | h2 | h3
-    exacts [by have := congr_arg Multiset.card h1; simp [S1_mult] at this; omega,
-      by have := congr_arg Multiset.card h2; simp [S1_mult] at this; omega, h3]
+    · have := congr_arg Multiset.card h1; rw [hcs, Multiset.card_singleton] at this; omega
+    · have := congr_arg Multiset.card h2; rw [hcs, Multiset.card_pair] at this; omega
+    · exact h3
   have hR1_eq : R1 = {V₁, V₂, V₃} := (Finset.eq_of_subset_of_card_le hsub3 (by
     have : R1.card = 3 := (by simpa [S1_mult] using congr_arg Multiset.card hS1_case3)
     rw [finset_card_three h12 h13 h23]; omega)).symm
@@ -1208,11 +1211,66 @@ theorem thm_ostrik_main (h : OstrikCategoryInput V) :
   have hXM_eq : b h.X * b M = b V₁ + b V₂ + b V₃ := by
     rw [basis_mul_eq_sum_of_supp h.X M {V₁, V₂, V₃} (fun U hU => by
       by_contra hne; exact hU (hS_XM_eq ▸ mem_filter.mpr ⟨mem_univ U, Nat.pos_of_ne_zero hne⟩)),
-      finset_sum_three h12 h13 h23, hV1.2.2, hV2.2.2, hV3.2.2]; simp only [Nat.cast_one, one_smul]
-    rfl
-  exact ⟨M, V₁, V₂, V₃, hM_deg, hV1.1, hV2.1, hV3.1, hV1.2.1.symm, hV2.2.1.symm, hV3.2.1.symm,
-    h12, h13, h23, fun S hS1 => if hSM : S = M then Or.inl hSM else Or.inr (hmemV3 S hS1 hSM),
+      finset_sum_three h12 h13 h23, hV1.right.right, hV2.right.right, hV3.right.right]
+    simp only [Nat.cast_one, one_smul]; rfl
+  exact ⟨M, V₁, V₂, V₃, hM_deg, hV1.left, hV2.left, hV3.left, hV1.right.left.symm,
+    hV2.right.left.symm, hV3.right.left.symm, h12, h13, h23,
+    fun S hS1 => if hSM : S = M then Or.inl hSM else Or.inr (hmemV3 S hS1 hSM),
     hfM, hV_dim V₁ (by simp), hV_dim V₂ (by simp), hV_dim V₃ (by simp), hM_dual, hMM_eq, hXM_eq⟩
+private lemma ostrik_fusion_V1_products (h : OstrikCategoryInput V) {M v gv g2v : SC V}
+    (hMd : h.deg M = 1) (hvd : h.deg v = 1) (hgvd : h.deg gv = 1) (hg2vd : h.deg g2v = 1)
+    (hfM : fpDim M = √3) (hfv : fpDim v = (√3 + √7) / 2) (hfgv : fpDim gv = (√3 + √7) / 2)
+    (hfg2v : fpDim g2v = (√3 + √7) / 2) (hM_dual : M.dual = M) (hv_dual : v.dual = v)
+    (hMM : k0b V M * k0b V M = k0b V (k0e V) + k0b V h.g + k0b V h.g2)
+    (hV1 : ∀ S : SC V, h.deg S = 1 → S = M ∨ S = v ∨ S = gv ∨ S = g2v)
+    (hvM : v ≠ M) (hgvM : gv ≠ M) (hg2vM : g2v ≠ M) (hgvv : gv ≠ v) (hg2vv : g2v ≠ v)
+    (hgvg2v : gv ≠ g2v) : let b := k0b V
+    b M * b v = b h.X ∧ b v * b M = b h.X ∧ b M * b h.X = b v + b gv + b g2v ∧
+    b h.X * b v = b M + b v + b gv + b g2v ∧ b v * b h.X = b M + b v + b gv + b g2v := by
+  classical
+  set b := k0b V; set d := (√3 + √7) / 2
+  have hd_sq : d * d = ((2 * 1 + 3 : ℕ) + √21) / 2 :=
+    (by simp only [d]; push_cast; nlinarith [s3_mul_s7, sq_s3, sq_s7])
+  have hprod_X (A B : SC V) (hAd : h.deg A = 1) (hBd : h.deg B = 1)
+      (hAB : fpDim A * fpDim B = √3 * d) : b A * b B = b h.X := by
+    obtain ⟨hNX, hsum0⟩ := ostrik_deg0_coeffs_of_prod h (m := 0) hAd hBd
+      (by rw [hAB]; simp only [d]; push_cast; nlinarith [s3_mul_s7, sq_s3])
+    rw [ostrik_mul_deg1_eq h hAd hBd, show fc A B (k0e V) = 0 by omega, -- from hsum0
+      show fc A B h.g = 0 by omega, show fc A B h.g2 = 0 by omega, hNX]
+    simp only [Nat.cast_zero, zero_smul, zero_add, Nat.cast_one, one_smul]; rfl
+  have hMU (U : SC V) (hUd : h.deg U = 1) (hUf : fpDim U = d) :
+      b M * b U = b h.X ∧ b U * b M = b h.X :=
+    ⟨hprod_X M U hMd hUd (by rw [hfM, hUf]), hprod_X U M hUd hMd (by rw [hfM, hUf, mul_comm])⟩
+  have hV1_1 (A B : SC V) (hd : h.deg A + h.deg B = 1) (cM : ℕ) (hM : fc A B M = cM)
+      (hU : ∀ U, h.deg U = 1 → fpDim U = d → fc A B U = 1) :
+      b A * b B = (cM : ℤ) • b M + b v + b gv + b g2v := by
+    rw [basis_mul_eq_sum_of_supp A B {M, v, gv, g2v} (fun U hU' => by
+      by_contra hne; rcases hV1 U ((h.deg_mul A B U (Nat.pos_of_ne_zero hne)).trans hd) with
+        rfl | rfl | rfl | rfl <;> exact hU' (by simp)),
+      finset_sum_four hvM.symm hgvM.symm hg2vM.symm hgvv.symm hg2vv.symm hgvg2v,
+      hM, hU v hvd hfv, hU gv hgvd hfgv, hU g2v hg2vd hfg2v]
+    simp only [Nat.cast_one, one_smul]; rfl
+  have hNM : fc M h.X M = 0 := by
+    rw [show fc M h.X M = fc M M h.X by simpa [hM_dual] using fc_dl M h.X M]
+    have hX := congr_arg (fun x => b.repr x h.X) hMM; rw [repr_mul_basis] at hX
+    simp only [map_add, Finsupp.add_apply, b.repr_self, single_eq_of_ne h.X_ne_unit,
+      single_eq_of_ne h.g_ne_X.symm, single_eq_of_ne h.g2_ne_X.symm, add_zero] at hX
+    exact_mod_cast hX
+  refine ⟨(hMU v hvd hfv).left, (hMU v hvd hfv).right, ?_, ?_, ?_⟩
+  · simpa only [Nat.cast_zero, zero_smul, zero_add] using
+      hV1_1 M h.X (by rw [hMd, h.X_deg, add_zero]) 0 hNM fun U hUd hUf => by
+        rw [show fc M h.X U = fc M U h.X by simpa [hM_dual] using fc_dl M h.X U]
+        exact fusionCoeff_of_mul_basis (hMU U hUd hUf).left
+  · simpa only [Nat.cast_one, one_smul] using hV1_1 h.X v (by rw [h.X_deg, hvd, zero_add]) 1
+      (by rw [← fc_dr M v h.X, hv_dual]; exact fusionCoeff_of_mul_basis (hMU v hvd hfv).left)
+      fun U hUd hUf => by
+        rw [← fc_dr U v h.X, hv_dual]
+        exact (ostrik_deg0_coeffs_of_prod h (m := 1) hUd hvd (by rw [hUf, hfv, hd_sq])).left
+  · simpa only [Nat.cast_one, one_smul] using hV1_1 v h.X (by rw [hvd, h.X_deg, add_zero]) 1
+      (by rw [show fc v h.X M = fc v M h.X by simpa [hv_dual] using fc_dl v h.X M]
+          exact fusionCoeff_of_mul_basis (hMU v hvd hfv).right) fun U hUd hUf => by
+        rw [show fc v h.X U = fc v U h.X by simpa [hv_dual] using fc_dl v h.X U]
+        exact (ostrik_deg0_coeffs_of_prod h (m := 1) hvd hUd (by rw [hfv, hUf, hd_sq])).left
 /-- **Proposition A.6.1** (Ostrik): `V` has 8 simple classes `1, g, g², X, M, V, gV, g²V` with `V`
 self-dual and complete non-commutative fusion rules in `SplitK0 V`. -/
 theorem prop_ostrik_fusion_rules (h : OstrikCategoryInput V) :
@@ -1229,13 +1287,11 @@ theorem prop_ostrik_fusion_rules (h : OstrikCategoryInput V) :
   classical
   obtain ⟨-, hfg, hfg2, -, hg_dual, -, -⟩ := ostrik_V0_dims h
   obtain ⟨M, V₁, V₂, V₃, hM_deg, hV1_deg, hV2_deg, hV3_deg, hMV1, hMV2, hMV3, h12, h13, h23,
-    hV1_orig, hfM, hfV1, hfV2, hfV3, hM_dual, hMM_eq, hXM_eq⟩ := thm_ostrik_main h
+    hV1_orig, hfM, hfV1, hfV2, hfV3, hM_dual, hMM_eq, hXM_eq⟩ := thm_ostrik_main h -- fold fpDim
   change fpDim M = √3 at hfM; set e := k0e V; set b := k0b V; set d := (√3 + √7) / 2
   have hmemV3 (S : SC V) (hS1 : h.deg S = 1) (hSM : S ≠ M) : S = V₁ ∨ S = V₂ ∨ S = V₃ :=
     (hV1_orig S hS1).resolve_left hSM
   have hd_ne_M : d ≠ √3 := (by simp only [d]; nlinarith [sq_s3, sq_s7, s3_pos, s7_pos])
-  have hd_sq : d * d = ((2 * 1 + 3 : ℕ) + √21) / 2 :=
-    (by simp only [d]; push_cast; nlinarith [s3_mul_s7, sq_s3, sq_s7])
   obtain ⟨v, hv_mem, hv_dual⟩ := ostrik_exists_fixed_of_involution h12 h13 h23
     SimpleClasses.dual SimpleClasses.dual_dual fun U hU => hmemV3 U.dual
       (by rw [h.deg_dual]; rcases hU with rfl | rfl | rfl; exacts [hV1_deg, hV2_deg, hV3_deg])
@@ -1245,9 +1301,10 @@ theorem prop_ostrik_fusion_rules (h : OstrikCategoryInput V) :
   have hv_deg : h.deg v = 1 := (by rcases hv_mem with rfl | rfl | rfl <;> assumption)
   have hfv : fpDim v = d := (by rcases hv_mem with rfl | rfl | rfl <;> assumption)
   have hvv : b v * b v = b e + b h.X := by
-    obtain ⟨hNX, hsum1⟩ := ostrik_deg0_coeffs_of_prod h (m := 1) hv_deg hv_deg (by rw [hfv, hd_sq])
+    obtain ⟨hNX, hsum1⟩ := ostrik_deg0_coeffs_of_prod h (m := 1) hv_deg hv_deg
+      (by rw [hfv]; simp only [d]; push_cast; nlinarith [s3_mul_s7, sq_s3, sq_s7])
     have hve : fc v v (k0e V) = 1 := (by rw [fc_unit, hv_dual]; simp)
-    rw [ostrik_mul_deg1_eq h hv_deg hv_deg, hve, show fc v v h.g = 0 by omega,
+    rw [ostrik_mul_deg1_eq h hv_deg hv_deg, hve, show fc v v h.g = 0 by omega, -- from hsum1
       show fc v v h.g2 = 0 by omega, hNX]
     simp only [Nat.cast_one, one_smul, Nat.cast_zero, zero_smul, add_zero]; rfl
   obtain ⟨gv, h_g_v, hgv_pos, hfgv⟩ := mul_invertible_left hfg (w := v)
@@ -1257,25 +1314,24 @@ theorem prop_ostrik_fusion_rules (h : OstrikCategoryInput V) :
   have hgv_deg := hdeg1 h.g_deg hgv_pos; have hg2v_deg := hdeg1 h.g2_deg hg2v_pos
   rw [hfv] at hfgv hfg2v
   have hvv_g0 (u : SC V) (hue : u ≠ e) (huX : u ≠ h.X) : fc v v u = 0 := by
-    have := congr_arg (fun x => b.repr x u) hvv
-    rw [repr_mul_basis, map_add, Finsupp.coe_add, Pi.add_apply, b.repr_self, b.repr_self,
-      single_eq_of_ne hue, single_eq_of_ne huX, add_zero] at this; exact_mod_cast this
+    have := congr_arg (fun x => b.repr x u) hvv; rw [repr_mul_basis] at this
+    simp only [map_add, Finsupp.add_apply, b.repr_self, single_eq_of_ne hue,
+      single_eq_of_ne huX, add_zero] at this; exact_mod_cast this
   have hne_v (u w : SC V) (hue : u ≠ e) (huX : u ≠ h.X) (hp : 0 < fc u v w) : w ≠ v := fun heq => by
     have := fc_dr v v u; rw [hv_dual] at this; have := hvv_g0 u hue huX; rw [heq] at hp; omega
-  have hgv_ne_v := hne_v h.g gv h.g_ne_unit h.g_ne_X hgv_pos
-  have hg2v_ne_v := hne_v h.g2 g2v h.g2_ne_unit h.g2_ne_X hg2v_pos
-  have hgv_ne_g2v : gv ≠ g2v := fun heq => by
+  have hgvv := hne_v h.g gv h.g_ne_unit h.g_ne_X hgv_pos
+  have hg2vv := hne_v h.g2 g2v h.g2_ne_unit h.g2_ne_X hg2v_pos
+  have hgvg2v : gv ≠ g2v := fun heq => by
     have h1 : b h.g2 * (b h.g * b v) = b h.g2 * (b h.g2 * b v) := (by rw [h_g_v, h_g2_v, heq])
     rw [← mul_assoc, ← mul_assoc, ostrik_g2_mul_g h, ostrik_g2_mul_g2 h,
-      ← SplitK0.one_eq_simpleBasis, one_mul, h_g_v] at h1; exact hgv_ne_v (b.injective h1.symm)
+      ← SplitK0.one_eq_simpleBasis, one_mul, h_g_v] at h1; exact hgvv (b.injective h1.symm)
   have hne_M (U : SC V) (hU : fpDim U = d) : U ≠ M := fun heq => hd_ne_M (by rw [← hU, heq, hfM])
-  have hv_ne_M := hne_M v hfv; have hgv_ne_M := hne_M gv hfgv; have hg2v_ne_M := hne_M g2v hfg2v
+  have hvM := hne_M v hfv; have hgvM := hne_M gv hfgv; have hg2vM := hne_M g2v hfg2v
   have hV3_eq : ({v, gv, g2v} : Finset (SC V)) = {V₁, V₂, V₃} :=
     Finset.eq_of_subset_of_card_le (fun U hU => by
       simp only [mem_insert, Finset.mem_singleton] at hU ⊢; rcases hU with hU | hU | hU
-      exacts [hU ▸ hv_mem, hU ▸ hmemV3 gv hgv_deg hgv_ne_M, hU ▸ hmemV3 g2v hg2v_deg hg2v_ne_M])
-      (by rw [finset_card_three h12 h13 h23,
-            finset_card_three hgv_ne_v.symm hg2v_ne_v.symm hgv_ne_g2v])
+      exacts [hU ▸ hv_mem, hU ▸ hmemV3 gv hgv_deg hgvM, hU ▸ hmemV3 g2v hg2v_deg hg2vM])
+      (by rw [finset_card_three h12 h13 h23, finset_card_three hgvv.symm hg2vv.symm hgvg2v])
   have hV1_in (S : SC V) (hS1 : h.deg S = 1) : S = M ∨ S = v ∨ S = gv ∨ S = g2v :=
     if hSM : S = M then Or.inl hSM else Or.inr <| by
       simpa only [← hV3_eq, mem_insert, Finset.mem_singleton] using
@@ -1297,56 +1353,13 @@ theorem prop_ostrik_fusion_rules (h : OstrikCategoryInput V) :
       ext S; simp only [mem_univ, Finset.mem_union, mem_insert, Finset.mem_singleton, true_iff]
       rcases hall8 S with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp,
       card_union_of_disjoint hdisj, finset_card_four h.g_ne_unit.symm h.g2_ne_unit.symm
-      h.X_ne_unit.symm h.g_ne_g2 h.g_ne_X h.g2_ne_X, finset_card_four hv_ne_M.symm hgv_ne_M.symm
-        hg2v_ne_M.symm hgv_ne_v.symm hg2v_ne_v.symm hgv_ne_g2v]
+      h.X_ne_unit.symm h.g_ne_g2 h.g_ne_X h.g2_ne_X,
+      finset_card_four hvM.symm hgvM.symm hg2vM.symm hgvv.symm hg2vv.symm hgvg2v]
   have hXM_v : b h.X * b M = b v + b gv + b g2v := by
     rw [hXM_eq, ← finset_sum_three h12 h13 h23, ← hV3_eq,
-      finset_sum_three hgv_ne_v.symm hg2v_ne_v.symm hgv_ne_g2v]
-  have hprod_X (A B : SC V) (hAd : h.deg A = 1) (hBd : h.deg B = 1)
-      (hAB : fpDim A * fpDim B = ((2 * 0 + 3 : ℕ) + √21) / 2) : b A * b B = b h.X := by
-    obtain ⟨hNX, hsum0⟩ := ostrik_deg0_coeffs_of_prod h (m := 0) hAd hBd hAB
-    rw [ostrik_mul_deg1_eq h hAd hBd, show fc A B (k0e V) = 0 by omega,
-      show fc A B h.g = 0 by omega, show fc A B h.g2 = 0 by omega, hNX]
-    simp only [Nat.cast_zero, zero_smul, zero_add, Nat.cast_one, one_smul]; rfl
-  have hMd : √3 * d = ((2 * 0 + 3 : ℕ) + √21) / 2 :=
-    (by simp only [d]; push_cast; nlinarith [s3_mul_s7, sq_s3])
-  have hMU_eq_X (U : SC V) (hUd : h.deg U = 1) (hUf : fpDim U = d) :
-      b M * b U = b h.X ∧ b U * b M = b h.X :=
-    ⟨hprod_X M U hM_deg hUd (by rw [hfM, hUf, hMd]),
-      hprod_X U M hUd hM_deg (by rw [hfM, hUf, mul_comm, hMd])⟩
-  have hMv := (hMU_eq_X v hv_deg hfv).1; have hvM := (hMU_eq_X v hv_deg hfv).2
-  have hV1_1 (A B : SC V) (hd : h.deg A + h.deg B = 1) (cM : ℕ) (hM : fc A B M = cM)
-      (hU : ∀ U, h.deg U = 1 → fpDim U = d → fc A B U = 1) :
-      b A * b B = (cM : ℤ) • b M + b v + b gv + b g2v := by
-    rw [basis_mul_eq_sum_of_supp A B {M, v, gv, g2v} (fun U hU' => by
-      by_contra hne; rcases hV1_in U ((h.deg_mul A B U (Nat.pos_of_ne_zero hne)).trans hd) with
-        rfl | rfl | rfl | rfl <;> exact hU' (by simp)),
-      finset_sum_four hv_ne_M.symm hgv_ne_M.symm hg2v_ne_M.symm hgv_ne_v.symm hg2v_ne_v.symm
-        hgv_ne_g2v, hM, hU v hv_deg hfv, hU gv hgv_deg hfgv, hU g2v hg2v_deg hfg2v]
-    simp only [Nat.cast_one, one_smul]; rfl
-  have hMX_v : b M * b h.X = b v + b gv + b g2v := by
-    have hNM : fc M h.X M = 0 := by
-      rw [show fc M h.X M = fc M M h.X by simpa [hM_dual] using fc_dl M h.X M]
-      have := congr_arg (fun x => b.repr x h.X) hMM_eq
-      rw [repr_mul_basis, map_add, map_add, Finsupp.coe_add, Finsupp.coe_add, Pi.add_apply,
-        Pi.add_apply, b.repr_self, b.repr_self, b.repr_self, single_eq_of_ne h.X_ne_unit,
-        single_eq_of_ne h.g_ne_X.symm, single_eq_of_ne h.g2_ne_X.symm] at this
-      exact_mod_cast (by simpa using this : (fc M M h.X : ℤ) = 0)
-    simpa only [Nat.cast_zero, zero_smul, zero_add] using
-      hV1_1 M h.X (by rw [hM_deg, h.X_deg, add_zero]) 0 hNM fun U hUd hUf => by
-        rw [show fc M h.X U = fc M U h.X by simpa [hM_dual] using fc_dl M h.X U]
-        exact fusionCoeff_of_mul_basis (hMU_eq_X U hUd hUf).1
-  have hXv : b h.X * b v = b M + b v + b gv + b g2v := by
-    simpa only [Nat.cast_one, one_smul] using hV1_1 h.X v (by rw [h.X_deg, hv_deg, zero_add]) 1
-      (by rw [← fc_dr M v h.X, hv_dual]; exact fusionCoeff_of_mul_basis hMv) fun U hUd hUf => by
-        rw [← fc_dr U v h.X, hv_dual]
-        exact (ostrik_deg0_coeffs_of_prod h (m := 1) hUd hv_deg (by rw [hUf, hfv, hd_sq])).1
-  have hvX : b v * b h.X = b M + b v + b gv + b g2v := by
-    simpa only [Nat.cast_one, one_smul] using hV1_1 v h.X (by rw [hv_deg, h.X_deg, add_zero]) 1
-      (by rw [show fc v h.X M = fc v M h.X by simpa [hv_dual] using fc_dl v h.X M]
-          exact fusionCoeff_of_mul_basis hvM) fun U hUd hUf => by
-        rw [show fc v h.X U = fc v U h.X by simpa [hv_dual] using fc_dl v h.X U]
-        exact (ostrik_deg0_coeffs_of_prod h (m := 1) hv_deg hUd (by rw [hfv, hUf, hd_sq])).1
+      finset_sum_three hgvv.symm hg2vv.symm hgvg2v]
+  obtain ⟨hMv, hvM, hMX_v, hXv, hvX⟩ := ostrik_fusion_V1_products h hM_deg hv_deg hgv_deg hg2v_deg
+    hfM hfv hfgv hfg2v hM_dual hv_dual hMM_eq hV1_in hvM hgvM hg2vM hgvv hg2vv hgvg2v
   obtain ⟨w, h_v_g, hvg_pos, hfw⟩ := mul_invertible_right hfg (w := v)
   have hw_eq_g2v : w = g2v := by
     rcases hV1_in w (by
@@ -1405,15 +1418,14 @@ private lemma mul_coeff (x y : OstrikVRing) (k : Fin 8) :
     (x * y).coeff k = ∑ i, ∑ j, x.coeff i * y.coeff j * (ostrikMult i j k : ℤ) := rfl
 instance : Ring OstrikVRing where
   nsmul := nsmulRec; zsmul := zsmulRec
-  add_assoc a b c := (by ext k; exact add_assoc _ _ _)
-  add_comm a b := (by ext k; exact add_comm _ _)
-  zero_add a := (by ext k; exact zero_add _); add_zero a := (by ext k; exact add_zero _)
+  add_assoc _ _ _ := (by ext; exact add_assoc _ _ _); add_comm _ _ := (by ext; exact add_comm _ _)
+  zero_add _ := (by ext; exact zero_add _); add_zero _ := (by ext; exact add_zero _)
   neg_add_cancel a := (by ext k; exact neg_add_cancel _)
   sub_eq_add_neg a b := (by ext k; exact sub_eq_add_neg _ _)
   zero_mul a := (by ext k; simp [mul_coeff, zero_coeff])
   mul_zero a := (by ext k; simp [mul_coeff, zero_coeff])
-  one_mul a := (by ext k; simp [mul_coeff, one_coeff, ostrikMult_zero.1])
-  mul_one a := (by ext k; simp [mul_coeff, one_coeff, ostrikMult_zero.2])
+  one_mul a := (by ext k; simp [mul_coeff, one_coeff, ostrikMult_zero.left])
+  mul_one a := (by ext k; simp [mul_coeff, one_coeff, ostrikMult_zero.right])
   left_distrib a b c := by
     ext k; simp only [mul_coeff, add_coeff, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
@@ -1424,16 +1436,13 @@ instance : Ring OstrikVRing where
     ext m; simp only [mul_coeff]
     trans ∑ i, ∑ j, ∑ k, a.coeff i * b.coeff j * c.coeff k *
         ((∑ x, ostrikMult i j x * ostrikMult x k m : ℕ) : ℤ)
-    · simp_rw [Finset.sum_mul, Nat.cast_sum, Nat.cast_mul, Finset.mul_sum]; rw [fin8_sum_rot]
-      refine (Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ =>
-        Finset.sum_comm).trans <| (fin8_sum_rot _).trans ?_
-      exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ =>
-        Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
-    · simp_rw [ostrikMult_assoc _ _ _ m, Finset.mul_sum, Finset.sum_mul, Nat.cast_sum,
-        Nat.cast_mul, Finset.mul_sum]
-      exact (Finset.sum_congr rfl fun _ _ => (fin8_sum_rot _).trans <|
-        Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ =>
-        Finset.sum_congr rfl fun _ _ => by ring).symm
+    · simp_rw [sum_mul, Nat.cast_sum, Nat.cast_mul, mul_sum]; rw [fin8_sum_rot]
+      refine (sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => Finset.sum_comm).trans <|
+        (fin8_sum_rot _).trans <| sum_congr rfl fun _ _ => sum_congr rfl fun _ _ =>
+          sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => by ring
+    · simp_rw [ostrikMult_assoc _ _ _ m, mul_sum, sum_mul, Nat.cast_sum, Nat.cast_mul, mul_sum]
+      exact (sum_congr rfl fun _ _ => (fin8_sum_rot _).trans <| sum_congr rfl fun _ _ =>
+        sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => by ring).symm
 /-- Non-commutativity of `OstrikVRing`: `V * g ≠ g * V` (`V * g = g²V` while `g * V = gV`). -/
 theorem noncommutative : basis 5 * basis 1 ≠ basis 1 * basis 5 := fun h => by
   have h7 := congr_arg (fun x : OstrikVRing => x.coeff 7) h; revert h7; decide
@@ -1455,22 +1464,17 @@ private lemma fpVal_mul (i j : Fin 8) :
   have hfp (x : Fin 8) : fpVal x = match (dimClass x).val with
       | 0 => 1 | 1 => (3 + √21) / 2 | 2 => √3 | _ => (√3 + √7) / 2 := (by fin_cases x <;> rfl)
   have hc := ostrikMult_class_sum i j
-  have hc1 : ostrikMult i j 0 + ostrikMult i j 1 + ostrikMult i j 2 = _ := congr_arg Prod.fst hc
-  have hc2 : ostrikMult i j 3 = _ := congr_arg (fun p => p.2.1) hc
-  have hc3 : ostrikMult i j 4 = _ := congr_arg (fun p => p.2.2.1) hc
-  have hc4 : ostrikMult i j 5 + ostrikMult i j 6 + ostrikMult i j 7 = _ :=
-    congr_arg (fun p => p.2.2.2) hc
+  have hc1 := congr_arg Prod.fst hc; have hc2 := congr_arg (fun p => p.snd.fst) hc
+  have hc3 := congr_arg (fun p => p.snd.snd.fst) hc
+  have hc4 := congr_arg (fun p => p.snd.snd.snd) hc; dsimp only at hc1 hc2 hc3 hc4
   rw [hfp i, hfp j, show ∑ k : Fin 8, (ostrikMult i j k : ℝ) * fpVal k =
       ((ostrikMult i j 0 + ostrikMult i j 1 + ostrikMult i j 2 : ℕ) : ℝ) * 1 +
       (ostrikMult i j 3 : ℝ) * ((3 + √21) / 2) + (ostrikMult i j 4 : ℝ) * √3 +
       ((ostrikMult i j 5 + ostrikMult i j 6 + ostrikMult i j 7 : ℕ) : ℝ) * ((√3 + √7) / 2) by
-    rw [Fin.sum_univ_eight]
-    change (ostrikMult i j 0 : ℝ) * 1 + (ostrikMult i j 1 : ℝ) * 1 + (ostrikMult i j 2 : ℝ) * 1 +
-      (ostrikMult i j 3 : ℝ) * ((3 + √21) / 2) + (ostrikMult i j 4 : ℝ) * √3 +
-      (ostrikMult i j 5 : ℝ) * ((√3 + √7) / 2) + (ostrikMult i j 6 : ℝ) * ((√3 + √7) / 2) +
-      (ostrikMult i j 7 : ℝ) * ((√3 + √7) / 2) = _; push_cast; ring, hc1, hc2, hc3, hc4]
-  clear hc hc1 hc2 hc3 hc4 hfp
-  generalize dimClass i = a; generalize dimClass j = b
+    rw [Fin.sum_univ_eight]; simp only [fpVal, Fin.val_zero, Fin.val_one,
+      show (2 : Fin 8).val = 2 from rfl, show (3 : Fin 8).val = 3 from rfl,
+      show (4 : Fin 8).val = 4 from rfl]; push_cast; ring, hc1, hc2, hc3, hc4]
+  clear hc hc1 hc2 hc3 hc4 hfp; generalize dimClass i = a; generalize dimClass j = b
   fin_cases a <;> fin_cases b <;> norm_num <;>
     (rw [← s3_mul_s7]; ring_nf; simp only [sq_s3, sq_s7]; ring)
 /-- The Frobenius–Perron character `OstrikVRing →+* ℝ`. -/
@@ -1480,12 +1484,9 @@ noncomputable def fpChar : OstrikVRing →+* ℝ where
   map_zero' := (by simp [zero_coeff])
   map_add' x y := (by simp only [add_coeff, Int.cast_add, add_mul, Finset.sum_add_distrib])
   map_mul' x y := by
-    simp only [mul_coeff, Int.cast_sum, Int.cast_mul, Int.cast_natCast]
-    simp_rw [Finset.sum_mul, Finset.mul_sum]; rw [fin8_sum_rot]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-    rw [show ∑ k, (x.coeff i : ℝ) * (y.coeff j : ℝ) * (ostrikMult i j k : ℝ) * fpVal k =
-      (x.coeff i : ℝ) * (y.coeff j : ℝ) * ∑ k, (ostrikMult i j k : ℝ) * fpVal k by
-      rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ => by ring, ← fpVal_mul]; ring
+    simp only [mul_coeff, Int.cast_sum, Int.cast_mul, Int.cast_natCast]; simp_rw [sum_mul, mul_sum]
+    rw [fin8_sum_rot]; refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
+    simp_rw [mul_assoc]; rw [← mul_sum, ← mul_sum, ← fpVal_mul]; ring
 /-- The Frobenius–Perron character of `OstrikVRing` sends `V = basis 5` to `(√3 + √7) / 2`. -/
 theorem fpChar_V : fpChar (basis 5) = (√3 + √7) / 2 := (by simp [fpChar, basis, fpVal])
 /-- `fpChar` is nonnegative on every basis element. -/

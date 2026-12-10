@@ -48,11 +48,6 @@ namespace Papers.arxiv_1004_0665
 
 attribute [local instance] Complex.isCyclotomicExtension_cyclotomicIntermediateField
 
-private noncomputable abbrev CF := Complex.cyclotomicIntermediateField
-private noncomputable abbrev cHom := Complex.cyclotomicRingHom
-private noncomputable abbrev nzFin {p : ℕ} (f : Fin p → ℂ) : Finset (Fin p) :=
-  Finset.univ.filter (fun i => f i ≠ 0)
-
 /-! ### 1. Dirichlet Circle Alignment & Concrete Cosine Bounds (`p = 11, 13`) -/
 
 /-- For any integer `p ≥ 3` and any angle `φ : ℝ`, there exists `r ∈ {1, ..., p - 1}` such that
@@ -108,29 +103,19 @@ lemma exists_unit_cos_ge {p : ℕ} (hp : 3 ≤ p) (φ : ℝ) :
     · refine ⟨1, le_refl 1, by omega, hcos_of_abs 1 1 ?_⟩
       rw [hn0] at hn_lt
       have h1 : (p : ℝ) * (1 - x) < 1 := by simpa using hn_lt
-      rw [abs_le]
+      have hrew : x + (1 : ℕ) / (p : ℝ) - (1 : ℤ) = ((p : ℝ) * (x - 1) + 1) / (p : ℝ) := by
+        push_cast; field_simp; ring
+      rw [abs_le, hrew]
       constructor
-      · have : -(1 : ℝ) ≤ (p : ℝ) * (x - 1) + 1 := by linarith
-        rw [show -(1 / (p : ℝ)) = (-1) / (p : ℝ) by ring,
-          show x + (1 : ℕ) / (p : ℝ) - (1 : ℤ) = ((p : ℝ) * (x - 1) + 1) / (p : ℝ) by
-            push_cast; field_simp; ring]
-        exact div_le_div_of_nonneg_right this hp_pos.le
-      · have : (p : ℝ) * (x - 1) + 1 ≤ 1 := by nlinarith
-        rw [show x + (1 : ℕ) / (p : ℝ) - (1 : ℤ) = ((p : ℝ) * (x - 1) + 1) / (p : ℝ) by
-            push_cast; field_simp; ring]
-        exact div_le_div_of_nonneg_right this hp_pos.le
+      · rw [← neg_div]; exact div_le_div_of_nonneg_right (by linarith) hp_pos.le
+      · exact div_le_div_of_nonneg_right (by nlinarith) hp_pos.le
     · refine ⟨n, Nat.pos_of_ne_zero hn0, hn_lt_p, hcos_of_abs n 1 ?_⟩
-      rw [abs_le]
+      have hrew : x + (n : ℝ) / (p : ℝ) - (1 : ℤ) = ((p : ℝ) * (x - 1) + (n : ℝ)) / (p : ℝ) := by
+        push_cast; field_simp; ring
+      rw [abs_le, hrew]
       constructor
-      · have : -(1 : ℝ) ≤ (p : ℝ) * (x - 1) + (n : ℝ) := by linarith
-        rw [show -(1 / (p : ℝ)) = (-1) / (p : ℝ) by ring,
-          show x + (n : ℝ) / (p : ℝ) - (1 : ℤ) = ((p : ℝ) * (x - 1) + (n : ℝ)) / (p : ℝ) by
-            push_cast; field_simp; ring]
-        exact div_le_div_of_nonneg_right this hp_pos.le
-      · have : (p : ℝ) * (x - 1) + (n : ℝ) ≤ 1 := by linarith
-        rw [show x + (n : ℝ) / (p : ℝ) - (1 : ℤ) = ((p : ℝ) * (x - 1) + (n : ℝ)) / (p : ℝ) by
-            push_cast; field_simp; ring]
-        exact div_le_div_of_nonneg_right this hp_pos.le
+      · rw [← neg_div]; exact div_le_div_of_nonneg_right (by linarith) hp_pos.le
+      · exact div_le_div_of_nonneg_right (by linarith) hp_pos.le
 
 /-- Elementary `cos` lower bound `cos(2π/11) ≥ 836/1000`. -/
 lemma cos_two_pi_div_11_ge : (836 / 1000 : ℝ) ≤ Real.cos (2 * Real.pi / 11) := by
@@ -144,7 +129,7 @@ private lemma sin_ge_of_unit {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
     x - x ^ 3 / 6 - x ^ 5 / 100 ≤ Real.sin x := by
   have hb := Real.sin_bound (x := x) (by rw [abs_of_nonneg hx0]; exact hx1)
   rw [abs_le, abs_of_nonneg hx0] at hb
-  linarith [hb.1]
+  linarith [hb.left]
 
 /-- Helper: concrete bounds on `2 cos(2π k / 11)` for `k = 1, 2, 3, 4, 5`. -/
 private lemma cos11_bounds :
@@ -277,7 +262,7 @@ lemma house_alpha13 :
     rcases hdvd with ⟨q, hq⟩
     have hz0 : z ^ 2 - z - 3 = 0 := by
       have hroot : Polynomial.aeval z (minpoly ℚ (a : ℂ)) = 0 :=
-        (Polynomial.mem_rootSet.mp hz).2
+        (Polynomial.mem_rootSet.mp hz).right
       have := congrArg (Polynomial.aeval z) hq
       simp only [map_sub, map_mul, map_pow, map_ofNat, Polynomial.aeval_X,
         hroot, zero_mul] at this
@@ -335,12 +320,12 @@ private lemma isGaloisConjugate_alpha13_of_quad {z : ℂ} (hz : z ^ 2 - z - 3 = 
     have hqpos : 0 < q.natDegree := by
       by_contra h; push Not at h
       have h0 : q.natDegree = 0 := Nat.le_zero.mp h
-      exact hnot.1 (Polynomial.isUnit_iff_degree_eq_zero.mpr
+      exact hnot.left (Polynomial.isUnit_iff_degree_eq_zero.mpr
         (by rw [Polynomial.degree_eq_natDegree hq0, h0]; rfl))
     have hrpos : 0 < r.natDegree := by
       by_contra h; push Not at h
       have h0 : r.natDegree = 0 := Nat.le_zero.mp h
-      exact hnot.2 (Polynomial.isUnit_iff_degree_eq_zero.mpr
+      exact hnot.right (Polynomial.isUnit_iff_degree_eq_zero.mpr
         (by rw [Polynomial.degree_eq_natDegree hr0, h0]; rfl))
     have hsum : q.natDegree + r.natDegree = 2 := by
       rw [← Polynomial.natDegree_mul hq0 hr0, ← hqr, hPdeg]
@@ -530,8 +515,8 @@ lemma exists_conj_S4_p11 {i₁ i₂ : Fin 11}
       simpa [ZMod.val_natCast, Nat.mod_eq_of_lt i₁.isLt] using congrArg ZMod.val h))
   let u₁ : (ZMod 11)ˣ := Units.mk0 ((i₁ : ℕ) : ZMod 11) hi1_ne
   have hu₁_inv : ((u₁⁻¹ : (ZMod 11)ˣ) : ZMod 11) * ((i₁ : ℕ) : ZMod 11) = 1 := by
-    change ((u₁⁻¹ : (ZMod 11)ˣ) : ZMod 11) * (u₁ : ZMod 11) = 1
-    rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
+    rw [show ((i₁ : ℕ) : ZMod 11) = (u₁ : ZMod 11) from rfl, ← Units.val_mul, inv_mul_cancel,
+      Units.val_one]
   set r : ZMod 11 := (u₁⁻¹ : (ZMod 11)ˣ) * ((i₂ : ℕ) : ZMod 11)
   have hr_ne0 : r ≠ 0 := by
     intro h0
@@ -576,21 +561,95 @@ lemma exists_conj_S4_p11 {i₁ i₂ : Fin 11}
     rw [hS4, map_add, cHom_zeta_pair, cHom_zeta_pair, h1', h2']
     simp only [Complex.add_re, Complex.ofReal_re]
     rw [hcos_fold (a : ZMod 11), hcos_fold ((a : ZMod 11) * r)]
+  obtain ⟨hc1, hc2, hc3l, hc3u, hc4, hc5⟩ := hcos
   constructor
   · rcases fold11_pos_orbit r hr_ne0 hf_ne1 with
       ⟨a, ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩⟩
-    · refine ⟨a * u₁⁻¹, ?_⟩; rw [hpick a, h1, h2]; norm_num; linarith [hcos.1, hcos.2.1]
-    · refine ⟨a * u₁⁻¹, ?_⟩; rw [hpick a, h1, h2]; norm_num; linarith [hcos.1, hcos.2.1]
-    · refine ⟨a * u₁⁻¹, ?_⟩; rw [hpick a, h1, h2]; norm_num; linarith [hcos.1, hcos.2.2.1]
-    · refine ⟨a * u₁⁻¹, ?_⟩; rw [hpick a, h1, h2]; norm_num; linarith [hcos.1, hcos.2.2.1]
+    · refine ⟨a * u₁⁻¹, ?_⟩; rw [hpick a, h1, h2]; norm_num; linarith
+    · refine ⟨a * u₁⁻¹, ?_⟩; rw [hpick a, h1, h2]; norm_num; linarith
+    · refine ⟨a * u₁⁻¹, ?_⟩; rw [hpick a, h1, h2]; norm_num; linarith
+    · refine ⟨a * u₁⁻¹, ?_⟩; rw [hpick a, h1, h2]; norm_num; linarith
   · rcases fold11_neg_orbit r hr_ne0 hf_ne1 with
       ⟨a, ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩⟩
-    · refine ⟨a * u₁⁻¹, ?_⟩; rw [hpick a, h1, h2]; norm_num; linarith [hcos.2.2.2.1, hcos.2.2.2.2.2]
-    · refine ⟨a * u₁⁻¹, ?_⟩; rw [hpick a, h1, h2]; norm_num; linarith [hcos.2.2.2.1, hcos.2.2.2.2.2]
-    · refine ⟨a * u₁⁻¹, ?_⟩; rw [hpick a, h1, h2]; norm_num
-      linarith [hcos.2.2.2.2.1, hcos.2.2.2.2.2]
-    · refine ⟨a * u₁⁻¹, ?_⟩; rw [hpick a, h1, h2]; norm_num
-      linarith [hcos.2.2.2.2.1, hcos.2.2.2.2.2]
+    · refine ⟨a * u₁⁻¹, ?_⟩; rw [hpick a, h1, h2]; norm_num; linarith
+    · refine ⟨a * u₁⁻¹, ?_⟩; rw [hpick a, h1, h2]; norm_num; linarith
+    · refine ⟨a * u₁⁻¹, ?_⟩; rw [hpick a, h1, h2]; norm_num; linarith
+    · refine ⟨a * u₁⁻¹, ?_⟩; rw [hpick a, h1, h2]; norm_num; linarith
+
+private lemma p13_cos_fold (x : ZMod 13) :
+    Real.cos (2 * Real.pi * (x.val : ℕ) / (13 : ℕ)) =
+      Real.cos (2 * Real.pi * (fold13 x : ℕ) / 13) := by
+  simp only [fold13, Nat.cast_ofNat]
+  split_ifs with hle
+  · rfl
+  · have hlt : x.val < 13 := ZMod.val_lt x
+    have hsub : 2 * Real.pi * ((13 - x.val : ℕ) : ℝ) / 13 =
+        2 * Real.pi - 2 * Real.pi * (x.val : ℝ) / 13 := by
+      rw [Nat.cast_sub hlt.le]; push_cast; ring
+    rw [hsub, Real.cos_two_pi_sub]
+
+private lemma p13_fold_ne_of_ne_pm (u₁ : (ZMod 13)ˣ) (x y : Fin 13) (hxy : x ≠ y)
+    (hxny : x ≠ -y) :
+    fold13 ((u₁⁻¹ : (ZMod 13)ˣ) * ((x : ℕ) : ZMod 13)) ≠
+      fold13 ((u₁⁻¹ : (ZMod 13)ˣ) * ((y : ℕ) : ZMod 13)) := by
+  intro heq
+  set ux : ZMod 13 := (u₁⁻¹ : (ZMod 13)ˣ) * ((x : ℕ) : ZMod 13)
+  set uy : ZMod 13 := (u₁⁻¹ : (ZMod 13)ˣ) * ((y : ℕ) : ZMod 13)
+  rcases fold13_eq_iff ux uy heq with h | h
+  · have hm : ((x : ℕ) : ZMod 13) = ((y : ℕ) : ZMod 13) := by
+      have := congrArg (fun t => (u₁ : ZMod 13) * t) h
+      simp only [ux, uy, ← mul_assoc, Units.mul_inv, one_mul] at this
+      exact this
+    exact hxy (Fin.ext (by
+      simpa [ZMod.val_natCast, Nat.mod_eq_of_lt x.isLt, Nat.mod_eq_of_lt y.isLt] using
+        congrArg ZMod.val hm))
+  · have hm : ((x : ℕ) : ZMod 13) = -((y : ℕ) : ZMod 13) := by
+      have := congrArg (fun t => (u₁ : ZMod 13) * t) h
+      simp only [ux, uy, mul_neg, ← mul_assoc, Units.mul_inv, one_mul] at this
+      exact this
+    have h0 : ((x : ℕ) : ZMod 13) + ((y : ℕ) : ZMod 13) = 0 := by rw [hm]; ring
+    have hmod : (x.val + y.val) % 13 = 0 := by
+      have := congrArg ZMod.val h0
+      simpa [ZMod.val_add, ZMod.val_natCast, Nat.mod_eq_of_lt x.isLt, Nat.mod_eq_of_lt y.isLt]
+        using this
+    exact hxny (Fin.ext (by
+      have hny : ((-y : Fin 13) : ℕ) = (13 - y.val) % 13 := rfl
+      rw [hny]; omega))
+
+private lemma p13_nonqr_cos_abs_ge {r₂ r₃ : ZMod 13} (hr2 : r₂ ≠ 0) (hr3 : r₃ ≠ 0)
+    (hf2 : fold13 r₂ ≠ 1) (hf3 : fold13 r₃ ≠ 1) (hf23 : fold13 r₂ ≠ fold13 r₃)
+    (hqr : ¬((fold13 r₂ = 3 ∧ fold13 r₃ = 4) ∨ (fold13 r₂ = 4 ∧ fold13 r₃ = 3))) :
+    ∃ a : (ZMod 13)ˣ, (76 / 33 : ℝ) ≤
+      |2 * Real.cos (2 * Real.pi * (fold13 (a : ZMod 13) : ℕ) / 13) +
+       2 * Real.cos (2 * Real.pi * (fold13 ((a : ZMod 13) * r₂) : ℕ) / 13) +
+       2 * Real.cos (2 * Real.pi * (fold13 ((a : ZMod 13) * r₃) : ℕ) / 13)| := by
+  obtain ⟨hc1, hc2, hc3l, hc3u, hc4, hc5, hc6⟩ := cos13_bounds
+  rcases fold13_nonqr_orbit r₂ r₃ hr2 hr3 hf2 hf3 hf23 hqr with ⟨a, ha⟩
+  refine ⟨a, ?_⟩
+  set f1 := fold13 (a : ZMod 13)
+  set f2 := fold13 ((a : ZMod 13) * r₂)
+  set f3 := fold13 ((a : ZMod 13) * r₃)
+  have hdisj : f1 ≠ f2 ∧ f1 ≠ f3 ∧ f2 ≠ f3 := by
+    have hcard3 : ({f1, f2, f3} : Finset ℕ).card = 3 := by
+      rcases ha with h | h | h <;> rw [h] <;> decide
+    refine ⟨?_, ?_, ?_⟩
+    · intro hxy; rw [hxy] at hcard3
+      have : ({f2, f2, f3} : Finset ℕ) = {f2, f3} := by ext; simp
+      rw [this] at hcard3; have := Finset.card_le_two (a := f2) (b := f3); omega
+    · intro hxz; rw [hxz] at hcard3
+      have : ({f3, f2, f3} : Finset ℕ) = {f3, f2} := by ext; simp [or_comm]
+      rw [this] at hcard3; have := Finset.card_le_two (a := f3) (b := f2); omega
+    · intro hyz; rw [hyz] at hcard3
+      have : ({f1, f3, f3} : Finset ℕ) = {f1, f3} := by ext; simp
+      rw [this] at hcard3; have := Finset.card_le_two (a := f1) (b := f3); omega
+  rcases hdisj with ⟨hd12, hd13, hd23⟩
+  have hsum_eq : ∀ g : ℕ → ℝ, g f1 + g f2 + g f3 = ∑ t ∈ ({f1, f2, f3} : Finset ℕ), g t := fun g =>
+    by rw [Finset.sum_insert (by simp [hd12, hd13]), Finset.sum_pair hd23]; ring
+  rw [hsum_eq (fun t => 2 * Real.cos (2 * Real.pi * (t : ℕ) / 13))]
+  rcases ha with h | h | h <;> rw [h, Finset.sum_insert (by decide), Finset.sum_pair (by decide)]
+  · rw [abs_of_nonneg (by norm_num; linarith)]; norm_num; linarith
+  · rw [abs_of_nonpos (by norm_num; linarith)]; norm_num; linarith
+  · rw [abs_of_nonpos (by norm_num; linarith)]; norm_num; linarith
 
 /-- For `p = 13` and any 3 distinct symmetric pairs `{±i₁}, {±i₂}, {±i₃}` of nonzero residues
 mod `13`, the 6-term sum `S₆ = ∑_{m=1}^3 (ζ^{i_m} + ζ^{-i_m})` either has `house S₆ ≥ 76 / 33`,
@@ -608,36 +667,22 @@ lemma p13_six_term_classification {i₁ i₂ i₃ : Fin 13}
       IsGaloisConjugate (-S₆) ((((1 + Real.sqrt 13) / 2 : ℝ) : ℂ)) := by
   intro ζ S₆
   have : Fact (Nat.Prime 13) := ⟨by decide⟩
-  have hcos := cos13_bounds
-  have hcos_fold : ∀ x : ZMod 13,
-      Real.cos (2 * Real.pi * (x.val : ℕ) / (13 : ℕ)) =
-        Real.cos (2 * Real.pi * (fold13 x : ℕ) / 13) := fun x => by
-    simp only [fold13, Nat.cast_ofNat]
-    split_ifs with hle
-    · rfl
-    · have hlt : x.val < 13 := ZMod.val_lt x
-      have hsub : 2 * Real.pi * ((13 - x.val : ℕ) : ℝ) / 13 =
-          2 * Real.pi - 2 * Real.pi * (x.val : ℝ) / 13 := by
-        rw [Nat.cast_sub hlt.le]; push_cast; ring
-      rw [hsub, Real.cos_two_pi_sub]
   have hS6_alg : IsAlgebraic ℚ S₆ := by
-    have hci : IsCyclotomicInt S₆ := by
-      have hz : IsRootOfUnity ζ := isRootOfUnity_zeta (by norm_num)
-      exact (((IsCyclotomicInt.of_isRootOfUnity (hz.pow _)).add
-        (IsCyclotomicInt.of_isRootOfUnity (hz.pow _))).add
-        ((IsCyclotomicInt.of_isRootOfUnity (hz.pow _)).add
-        (IsCyclotomicInt.of_isRootOfUnity (hz.pow _)))).add
-        ((IsCyclotomicInt.of_isRootOfUnity (hz.pow _)).add
-        (IsCyclotomicInt.of_isRootOfUnity (hz.pow _)))
-    exact hci.isAlgebraic
+    have hz : IsRootOfUnity ζ := isRootOfUnity_zeta (by norm_num)
+    exact ((((IsCyclotomicInt.of_isRootOfUnity (hz.pow _)).add
+      (IsCyclotomicInt.of_isRootOfUnity (hz.pow _))).add
+      ((IsCyclotomicInt.of_isRootOfUnity (hz.pow _)).add
+      (IsCyclotomicInt.of_isRootOfUnity (hz.pow _)))).add
+      ((IsCyclotomicInt.of_isRootOfUnity (hz.pow _)).add
+      (IsCyclotomicInt.of_isRootOfUnity (hz.pow _)))).isAlgebraic
   have hi1_ne : ((i₁ : ℕ) : ZMod 13) ≠ 0 := by
     intro h
     exact h1 (Fin.ext (by
       simpa [ZMod.val_natCast, Nat.mod_eq_of_lt i₁.isLt] using congrArg ZMod.val h))
   let u₁ : (ZMod 13)ˣ := Units.mk0 ((i₁ : ℕ) : ZMod 13) hi1_ne
   have hu₁_inv : ((u₁⁻¹ : (ZMod 13)ˣ) : ZMod 13) * ((i₁ : ℕ) : ZMod 13) = 1 := by
-    change ((u₁⁻¹ : (ZMod 13)ˣ) : ZMod 13) * (u₁ : ZMod 13) = 1
-    rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
+    rw [show ((i₁ : ℕ) : ZMod 13) = (u₁ : ZMod 13) from rfl, ← Units.val_mul, inv_mul_cancel,
+      Units.val_one]
   set r₂ : ZMod 13 := (u₁⁻¹ : (ZMod 13)ˣ) * ((i₂ : ℕ) : ZMod 13)
   set r₃ : ZMod 13 := (u₁⁻¹ : (ZMod 13)ˣ) * ((i₃ : ℕ) : ZMod 13)
   have hpick : ∀ (a : (ZMod 13)ˣ),
@@ -651,127 +696,58 @@ lemma p13_six_term_classification {i₁ i₂ i₃ : Fin 13}
         (a : ZMod 13) * r₂ := by rw [Units.val_mul, mul_assoc]
     have h3' : ((a * u₁⁻¹ : (ZMod 13)ˣ) : ZMod 13) * ((i₃ : ℕ) : ZMod 13) =
         (a : ZMod 13) * r₃ := by rw [Units.val_mul, mul_assoc]
-    change (cHom 13 (a * u₁⁻¹) ((ζ ^ (i₁ : ℕ) + ζ ^ ((-i₁ : Fin 13) : ℕ)) +
-      (ζ ^ (i₂ : ℕ) + ζ ^ ((-i₂ : Fin 13) : ℕ)) +
-      (ζ ^ (i₃ : ℕ) + ζ ^ ((-i₃ : Fin 13) : ℕ)))).re = _
+    dsimp only [S₆]
     rw [map_add, map_add, cHom_zeta_pair, cHom_zeta_pair, cHom_zeta_pair, h1', h2', h3']
     simp only [Complex.add_re, Complex.ofReal_re]
-    rw [hcos_fold (a : ZMod 13), hcos_fold ((a : ZMod 13) * r₂), hcos_fold ((a : ZMod 13) * r₃)]
-  have hhouse_of_a : ∀ (a : (ZMod 13)ˣ),
-      (76 / 33 : ℝ) ≤ |(cHom 13 (a * u₁⁻¹) S₆).re| → (76 / 33 : ℝ) ≤ house S₆ := fun a h => by
-    calc (76 / 33 : ℝ) ≤ |(cHom 13 (a * u₁⁻¹) S₆).re| := h
-      _ ≤ ‖cHom 13 (a * u₁⁻¹) S₆‖ := Complex.abs_re_le_norm _
-      _ ≤ house S₆ := norm_le_house hS6_alg (cyclotomicRingHom_mem_rootSet _ hS6_alg)
-  have hfold_ne : ∀ (x y : Fin 13), x ≠ y → x ≠ -y →
-      fold13 ((u₁⁻¹ : (ZMod 13)ˣ) * ((x : ℕ) : ZMod 13)) ≠
-        fold13 ((u₁⁻¹ : (ZMod 13)ˣ) * ((y : ℕ) : ZMod 13)) := by
-    intro x y hxy hxny heq
-    set ux : ZMod 13 := (u₁⁻¹ : (ZMod 13)ˣ) * ((x : ℕ) : ZMod 13)
-    set uy : ZMod 13 := (u₁⁻¹ : (ZMod 13)ˣ) * ((y : ℕ) : ZMod 13)
-    rcases fold13_eq_iff ux uy heq with h | h
-    · have hm : ((x : ℕ) : ZMod 13) = ((y : ℕ) : ZMod 13) := by
-        have := congrArg (fun t => (u₁ : ZMod 13) * t) h
-        simp only [ux, uy, ← mul_assoc, Units.mul_inv, one_mul] at this
-        exact this
-      exact hxy (Fin.ext (by
-        simpa [ZMod.val_natCast, Nat.mod_eq_of_lt x.isLt, Nat.mod_eq_of_lt y.isLt] using
-          congrArg ZMod.val hm))
-    · have hm : ((x : ℕ) : ZMod 13) = -((y : ℕ) : ZMod 13) := by
-        have := congrArg (fun t => (u₁ : ZMod 13) * t) h
-        simp only [ux, uy, mul_neg, ← mul_assoc, Units.mul_inv, one_mul] at this
-        exact this
-      have h0 : ((x : ℕ) : ZMod 13) + ((y : ℕ) : ZMod 13) = 0 := by rw [hm]; ring
-      have hmod : (x.val + y.val) % 13 = 0 := by
-        have := congrArg ZMod.val h0
-        simpa [ZMod.val_add, ZMod.val_natCast, Nat.mod_eq_of_lt x.isLt, Nat.mod_eq_of_lt y.isLt]
-          using this
-      exact hxny (Fin.ext (by
-        have hny : ((-y : Fin 13) : ℕ) = (13 - y.val) % 13 := rfl
-        rw [hny]; omega))
+    rw [p13_cos_fold (a : ZMod 13), p13_cos_fold ((a : ZMod 13) * r₂),
+      p13_cos_fold ((a : ZMod 13) * r₃)]
   have hf1 : fold13 ((u₁⁻¹ : (ZMod 13)ˣ) * ((i₁ : ℕ) : ZMod 13)) = 1 := by
     rw [hu₁_inv]; exact fold13_one
   have hr2_ne0 : r₂ ≠ 0 := by
     intro h0
     have hm : ((i₂ : ℕ) : ZMod 13) = 0 := by
       have := congrArg (fun t => (u₁ : ZMod 13) * t) h0
-      simp only [r₂, ← mul_assoc, Units.mul_inv, one_mul, mul_zero] at this
-      exact this
+      simp only [r₂, ← mul_assoc, Units.mul_inv, one_mul, mul_zero] at this; exact this
     exact h2 (Fin.ext (by
       simpa [ZMod.val_natCast, Nat.mod_eq_of_lt i₂.isLt] using congrArg ZMod.val hm))
   have hr3_ne0 : r₃ ≠ 0 := by
     intro h0
     have hm : ((i₃ : ℕ) : ZMod 13) = 0 := by
       have := congrArg (fun t => (u₁ : ZMod 13) * t) h0
-      simp only [r₃, ← mul_assoc, Units.mul_inv, one_mul, mul_zero] at this
-      exact this
+      simp only [r₃, ← mul_assoc, Units.mul_inv, one_mul, mul_zero] at this; exact this
     exact h3 (Fin.ext (by
       simpa [ZMod.val_natCast, Nat.mod_eq_of_lt i₃.isLt] using congrArg ZMod.val hm))
-  have hf2_ne1 : fold13 r₂ ≠ 1 := hf1 ▸ (hfold_ne i₁ i₂ h12 h12n).symm
-  have hf3_ne1 : fold13 r₃ ≠ 1 := hf1 ▸ (hfold_ne i₁ i₃ h13 h13n).symm
-  have hf23 : fold13 r₂ ≠ fold13 r₃ := hfold_ne i₂ i₃ h23 h23n
+  have hf2_ne1 : fold13 r₂ ≠ 1 := hf1 ▸ (p13_fold_ne_of_ne_pm u₁ i₁ i₂ h12 h12n).symm
+  have hf3_ne1 : fold13 r₃ ≠ 1 := hf1 ▸ (p13_fold_ne_of_ne_pm u₁ i₁ i₃ h13 h13n).symm
+  have hf23 : fold13 r₂ ≠ fold13 r₃ := p13_fold_ne_of_ne_pm u₁ i₂ i₃ h23 h23n
   by_cases hqr : (fold13 r₂ = 3 ∧ fold13 r₃ = 4) ∨ (fold13 r₂ = 4 ∧ fold13 r₃ = 3)
   · right
     have hneg_conj : IsGaloisConjugate (-S₆) (-(cHom 13 u₁⁻¹ S₆)) := by
-      have hmap := isGaloisConjugate_cyclotomicRingHom u₁⁻¹ hS6_alg.neg
-      simpa [map_neg] using hmap
+      simpa [map_neg] using isGaloisConjugate_cyclotomicRingHom u₁⁻¹ hS6_alg.neg
     have heq_qr : cHom 13 u₁⁻¹ S₆ = ζ ^ 1 + ζ ^ 12 + ζ ^ 3 + ζ ^ 10 + ζ ^ 4 + ζ ^ 9 := by
       have hpair_nz : ∀ x : ZMod 13, x ≠ 0 →
           ((2 * Real.cos (2 * Real.pi * (x.val : ℕ) / (13 : ℕ)) : ℝ) : ℂ) =
             ζ ^ (fold13 x) + ζ ^ (13 - fold13 x) := fun x hx => by
-        rw [hcos_fold x]
+        rw [p13_cos_fold x]
         have hfpos := fold13_pos_lt x hx
-        set j : Fin 13 := ⟨fold13 x, hfpos.2⟩
+        set j : Fin 13 := ⟨fold13 x, hfpos.right⟩
         have h1' := zeta_fin_add_neg j
         have hneg_j : ((-j : Fin 13) : ℕ) = 13 - fold13 x := by
+          -- Unfold `Fin 13` negation modulo `13`
           change (13 - fold13 x) % 13 = 13 - fold13 x
           exact Nat.mod_eq_of_lt (by omega)
         rw [hneg_j] at h1'; simpa using h1'.symm
-      change cHom 13 u₁⁻¹ ((ζ ^ (i₁ : ℕ) + ζ ^ ((-i₁ : Fin 13) : ℕ)) +
-        (ζ ^ (i₂ : ℕ) + ζ ^ ((-i₂ : Fin 13) : ℕ)) +
-        (ζ ^ (i₃ : ℕ) + ζ ^ ((-i₃ : Fin 13) : ℕ))) = _
-      rw [map_add, map_add, cHom_zeta_pair, cHom_zeta_pair, cHom_zeta_pair, hu₁_inv]
-      rw [hpair_nz 1 one_ne_zero, hpair_nz r₂ hr2_ne0, hpair_nz r₃ hr3_ne0, fold13_one]
+      dsimp only [S₆]
+      rw [map_add, map_add, cHom_zeta_pair, cHom_zeta_pair, cHom_zeta_pair, hu₁_inv,
+        hpair_nz 1 one_ne_zero, hpair_nz r₂ hr2_ne0, hpair_nz r₃ hr3_ne0, fold13_one]
       rcases hqr with ⟨h2e, h3e⟩ | ⟨h2e, h3e⟩ <;> rw [h2e, h3e] <;> ring
     rw [heq_qr] at hneg_conj
     exact hneg_conj.trans isGaloisConjugate_neg_qr13
   · left
-    rcases fold13_nonqr_orbit r₂ r₃ hr2_ne0 hr3_ne0 hf2_ne1 hf3_ne1 hf23 hqr with ⟨a, ha⟩
-    apply hhouse_of_a a
-    rw [hpick a]
-    set f1 := fold13 (a : ZMod 13)
-    set f2 := fold13 ((a : ZMod 13) * r₂)
-    set f3 := fold13 ((a : ZMod 13) * r₃)
-    have hdisj : f1 ≠ f2 ∧ f1 ≠ f3 ∧ f2 ≠ f3 := by
-      have hcard3 : ({f1, f2, f3} : Finset ℕ).card = 3 := by
-        rcases ha with h | h | h <;> rw [h] <;> decide
-      have : ∀ x y z : ℕ, ({x, y, z} : Finset ℕ).card = 3 → x ≠ y ∧ x ≠ z ∧ y ≠ z := by
-        intro x y z hc
-        refine ⟨?_, ?_, ?_⟩
-        · intro hxy; subst hxy
-          have : ({x, x, z} : Finset ℕ) = {x, z} := by ext; simp
-          rw [this] at hc; have := Finset.card_le_two (a := x) (b := z); omega
-        · intro hxz; subst hxz
-          have : ({x, y, x} : Finset ℕ) = {x, y} := by ext; simp [or_comm]
-          rw [this] at hc; have := Finset.card_le_two (a := x) (b := y); omega
-        · intro hyz; subst hyz
-          have : ({x, y, y} : Finset ℕ) = {x, y} := by ext; simp
-          rw [this] at hc; have := Finset.card_le_two (a := x) (b := y); omega
-      exact this f1 f2 f3 hcard3
-    have hsum_eq : ∀ g : ℕ → ℝ, g f1 + g f2 + g f3 = ∑ t ∈ ({f1, f2, f3} : Finset ℕ), g t := by
-      intro g
-      rw [Finset.sum_insert (by simp [hdisj.1, hdisj.2.1]), Finset.sum_pair hdisj.2.2]; ring
-    rw [hsum_eq (fun t => 2 * Real.cos (2 * Real.pi * (t : ℕ) / 13))]
-    rcases ha with h | h | h <;> rw [h]
-    · rw [Finset.sum_insert (by decide), Finset.sum_pair (by decide)]
-      rw [abs_of_nonneg (by norm_num; linarith [hcos.1, hcos.2.1, hcos.2.2.1])]
-      norm_num; linarith [hcos.1, hcos.2.1, hcos.2.2.1]
-    · rw [Finset.sum_insert (by decide), Finset.sum_pair (by decide)]
-      rw [abs_of_nonpos (by norm_num; linarith [hcos.2.2.2.1, hcos.2.2.2.2.2.1, hcos.2.2.2.2.2.2])]
-      norm_num; linarith [hcos.2.2.2.1, hcos.2.2.2.2.2.1, hcos.2.2.2.2.2.2]
-    · rw [Finset.sum_insert (by decide), Finset.sum_pair (by decide)]
-      rw [abs_of_nonpos
-        (by norm_num; linarith [hcos.2.2.2.2.1, hcos.2.2.2.2.2.1, hcos.2.2.2.2.2.2])]
-      norm_num; linarith [hcos.2.2.2.2.1, hcos.2.2.2.2.2.1, hcos.2.2.2.2.2.2]
+    obtain ⟨a, ha⟩ := p13_nonqr_cos_abs_ge hr2_ne0 hr3_ne0 hf2_ne1 hf3_ne1 hf23 hqr
+    calc (76 / 33 : ℝ) ≤ |(cHom 13 (a * u₁⁻¹) S₆).re| := by rw [hpick a]; exact ha
+      _ ≤ ‖cHom 13 (a * u₁⁻¹) S₆‖ := Complex.abs_re_le_norm _
+      _ ≤ house S₆ := norm_le_house hS6_alg (cyclotomicRingHom_mem_rootSet _ hS6_alg)
 
 /-! ### 3. Symmetric Support Decompositions & Cassels Pair Bound -/
 
@@ -781,6 +757,7 @@ lemma neg_ne_self_of_odd_prime {p : ℕ} [NeZero p] (hp : p.Prime) (hp2 : p ≠ 
   intro heq
   have h2i : (i : ℕ) + (i : ℕ) = p := by
     have hneg : ((-i : Fin p) : ℕ) = p - (i : ℕ) := by
+      -- Unfold `Fin p` negation modulo `p`
       change (p - (i : ℕ)) % p = p - (i : ℕ)
       exact Nat.mod_eq_of_lt (by
         have := i.isLt; have := Nat.pos_of_ne_zero (Fin.val_ne_of_ne hi); omega)
@@ -796,9 +773,10 @@ lemma card_even_of_symm_not_mem_zero {p : ℕ} [NeZero p] (hp : p.Prime) (hp2 : 
   have hdisj : Disjoint Spos (Spos.image (-·)) := by
     rw [Finset.disjoint_left]; intro x hx1 hx2
     rcases Finset.mem_image.mp hx2 with ⟨y, hy, rfl⟩
-    have h1 := (Finset.mem_filter.mp hx1).2; have h2 := (Finset.mem_filter.mp hy).2
-    have hy0 : y ≠ 0 := fun h => h0 (h ▸ (Finset.mem_filter.mp hy).1)
+    have h1 := (Finset.mem_filter.mp hx1).right; have h2 := (Finset.mem_filter.mp hy).right
+    have hy0 : y ≠ 0 := fun h => h0 (h ▸ (Finset.mem_filter.mp hy).left)
     have hny : ((-y : Fin p) : ℕ) = p - (y : ℕ) := by
+      -- Unfold `Fin p` negation modulo `p`
       change (p - (y : ℕ)) % p = p - (y : ℕ)
       exact Nat.mod_eq_of_lt (by have := Nat.pos_of_ne_zero (Fin.val_ne_of_ne hy0); omega)
     rw [hny] at h1; omega
@@ -808,6 +786,7 @@ lemma card_even_of_symm_not_mem_zero {p : ℕ} [NeZero p] (hp : p.Prime) (hp2 : 
       have hx0 : x ≠ 0 := fun h => h0 (h ▸ hx)
       have hne := neg_ne_self_of_odd_prime hp hp2 hx0
       have hnx_val : ((-x : Fin p) : ℕ) = p - (x : ℕ) := by
+        -- Unfold `Fin p` negation modulo `p`
         change (p - (x : ℕ)) % p = p - (x : ℕ)
         exact Nat.mod_eq_of_lt (by have := Nat.pos_of_ne_zero (Fin.val_ne_of_ne hx0); omega)
       have hx_ne : (x : ℕ) ≠ p - (x : ℕ) := fun h => hne (Fin.ext (by omega))
@@ -816,9 +795,9 @@ lemma card_even_of_symm_not_mem_zero {p : ℕ} [NeZero p] (hp : p.Prime) (hp2 : 
       · exact Finset.mem_union_right _ (Finset.mem_image.mpr
           ⟨-x, Finset.mem_filter.mpr ⟨hsymm x hx, by rw [hnx_val]; omega⟩, neg_neg x⟩)
     · intro hx; rcases Finset.mem_union.mp hx with h | h
-      · exact (Finset.mem_filter.mp h).1
+      · exact (Finset.mem_filter.mp h).left
       · rcases Finset.mem_image.mp h with ⟨y, hy, rfl⟩
-        exact hsymm y (Finset.mem_filter.mp hy).1
+        exact hsymm y (Finset.mem_filter.mp hy).left
   rw [hunion, Finset.card_union_of_disjoint hdisj,
     Finset.card_image_of_injective _ neg_injective]
   exact ⟨Spos.card, rfl⟩
@@ -843,14 +822,14 @@ lemma cassels_ordered_pair_bound {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hndvd 
     ((p - (Finset.univ.filter (fun i => α i ≠ 0)).card : ℕ) : ℝ) * S_M + D ≤
       ((p - 1 : ℕ) : ℝ) * normTrace β := by
   have hci : ∀ i : Fin p, IsCyclotomicInt (α i) := fun i =>
-    isCyclotomicInt_iff.mpr ⟨(hα i).1, M, hM, (hα i).2⟩
+    isCyclotomicInt_iff.mpr ⟨(hα i).left, M, hM, (hα i).right⟩
   have hceq1 := cassels_eq_one hp hM hndvd (isPrimitiveRoot_zeta hp.pos) hα
   rw [← hβsum] at hceq1
   have hdiff_lb : ∑ i ∈ nzFin α, ∑ j ∈ nzFin α, (if α i ≠ α j then (1 : ℝ) else 0) ≤
       ∑ i ∈ nzFin α, ∑ j ∈ nzFin α, normTrace (α i - α j) := by
     refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => ?_
     split_ifs with hne
-    · exact one_le_normTrace_of_ne_zero ((hα i).1.sub (hα j).1) (sub_ne_zero.mpr hne)
+    · exact one_le_normTrace_of_ne_zero ((hα i).left.sub (hα j).left) (sub_ne_zero.mpr hne)
     · exact normTrace_nonneg _
   have hsym_eq : ∑ i ∈ nzFin α, ∑ j ∈ nzFin α, normTrace (α i - α j) =
       2 * ∑ i ∈ nzFin α, ∑ j ∈ (nzFin α).filter (i < ·), normTrace (α i - α j) := by
@@ -861,7 +840,7 @@ lemma cassels_ordered_pair_bound {p M : ℕ} (hp : p.Prime) (hM : 0 < M) (hndvd 
         ∑ j ∈ (nzFin α).filter (· < i), normTrace (α i - α j) := fun i hi => by
       have hdisj : Disjoint ((nzFin α).filter (i < ·)) ((nzFin α).filter (· < i)) := by
         rw [Finset.disjoint_left]; intro j hj1 hj2
-        exact lt_asymm (Finset.mem_filter.mp hj1).2 (Finset.mem_filter.mp hj2).2
+        exact lt_asymm (Finset.mem_filter.mp hj1).right (Finset.mem_filter.mp hj2).right
       have hsub : (nzFin α).filter (i < ·) ∪ (nzFin α).filter (· < i) = (nzFin α).erase i := by
         ext j; simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_erase]
         constructor
@@ -907,8 +886,8 @@ lemma exists_two_pairs_of_card_four {p : ℕ} [NeZero p] (hp : p.Prime) (hp2 : p
     intro h0
     have hev := card_even_of_symm_not_mem_zero hp hp2 (S := (nzFin α).erase 0)
       (fun x hx => Finset.mem_erase.mpr
-        ⟨fun h => (Finset.mem_erase.mp hx).1 (neg_eq_zero.mp h),
-         hsymm x (Finset.mem_erase.mp hx).2⟩)
+        ⟨fun h => (Finset.mem_erase.mp hx).left (neg_eq_zero.mp h),
+         hsymm x (Finset.mem_erase.mp hx).right⟩)
       (Finset.notMem_erase 0 _)
     rw [Finset.card_erase_of_mem h0, hX] at hev
     rcases hev with ⟨r, hr⟩; omega
@@ -924,8 +903,8 @@ lemma exists_two_pairs_of_card_four {p : ℕ} [NeZero p] (hp : p.Prime) (hp2 : p
   have hrem_pos : 0 < (nzFin α \ {i₁, -i₁}).card := by
     rw [Finset.card_sdiff_of_subset hsub1, Finset.card_pair h1pm, hX]; norm_num
   obtain ⟨i₂, hi₂_diff⟩ := Finset.card_pos.mp hrem_pos
-  have hi₂ : i₂ ∈ nzFin α := (Finset.mem_sdiff.mp hi₂_diff).1
-  have hi₂_not : i₂ ∉ ({i₁, -i₁} : Finset (Fin p)) := (Finset.mem_sdiff.mp hi₂_diff).2
+  have hi₂ : i₂ ∈ nzFin α := (Finset.mem_sdiff.mp hi₂_diff).left
+  have hi₂_not : i₂ ∉ ({i₁, -i₁} : Finset (Fin p)) := (Finset.mem_sdiff.mp hi₂_diff).right
   have hi₂0 : i₂ ≠ 0 := fun h => h0not (h ▸ hi₂)
   have h2pm : i₂ ≠ -i₂ := neg_ne_self_of_odd_prime hp hp2 hi₂0
   have h12 : i₁ ≠ i₂ := fun h => hi₂_not (by simp [h])
@@ -971,6 +950,7 @@ lemma exists_zero_two_pairs_of_card_five {p : ℕ} [NeZero p] (hp : p.Prime) (hp
   obtain ⟨i₁, i₂, hi₁0, hi₂0, h1pm, h2pm, h12, h12n, hSnz'⟩ :=
     exists_two_pairs_of_card_four hp hp2 hstar' hX4
   exact ⟨i₁, i₂, hi₁0, hi₂0, h1pm, h2pm, h12, h12n, by
+    -- Fold `Finset.univ.filter (fun i => α i ≠ 0)` as `nzFin α`
     change nzFin α = _
     rw [← Finset.insert_erase h0in, ← hnz']; exact congrArg (insert 0) hSnz'⟩
 
@@ -989,8 +969,8 @@ lemma exists_three_pairs_of_card_six {p : ℕ} [NeZero p] (hp : p.Prime) (hp2 : 
     intro h0
     have hev := card_even_of_symm_not_mem_zero hp hp2 (S := (nzFin α).erase 0)
       (fun x hx => Finset.mem_erase.mpr
-        ⟨fun h => (Finset.mem_erase.mp hx).1 (neg_eq_zero.mp h),
-         hsymm x (Finset.mem_erase.mp hx).2⟩)
+        ⟨fun h => (Finset.mem_erase.mp hx).left (neg_eq_zero.mp h),
+         hsymm x (Finset.mem_erase.mp hx).right⟩)
       (Finset.notMem_erase 0 _)
     rw [Finset.card_erase_of_mem h0, hX] at hev
     rcases hev with ⟨r, hr⟩; omega
@@ -1024,10 +1004,10 @@ lemma exists_three_pairs_of_card_six {p : ℕ} [NeZero p] (hp : p.Prime) (hp2 : 
     rw [hnz', Finset.card_sdiff_of_subset hsub1, Finset.card_pair h1pm, hX]
   obtain ⟨i₂, i₃, hi₂0, hi₃0, h2pm, h3pm, h23, h23n, hSnz'⟩ :=
     exists_two_pairs_of_card_four hp hp2 hstar' hX4
-  have hi₂_in' : i₂ ∈ nzFin α' := by change i₂ ∈ Finset.univ.filter _; rw [hSnz']; simp
-  have hi₃_in' : i₃ ∈ nzFin α' := by change i₃ ∈ Finset.univ.filter _; rw [hSnz']; simp
-  have hi₂_not : i₂ ∉ ({i₁, -i₁} : Finset (Fin p)) := (Finset.mem_sdiff.mp (hnz' ▸ hi₂_in')).2
-  have hi₃_not : i₃ ∉ ({i₁, -i₁} : Finset (Fin p)) := (Finset.mem_sdiff.mp (hnz' ▸ hi₃_in')).2
+  have hi₂_in' : i₂ ∈ nzFin α' := by dsimp only [nzFin]; rw [hSnz']; simp
+  have hi₃_in' : i₃ ∈ nzFin α' := by dsimp only [nzFin]; rw [hSnz']; simp
+  have hi₂_not : i₂ ∉ ({i₁, -i₁} : Finset (Fin p)) := (Finset.mem_sdiff.mp (hnz' ▸ hi₂_in')).right
+  have hi₃_not : i₃ ∉ ({i₁, -i₁} : Finset (Fin p)) := (Finset.mem_sdiff.mp (hnz' ▸ hi₃_in')).right
   have h12 : i₁ ≠ i₂ := fun h => hi₂_not (by simp [h])
   have h12n : i₁ ≠ -i₂ := fun h => hi₂_not (by simp [h])
   have h13 : i₁ ≠ i₃ := fun h => hi₃_not (by simp [h])
@@ -1038,6 +1018,7 @@ lemma exists_three_pairs_of_card_six {p : ℕ} [NeZero p] (hp : p.Prime) (hp2 : 
     · simp only [Finset.mem_insert, Finset.mem_singleton] at hx ⊢
       rcases hx with rfl | rfl <;> simp [hi₁, hni₁]
     · have hiff : x ∈ nzFin α ↔ x ∈ Finset.univ.filter (fun i => α' i ≠ 0) := by
+        -- Fold filter predicate as `nzFin α'`
         change x ∈ nzFin α ↔ x ∈ nzFin α'
         rw [hnz', Finset.mem_sdiff]; simp [hx]
       rw [hiff, hSnz']; simp only [Finset.mem_insert, Finset.mem_singleton] at hx ⊢; tauto
@@ -1083,8 +1064,8 @@ private lemma exists_unit_mul_val_eq {p : ℕ} [NeZero p] (hp : p.Prime) {i₀ :
   let ui : (ZMod p)ˣ := Units.mk0 ((i₀ : ℕ) : ZMod p) hi_ne
   let ur : (ZMod p)ˣ := Units.mk0 (r : ZMod p) hr_ne
   have hui : ((ui⁻¹ : (ZMod p)ˣ) : ZMod p) * ((i₀ : ℕ) : ZMod p) = 1 := by
-    change ((ui⁻¹ : (ZMod p)ˣ) : ZMod p) * (ui : ZMod p) = 1
-    rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
+    rw [show ((i₀ : ℕ) : ZMod p) = (ui : ZMod p) from rfl, ← Units.val_mul, inv_mul_cancel,
+      Units.val_one]
   refine ⟨ur * ui⁻¹, ?_⟩
   have hmul : (((ur * ui⁻¹ : (ZMod p)ˣ) : ZMod p) * ((i₀ : ℕ) : ZMod p)) = (r : ZMod p) := by
     rw [Units.val_mul, mul_assoc, hui, mul_one]; rfl
@@ -1111,8 +1092,8 @@ lemma section6_X2 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M) (hnd
     intro h0
     have hev := card_even_of_symm_not_mem_zero hp hp2 (S := (nzFin α).erase 0)
       (fun x hx => Finset.mem_erase.mpr
-        ⟨fun h => (Finset.mem_erase.mp hx).1 (neg_eq_zero.mp h),
-         hsymm x (Finset.mem_erase.mp hx).2⟩)
+        ⟨fun h => (Finset.mem_erase.mp hx).left (neg_eq_zero.mp h),
+         hsymm x (Finset.mem_erase.mp hx).right⟩)
       (Finset.notMem_erase 0 _)
     rw [Finset.card_erase_of_mem h0, hX] at hev
     rcases hev with ⟨r, hr⟩; omega
@@ -1128,10 +1109,11 @@ lemma section6_X2 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M) (hnd
         rcases hx with rfl | rfl <;> assumption)
       (by rw [Finset.card_pair hne_pm, hX])).symm
   set a := α i₀
-  have ha_ci : IsCyclotomicInt a := isCyclotomicInt_iff.mpr ⟨(hα i₀).1, M, hM, (hα i₀).2⟩
+  have ha_ci : IsCyclotomicInt a := isCyclotomicInt_iff.mpr ⟨(hα i₀).left, M, hM, (hα i₀).right⟩
   have hζroot : IsRootOfUnity (zeta p) := isRootOfUnity_zeta hp.pos
   have hβpair : β = a * zeta p ^ (i₀ : ℕ) + star a * zeta p ^ ((-i₀ : Fin p) : ℕ) := by
     rw [hβsum, sum_eq_sum_nzFin]
+    -- Fold `Finset.univ.filter (fun i => α i ≠ 0)` as `nzFin α`
     change ∑ i ∈ nzFin α, α i * zeta p ^ (i : ℕ) = _
     rw [hSnz, Finset.sum_pair hne_pm, ← hstar i₀]
   have ha_num : 3 ≤ numRoots a := by
@@ -1147,7 +1129,7 @@ lemma section6_X2 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M) (hnd
         (ha_ci.star_conj.mul (.of_isRootOfUnity (hζroot.pow _)))
     omega
   have hMa : 2 ≤ normTrace a := cassels_lemma3 ha_ci ha_num
-  obtain ⟨v, hv⟩ := exists_cyclotomicRingHom_norm_sq_ge_normTrace (hα i₀).2
+  obtain ⟨v, hv⟩ := exists_cyclotomicRingHom_norm_sq_ge_normTrace (hα i₀).right
   set a' := cHom M v a
   have ha'_ge : Real.sqrt 2 ≤ ‖a'‖ := by
     rw [Real.sqrt_le_left (norm_nonneg _)]; exact le_trans hMa hv
@@ -1156,7 +1138,7 @@ lemma section6_X2 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M) (hnd
   set u := (unitsCrtEquiv hp hndvd).symm (k, v)
   have hconj : cHom (p * M) u β = a' * zeta p ^ r + star a' * (zeta p ^ r)⁻¹ := by
     rw [hβsum, crt_cyclotomicRingHom_apply_sum hp hndvd (isPrimitiveRoot_zeta hp.pos)
-      (fun i => (hα i).2) k v]
+      (fun i => (hα i).right) k v]
     have hsum_f : ∑ i : Fin p, cHom M v (α i) * zeta p ^ ((k : ZMod p).val * (i : ℕ)) =
         ∑ i ∈ nzFin α, cHom M v (α i) * zeta p ^ ((k : ZMod p).val * (i : ℕ)) := by
       rw [Finset.sum_filter]
@@ -1164,7 +1146,8 @@ lemma section6_X2 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M) (hnd
       split_ifs with h
       · rfl
       · push Not at h; simp [h]
-    rw [hsum_f, hSnz, Finset.sum_pair hne_pm, ← hstar i₀, ← cyclotomicRingHom_comm_star v (hα i₀).2]
+    rw [hsum_f, hSnz, Finset.sum_pair hne_pm, ← hstar i₀,
+      ← cyclotomicRingHom_comm_star v (hα i₀).right]
     have hpow1 : zeta p ^ ((k : ZMod p).val * (i₀ : ℕ)) = zeta p ^ r := by
       rw [← Nat.div_add_mod ((k : ZMod p).val * (i₀ : ℕ)) p, pow_add, pow_mul, zeta_pow_self,
         one_pow, one_mul, hk]
@@ -1197,17 +1180,11 @@ lemma section6_X2 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M) (hnd
     rw [Real.lt_sqrt (by norm_num)]; norm_num
   linarith
 
-/-- **Subsection 6.3** (`X = 3`, `p ≥ 11`, `lam = 0`). -/
-lemma section6_X3 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M) (hndvd : ¬ p ∣ M)
-    {β : ℂ} (hβ : IsCyclotomicInt β) (hhouse : house β < 76 / 33)
-    {α : Fin p → ℂ} (hα : ∀ i, IsIntegral ℤ (α i) ∧ α i ∈ Complex.cyclotomicIntermediateField M)
-    (hβsum : β = ∑ i : Fin p, α i * zeta p ^ (i : ℕ))
-    (hstar : ∀ i, star (α i) = α (-i))
-    (hX : (Finset.univ.filter (fun i => α i ≠ 0)).card = 3) : False := by
-  have : NeZero p := ⟨hp.ne_zero⟩
-  have : NeZero M := ⟨hM.ne'⟩
-  have : NeZero (p * M) := ⟨(mul_pos hp.pos hM).ne'⟩
-  have hp2 : p ≠ 2 := by omega
+private lemma section6_X3_support {p : ℕ} [NeZero p] (hp : p.Prime) (hp2 : p ≠ 2)
+    {α : Fin p → ℂ} (hstar : ∀ i, star (α i) = α (-i))
+    (hX : (Finset.univ.filter (fun i => α i ≠ 0)).card = 3) :
+    ∃ i₀ : Fin p, i₀ ≠ 0 ∧ i₀ ≠ -i₀ ∧ -i₀ ≠ 0 ∧ α i₀ ≠ 0 ∧ α 0 ≠ 0 ∧
+      nzFin α = {0, i₀, -i₀} := by
   have hsymm : ∀ x ∈ nzFin α, -x ∈ nzFin α := fun x hx => by
     simp only [nzFin, Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
     rw [← hstar x]; exact star_ne_zero.mpr hx
@@ -1217,8 +1194,8 @@ lemma section6_X3 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M) (hnd
     rw [hX] at hev; rcases hev with ⟨r, hr⟩; omega
   obtain ⟨i₀, hi₀_er⟩ := Finset.card_pos.mp
     (by rw [Finset.card_erase_of_mem h0in, hX]; norm_num : 0 < ((nzFin α).erase 0).card)
-  have hi₀_ne0 : i₀ ≠ 0 := (Finset.mem_erase.mp hi₀_er).1
-  have hi₀ : i₀ ∈ nzFin α := (Finset.mem_erase.mp hi₀_er).2
+  have hi₀_ne0 : i₀ ≠ 0 := (Finset.mem_erase.mp hi₀_er).left
+  have hi₀ : i₀ ∈ nzFin α := (Finset.mem_erase.mp hi₀_er).right
   have hni₀ : -i₀ ∈ nzFin α := hsymm i₀ hi₀
   have hne_pm : i₀ ≠ -i₀ := neg_ne_self_of_odd_prime hp hp2 hi₀_ne0
   have hne_n0 : -i₀ ≠ 0 := fun h => hi₀_ne0 (neg_eq_zero.mp h)
@@ -1230,14 +1207,28 @@ lemma section6_X3 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M) (hnd
       (by
         rw [Finset.card_insert_of_notMem (by simp [hi₀_ne0.symm, hne_n0.symm]),
           Finset.card_pair hne_pm, hX])).symm
+  exact ⟨i₀, hi₀_ne0, hne_pm, hne_n0, (Finset.mem_filter.mp hi₀).right,
+    (Finset.mem_filter.mp h0in).right, hSnz⟩
+
+/-- **Subsection 6.3** (`X = 3`, `p ≥ 11`, `lam = 0`). -/
+lemma section6_X3 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M) (hndvd : ¬ p ∣ M)
+    {β : ℂ} (hβ : IsCyclotomicInt β) (hhouse : house β < 76 / 33)
+    {α : Fin p → ℂ} (hα : ∀ i, IsIntegral ℤ (α i) ∧ α i ∈ Complex.cyclotomicIntermediateField M)
+    (hβsum : β = ∑ i : Fin p, α i * zeta p ^ (i : ℕ))
+    (hstar : ∀ i, star (α i) = α (-i))
+    (hX : (Finset.univ.filter (fun i => α i ≠ 0)).card = 3) : False := by
+  have : NeZero p := ⟨hp.ne_zero⟩
+  have : NeZero M := ⟨hM.ne'⟩
+  have : NeZero (p * M) := ⟨(mul_pos hp.pos hM).ne'⟩
+  obtain ⟨i₀, hi₀_ne0, hne_pm, hne_n0, hane, hgne, hSnz⟩ :=
+    section6_X3_support hp (by omega) hstar hX
   set a := α i₀
   set g := α 0
-  have hane : a ≠ 0 := (Finset.mem_filter.mp hi₀).2
-  have hgne : g ≠ 0 := (Finset.mem_filter.mp h0in).2
   have hg_star : star g = g := by simpa using hstar 0
   have hag_M : 1 ≤ normTrace (a * g) :=
-    one_le_normTrace_of_ne_zero ((hα i₀).1.mul (hα 0).1) (mul_ne_zero hane hgne)
-  obtain ⟨v, hv⟩ := exists_cyclotomicRingHom_norm_sq_ge_normTrace (mul_mem (hα i₀).2 (hα 0).2)
+    one_le_normTrace_of_ne_zero ((hα i₀).left.mul (hα 0).left) (mul_ne_zero hane hgne)
+  obtain ⟨v, hv⟩ :=
+    exists_cyclotomicRingHom_norm_sq_ge_normTrace (mul_mem (hα i₀).right (hα 0).right)
   set a' := cHom M v a
   set g' := cHom M v g
   have hag'_ge : 1 ≤ ‖a'‖ * ‖g'‖ := by
@@ -1249,8 +1240,9 @@ lemma section6_X3 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M) (hnd
   have hg'_im : g'.im = 0 := by
     have hstar' : star g' = g' := by
       dsimp only [g', cHom]
-      rw [cyclotomicRingHom_comm_star v (hα 0).2, hg_star]
-    have := congrArg Complex.im hstar'; simp at this; linarith
+      rw [cyclotomicRingHom_comm_star v (hα 0).right, hg_star]
+    have := congrArg Complex.im hstar'
+    rw [Complex.star_def, Complex.conj_im] at this; linarith
   set s : ℝ := if 0 ≤ g'.re then 1 else -1
   have hs_abs : |s| = 1 := by simp only [s]; split_ifs <;> norm_num
   have hsg'_re : s * g'.re = ‖g'‖ := by
@@ -1263,7 +1255,7 @@ lemma section6_X3 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M) (hnd
   set u := (unitsCrtEquiv hp hndvd).symm (k, v)
   have hconj : cHom (p * M) u β = g' + (a' * zeta p ^ r + star a' * (zeta p ^ r)⁻¹) := by
     rw [hβsum, crt_cyclotomicRingHom_apply_sum hp hndvd (isPrimitiveRoot_zeta hp.pos)
-      (fun i => (hα i).2) k v]
+      (fun i => (hα i).right) k v]
     have hsum_f : ∑ i : Fin p, cHom M v (α i) * zeta p ^ ((k : ZMod p).val * (i : ℕ)) =
         ∑ i ∈ nzFin α, cHom M v (α i) * zeta p ^ ((k : ZMod p).val * (i : ℕ)) := by
       rw [Finset.sum_filter]
@@ -1272,7 +1264,7 @@ lemma section6_X3 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M) (hnd
       · rfl
       · push Not at h; simp [h]
     rw [hsum_f, hSnz, Finset.sum_insert (by simp [hi₀_ne0.symm, hne_n0.symm]),
-      Finset.sum_pair hne_pm, ← hstar i₀, ← cyclotomicRingHom_comm_star v (hα i₀).2]
+      Finset.sum_pair hne_pm, ← hstar i₀, ← cyclotomicRingHom_comm_star v (hα i₀).right]
     have hpow0 : zeta p ^ ((k : ZMod p).val * ((0 : Fin p) : ℕ)) = 1 := by simp
     have hpow1 : zeta p ^ ((k : ZMod p).val * (i₀ : ℕ)) = zeta p ^ r := by
       rw [← Nat.div_add_mod ((k : ZMod p).val * (i₀ : ℕ)) p, pow_add, pow_mul, zeta_pow_self,
@@ -1335,7 +1327,7 @@ lemma section6_X4 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M) (hnd
   have hni1_ne_ni2 : -i₁ ≠ -i₂ := fun h => h12 (neg_injective h)
   have hζroot : IsRootOfUnity (zeta p) := isRootOfUnity_zeta hp.pos
   have hci : ∀ i : Fin p, IsCyclotomicInt (α i) := fun i =>
-    isCyclotomicInt_iff.mpr ⟨(hα i).1, M, hM, (hα i).2⟩
+    isCyclotomicInt_iff.mpr ⟨(hα i).left, M, hM, (hα i).right⟩
   have hge2 : 2 ≤ numRoots (α i₁) ∨ 2 ≤ numRoots (α i₂) := by
     by_contra h; push Not at h
     have hle_sum : ∀ s : Finset (Fin p),
@@ -1359,7 +1351,7 @@ lemma section6_X4 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M) (hnd
         have := numRoots_add_le h1 h2; omega
     have h4 := hle_sum (nzFin α)
     rw [← sum_eq_sum_nzFin, ← hβsum] at h4
-    change numRoots β ≤ ∑ i ∈ Finset.univ.filter (fun i => α i ≠ 0), numRoots (α i) at h4
+    dsimp only [nzFin] at h4
     rw [hSnz, Finset.sum_insert (by simp [h1pm, h12, h12n]),
       Finset.sum_insert (by simp [hni1_ne_i2, hni1_ne_ni2]),
       Finset.sum_pair h2pm, ← hstar i₁, ← hstar i₂,
@@ -1372,8 +1364,8 @@ lemma section6_X4 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M) (hnd
     have hnj1_ne_nj2 : -j₁ ≠ -j₂ := fun h => h12' (neg_injective h)
     have hM1 : 3 / 2 ≤ normTrace (α j₁) := cassels_lemma2 (hci j₁) hnum1
     have hj₂_mem : j₂ ∈ nzFin α := by rw [hSnz']; simp
-    have hj₂_nz : α j₂ ≠ 0 := (Finset.mem_filter.mp hj₂_mem).2
-    have hM2 : 1 ≤ normTrace (α j₂) := one_le_normTrace_of_ne_zero (hα j₂).1 hj₂_nz
+    have hj₂_nz : α j₂ ≠ 0 := (Finset.mem_filter.mp hj₂_mem).right
+    have hM2 : 1 ≤ normTrace (α j₂) := one_le_normTrace_of_ne_zero (hα j₂).left hj₂_nz
     have hSM_eq : ∑ i ∈ nzFin α, normTrace (α i) =
         2 * normTrace (α j₁) + 2 * normTrace (α j₂) := by
       rw [hSnz', Finset.sum_insert (by simp [h1p, h12', h12n']),
@@ -1395,10 +1387,10 @@ lemma section6_X4 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M) (hnd
           linarith)
       rw [hX, hp4_cast, hp1_cast] at hbd; nlinarith
     · push Not at hsame
-      have hne_12 : α j₁ ≠ α j₂ := hsame.1.symm
-      have hne_1n2 : α j₁ ≠ star (α j₂) := fun h => hsame.2 (by rw [h, star_star])
-      have hne_n12 : star (α j₁) ≠ α j₂ := hsame.2.symm
-      have hne_n1n2 : star (α j₁) ≠ star (α j₂) := fun h => hsame.1 (star_injective h.symm)
+      have hne_12 : α j₁ ≠ α j₂ := hsame.left.symm
+      have hne_1n2 : α j₁ ≠ star (α j₂) := fun h => hsame.right (by rw [h, star_star])
+      have hne_n12 : star (α j₁) ≠ α j₂ := hsame.right.symm
+      have hne_n1n2 : star (α j₁) ≠ star (α j₂) := fun h => hsame.left (star_injective h.symm)
       have hD8 : (8 : ℝ) ≤ ∑ i ∈ nzFin α, ∑ j ∈ nzFin α, (if α i ≠ α j then (1 : ℝ) else 0) := by
         have hsum_exp : ∀ f : Fin p → ℝ,
             ∑ i ∈ nzFin α, f i = f j₁ + f (-j₁) + f j₂ + f (-j₂) := fun f => by
@@ -1417,7 +1409,7 @@ lemma section6_X4 {p M : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hM : 0 < M) (hnd
   rcases hge2 with h1 | h2
   · exact hmain i₁ i₂ h1pm h2pm h12 h12n hSnz h1
   · have hSnz_swap : nzFin α = {i₂, -i₂, i₁, -i₁} := by
-      change Finset.univ.filter (fun i => α i ≠ 0) = _
+      dsimp only [nzFin]
       rw [hSnz]; ext x; simp [or_comm, or_left_comm, or_assoc]
     exact hmain i₂ i₁ h2pm h1pm h12.symm (fun h => h12n (by rw [← neg_neg i₁, ← h])) hSnz_swap h2
 

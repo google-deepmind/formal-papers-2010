@@ -49,9 +49,6 @@ namespace Papers.arxiv_1004_0665
 
 attribute [local instance] Complex.isCyclotomicExtension_cyclotomicIntermediateField
 
-private noncomputable abbrev CF := Complex.cyclotomicIntermediateField
-private noncomputable abbrev cHom := Complex.cyclotomicRingHom
-
 /-! ### 1. Cyclotomic Field Membership, Conjugation, and CRT Helpers -/
 
 /-- Any Galois conjugate of an element of `ℚ(ζ_N)` also lies in `ℚ(ζ_N)`. -/
@@ -66,7 +63,7 @@ lemma mem_cyclotomic_of_isGaloisConjugate {N : ℕ} [NeZero N] {α β : ℂ}
   rw [Complex.cyclotomicRingHom_apply]
   have hcoe := Complex.cyclotomicRingEquiv_coe N u ⟨α, hα⟩
   rw [hcoe]
-  exact (Complex.cyclotomicSubfieldAut N u ⟨α, hα⟩).2
+  exact (Complex.cyclotomicSubfieldAut N u ⟨α, hα⟩).property
 
 /-- For odd `M > 0`, `ℚ(ζ_{2M}) ≤ ℚ(ζ_M)`. -/
 lemma cyclotomicIntermediateField_two_mul_le {M : ℕ} (hM : 0 < M) (hodd : Odd M) :
@@ -105,7 +102,8 @@ lemma crt_cyclotomicRingHom_apply_sum {p M : ℕ} [NeZero p] [NeZero M] [NeZero 
   have hap : ZMod.chineseRemainder (hp.coprime_iff_not_dvd.mpr hndvd) (u : ZMod (p * M)) =
       ((k : ZMod p), (v : ZMod M)) := by
     have h := (unitsCrtEquiv hp hndvd).apply_symm_apply (k, v)
-    exact Prod.ext (congrArg (fun x => (x.1 : ZMod p)) h) (congrArg (fun x => (x.2 : ZMod M)) h)
+    exact Prod.ext (congrArg (fun x => (x.fst : ZMod p)) h)
+      (congrArg (fun x => (x.snd : ZMod M)) h)
   rw [← ZMod.natCast_zmod_val (u : ZMod (p * M)), map_natCast] at hap
   rw [map_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
@@ -132,7 +130,8 @@ lemma crt_cyclotomicRingHom_apply_left_right {p M : ℕ} [NeZero p] [NeZero M] [
   have hap : ZMod.chineseRemainder (hp.coprime_iff_not_dvd.mpr hndvd) (u : ZMod (p * M)) =
       ((k : ZMod p), (v : ZMod M)) := by
     have h := (unitsCrtEquiv hp hndvd).apply_symm_apply (k, v)
-    exact Prod.ext (congrArg (fun x => (x.1 : ZMod p)) h) (congrArg (fun x => (x.2 : ZMod M)) h)
+    exact Prod.ext (congrArg (fun x => (x.fst : ZMod p)) h)
+      (congrArg (fun x => (x.snd : ZMod M)) h)
   rw [← ZMod.natCast_zmod_val (u : ZMod (p * M)), map_natCast] at hap
   exact ⟨cyclotomicRingHom_eq_of_dvd (dvd_mul_left M p) u v
       ((ZMod.natCast_eq_natCast_iff ..).mp (by
@@ -253,7 +252,7 @@ lemma house_exc4 : house (exc4 : ℂ) = exc4 := by
       minpoly.dvd ℚ (exc4 : ℂ) hP
     have hz0 : z ^ 4 - 6 * z ^ 2 + 4 = 0 := by
       have hroot : Polynomial.aeval z (minpoly ℚ (exc4 : ℂ)) = 0 :=
-        (Polynomial.mem_rootSet.mp hz).2
+        (Polynomial.mem_rootSet.mp hz).right
       rcases hdvd with ⟨q, hq⟩
       have := congrArg (Polynomial.aeval z) hq
       simp only [map_add, map_sub, map_mul, map_pow, map_ofNat, Polynomial.aeval_X,
@@ -313,9 +312,13 @@ lemma exc4_not_mem_CF420 : (exc4 : ℂ) ∉ Complex.cyclotomicIntermediateField 
       have h2 : Real.sqrt 2 ≠ 0 := by positivity
       have hsq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
       constructor
-      · simp [Complex.div_ofReal_re, Real.cos_pi_div_four]
+      · simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.ofReal_im,
+          Complex.I_re, Complex.I_im, Complex.div_ofReal_re, Complex.one_re,
+          Real.cos_pi_div_four, mul_zero, zero_mul, sub_zero, add_zero]
         field_simp; linarith
-      · simp [Complex.div_ofReal_im, Real.sin_pi_div_four]
+      · simp only [Complex.add_im, Complex.ofReal_im, Complex.mul_im, Complex.ofReal_re,
+          Complex.I_re, Complex.I_im, Complex.div_ofReal_im, Complex.one_im,
+          Real.sin_pi_div_four, mul_one, zero_mul, add_zero, zero_add]
         field_simp; linarith
     rw [hz8_eq]
     exact div_mem (add_mem (one_mem _) hI) hsqrt2
@@ -345,11 +348,13 @@ lemma exc4_not_mem_CF420 : (exc4 : ℂ) ∉ Complex.cyclotomicIntermediateField 
     Submodule.finrank_mono (show (CF 840).toSubmodule ≤ (CF 420).toSubmodule from hle)
   rw [hfin840, hfin420] at hmono
   have ht840 : (840 : ℕ).totient = 4 * (105 : ℕ).totient := by
-    rw [show (840 : ℕ) = 8 * 105 by norm_num, Nat.totient_mul (by norm_num : Nat.Coprime 8 105),
-      show (8 : ℕ).totient = 4 by decide]
+    have h840 : (840 : ℕ) = 8 * 105 := by norm_num
+    have ht8 : (8 : ℕ).totient = 4 := by decide
+    rw [h840, Nat.totient_mul (by norm_num : Nat.Coprime 8 105), ht8]
   have ht420 : (420 : ℕ).totient = 2 * (105 : ℕ).totient := by
-    rw [show (420 : ℕ) = 4 * 105 by norm_num, Nat.totient_mul (by norm_num : Nat.Coprime 4 105),
-      show (4 : ℕ).totient = 2 by decide]
+    have h420 : (420 : ℕ) = 4 * 105 := by norm_num
+    have ht4 : (4 : ℕ).totient = 2 := by decide
+    rw [h420, Nat.totient_mul (by norm_num : Nat.Coprime 4 105), ht4]
   have hpos105 : 0 < (105 : ℕ).totient := Nat.totient_pos.mpr (by norm_num)
   omega
 
@@ -503,8 +508,8 @@ private lemma case2_card_le_three {S : Finset ℤ} {α : ℤ → ℂ} {β : ℂ}
     calc (Snz.card : ℝ) = ∑ _i ∈ Snz, (1 : ℝ) := by simp
       _ ≤ ∑ i ∈ Snz, normTrace (α i) :=
           Finset.sum_le_sum fun i hi =>
-            one_le_normTrace_of_ne_zero (hint i (Finset.mem_filter.mp hi).1)
-              (Finset.mem_filter.mp hi).2
+            one_le_normTrace_of_ne_zero (hint i (Finset.mem_filter.mp hi).left)
+              (Finset.mem_filter.mp hi).right
   have hsum_eq : ∑ i ∈ S, normTrace (α i) = ∑ i ∈ Snz, normTrace (α i) := by
     rw [Finset.sum_filter]
     refine Finset.sum_congr rfl fun i _ => ?_
@@ -514,6 +519,251 @@ private lemma case2_card_le_three {S : Finset ℤ} {α : ℤ → ℂ} {β : ℂ}
   have hlt4 : (Snz.card : ℝ) < 4 := by linarith
   exact Nat.lt_succ_iff.mp (by exact_mod_cast hlt4)
 
+/-- Shared contradiction in Case 2 once a nonzero pair `{i₁, -i₁} ⊆ Snz` with
+`star (α i₁) = α (-i₁)` has been found and `Snz.card ≤ 3`. -/
+private lemma case2_pair_contradiction {β ζ : ℂ} {M : ℕ} {S : Finset ℤ} {α : ℤ → ℂ} {i₁ : ℤ}
+    (hM_pos : 0 < M) (hζroot : IsRootOfUnity ζ) (hnum : 6 ≤ numRoots β)
+    (hMlt : normTrace β < 23 / 6)
+    (hα : ∀ i ∈ S, IsIntegral ℤ (α i) ∧ α i ∈ Complex.cyclotomicIntermediateField M)
+    (hβsum : β = ∑ i ∈ S, α i * ζ ^ i)
+    (hM_eq : normTrace β = ∑ i ∈ S, normTrace (α i))
+    (hcard_le : (S.filter (fun i => α i ≠ 0)).card ≤ 3)
+    (hi₁_mem : i₁ ∈ S.filter (fun i => α i ≠ 0)) (hni₁S : -i₁ ∈ S)
+    (hstar1 : star (α i₁) = α (-i₁)) (hne_pm : i₁ ≠ -i₁) : False := by
+  set Snz := S.filter (fun i => α i ≠ 0)
+  have hi₁S : i₁ ∈ S := (Finset.mem_filter.mp hi₁_mem).left
+  have hni₁_mem : -i₁ ∈ Snz :=
+    Finset.mem_filter.mpr ⟨hni₁S, hstar1 ▸ star_ne_zero.mpr (Finset.mem_filter.mp hi₁_mem).right⟩
+  have hpair_sub : ({i₁, -i₁} : Finset ℤ) ⊆ Snz := by
+    intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+    rcases hx with rfl | rfl <;> assumption
+  have h2le : 2 ≤ Snz.card := by
+    calc 2 = ({i₁, -i₁} : Finset ℤ).card := (Finset.card_pair hne_pm).symm
+      _ ≤ Snz.card := Finset.card_le_card hpair_sub
+  have hsum_nz_β : β = ∑ i ∈ Snz, α i * ζ ^ i := by
+    rw [hβsum, Finset.sum_filter]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    split_ifs with h
+    · rfl
+    · push Not at h; simp [h]
+  have hsum_nz_M : normTrace β = ∑ i ∈ Snz, normTrace (α i) := by
+    rw [hM_eq, Finset.sum_filter]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    split_ifs with h
+    · rfl
+    · push Not at h; rw [h, normTrace_zero]
+  have ha1 : IsCyclotomicInt (α i₁) :=
+    isCyclotomicInt_iff.mpr ⟨(hα i₁ hi₁S).left, M, hM_pos, (hα i₁ hi₁S).right⟩
+  have hcard_cases : Snz.card = 2 ∨ Snz.card = 3 := by omega
+  rcases hcard_cases with h2 | h3
+  · have hSnz_eq : Snz = {i₁, -i₁} :=
+      (Finset.eq_of_subset_of_card_le hpair_sub (by rw [Finset.card_pair hne_pm, h2])).symm
+    rw [hSnz_eq, Finset.sum_pair hne_pm, ← hstar1] at hsum_nz_β hsum_nz_M
+    exact case2_X2_contradiction ha1 hζroot hnum hMlt hsum_nz_β hsum_nz_M
+  · have hdiff_card : (Snz \ {i₁, -i₁}).card = 1 := by
+      rw [Finset.card_sdiff_of_subset hpair_sub, Finset.card_pair hne_pm, h3]
+    rcases Finset.card_eq_one.mp hdiff_card with ⟨j₀, hj₀_eq⟩
+    have hj₀_mem : j₀ ∈ Snz \ {i₁, -i₁} := hj₀_eq ▸ Finset.mem_singleton_self j₀
+    have hj₀_nz : j₀ ∈ Snz := (Finset.mem_sdiff.mp hj₀_mem).left
+    have hj₀_not : j₀ ∉ ({i₁, -i₁} : Finset ℤ) := (Finset.mem_sdiff.mp hj₀_mem).right
+    have hSnz_eq : Snz = insert j₀ {i₁, -i₁} := by
+      ext x
+      by_cases hx : x ∈ ({i₁, -i₁} : Finset ℤ)
+      · simp [hx, hpair_sub hx]
+      · constructor
+        · intro hxs
+          have : x ∈ Snz \ {i₁, -i₁} := Finset.mem_sdiff.mpr ⟨hxs, hx⟩
+          rw [hj₀_eq, Finset.mem_singleton] at this
+          simp [this]
+        · intro hxi
+          simp only [Finset.mem_insert, hx, or_false] at hxi
+          exact hxi ▸ hj₀_nz
+    rw [hSnz_eq, Finset.sum_insert hj₀_not, Finset.sum_pair hne_pm, ← hstar1]
+      at hsum_nz_β hsum_nz_M
+    have hg : IsCyclotomicInt (α j₀) :=
+      isCyclotomicInt_iff.mpr
+        ⟨(hα j₀ (Finset.mem_filter.mp hj₀_nz).left).left, M, hM_pos,
+         (hα j₀ (Finset.mem_filter.mp hj₀_nz).left).right⟩
+    exact case2_X3_contradiction (i := i₁) (j := j₀) ha1 hg hζroot
+      (Finset.mem_filter.mp hi₁_mem).right (Finset.mem_filter.mp hj₀_nz).right hnum hMlt
+      (by rw [hsum_nz_β]; ring) (by rw [hsum_nz_M]; ring)
+
+/-- `p = 2` branch of `prime_pow_conductor_eq_four`: rules out `2 ^ k ∥ N` with `k ≥ 3`. -/
+private lemma prime_pow_conductor_p2_lt_three {β : ℂ} {N k M : ℕ}
+    (hβ : IsCyclotomicInt β) (hreal : IsTotallyReal β) (hnum : 6 ≤ numRoots β)
+    (hMlt : normTrace β < 23 / 6) (hN_mem : β ∈ Complex.cyclotomicIntermediateField N)
+    (hN_min : ∀ N' : ℕ, 0 < N' → N' < N → β ∉ Complex.cyclotomicIntermediateField N')
+    (hk2 : 2 ≤ k) (hM_pos : 0 < M) (hqM : 2 ^ (k - 1) * M = N)
+    (hpM : 2 ∣ M) (hp2M : ¬ 2 ^ 2 ∣ M) : k = 2 := by
+  by_contra hk_ne
+  have hk3 : 3 ≤ k := by omega
+  have hpk_pos : 0 < 2 ^ k := pow_pos (by norm_num) k
+  set ζ := zeta (2 ^ k)
+  have hζprim : IsPrimitiveRoot ζ (2 ^ k) := isPrimitiveRoot_zeta hpk_pos
+  have hζroot : IsRootOfUnity ζ := isRootOfUnity_zeta hpk_pos
+  have hq_eq_2h : 2 ^ (k - 1) = 2 * 2 ^ (k - 2) := by
+    rw [← pow_succ', show k - 2 + 1 = k - 1 by omega]
+  set S : Finset ℤ := Finset.Icc (-((2 ^ (k - 2) : ℤ) - 1)) (2 ^ (k - 2) : ℤ)
+  have hS_inj : ∀ i ∈ S, ∀ j ∈ S, ((2 ^ (k - 1) : ℕ) : ℤ) ∣ (i - j) → i = j := by
+    intro i hi j hj hd
+    simp only [S, Finset.mem_Icc] at hi hj
+    rcases hd with ⟨t, ht⟩
+    have hqZ : ((2 ^ (k - 1) : ℕ) : ℤ) = 2 * (2 ^ (k - 2) : ℤ) := by exact_mod_cast hq_eq_2h
+    rw [hqZ] at ht
+    have hpos : (0 : ℤ) < (2 ^ (k - 2) : ℤ) := by positivity
+    have ht0 : t = 0 := by nlinarith
+    subst ht0; omega
+  have hS_rep : ∀ x : ℤ, ∃ i ∈ S, ((2 ^ (k - 1) : ℕ) : ℤ) ∣ (x - i) := by
+    intro x
+    have hq_pos : (0 : ℤ) < ((2 ^ (k - 1) : ℕ) : ℤ) := by positivity
+    have hqZ : ((2 ^ (k - 1) : ℕ) : ℤ) = 2 * (2 ^ (k - 2) : ℤ) := by exact_mod_cast hq_eq_2h
+    set r := x % ((2 ^ (k - 1) : ℕ) : ℤ)
+    have hr0 : 0 ≤ r := Int.emod_nonneg x hq_pos.ne'
+    have hrl : r < ((2 ^ (k - 1) : ℕ) : ℤ) := Int.emod_lt_of_pos x hq_pos
+    have hdm := Int.mul_ediv_add_emod x ((2 ^ (k - 1) : ℕ) : ℤ)
+    by_cases hle : r ≤ (2 ^ (k - 2) : ℤ)
+    · exact ⟨r, Finset.mem_Icc.mpr ⟨by omega, hle⟩, ⟨x / ((2 ^ (k - 1) : ℕ) : ℤ), by omega⟩⟩
+    · exact ⟨r - ((2 ^ (k - 1) : ℕ) : ℤ), Finset.mem_Icc.mpr ⟨by omega, by omega⟩,
+        ⟨x / ((2 ^ (k - 1) : ℕ) : ℤ) + 1, by ring_nf; omega⟩⟩
+  obtain ⟨α, hα, hβsum⟩ := exists_cyclotomic_decomp_case2 Nat.prime_two hk2 hM_pos hpM hp2M hζprim
+    hS_rep hβ.isIntegral (hqM.symm ▸ hN_mem)
+  have hreal_sum : (∑ i ∈ S, α i * ζ ^ i).im = 0 := hβsum ▸ hreal.im_eq_zero
+  have htwo := cyclotomic_decomp_real_two hk2 hM_pos hpM (by simpa using hp2M) hζprim
+    (fun i hi => (hα i hi).right) hreal_sum
+  have hM_eq : normTrace β = ∑ i ∈ S, normTrace (α i) := by
+    rw [hβsum]
+    exact lemma_Mcase2 Nat.prime_two hk2 hM_pos hpM hp2M hζprim hS_inj
+      (fun i hi => (hα i hi).right)
+  set Snz := S.filter (fun i => α i ≠ 0)
+  have hcard_le : Snz.card ≤ 3 := case2_card_le_three (fun i hi => (hα i hi).left) hM_eq hMlt
+  by_cases hsub : ∀ i ∈ Snz, i = 0 ∨ i = (2 ^ (k - 2) : ℤ)
+  · have h2M_pos : 0 < 2 * M := by omega
+    have h2M_lt_N : 2 * M < N := by
+      rw [← hqM]
+      have h4q : 4 ≤ 2 ^ (k - 1) := by
+        calc 4 = 2 ^ 2 := by norm_num
+          _ ≤ 2 ^ (k - 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
+      nlinarith
+    have : NeZero (2 * M) := ⟨h2M_pos.ne'⟩
+    have hζh_mem : ζ ^ (2 ^ (k - 2) : ℤ) ∈ CF (2 * M) := by
+      apply Complex.mem_cyclotomicIntermediateField_of_pow_eq_one
+      rcases hpM with ⟨m0, hm0⟩
+      have h4dvd : 4 ∣ 2 * M := ⟨m0, by linarith⟩
+      rcases h4dvd with ⟨c, hc⟩
+      rw [hc, pow_mul]
+      have h4 : (ζ ^ (2 ^ (k - 2) : ℤ)) ^ 4 = 1 := by
+        rw [← zpow_natCast, ← zpow_mul]
+        have hexp : (2 ^ (k - 2) : ℤ) * (4 : ℕ) = ((2 ^ k : ℕ) : ℤ) := by
+          have : 2 ^ (k - 2) * 4 = 2 ^ k := by
+            rw [show (4 : ℕ) = 2 ^ 2 by norm_num, ← pow_add, Nat.sub_add_cancel (by omega)]
+          exact_mod_cast this
+        rw [hexp, zpow_natCast]
+        exact hζprim.pow_eq_one
+      rw [h4, one_pow]
+    have hβ_mem_2M : β ∈ CF (2 * M) := by
+      rw [hβsum]
+      have hsum_nz : ∑ i ∈ S, α i * ζ ^ i = ∑ i ∈ Snz, α i * ζ ^ i := by
+        rw [Finset.sum_filter]
+        refine Finset.sum_congr rfl fun i _ => ?_
+        split_ifs with h
+        · rfl
+        · push Not at h; simp [h]
+      rw [hsum_nz]
+      refine sum_mem fun i hi => mul_mem ?_ ?_
+      · exact Complex.cyclotomicIntermediateField_le_of_dvd h2M_pos.ne' (dvd_mul_left M 2)
+          (hα i (Finset.mem_filter.mp hi).left).right
+      · rcases hsub i hi with rfl | rfl
+        · simp
+        · exact hζh_mem
+    exact hN_min (2 * M) h2M_pos h2M_lt_N hβ_mem_2M
+  · push Not at hsub
+    rcases hsub with ⟨i₀, hi₀_mem, hi₀_ne0, hi₀_neh⟩
+    have hi₀S : i₀ ∈ S := (Finset.mem_filter.mp hi₀_mem).left
+    have hi₀_lt : i₀ < (2 ^ (k - 2) : ℤ) := by have := (Finset.mem_Icc.mp hi₀S).right; omega
+    have hneg_i₀S : -i₀ ∈ S := by simp only [S, Finset.mem_Icc] at hi₀S ⊢; omega
+    have hneg_i₀_nz : α (-i₀) ≠ 0 := by
+      rw [← htwo.left i₀ hi₀S hi₀_lt]
+      exact star_ne_zero.mpr (Finset.mem_filter.mp hi₀_mem).right
+    have hpair : ∃ i₁ ∈ Snz, 0 < i₁ ∧ i₁ < (2 ^ (k - 2) : ℤ) := by
+      by_cases hpos : 0 < i₀
+      · exact ⟨i₀, hi₀_mem, hpos, hi₀_lt⟩
+      · refine ⟨-i₀, Finset.mem_filter.mpr ⟨hneg_i₀S, hneg_i₀_nz⟩, by omega, ?_⟩
+        have := (Finset.mem_Icc.mp hi₀S).left; omega
+    rcases hpair with ⟨i₁, hi₁_mem, hi₁_pos, hi₁_lt⟩
+    have hi₁S : i₁ ∈ S := (Finset.mem_filter.mp hi₁_mem).left
+    have hni₁S : -i₁ ∈ S := by simp only [S, Finset.mem_Icc] at hi₁S ⊢; omega
+    exact case2_pair_contradiction hM_pos hζroot hnum hMlt hα hβsum hM_eq hcard_le
+      hi₁_mem hni₁S (htwo.left i₁ hi₁S hi₁_lt) (by omega)
+
+/-- Odd-prime branch of `prime_pow_conductor_eq_four`: rules out `p ^ k ∥ N` with odd `p` and
+`k ≥ 2`. -/
+private lemma prime_pow_conductor_odd_false {β : ℂ} {N p k M : ℕ}
+    (hβ : IsCyclotomicInt β) (hreal : IsTotallyReal β) (hnum : 6 ≤ numRoots β)
+    (hMlt : normTrace β < 23 / 6) (hN_mem : β ∈ Complex.cyclotomicIntermediateField N)
+    (hN_min : ∀ N' : ℕ, 0 < N' → N' < N → β ∉ Complex.cyclotomicIntermediateField N')
+    (hp : p.Prime) (hp2 : p ≠ 2) (hk2 : 2 ≤ k) (hM_pos : 0 < M) (hM_lt_N : M < N)
+    (hqM : p ^ (k - 1) * M = N) (hpM : p ∣ M) (hp2M : ¬ p ^ 2 ∣ M) : False := by
+  have hpk_pos : 0 < p ^ k := pow_pos hp.pos k
+  set ζ := zeta (p ^ k)
+  have hζprim : IsPrimitiveRoot ζ (p ^ k) := isPrimitiveRoot_zeta hpk_pos
+  have hζroot : IsRootOfUnity ζ := isRootOfUnity_zeta hpk_pos
+  have hq_odd : Odd (p ^ (k - 1)) := (hp.odd_of_ne_two hp2).pow
+  set h : ℕ := (p ^ (k - 1) - 1) / 2
+  have hq_eq : p ^ (k - 1) = 2 * h + 1 := by rcases hq_odd with ⟨r, hr⟩; omega
+  set S : Finset ℤ := Finset.Icc (-(h : ℤ)) (h : ℤ)
+  have hS_symm : ∀ i ∈ S, -i ∈ S := by
+    intro i hi; simp only [S, Finset.mem_Icc] at hi ⊢; omega
+  have hS_inj : ∀ i ∈ S, ∀ j ∈ S, ((p ^ (k - 1) : ℕ) : ℤ) ∣ (i - j) → i = j := by
+    intro i hi j hj hd
+    simp only [S, Finset.mem_Icc] at hi hj
+    rcases hd with ⟨t, ht⟩
+    have hqZ : ((p ^ (k - 1) : ℕ) : ℤ) = 2 * (h : ℤ) + 1 := by exact_mod_cast hq_eq
+    rw [hqZ] at ht
+    have ht0 : t = 0 := by nlinarith
+    subst ht0; omega
+  have hS_rep : ∀ x : ℤ, ∃ i ∈ S, ((p ^ (k - 1) : ℕ) : ℤ) ∣ (x - i) := by
+    intro x
+    have hq_pos : (0 : ℤ) < ((p ^ (k - 1) : ℕ) : ℤ) := by
+      exact_mod_cast pow_pos hp.pos (k - 1)
+    have hqZ : ((p ^ (k - 1) : ℕ) : ℤ) = 2 * (h : ℤ) + 1 := by exact_mod_cast hq_eq
+    set r := x % ((p ^ (k - 1) : ℕ) : ℤ)
+    have hr0 : 0 ≤ r := Int.emod_nonneg x hq_pos.ne'
+    have hrl : r < ((p ^ (k - 1) : ℕ) : ℤ) := Int.emod_lt_of_pos x hq_pos
+    have hdm := Int.mul_ediv_add_emod x ((p ^ (k - 1) : ℕ) : ℤ)
+    by_cases hle : r ≤ (h : ℤ)
+    · exact ⟨r, Finset.mem_Icc.mpr ⟨by omega, hle⟩, ⟨x / ((p ^ (k - 1) : ℕ) : ℤ), by omega⟩⟩
+    · exact ⟨r - ((p ^ (k - 1) : ℕ) : ℤ), Finset.mem_Icc.mpr ⟨by omega, by omega⟩,
+        ⟨x / ((p ^ (k - 1) : ℕ) : ℤ) + 1, by ring_nf; omega⟩⟩
+  obtain ⟨α, hα, hβsum⟩ := exists_cyclotomic_decomp_case2 hp hk2 hM_pos hpM hp2M hζprim hS_rep
+    hβ.isIntegral (hqM.symm ▸ hN_mem)
+  have hreal_sum : (∑ i ∈ S, α i * ζ ^ i).im = 0 := hβsum ▸ hreal.im_eq_zero
+  have hstar := cyclotomic_decomp_real_odd hp hk2 hM_pos hpM hp2M hζprim hS_symm hS_inj
+    (fun i hi => (hα i hi).right) hreal_sum
+  have hM_eq : normTrace β = ∑ i ∈ S, normTrace (α i) := by
+    rw [hβsum]
+    exact lemma_Mcase2 hp hk2 hM_pos hpM hp2M hζprim hS_inj (fun i hi => (hα i hi).right)
+  set Snz := S.filter (fun i => α i ≠ 0)
+  have hcard_le : Snz.card ≤ 3 := case2_card_le_three (fun i hi => (hα i hi).left) hM_eq hMlt
+  by_cases hsub0 : ∀ i ∈ Snz, i = 0
+  · have hsum_nz_β : β = ∑ i ∈ Snz, α i * ζ ^ i := by
+      rw [hβsum, Finset.sum_filter]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      split_ifs with h
+      · rfl
+      · push Not at h; simp [h]
+    have hβM : β ∈ CF M := by
+      rw [hsum_nz_β]
+      refine sum_mem fun i hi => ?_
+      have hi0 := hsub0 i hi
+      subst hi0
+      simpa using (hα 0 (Finset.mem_filter.mp hi).left).right
+    exact hN_min M hM_pos hM_lt_N hβM
+  · push Not at hsub0
+    rcases hsub0 with ⟨i₀, hi₀_mem, hi₀_ne0⟩
+    have hi₀S : i₀ ∈ S := (Finset.mem_filter.mp hi₀_mem).left
+    exact case2_pair_contradiction hM_pos hζroot hnum hMlt hα hβsum hM_eq hcard_le
+      hi₀_mem (hS_symm i₀ hi₀S) (hstar i₀ hi₀S) (by omega)
+
 /-- **Sections 5.3–5.6**: If `β` is a totally real cyclotomic integer with `6 ≤ numRoots β`,
 `normTrace β < 23 / 6`, and minimal positive conductor `N`, then for every prime `p` and `m ≥ 2`
 with `p ^ m ∣ N`, necessarily `p = 2 ∧ m = 2`. -/
@@ -522,21 +772,16 @@ theorem prime_pow_conductor_eq_four {β : ℂ} {N : ℕ} (hβ : IsCyclotomicInt 
     (hN_pos : 0 < N) (hN_mem : β ∈ Complex.cyclotomicIntermediateField N)
     (hN_min : ∀ N' : ℕ, 0 < N' → N' < N → β ∉ Complex.cyclotomicIntermediateField N')
     {p m : ℕ} (hp : p.Prime) (hm : 2 ≤ m) (hdvd : p ^ m ∣ N) : p = 2 ∧ m = 2 := by
-  -- Pass to the exact prime power `p ^ k ∥ N` (`k = N.factorization p ≥ m ≥ 2`)
   set k := N.factorization p
-  have hk_ge_m : m ≤ k := by
-    have h1 := (hp.pow_dvd_iff_le_factorization hN_pos.ne').mp hdvd
-    exact h1
+  have hk_ge_m : m ≤ k := (hp.pow_dvd_iff_le_factorization hN_pos.ne').mp hdvd
   have hk2 : 2 ≤ k := le_trans hm hk_ge_m
   have hpk_dvd : p ^ k ∣ N := Nat.ordProj_dvd N p
-  have hpk1_ndvd : ¬ p ^ (k + 1) ∣ N := by
-    intro h
+  have hpk1_ndvd : ¬ p ^ (k + 1) ∣ N := fun h => by
     have := (hp.pow_dvd_iff_le_factorization hN_pos.ne').mp h
     omega
   set q := p ^ (k - 1)
   set M := N / q
-  have hq_dvd_pk : q ∣ p ^ k := pow_dvd_pow p (Nat.sub_le k 1)
-  have hq_dvd_N : q ∣ N := dvd_trans hq_dvd_pk hpk_dvd
+  have hq_dvd_N : q ∣ N := dvd_trans (pow_dvd_pow p (Nat.sub_le k 1)) hpk_dvd
   have hqM : q * M = N := Nat.mul_div_cancel' hq_dvd_N
   have hM_pos : 0 < M := by
     by_contra h0; push Not at h0
@@ -545,298 +790,25 @@ theorem prime_pow_conductor_eq_four {β : ℂ} {N : ℕ} (hβ : IsCyclotomicInt 
   have hpM : p ∣ M := by
     have : p ^ k = q * p := by rw [← pow_succ, Nat.sub_add_cancel (by omega)]
     rw [this] at hpk_dvd
-    have hq_pos : 0 < q := pow_pos hp.pos _
     rcases hpk_dvd with ⟨c, hc⟩
     rw [← hqM, mul_assoc] at hc
-    exact ⟨c, Nat.eq_of_mul_eq_mul_left hq_pos hc⟩
+    exact ⟨c, Nat.eq_of_mul_eq_mul_left (pow_pos hp.pos _) hc⟩
   have hp2M : ¬ p ^ 2 ∣ M := by
     intro h
     have : q * p ^ 2 ∣ q * M := mul_dvd_mul_left q h
     rw [hqM, ← pow_add, show k - 1 + 2 = k + 1 by omega] at this
     exact hpk1_ndvd this
-  have hpk_pos : 0 < p ^ k := pow_pos hp.pos k
-  set ζ := zeta (p ^ k)
-  have hζprim : IsPrimitiveRoot ζ (p ^ k) := isPrimitiveRoot_zeta hpk_pos
-  have hζroot : IsRootOfUnity ζ := isRootOfUnity_zeta hpk_pos
   have hq_ge : p ≤ q := by
     calc p = p ^ 1 := (pow_one p).symm
       _ ≤ p ^ (k - 1) := Nat.pow_le_pow_right hp.pos (by omega)
   have hM_lt_N : M < N := by
     rw [← hqM]; exact lt_mul_of_one_lt_left hM_pos (lt_of_lt_of_le hp.one_lt hq_ge)
   by_cases hp2 : p = 2
-  · -- Case `p = 2`: prove `k = 2`, hence `m = 2`
-    subst hp2
-    suffices hk2_eq : k = 2 by exact ⟨rfl, by omega⟩
-    by_contra hk_ne
-    have hk3 : 3 ≤ k := by omega
-    set h : ℕ := 2 ^ (k - 2)
-    have hh2 : 2 ≤ h := by
-      calc 2 = 2 ^ 1 := (pow_one 2).symm
-        _ ≤ 2 ^ (k - 2) := Nat.pow_le_pow_right (by norm_num) (by omega)
-    have hq_eq_2h : q = 2 * h := by
-      change 2 ^ (k - 1) = 2 * 2 ^ (k - 2)
-      rw [← pow_succ', show k - 2 + 1 = k - 1 by omega]
-    set S : Finset ℤ := Finset.Icc (-((2 ^ (k - 2) : ℤ) - 1)) (2 ^ (k - 2) : ℤ)
-    have hS_inj : ∀ i ∈ S, ∀ j ∈ S, ((2 ^ (k - 1) : ℕ) : ℤ) ∣ (i - j) → i = j := by
-      intro i hi j hj hd
-      simp only [S, Finset.mem_Icc] at hi hj
-      rcases hd with ⟨t, ht⟩
-      have hqZ : ((2 ^ (k - 1) : ℕ) : ℤ) = 2 * (2 ^ (k - 2) : ℤ) := by
-        exact_mod_cast hq_eq_2h
-      rw [hqZ] at ht
-      have hpos : (0 : ℤ) < (2 ^ (k - 2) : ℤ) := by positivity
-      have ht0 : t = 0 := by nlinarith
-      subst ht0; omega
-    have hS_rep : ∀ x : ℤ, ∃ i ∈ S, ((2 ^ (k - 1) : ℕ) : ℤ) ∣ (x - i) := by
-      intro x
-      have hq_pos : (0 : ℤ) < ((2 ^ (k - 1) : ℕ) : ℤ) := by positivity
-      have hqZ : ((2 ^ (k - 1) : ℕ) : ℤ) = 2 * (2 ^ (k - 2) : ℤ) := by exact_mod_cast hq_eq_2h
-      set r := x % ((2 ^ (k - 1) : ℕ) : ℤ)
-      have hr0 : 0 ≤ r := Int.emod_nonneg x hq_pos.ne'
-      have hrl : r < ((2 ^ (k - 1) : ℕ) : ℤ) := Int.emod_lt_of_pos x hq_pos
-      have hdm := Int.mul_ediv_add_emod x ((2 ^ (k - 1) : ℕ) : ℤ)
-      by_cases hle : r ≤ (2 ^ (k - 2) : ℤ)
-      · refine ⟨r, Finset.mem_Icc.mpr ⟨by omega, hle⟩, ?_⟩
-        exact ⟨x / ((2 ^ (k - 1) : ℕ) : ℤ), by omega⟩
-      · refine ⟨r - ((2 ^ (k - 1) : ℕ) : ℤ), Finset.mem_Icc.mpr ⟨by omega, by omega⟩, ?_⟩
-        exact ⟨x / ((2 ^ (k - 1) : ℕ) : ℤ) + 1, by ring_nf; omega⟩
-    obtain ⟨α, hα, hβsum⟩ := exists_cyclotomic_decomp_case2 hp hk2 hM_pos hpM hp2M hζprim hS_rep
-      hβ.isIntegral (hqM.symm ▸ hN_mem)
-    have hreal_sum : (∑ i ∈ S, α i * ζ ^ i).im = 0 := hβsum ▸ hreal.im_eq_zero
-    have htwo := cyclotomic_decomp_real_two hk2 hM_pos hpM (by simpa using hp2M) hζprim
-      (fun i hi => (hα i hi).2) hreal_sum
-    have hM_eq : normTrace β = ∑ i ∈ S, normTrace (α i) := by
-      rw [hβsum]
-      exact lemma_Mcase2 hp hk2 hM_pos hpM hp2M hζprim hS_inj (fun i hi => (hα i hi).2)
-    set Snz := S.filter (fun i => α i ≠ 0)
-    have hcard_le : Snz.card ≤ 3 := case2_card_le_three (fun i hi => (hα i hi).1) hM_eq hMlt
-    -- Check whether `Snz ⊆ {0, h}`: if so, `β ∈ CF (2 * M)` contradicts minimality of `N`!
-    by_cases hsub : ∀ i ∈ Snz, i = 0 ∨ i = (2 ^ (k - 2) : ℤ)
-    · have h2M_pos : 0 < 2 * M := by omega
-      have h2M_lt_N : 2 * M < N := by
-        rw [← hqM]
-        have h4q : 4 ≤ q := by
-          calc 4 = 2 ^ 2 := by norm_num
-            _ ≤ 2 ^ (k - 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
-        nlinarith
-      have : NeZero (2 * M) := ⟨h2M_pos.ne'⟩
-      have hζh_mem : ζ ^ (2 ^ (k - 2) : ℤ) ∈ CF (2 * M) := by
-        apply Complex.mem_cyclotomicIntermediateField_of_pow_eq_one
-        rcases hpM with ⟨m0, hm0⟩
-        have h4dvd : 4 ∣ 2 * M := ⟨m0, by linarith⟩
-        rcases h4dvd with ⟨c, hc⟩
-        rw [hc, pow_mul]
-        have h4 : (ζ ^ (2 ^ (k - 2) : ℤ)) ^ 4 = 1 := by
-          rw [← zpow_natCast, ← zpow_mul]
-          have hexp : (2 ^ (k - 2) : ℤ) * (4 : ℕ) = ((2 ^ k : ℕ) : ℤ) := by
-            have : 2 ^ (k - 2) * 4 = 2 ^ k := by
-              rw [show (4 : ℕ) = 2 ^ 2 by norm_num, ← pow_add, Nat.sub_add_cancel (by omega)]
-            exact_mod_cast this
-          rw [hexp, zpow_natCast]
-          exact hζprim.pow_eq_one
-        rw [h4, one_pow]
-      have hβ_mem_2M : β ∈ CF (2 * M) := by
-        rw [hβsum]
-        have hsum_nz : ∑ i ∈ S, α i * ζ ^ i = ∑ i ∈ Snz, α i * ζ ^ i := by
-          rw [Finset.sum_filter]
-          refine Finset.sum_congr rfl fun i _ => ?_
-          split_ifs with h
-          · rfl
-          · push Not at h; simp [h]
-        rw [hsum_nz]
-        refine sum_mem fun i hi => mul_mem ?_ ?_
-        · exact Complex.cyclotomicIntermediateField_le_of_dvd h2M_pos.ne' (dvd_mul_left M 2)
-            (hα i (Finset.mem_filter.mp hi).1).2
-        · rcases hsub i hi with rfl | rfl
-          · simp
-          · exact hζh_mem
-      exact hN_min (2 * M) h2M_pos h2M_lt_N hβ_mem_2M
-    · -- Otherwise `∃ i₀ ∈ Snz` with `i₀ ≠ 0, h`; by symmetry `∃ i₁ ∈ Snz` with `0 < i₁ < h`
-      push Not at hsub
-      rcases hsub with ⟨i₀, hi₀_mem, hi₀_ne0, hi₀_neh⟩
-      have hi₀S : i₀ ∈ S := (Finset.mem_filter.mp hi₀_mem).1
-      have hi₀_lt : i₀ < (2 ^ (k - 2) : ℤ) := by
-        have := (Finset.mem_Icc.mp hi₀S).2; omega
-      have hneg_i₀S : -i₀ ∈ S := by
-        simp only [S, Finset.mem_Icc] at hi₀S ⊢; omega
-      have hneg_i₀_nz : α (-i₀) ≠ 0 := by
-        rw [← htwo.1 i₀ hi₀S hi₀_lt]
-        exact star_ne_zero.mpr (Finset.mem_filter.mp hi₀_mem).2
-      have hpair : ∃ i₁ ∈ Snz, 0 < i₁ ∧ i₁ < (2 ^ (k - 2) : ℤ) := by
-        by_cases hpos : 0 < i₀
-        · exact ⟨i₀, hi₀_mem, hpos, hi₀_lt⟩
-        · refine ⟨-i₀, Finset.mem_filter.mpr ⟨hneg_i₀S, hneg_i₀_nz⟩, by omega, ?_⟩
-          have := (Finset.mem_Icc.mp hi₀S).1; omega
-      rcases hpair with ⟨i₁, hi₁_mem, hi₁_pos, hi₁_lt⟩
-      have hi₁S : i₁ ∈ S := (Finset.mem_filter.mp hi₁_mem).1
-      have hni₁S : -i₁ ∈ S := by simp only [S, Finset.mem_Icc] at hi₁S ⊢; omega
-      have hstar1 : star (α i₁) = α (-i₁) := htwo.1 i₁ hi₁S hi₁_lt
-      have hni₁_mem : -i₁ ∈ Snz :=
-        Finset.mem_filter.mpr ⟨hni₁S, hstar1 ▸ star_ne_zero.mpr (Finset.mem_filter.mp hi₁_mem).2⟩
-      have hne_pm : i₁ ≠ -i₁ := by omega
-      have hpair_sub : ({i₁, -i₁} : Finset ℤ) ⊆ Snz := by
-        intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-        rcases hx with rfl | rfl <;> assumption
-      have h2le : 2 ≤ Snz.card := by
-        calc 2 = ({i₁, -i₁} : Finset ℤ).card := (Finset.card_pair hne_pm).symm
-          _ ≤ Snz.card := Finset.card_le_card hpair_sub
-      have hsum_nz_β : β = ∑ i ∈ Snz, α i * ζ ^ i := by
-        rw [hβsum, Finset.sum_filter]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        split_ifs with h
-        · rfl
-        · push Not at h; simp [h]
-      have hsum_nz_M : normTrace β = ∑ i ∈ Snz, normTrace (α i) := by
-        rw [hM_eq, Finset.sum_filter]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        split_ifs with h
-        · rfl
-        · push Not at h; rw [h, normTrace_zero]
-      have ha1 : IsCyclotomicInt (α i₁) :=
-        isCyclotomicInt_iff.mpr ⟨(hα i₁ hi₁S).1, M, hM_pos, (hα i₁ hi₁S).2⟩
-      have hcard_cases : Snz.card = 2 ∨ Snz.card = 3 := by omega
-      rcases hcard_cases with h2 | h3
-      · have hSnz_eq : Snz = {i₁, -i₁} :=
-          (Finset.eq_of_subset_of_card_le hpair_sub (by rw [Finset.card_pair hne_pm, h2])).symm
-        rw [hSnz_eq, Finset.sum_pair hne_pm, ← hstar1] at hsum_nz_β hsum_nz_M
-        exact case2_X2_contradiction ha1 hζroot hnum hMlt hsum_nz_β hsum_nz_M
-      · have hdiff_card : (Snz \ {i₁, -i₁}).card = 1 := by
-          rw [Finset.card_sdiff_of_subset hpair_sub, Finset.card_pair hne_pm, h3]
-        rcases Finset.card_eq_one.mp hdiff_card with ⟨j₀, hj₀_eq⟩
-        have hj₀_mem : j₀ ∈ Snz \ {i₁, -i₁} := hj₀_eq ▸ Finset.mem_singleton_self j₀
-        have hj₀_nz : j₀ ∈ Snz := (Finset.mem_sdiff.mp hj₀_mem).1
-        have hj₀_not : j₀ ∉ ({i₁, -i₁} : Finset ℤ) := (Finset.mem_sdiff.mp hj₀_mem).2
-        have hSnz_eq : Snz = insert j₀ {i₁, -i₁} := by
-          ext x
-          by_cases hx : x ∈ ({i₁, -i₁} : Finset ℤ)
-          · simp [hx, hpair_sub hx]
-          · constructor
-            · intro hxs
-              have : x ∈ Snz \ {i₁, -i₁} := Finset.mem_sdiff.mpr ⟨hxs, hx⟩
-              rw [hj₀_eq, Finset.mem_singleton] at this
-              simp [this]
-            · intro hxi
-              simp only [Finset.mem_insert, hx, or_false] at hxi
-              exact hxi ▸ hj₀_nz
-        rw [hSnz_eq, Finset.sum_insert hj₀_not, Finset.sum_pair hne_pm, ← hstar1]
-          at hsum_nz_β hsum_nz_M
-        have hg : IsCyclotomicInt (α j₀) :=
-          isCyclotomicInt_iff.mpr
-            ⟨(hα j₀ (Finset.mem_filter.mp hj₀_nz).1).1, M, hM_pos,
-             (hα j₀ (Finset.mem_filter.mp hj₀_nz).1).2⟩
-        exact case2_X3_contradiction (i := i₁) (j := j₀) ha1 hg hζroot
-          (Finset.mem_filter.mp hi₁_mem).2 (Finset.mem_filter.mp hj₀_nz).2 hnum hMlt
-          (by rw [hsum_nz_β]; ring) (by rw [hsum_nz_M]; ring)
-  · -- Case `p` odd: derive contradiction!
-    exfalso
-    have hp_odd : Odd p := hp.odd_of_ne_two hp2
-    have hq_odd : Odd q := hp_odd.pow
-    set h : ℕ := (q - 1) / 2
-    have hq_eq : q = 2 * h + 1 := by
-      rcases hq_odd with ⟨r, hr⟩; omega
-    set S : Finset ℤ := Finset.Icc (-(h : ℤ)) (h : ℤ)
-    have hS_symm : ∀ i ∈ S, -i ∈ S := by
-      intro i hi; simp only [S, Finset.mem_Icc] at hi ⊢; omega
-    have hS_inj : ∀ i ∈ S, ∀ j ∈ S, ((p ^ (k - 1) : ℕ) : ℤ) ∣ (i - j) → i = j := by
-      intro i hi j hj hd
-      simp only [S, Finset.mem_Icc] at hi hj
-      rcases hd with ⟨t, ht⟩
-      have hqZ : ((p ^ (k - 1) : ℕ) : ℤ) = 2 * (h : ℤ) + 1 := by exact_mod_cast hq_eq
-      rw [hqZ] at ht
-      have ht0 : t = 0 := by nlinarith
-      subst ht0; omega
-    have hS_rep : ∀ x : ℤ, ∃ i ∈ S, ((p ^ (k - 1) : ℕ) : ℤ) ∣ (x - i) := by
-      intro x
-      have hq_pos : (0 : ℤ) < ((p ^ (k - 1) : ℕ) : ℤ) := by
-        exact_mod_cast pow_pos hp.pos (k - 1)
-      have hqZ : ((p ^ (k - 1) : ℕ) : ℤ) = 2 * (h : ℤ) + 1 := by exact_mod_cast hq_eq
-      set r := x % ((p ^ (k - 1) : ℕ) : ℤ)
-      have hr0 : 0 ≤ r := Int.emod_nonneg x hq_pos.ne'
-      have hrl : r < ((p ^ (k - 1) : ℕ) : ℤ) := Int.emod_lt_of_pos x hq_pos
-      have hdm := Int.mul_ediv_add_emod x ((p ^ (k - 1) : ℕ) : ℤ)
-      by_cases hle : r ≤ (h : ℤ)
-      · refine ⟨r, Finset.mem_Icc.mpr ⟨by omega, hle⟩, ?_⟩
-        exact ⟨x / ((p ^ (k - 1) : ℕ) : ℤ), by omega⟩
-      · refine ⟨r - ((p ^ (k - 1) : ℕ) : ℤ), Finset.mem_Icc.mpr ⟨by omega, by omega⟩, ?_⟩
-        exact ⟨x / ((p ^ (k - 1) : ℕ) : ℤ) + 1, by ring_nf; omega⟩
-    obtain ⟨α, hα, hβsum⟩ := exists_cyclotomic_decomp_case2 hp hk2 hM_pos hpM hp2M hζprim hS_rep
-      hβ.isIntegral (hqM.symm ▸ hN_mem)
-    have hreal_sum : (∑ i ∈ S, α i * ζ ^ i).im = 0 := hβsum ▸ hreal.im_eq_zero
-    have hstar := cyclotomic_decomp_real_odd hp hk2 hM_pos hpM hp2M hζprim hS_symm hS_inj
-      (fun i hi => (hα i hi).2) hreal_sum
-    have hM_eq : normTrace β = ∑ i ∈ S, normTrace (α i) := by
-      rw [hβsum]
-      exact lemma_Mcase2 hp hk2 hM_pos hpM hp2M hζprim hS_inj (fun i hi => (hα i hi).2)
-    set Snz := S.filter (fun i => α i ≠ 0)
-    have hcard_le : Snz.card ≤ 3 := case2_card_le_three (fun i hi => (hα i hi).1) hM_eq hMlt
-    have hsum_nz_β : β = ∑ i ∈ Snz, α i * ζ ^ i := by
-      rw [hβsum, Finset.sum_filter]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      split_ifs with h
-      · rfl
-      · push Not at h; simp [h]
-    have hsum_nz_M : normTrace β = ∑ i ∈ Snz, normTrace (α i) := by
-      rw [hM_eq, Finset.sum_filter]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      split_ifs with h
-      · rfl
-      · push Not at h; rw [h, normTrace_zero]
-    by_cases hsub0 : ∀ i ∈ Snz, i = 0
-    · have hβM : β ∈ CF M := by
-        rw [hsum_nz_β]
-        refine sum_mem fun i hi => ?_
-        have hi0 := hsub0 i hi
-        subst hi0
-        simpa using (hα 0 (Finset.mem_filter.mp hi).1).2
-      exact hN_min M hM_pos hM_lt_N hβM
-    · push Not at hsub0
-      rcases hsub0 with ⟨i₀, hi₀_mem, hi₀_ne0⟩
-      have hi₀S : i₀ ∈ S := (Finset.mem_filter.mp hi₀_mem).1
-      have hni₀S : -i₀ ∈ S := hS_symm i₀ hi₀S
-      have hstar0 : star (α i₀) = α (-i₀) := hstar i₀ hi₀S
-      have hni₀_mem : -i₀ ∈ Snz :=
-        Finset.mem_filter.mpr ⟨hni₀S, hstar0 ▸ star_ne_zero.mpr (Finset.mem_filter.mp hi₀_mem).2⟩
-      have hne_pm : i₀ ≠ -i₀ := by omega
-      have hpair_sub : ({i₀, -i₀} : Finset ℤ) ⊆ Snz := by
-        intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-        rcases hx with rfl | rfl <;> assumption
-      have h2le : 2 ≤ Snz.card := by
-        calc 2 = ({i₀, -i₀} : Finset ℤ).card := (Finset.card_pair hne_pm).symm
-          _ ≤ Snz.card := Finset.card_le_card hpair_sub
-      have ha0 : IsCyclotomicInt (α i₀) :=
-        isCyclotomicInt_iff.mpr ⟨(hα i₀ hi₀S).1, M, hM_pos, (hα i₀ hi₀S).2⟩
-      have hcard_cases : Snz.card = 2 ∨ Snz.card = 3 := by omega
-      rcases hcard_cases with h2 | h3
-      · have hSnz_eq : Snz = {i₀, -i₀} :=
-          (Finset.eq_of_subset_of_card_le hpair_sub (by rw [Finset.card_pair hne_pm, h2])).symm
-        rw [hSnz_eq, Finset.sum_pair hne_pm, ← hstar0] at hsum_nz_β hsum_nz_M
-        exact case2_X2_contradiction ha0 hζroot hnum hMlt hsum_nz_β hsum_nz_M
-      · have hdiff_card : (Snz \ {i₀, -i₀}).card = 1 := by
-          rw [Finset.card_sdiff_of_subset hpair_sub, Finset.card_pair hne_pm, h3]
-        rcases Finset.card_eq_one.mp hdiff_card with ⟨j₀, hj₀_eq⟩
-        have hj₀_mem : j₀ ∈ Snz \ {i₀, -i₀} := hj₀_eq ▸ Finset.mem_singleton_self j₀
-        have hj₀_nz : j₀ ∈ Snz := (Finset.mem_sdiff.mp hj₀_mem).1
-        have hj₀_not : j₀ ∉ ({i₀, -i₀} : Finset ℤ) := (Finset.mem_sdiff.mp hj₀_mem).2
-        have hSnz_eq : Snz = insert j₀ {i₀, -i₀} := by
-          ext x
-          by_cases hx : x ∈ ({i₀, -i₀} : Finset ℤ)
-          · simp [hx, hpair_sub hx]
-          · constructor
-            · intro hxs
-              have : x ∈ Snz \ {i₀, -i₀} := Finset.mem_sdiff.mpr ⟨hxs, hx⟩
-              rw [hj₀_eq, Finset.mem_singleton] at this
-              simp [this]
-            · intro hxi
-              simp only [Finset.mem_insert, hx, or_false] at hxi
-              exact hxi ▸ hj₀_nz
-        rw [hSnz_eq, Finset.sum_insert hj₀_not, Finset.sum_pair hne_pm, ← hstar0]
-          at hsum_nz_β hsum_nz_M
-        have hg : IsCyclotomicInt (α j₀) :=
-          isCyclotomicInt_iff.mpr
-            ⟨(hα j₀ (Finset.mem_filter.mp hj₀_nz).1).1, M, hM_pos,
-             (hα j₀ (Finset.mem_filter.mp hj₀_nz).1).2⟩
-        exact case2_X3_contradiction (i := i₀) (j := j₀) ha0 hg hζroot
-          (Finset.mem_filter.mp hi₀_mem).2 (Finset.mem_filter.mp hj₀_nz).2 hnum hMlt
-          (by rw [hsum_nz_β]; ring) (by rw [hsum_nz_M]; ring)
+  · subst hp2
+    have hk2_eq := prime_pow_conductor_p2_lt_three hβ hreal hnum hMlt hN_mem hN_min hk2 hM_pos
+      hqM hpM hp2M
+    exact ⟨rfl, by omega⟩
+  · exact False.elim (prime_pow_conductor_odd_false hβ hreal hnum hMlt hN_mem hN_min hp hp2
+      hk2 hM_pos hM_lt_N hqM hpM hp2M)
 
 end Papers.arxiv_1004_0665

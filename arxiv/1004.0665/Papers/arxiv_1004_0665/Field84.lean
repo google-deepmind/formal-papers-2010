@@ -117,15 +117,16 @@ theorem exists_decomp_84 {α : ℂ} (hint : IsIntegral ℤ α)
     norm_num
   set γ : ℂ := c 0
   set δ : ℂ := c 1 * zeta 42 ^ 32
-  have hγi : IsIntegral ℤ γ := (hc 0).1
+  have hγi : IsIntegral ℤ γ := (hc 0).left
   have hγm : γ ∈ Complex.cyclotomicIntermediateField 21 := by
-    rw [← cyclotomicIntermediateField_42_eq_21]; exact (hc 0).2
+    rw [← cyclotomicIntermediateField_42_eq_21]; exact (hc 0).right
   have hz42r : IsRootOfUnity (zeta 42 ^ 32) := (isRootOfUnity_zeta (N := 42) (by norm_num)).pow 32
-  have hδi : IsIntegral ℤ δ := (hc 1).1.mul hz42r.isIntegral
+  have hδi : IsIntegral ℤ δ := (hc 1).left.mul hz42r.isIntegral
   have hδm : δ ∈ Complex.cyclotomicIntermediateField 21 := by
     rw [← cyclotomicIntermediateField_42_eq_21]
-    exact mul_mem (hc 1).2 (pow_mem zeta_mem_cyclotomicIntermediateField _)
-  have hc1c : IsCyclotomicInt (c 1) := isCyclotomicInt_of_mem (by norm_num) (hc 1).1 (hc 1).2
+    exact mul_mem (hc 1).right (pow_mem zeta_mem_cyclotomicIntermediateField _)
+  have hc1c : IsCyclotomicInt (c 1) :=
+    isCyclotomicInt_of_mem (by norm_num) (hc 1).left (hc 1).right
   have hMδ : normTrace δ = normTrace (c 1) := by
     simp only [δ, mul_comm (c 1)]
     exact normTrace_mul_rootOfUnity hc1c hz42r

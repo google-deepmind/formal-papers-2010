@@ -248,7 +248,7 @@ private lemma re_four_add_two_mul_ge_one {u : ℂ} (hu : ‖u‖ = 1) (h8 : u ^ 
     exact mul_left_cancel₀ hu0 (by rw [h1, mul_inv_cancel₀ hu0])
   have hre_inv : (u⁻¹).re = u.re := by rw [← hconj]; simp
   have hre : (4 + 2 * (u + u⁻¹)).re = 4 + 4 * u.re := by
-    simp [hre_inv]; ring
+    simp only [Complex.add_re, Complex.mul_re, Complex.re_ofNat, Complex.im_ofNat, hre_inv]; ring
   rw [hre]
   have hre_sq : u.re ^ 2 = 1 / 2 := by
     have hre_z2 : (u ^ 2).re = 0 := by
@@ -272,7 +272,7 @@ private lemma c1_norm_ge_one {u : ℂ} (hu : ‖u‖ = 1)
     (hord : u = -1 ∨ u ^ 2 + u + 1 = 0 ∨ u ^ 2 + 1 = 0 ∨ u ^ 4 + 1 = 0) :
     1 ≤ ‖Polynomial.aeval u (listToPoly c1Coeffs)‖ := by
   have hC : listToPoly c1Coeffs = Polynomial.X ^ 3 - Polynomial.X ^ 2 - Polynomial.X - 1 := by
-    simp [c1Coeffs, listToPoly_nil, listToPoly_cons]; ring
+    simp only [c1Coeffs, listToPoly_nil, listToPoly_cons, map_neg, map_one]; ring
   have hu0 : u ≠ 0 := by intro h; rw [h, norm_zero] at hu; norm_num at hu
   apply one_le_norm_of_one_le_norm_sq
   rw [norm_sq_eq_mul_inv_on_circle hu, hC]
@@ -298,7 +298,8 @@ private lemma c2_norm_ge_one {u : ℂ} (hu : ‖u‖ = 1)
     (hord : u = -1 ∨ u ^ 2 + u + 1 = 0 ∨ u ^ 2 + 1 = 0 ∨ u ^ 2 - u + 1 = 0) :
     1 ≤ ‖Polynomial.aeval u (listToPoly c2Coeffs)‖ := by
   have hC : listToPoly c2Coeffs = Polynomial.X ^ 3 - 2 * Polynomial.X ^ 2 - 1 := by
-    simp [c2Coeffs, listToPoly_nil, listToPoly_cons]; ring
+    simp only [c2Coeffs, listToPoly_nil, listToPoly_cons, map_neg, map_one, map_ofNat, map_zero]
+    ring
   have hu0 : u ≠ 0 := by intro h; rw [h, norm_zero] at hu; norm_num at hu
   apply one_le_norm_of_one_le_norm_sq
   rw [norm_sq_eq_mul_inv_on_circle hu, hC]
@@ -323,7 +324,8 @@ private lemma c3_norm_ge_one {u : ℂ} (hu : ‖u‖ = 1)
     1 ≤ ‖Polynomial.aeval u (listToPoly c3Coeffs)‖ := by
   have hC : listToPoly c3Coeffs = Polynomial.X ^ 5 - 2 * Polynomial.X ^ 4 - Polynomial.X ^ 3 -
       Polynomial.X ^ 2 - 1 := by
-    simp [c3Coeffs, listToPoly_nil, listToPoly_cons]; ring
+    simp only [c3Coeffs, listToPoly_nil, listToPoly_cons, map_neg, map_one, map_ofNat, map_zero]
+    ring
   have hu0 : u ≠ 0 := by intro h; rw [h, norm_zero] at hu; norm_num at hu
   apply one_le_norm_of_one_le_norm_sq
   rw [norm_sq_eq_mul_inv_on_circle hu, hC]
@@ -359,21 +361,36 @@ private lemma c1_deriv_sum_lt {u : ℂ} (hu : ‖u‖ = 1) {m : ℕ} (hm : 30 �
     ‖Polynomial.aeval u (listToPoly c1Coeffs).derivative‖ +
       ‖Polynomial.aeval u (listToPoly c1RevCoeffs).derivative‖ < (m + 2 : ℝ) := by
   have h1 : (listToPoly c1Coeffs).derivative = 3 * Polynomial.X ^ 2 - 2 * Polynomial.X - 1 := by
-    simp [c1Coeffs, listToPoly_nil, listToPoly_cons]; ring
+    have hC : listToPoly c1Coeffs = Polynomial.X ^ 3 - Polynomial.X ^ 2 - Polynomial.X - 1 := by
+      simp only [c1Coeffs, listToPoly_nil, listToPoly_cons, map_neg, map_one]; ring
+    rw [hC]
+    simp only [Polynomial.derivative_sub, Polynomial.derivative_pow, Polynomial.derivative_X,
+      Polynomial.derivative_one, mul_one, sub_zero, Nat.cast_ofNat, map_ofNat]
+    ring
   have h2 : (listToPoly c1RevCoeffs).derivative = -3 * Polynomial.X ^ 2 - 2 * Polynomial.X - 1 := by
-    simp [c1RevCoeffs, listToPoly_nil, listToPoly_cons]; ring
+    have hC : listToPoly c1RevCoeffs = -Polynomial.X ^ 3 - Polynomial.X ^ 2 - Polynomial.X + 1 := by
+      simp only [c1RevCoeffs, listToPoly_nil, listToPoly_cons, map_neg, map_one]; ring
+    rw [hC]
+    simp only [Polynomial.derivative_add, Polynomial.derivative_sub, Polynomial.derivative_neg,
+      Polynomial.derivative_pow, Polynomial.derivative_X, Polynomial.derivative_one, mul_one,
+      add_zero, Nat.cast_ofNat, map_ofNat]
+    ring
   rw [h1, h2]
   simp only [map_sub, map_mul, map_pow, map_neg, Polynomial.aeval_X, map_one, map_ofNat]
   have hb1 : ‖(3 : ℂ) * u ^ 2 - 2 * u - 1‖ ≤ 6 := by
     calc ‖(3 : ℂ) * u ^ 2 - 2 * u - 1‖ ≤ ‖(3 : ℂ) * u ^ 2 - 2 * u‖ + ‖(1 : ℂ)‖ := norm_sub_le _ _
       _ ≤ (‖(3 : ℂ) * u ^ 2‖ + ‖(2 : ℂ) * u‖) + ‖(1 : ℂ)‖ := by
         linarith [norm_sub_le ((3 : ℂ) * u ^ 2) (2 * u)]
-      _ = 6 := by simp [norm_pow, hu]; norm_num
+      _ = 6 := by
+        simp only [norm_mul, norm_pow, hu, one_pow, mul_one, Complex.norm_ofNat, norm_one]
+        norm_num
   have hb2 : ‖-(3 : ℂ) * u ^ 2 - 2 * u - 1‖ ≤ 6 := by
     calc ‖-(3 : ℂ) * u ^ 2 - 2 * u - 1‖ ≤ ‖-(3 : ℂ) * u ^ 2 - 2 * u‖ + ‖(1 : ℂ)‖ := norm_sub_le _ _
       _ ≤ (‖-(3 : ℂ) * u ^ 2‖ + ‖(2 : ℂ) * u‖) + ‖(1 : ℂ)‖ := by
         linarith [norm_sub_le (-(3 : ℂ) * u ^ 2) (2 * u)]
-      _ = 6 := by simp [norm_pow, hu]; norm_num
+      _ = 6 := by
+        simp only [norm_mul, norm_neg, norm_pow, hu, one_pow, mul_one, Complex.norm_ofNat, norm_one]
+        norm_num
   have hmR : (30 : ℝ) ≤ m := by exact_mod_cast hm
   linarith
 
@@ -381,17 +398,37 @@ private lemma c2_deriv_sum_lt {u : ℂ} (hu : ‖u‖ = 1) {m : ℕ} (hm : 30 �
     ‖Polynomial.aeval u (listToPoly c2Coeffs).derivative‖ +
       ‖Polynomial.aeval u (listToPoly c2RevCoeffs).derivative‖ < (m + 2 : ℝ) := by
   have h1 : (listToPoly c2Coeffs).derivative = 3 * Polynomial.X ^ 2 - 4 * Polynomial.X := by
-    simp [c2Coeffs, listToPoly_nil, listToPoly_cons]; ring
+    have hC : listToPoly c2Coeffs = Polynomial.X ^ 3 - 2 * Polynomial.X ^ 2 - 1 := by
+      simp only [c2Coeffs, listToPoly_nil, listToPoly_cons, map_neg, map_one, map_ofNat, map_zero]
+      ring
+    rw [hC]
+    simp only [Polynomial.derivative_sub, Polynomial.derivative_mul, Polynomial.derivative_pow,
+      Polynomial.derivative_X, Polynomial.derivative_one, Polynomial.derivative_ofNat, zero_mul,
+      zero_add, mul_one, sub_zero, Nat.cast_ofNat, map_ofNat]
+    ring
   have h2 : (listToPoly c2RevCoeffs).derivative = -3 * Polynomial.X ^ 2 - 2 := by
-    simp [c2RevCoeffs, listToPoly_nil, listToPoly_cons]; ring
+    have hC : listToPoly c2RevCoeffs = -Polynomial.X ^ 3 - 2 * Polynomial.X + 1 := by
+      simp only [c2RevCoeffs, listToPoly_nil, listToPoly_cons, map_neg, map_one, map_ofNat,
+        map_zero]
+      ring
+    rw [hC]
+    simp only [Polynomial.derivative_add, Polynomial.derivative_sub, Polynomial.derivative_neg,
+      Polynomial.derivative_mul, Polynomial.derivative_pow, Polynomial.derivative_X,
+      Polynomial.derivative_one, Polynomial.derivative_ofNat, zero_mul, zero_add, mul_one,
+      add_zero, Nat.cast_ofNat, map_ofNat]
+    ring
   rw [h1, h2]
   simp only [map_sub, map_mul, map_pow, map_neg, Polynomial.aeval_X, map_ofNat]
   have hb1 : ‖(3 : ℂ) * u ^ 2 - 4 * u‖ ≤ 7 := by
     calc ‖(3 : ℂ) * u ^ 2 - 4 * u‖ ≤ ‖(3 : ℂ) * u ^ 2‖ + ‖(4 : ℂ) * u‖ := norm_sub_le _ _
-      _ = 7 := by simp [norm_pow, hu]; norm_num
+      _ = 7 := by
+        simp only [norm_mul, norm_pow, hu, one_pow, mul_one, Complex.norm_ofNat]
+        norm_num
   have hb2 : ‖-(3 : ℂ) * u ^ 2 - 2‖ ≤ 5 := by
     calc ‖-(3 : ℂ) * u ^ 2 - 2‖ ≤ ‖-(3 : ℂ) * u ^ 2‖ + ‖(2 : ℂ)‖ := norm_sub_le _ _
-      _ = 5 := by simp [norm_pow, hu]; norm_num
+      _ = 5 := by
+        simp only [norm_mul, norm_neg, norm_pow, hu, one_pow, mul_one, Complex.norm_ofNat]
+        norm_num
   have hmR : (30 : ℝ) ≤ m := by exact_mod_cast hm
   linarith
 
@@ -400,10 +437,28 @@ private lemma c3_deriv_sum_lt {u : ℂ} (hu : ‖u‖ = 1) {m : ℕ} (hm : 30 �
       ‖Polynomial.aeval u (listToPoly c3RevCoeffs).derivative‖ < (m + 2 : ℝ) := by
   have h1 : (listToPoly c3Coeffs).derivative =
       5 * Polynomial.X ^ 4 - 8 * Polynomial.X ^ 3 - 3 * Polynomial.X ^ 2 - 2 * Polynomial.X := by
-    simp [c3Coeffs, listToPoly_nil, listToPoly_cons]; ring
+    have hC : listToPoly c3Coeffs = Polynomial.X ^ 5 - 2 * Polynomial.X ^ 4 - Polynomial.X ^ 3 -
+        Polynomial.X ^ 2 - 1 := by
+      simp only [c3Coeffs, listToPoly_nil, listToPoly_cons, map_neg, map_one, map_ofNat, map_zero]
+      ring
+    rw [hC]
+    simp only [Polynomial.derivative_sub, Polynomial.derivative_mul, Polynomial.derivative_pow,
+      Polynomial.derivative_X, Polynomial.derivative_one, Polynomial.derivative_ofNat, zero_mul,
+      zero_add, mul_one, sub_zero, Nat.cast_ofNat, map_ofNat]
+    ring
   have h2 : (listToPoly c3RevCoeffs).derivative =
       -5 * Polynomial.X ^ 4 - 3 * Polynomial.X ^ 2 - 2 * Polynomial.X - 2 := by
-    simp [c3RevCoeffs, listToPoly_nil, listToPoly_cons]; ring
+    have hC : listToPoly c3RevCoeffs = -Polynomial.X ^ 5 - Polynomial.X ^ 3 - Polynomial.X ^ 2 -
+        2 * Polynomial.X + 1 := by
+      simp only [c3RevCoeffs, listToPoly_nil, listToPoly_cons, map_neg, map_one, map_ofNat,
+        map_zero]
+      ring
+    rw [hC]
+    simp only [Polynomial.derivative_add, Polynomial.derivative_sub, Polynomial.derivative_neg,
+      Polynomial.derivative_mul, Polynomial.derivative_pow, Polynomial.derivative_X,
+      Polynomial.derivative_one, Polynomial.derivative_ofNat, zero_mul, zero_add, mul_one,
+      add_zero, Nat.cast_ofNat, map_ofNat]
+    ring
   rw [h1, h2]
   simp only [map_sub, map_mul, map_pow, map_neg, Polynomial.aeval_X, map_ofNat]
   have hb1 : ‖(5 : ℂ) * u ^ 4 - 8 * u ^ 3 - 3 * u ^ 2 - 2 * u‖ ≤ 18 := by
@@ -411,14 +466,16 @@ private lemma c3_deriv_sum_lt {u : ℂ} (hu : ‖u‖ = 1) {m : ℕ} (hm : 30 �
     have t2 := norm_sub_le ((5 : ℂ) * u ^ 4 - 8 * u ^ 3) (3 * u ^ 2)
     have t3 := norm_sub_le ((5 : ℂ) * u ^ 4) (8 * u ^ 3)
     have s : ‖(5 : ℂ) * u ^ 4‖ + ‖(8 : ℂ) * u ^ 3‖ + ‖(3 : ℂ) * u ^ 2‖ + ‖(2 : ℂ) * u‖ = 18 := by
-      simp [norm_pow, hu]; norm_num
+      simp only [norm_mul, norm_pow, hu, one_pow, mul_one, Complex.norm_ofNat]
+      norm_num
     linarith
   have hb2 : ‖-(5 : ℂ) * u ^ 4 - 3 * u ^ 2 - 2 * u - 2‖ ≤ 12 := by
     have t1 := norm_sub_le (-(5 : ℂ) * u ^ 4 - 3 * u ^ 2 - 2 * u) 2
     have t2 := norm_sub_le (-(5 : ℂ) * u ^ 4 - 3 * u ^ 2) (2 * u)
     have t3 := norm_sub_le (-(5 : ℂ) * u ^ 4) (3 * u ^ 2)
     have s : ‖-(5 : ℂ) * u ^ 4‖ + ‖(3 : ℂ) * u ^ 2‖ + ‖(2 : ℂ) * u‖ + ‖(2 : ℂ)‖ = 12 := by
-      simp [norm_pow, hu]; norm_num
+      simp only [norm_mul, norm_neg, norm_pow, hu, one_pow, mul_one, Complex.norm_ofNat]
+      norm_num
     linarith
   have hmR : (30 : ℝ) ≤ m := by exact_mod_cast hm
   linarith
@@ -562,13 +619,13 @@ private lemma recip_mult_le_of_factored {V : Type*} [Fintype V] [DecidableEq V]
   by_cases hRev : (R.map (Int.castRingHom ℂ)).eval (t ^ 2) = 0
   · have hR_le : ((R.comp (Polynomial.X ^ 2)).map (Int.castRingHom ℂ)).rootMultiplicity t ≤ 1 :=
       rootMultiplicity_comp_sq_le_one' ht0 hR
-    rw [hr.1 hRev, hmul]
+    rw [hr.left hRev, hmul]
     omega
   · have hR_0 : ((R.comp (Polynomial.X ^ 2)).map (Int.castRingHom ℂ)).rootMultiplicity t = 0 := by
       apply Polynomial.rootMultiplicity_eq_zero
       rw [Polynomial.IsRoot, Polynomial.map_comp, Polynomial.eval_comp]
       simpa using hRev
-    rw [hr.2 hRev, hmul, hR_0, zero_add]
+    rw [hr.right hRev, hmul, hR_0, zero_add]
     exact hG_le
 
 /-- Helper: `F_m(1) ≠ 0` (hence `k4 = 0`) whenever `(X^2 - 1) F_m = (R * G_m).comp (X^2)` and
@@ -635,6 +692,99 @@ private lemma dvd_of_mul6_5 {a b c d e f p : ℤ[X]} (h : a * b * c * d * e * f 
 private lemma dvd_of_mul6_6 {a b c d e f p : ℤ[X]} (h : a * b * c * d * e * f ∣ p) : f ∣ p :=
   dvd_trans (dvd_mul_left f (a * b * c * d * e)) h
 
+private lemma gamma1_r1_mult_le_one (u : ℂ) :
+    (((Polynomial.X + 1) * (Polynomial.X ^ 2 + 1) : ℤ[X]).map
+      (Int.castRingHom ℂ)).rootMultiplicity u ≤ 1 := by
+  apply rootMultiplicity_le_one_of_deriv_ne_zero
+  intro h0 hd
+  have hmap : ((Polynomial.X + 1) * (Polynomial.X ^ 2 + 1) : ℤ[X]).map (Int.castRingHom ℂ) =
+      (Polynomial.X + 1) * (Polynomial.X ^ 2 + 1) := by simp
+  rw [hmap] at h0 hd
+  simp only [Polynomial.eval_mul, Polynomial.eval_add, Polynomial.eval_pow, Polynomial.eval_X,
+    Polynomial.eval_one, mul_eq_zero, Polynomial.derivative_mul, Polynomial.derivative_add,
+    Polynomial.derivative_pow, Polynomial.derivative_X, Polynomial.derivative_one,
+    Polynomial.eval_C, add_zero, one_mul, mul_one] at h0 hd
+  norm_num at hd
+  rcases h0 with h1 | h2
+  · have hu : u = -1 := by linear_combination h1
+    rw [hu] at hd; norm_num at hd
+  · have hu2 : u ^ 2 = -1 := by linear_combination h2
+    have h1 : (u + 1) * (2 * u) = 0 := by linear_combination hd - h2
+    rcases mul_eq_zero.mp h1 with ha | hb
+    · have : u = -1 := by linear_combination ha
+      rw [this] at hu2; norm_num at hu2
+    · have : u = 0 := by linear_combination (1 / 2 : ℂ) * hb
+      rw [this] at hu2; norm_num at hu2
+
+private lemma gamma1_k3_eq_zero {m k3 : ℕ}
+    (hdvd : (Polynomial.X ^ 2 - 3 : ℤ[X]) ^ k3 ∣ extendCharpoly gamma1 0 m) : k3 = 0 := by
+  set R1 : ℤ[X] := (Polynomial.X + 1) * (Polynomial.X ^ 2 + 1)
+  set G1 : ℤ[X] := Polynomial.X ^ (m + 2) * listToPoly c1Coeffs - listToPoly c1RevCoeffs
+  have hform : (Polynomial.X ^ 2 - 1) * extendRecipPoly gamma1 0 m =
+      (R1 * G1).comp (Polynomial.X ^ 2) := by
+    simpa [R1, G1, mul_assoc] using extendRecipPoly_formula_gamma1 m
+  by_contra hne
+  obtain ⟨t, ht0, _, ht6, htsq⟩ := exists_t_for_x_sq_3
+  have hroot : Polynomial.aeval (t + t⁻¹) (extendCharpoly gamma1 0 m) = 0 := by
+    have h1 : (Polynomial.X ^ 2 - 3 : ℤ[X]) ^ 1 ∣ extendCharpoly gamma1 0 m :=
+      dvd_trans (pow_dvd_pow _ (by omega : 1 ≤ k3)) hdvd
+    obtain ⟨g, hg⟩ := h1
+    rw [hg, map_mul, pow_one, map_sub, map_pow, Polynomial.aeval_X, map_ofNat, htsq, sub_self,
+      zero_mul]
+  have hF0 : Polynomial.aeval t (extendRecipPoly gamma1 0 m) = 0 := by
+    rw [extendRecipPoly_def, aeval_recipLift (by rw [extendCharpoly_natDegree]) ht0, hroot,
+      mul_zero]
+  have hform_t := congrArg (Polynomial.aeval t) hform
+  rw [map_mul, hF0, mul_zero, Polynomial.aeval_comp] at hform_t
+  simp only [map_pow, Polynomial.aeval_X] at hform_t
+  have hRG := hform_t.symm
+  rw [map_mul, mul_eq_zero] at hRG
+  rcases hRG with hR0 | hG0
+  · simp only [R1, map_mul, map_add, map_pow, Polynomial.aeval_X, map_one, mul_eq_zero] at hR0
+    rcases hR0 with h1 | h2
+    · have hu : t ^ 2 = -1 := by linear_combination h1
+      rw [hu] at ht6; norm_num at ht6
+    · have hu : (t ^ 2) ^ 2 = -1 := by linear_combination h2
+      have : t ^ 2 = 0 := by linear_combination hu - ht6
+      exact pow_ne_zero 2 ht0 this
+  · have h3 : (t ^ 2) ^ 3 = -1 := by linear_combination (t ^ 2 + 1) * ht6
+    have h6 : (t ^ 2) ^ 6 = 1 := by
+      calc (t ^ 2) ^ 6 = ((t ^ 2) ^ 3) ^ 2 := by ring
+        _ = (-1) ^ 2 := by rw [h3]
+        _ = 1 := by norm_num
+    have hu_rou : IsRootOfUnity (t ^ 2) := isRootOfUnity_iff.mpr ⟨6, by omega, h6⟩
+    have hG_eq : (t ^ 2) ^ (m + 2) * Polynomial.aeval (t ^ 2) (listToPoly c1Coeffs) =
+        Polynomial.aeval (t ^ 2) (listToPoly c1RevCoeffs) := by
+      simp only [G1, map_sub, map_mul, map_pow, Polynomial.aeval_X] at hG0
+      linear_combination hG0
+    have hord := c1_allowed_orders hu_rou hG_eq
+    have hprim : IsPrimitiveRoot (t ^ 2) 6 := by
+      rw [IsPrimitiveRoot.iff_def]
+      refine ⟨h6, fun l hl => ?_⟩
+      by_contra hndvd
+      have hmod : (t ^ 2) ^ (l % 6) = 1 := by
+        have hdiv := Nat.div_add_mod l 6
+        rw [← hdiv, pow_add, pow_mul, h6, one_pow, one_mul] at hl
+        exact hl
+      have hlt : l % 6 < 6 := Nat.mod_lt l (by omega)
+      have hpos : 0 < l % 6 := Nat.pos_of_ne_zero (fun h => hndvd (Nat.dvd_of_mod_eq_zero h))
+      interval_cases (l % 6)
+      · rw [pow_one] at hmod; rw [hmod] at ht6; norm_num at ht6
+      · have : t ^ 2 = 2 := by linear_combination hmod - ht6
+        rw [this] at hmod; norm_num at hmod
+      · rw [h3] at hmod; norm_num at hmod
+      · have : (t ^ 2) ^ 4 = -(t ^ 2) := by linear_combination t ^ 2 * h3
+        rw [this] at hmod
+        have : t ^ 2 = -1 := by linear_combination -hmod
+        rw [this] at ht6; norm_num at ht6
+      · have : (t ^ 2) ^ 5 = -(t ^ 2) ^ 2 := by linear_combination (t ^ 2) ^ 2 * h3
+        rw [this] at hmod
+        have : t ^ 2 = 0 := by linear_combination -(ht6 + hmod)
+        exact pow_ne_zero 2 ht0 this
+    have hord6 : orderOf (t ^ 2) = 6 := hprim.eq_orderOf.symm
+    rw [hord6] at hord
+    simp at hord
+
 /-- Exact cyclotomic multiplicity bounds `Cmax = 12, 9, 13` for `Γ_1, Γ_2, Γ_3` (`m ≥ 30`). -/
 private lemma gamma1_mult_bound {m : ℕ} (hm : 30 ≤ m) (k0 k1 k2 k3 k4 k8 : ℕ)
     (hdvd : (Polynomial.X ^ (2 * k0 + (Fintype.card (Fin 7) + m) % 2) *
@@ -648,28 +798,8 @@ private lemma gamma1_mult_bound {m : ℕ} (hm : 30 ≤ m) (k0 k1 k2 k3 k4 k8 : �
   have hform : (Polynomial.X ^ 2 - 1) * extendRecipPoly gamma1 0 m =
       (R1 * G1).comp (Polynomial.X ^ 2) := by
     simpa [R1, G1, mul_assoc] using extendRecipPoly_formula_gamma1 m
-  have hR1_mult : ∀ u : ℂ, (R1.map (Int.castRingHom ℂ)).rootMultiplicity u ≤ 1 := by
-    intro u
-    apply rootMultiplicity_le_one_of_deriv_ne_zero
-    intro h0 hd
-    have hmap : R1.map (Int.castRingHom ℂ) = (Polynomial.X + 1) * (Polynomial.X ^ 2 + 1) := by
-      simp [R1]
-    rw [hmap] at h0 hd
-    simp only [Polynomial.eval_mul, Polynomial.eval_add, Polynomial.eval_pow, Polynomial.eval_X,
-      Polynomial.eval_one, mul_eq_zero, Polynomial.derivative_mul, Polynomial.derivative_add,
-      Polynomial.derivative_pow, Polynomial.derivative_X, Polynomial.derivative_one,
-      Polynomial.eval_C, add_zero, one_mul, mul_one] at h0 hd
-    norm_num at hd
-    rcases h0 with h1 | h2
-    · have hu : u = -1 := by linear_combination h1
-      rw [hu] at hd; norm_num at hd
-    · have hu2 : u ^ 2 = -1 := by linear_combination h2
-      have h1 : (u + 1) * (2 * u) = 0 := by linear_combination hd - h2
-      rcases mul_eq_zero.mp h1 with ha | hb
-      · have : u = -1 := by linear_combination ha
-        rw [this] at hu2; norm_num at hu2
-      · have : u = 0 := by linear_combination (1 / 2 : ℂ) * hb
-        rw [this] at hu2; norm_num at hu2
+  have hR1_mult : ∀ u : ℂ, (R1.map (Int.castRingHom ℂ)).rootMultiplicity u ≤ 1 :=
+    gamma1_r1_mult_le_one
   -- Bound `k4 = 0`:
   have hk4 : k4 = 0 := by
     apply k4_eq_zero_of_deriv_one_ne_zero gamma1 0 m k4 hform
@@ -688,79 +818,7 @@ private lemma gamma1_mult_bound {m : ℕ} (hm : 30 ≤ m) (k0 k1 k2 k3 k4 k8 : �
       rw [hC1, hCd1, hCrd1]; push_cast; omega
     · exact dvd_of_mul6_5 hdvd
   -- Bound `k3 = 0` (since `√3 = t + t⁻¹` has `orderOf (t^2) = 6 ∉ {1,2,3,4,8}`!):
-  have hk3 : k3 = 0 := by
-    by_contra hne
-    obtain ⟨t, ht0, ht_n, ht6, htsq⟩ := exists_t_for_x_sq_3
-    have hroot : Polynomial.aeval (t + t⁻¹) (extendCharpoly gamma1 0 m) = 0 := by
-      have h1 : (Polynomial.X ^ 2 - 3 : ℤ[X]) ^ 1 ∣ extendCharpoly gamma1 0 m :=
-        dvd_trans (pow_dvd_pow _ (by omega : 1 ≤ k3)) (dvd_of_mul6_4 hdvd)
-      obtain ⟨g, hg⟩ := h1
-      rw [hg, map_mul, pow_one, map_sub, map_pow, Polynomial.aeval_X, map_ofNat, htsq, sub_self,
-        zero_mul]
-    have hF0 : Polynomial.aeval t (extendRecipPoly gamma1 0 m) = 0 := by
-      rw [extendRecipPoly_def, aeval_recipLift (by rw [extendCharpoly_natDegree]) ht0, hroot,
-        mul_zero]
-    have hform_t := congrArg (Polynomial.aeval t) hform
-    rw [map_mul, hF0, mul_zero, Polynomial.aeval_comp] at hform_t
-    simp only [map_pow, Polynomial.aeval_X] at hform_t
-    have hRG := hform_t.symm
-    rw [map_mul, mul_eq_zero] at hRG
-    rcases hRG with hR0 | hG0
-    · simp only [R1, map_mul, map_add, map_pow, Polynomial.aeval_X, map_one, mul_eq_zero] at hR0
-      rcases hR0 with h1 | h2
-      · have hu : t ^ 2 = -1 := by linear_combination h1
-        rw [hu] at ht6; norm_num at ht6
-      · have hu : (t ^ 2) ^ 2 = -1 := by linear_combination h2
-        have : t ^ 2 = 0 := by linear_combination hu - ht6
-        exact pow_ne_zero 2 ht0 this
-    · have hu_rou : IsRootOfUnity (t ^ 2) := by
-        rw [isRootOfUnity_iff]
-        refine ⟨6, by omega, ?_⟩
-        have h3 : (t ^ 2) ^ 3 = -1 := by linear_combination (t ^ 2 + 1) * ht6
-        calc (t ^ 2) ^ 6 = ((t ^ 2) ^ 3) ^ 2 := by ring
-          _ = (-1) ^ 2 := by rw [h3]
-          _ = 1 := by norm_num
-      have hG_eq : (t ^ 2) ^ (m + 2) * Polynomial.aeval (t ^ 2) (listToPoly c1Coeffs) =
-          Polynomial.aeval (t ^ 2) (listToPoly c1RevCoeffs) := by
-        simp only [G1, map_sub, map_mul, map_pow, Polynomial.aeval_X] at hG0
-        linear_combination hG0
-      have hord := c1_allowed_orders hu_rou hG_eq
-      have hprim : IsPrimitiveRoot (t ^ 2) 6 := by
-        rw [IsPrimitiveRoot.iff_def]
-        refine ⟨?_, fun l hl => ?_⟩
-        · have h3 : (t ^ 2) ^ 3 = -1 := by linear_combination (t ^ 2 + 1) * ht6
-          calc (t ^ 2) ^ 6 = ((t ^ 2) ^ 3) ^ 2 := by ring
-            _ = (-1) ^ 2 := by rw [h3]
-            _ = 1 := by norm_num
-        · by_contra hndvd
-          have hmod : (t ^ 2) ^ (l % 6) = 1 := by
-            have h6 : (t ^ 2) ^ 6 = 1 := by
-              have h3 : (t ^ 2) ^ 3 = -1 := by linear_combination (t ^ 2 + 1) * ht6
-              calc (t ^ 2) ^ 6 = ((t ^ 2) ^ 3) ^ 2 := by ring
-                _ = (-1) ^ 2 := by rw [h3]
-                _ = 1 := by norm_num
-            have hdiv := Nat.div_add_mod l 6
-            rw [← hdiv, pow_add, pow_mul, h6, one_pow, one_mul] at hl
-            exact hl
-          have hlt : l % 6 < 6 := Nat.mod_lt l (by omega)
-          have hpos : 0 < l % 6 := Nat.pos_of_ne_zero (fun h => hndvd (Nat.dvd_of_mod_eq_zero h))
-          have h3 : (t ^ 2) ^ 3 = -1 := by linear_combination (t ^ 2 + 1) * ht6
-          interval_cases (l % 6)
-          · rw [pow_one] at hmod; rw [hmod] at ht6; norm_num at ht6
-          · have : t ^ 2 = 2 := by linear_combination hmod - ht6
-            rw [this] at hmod; norm_num at hmod
-          · rw [h3] at hmod; norm_num at hmod
-          · have : (t ^ 2) ^ 4 = -(t ^ 2) := by linear_combination t ^ 2 * h3
-            rw [this] at hmod
-            have : t ^ 2 = -1 := by linear_combination -hmod
-            rw [this] at ht6; norm_num at ht6
-          · have : (t ^ 2) ^ 5 = -(t ^ 2) ^ 2 := by linear_combination (t ^ 2) ^ 2 * h3
-            rw [this] at hmod
-            have : t ^ 2 = 0 := by linear_combination -(ht6 + hmod)
-            exact pow_ne_zero 2 ht0 this
-      have hord6 : orderOf (t ^ 2) = 6 := hprim.eq_orderOf.symm
-      rw [hord6] at hord
-      simp at hord
+  have hk3 : k3 = 0 := gamma1_k3_eq_zero (dvd_of_mul6_4 hdvd)
   -- Bound `2*k0 + n%2 ≤ 2`, `k1 ≤ 1`, `k2 ≤ 2`, `k8 ≤ 1`!
   have hk0 : 2 * k0 + (Fintype.card (Fin 7) + m) % 2 ≤ 2 := by
     obtain ⟨t, ht0, ht_n, ht2, htsum⟩ := exists_t_for_x_sq_0
@@ -849,6 +907,66 @@ private lemma r23_mult_le_one (u : ℂ) :
   rw [hu] at h0
   norm_num at h0
 
+private lemma gamma2_k8_eq_zero {m k8 : ℕ}
+    (hdvd : (Polynomial.X ^ 4 - 4 * Polynomial.X ^ 2 + 2 : ℤ[X]) ^ k8 ∣
+      extendCharpoly gamma2 0 m) : k8 = 0 := by
+  set R2 : ℤ[X] := Polynomial.X ^ 2 + Polynomial.X + 1
+  set G2 : ℤ[X] := Polynomial.X ^ (m + 2) * listToPoly c2Coeffs - listToPoly c2RevCoeffs
+  have hform : (Polynomial.X ^ 2 - 1) * extendRecipPoly gamma2 0 m =
+      (R2 * G2).comp (Polynomial.X ^ 2) := by
+    simpa [R2, G2] using extendRecipPoly_formula_gamma2 m
+  by_contra hne
+  obtain ⟨t, ht0, _, ht8, htq⟩ := exists_t_for_quad8
+  have hroot : Polynomial.aeval (t + t⁻¹) (extendCharpoly gamma2 0 m) = 0 := by
+    have h1 : (Polynomial.X ^ 4 - 4 * Polynomial.X ^ 2 + 2 : ℤ[X]) ^ 1 ∣
+        extendCharpoly gamma2 0 m :=
+      dvd_trans (pow_dvd_pow _ (by omega : 1 ≤ k8)) hdvd
+    obtain ⟨g, hg⟩ := h1
+    simp only [hg, map_mul, pow_one, map_add, map_sub, map_pow, Polynomial.aeval_X,
+      map_ofNat, htq, zero_mul]
+  have hF0 : Polynomial.aeval t (extendRecipPoly gamma2 0 m) = 0 := by
+    rw [extendRecipPoly_def, aeval_recipLift (by rw [extendCharpoly_natDegree]) ht0, hroot,
+      mul_zero]
+  have hform_t := congrArg (Polynomial.aeval t) hform
+  rw [map_mul, hF0, mul_zero, Polynomial.aeval_comp] at hform_t
+  simp only [map_pow, Polynomial.aeval_X] at hform_t
+  have hRG := hform_t.symm
+  rw [map_mul, mul_eq_zero] at hRG
+  rcases hRG with hR0 | hG0
+  · have h3 : (t ^ 2) ^ 2 + t ^ 2 + 1 = 0 := by
+      simpa [R2, map_add, map_pow, Polynomial.aeval_X, map_one] using hR0
+    have hu3 : (t ^ 2) ^ 3 = 1 := by linear_combination (t ^ 2 - 1) * h3
+    have hu : t ^ 2 = -1 := by linear_combination ht8 - (t ^ 2) * hu3
+    rw [hu] at ht8; norm_num at ht8
+  · have h4 : (t ^ 2) ^ 4 = -1 := by linear_combination ht8
+    have h8 : (t ^ 2) ^ 8 = 1 := by
+      calc (t ^ 2) ^ 8 = ((t ^ 2) ^ 4) ^ 2 := by ring
+        _ = (-1) ^ 2 := by rw [h4]
+        _ = 1 := by norm_num
+    have hu_rou : IsRootOfUnity (t ^ 2) := isRootOfUnity_iff.mpr ⟨8, by omega, h8⟩
+    have hG_eq : (t ^ 2) ^ (m + 2) * Polynomial.aeval (t ^ 2) (listToPoly c2Coeffs) =
+        Polynomial.aeval (t ^ 2) (listToPoly c2RevCoeffs) := by
+      simp only [G2, map_sub, map_mul, map_pow, Polynomial.aeval_X] at hG0
+      linear_combination hG0
+    have hord := c2_allowed_orders hu_rou hG_eq
+    have hprim : IsPrimitiveRoot (t ^ 2) 8 := by
+      rw [IsPrimitiveRoot.iff_def]
+      refine ⟨h8, fun l hl => ?_⟩
+      by_contra hndvd
+      have hmod : (t ^ 2) ^ (l % 8) = 1 := by
+        have hdiv := Nat.div_add_mod l 8
+        rw [← hdiv, pow_add, pow_mul, h8, one_pow, one_mul] at hl; exact hl
+      have hlt : l % 8 < 8 := Nat.mod_lt l (by omega)
+      have hpos : 0 < l % 8 := Nat.pos_of_ne_zero (fun h => hndvd (Nat.dvd_of_mod_eq_zero h))
+      have hg : Nat.gcd (l % 8) 8 ∣ 4 := by interval_cases (l % 8) <;> decide
+      have hpow_g : (t ^ 2) ^ Nat.gcd (l % 8) 8 = 1 := pow_gcd_eq_one.mpr ⟨hmod, h8⟩
+      obtain ⟨c, hc⟩ := hg
+      have h4_1 : (t ^ 2) ^ 4 = 1 := by rw [hc, pow_mul, hpow_g, one_pow]
+      rw [h4] at h4_1; norm_num at h4_1
+    have hord8 : orderOf (t ^ 2) = 8 := hprim.eq_orderOf.symm
+    rw [hord8] at hord
+    simp at hord
+
 private lemma gamma2_mult_bound {m : ℕ} (hm : 30 ≤ m) (k0 k1 k2 k3 k4 k8 : ℕ)
     (hdvd : (Polynomial.X ^ (2 * k0 + (Fintype.card (Fin 6) + m) % 2) *
       (Polynomial.X ^ 2 - 1) ^ k1 * (Polynomial.X ^ 2 - 2) ^ k2 *
@@ -878,64 +996,7 @@ private lemma gamma2_mult_bound {m : ℕ} (hm : 30 ≤ m) (k0 k1 k2 k3 k4 k8 : �
       rw [hC1, hCd1, hCrd1]; push_cast; omega
     · exact dvd_of_mul6_5 hdvd
   -- Bound `k8 = 0` (since `ord(t^2) = 8 ∉ {1,2,3,4,6}`!):
-  have hk8 : k8 = 0 := by
-    by_contra hne
-    obtain ⟨t, ht0, ht_n, ht8, htq⟩ := exists_t_for_quad8
-    have hroot : Polynomial.aeval (t + t⁻¹) (extendCharpoly gamma2 0 m) = 0 := by
-      have h1 : (Polynomial.X ^ 4 - 4 * Polynomial.X ^ 2 + 2 : ℤ[X]) ^ 1 ∣
-          extendCharpoly gamma2 0 m :=
-        dvd_trans (pow_dvd_pow _ (by omega : 1 ≤ k8)) (dvd_of_mul6_6 hdvd)
-      obtain ⟨g, hg⟩ := h1
-      simp only [hg, map_mul, pow_one, map_add, map_sub, map_pow, Polynomial.aeval_X,
-        map_ofNat, htq, zero_mul]
-    have hF0 : Polynomial.aeval t (extendRecipPoly gamma2 0 m) = 0 := by
-      rw [extendRecipPoly_def, aeval_recipLift (by rw [extendCharpoly_natDegree]) ht0, hroot,
-        mul_zero]
-    have hform_t := congrArg (Polynomial.aeval t) hform
-    rw [map_mul, hF0, mul_zero, Polynomial.aeval_comp] at hform_t
-    simp only [map_pow, Polynomial.aeval_X] at hform_t
-    have hRG := hform_t.symm
-    rw [map_mul, mul_eq_zero] at hRG
-    rcases hRG with hR0 | hG0
-    · have h3 : (t ^ 2) ^ 2 + t ^ 2 + 1 = 0 := by
-        simpa [R2, map_add, map_pow, Polynomial.aeval_X, map_one] using hR0
-      have hu3 : (t ^ 2) ^ 3 = 1 := by linear_combination (t ^ 2 - 1) * h3
-      have hu : t ^ 2 = -1 := by linear_combination ht8 - (t ^ 2) * hu3
-      rw [hu] at ht8; norm_num at ht8
-    · have hu_rou : IsRootOfUnity (t ^ 2) := by
-        rw [isRootOfUnity_iff]
-        refine ⟨8, by omega, ?_⟩
-        have h4 : (t ^ 2) ^ 4 = -1 := by linear_combination ht8
-        calc (t ^ 2) ^ 8 = ((t ^ 2) ^ 4) ^ 2 := by ring
-          _ = (-1) ^ 2 := by rw [h4]
-          _ = 1 := by norm_num
-      have hG_eq : (t ^ 2) ^ (m + 2) * Polynomial.aeval (t ^ 2) (listToPoly c2Coeffs) =
-          Polynomial.aeval (t ^ 2) (listToPoly c2RevCoeffs) := by
-        simp only [G2, map_sub, map_mul, map_pow, Polynomial.aeval_X] at hG0
-        linear_combination hG0
-      have hord := c2_allowed_orders hu_rou hG_eq
-      have h4 : (t ^ 2) ^ 4 = -1 := by linear_combination ht8
-      have h8 : (t ^ 2) ^ 8 = 1 := by
-        calc (t ^ 2) ^ 8 = ((t ^ 2) ^ 4) ^ 2 := by ring
-          _ = (-1) ^ 2 := by rw [h4]
-          _ = 1 := by norm_num
-      have hprim : IsPrimitiveRoot (t ^ 2) 8 := by
-        rw [IsPrimitiveRoot.iff_def]
-        refine ⟨h8, fun l hl => ?_⟩
-        by_contra hndvd
-        have hmod : (t ^ 2) ^ (l % 8) = 1 := by
-          have hdiv := Nat.div_add_mod l 8
-          rw [← hdiv, pow_add, pow_mul, h8, one_pow, one_mul] at hl; exact hl
-        have hlt : l % 8 < 8 := Nat.mod_lt l (by omega)
-        have hpos : 0 < l % 8 := Nat.pos_of_ne_zero (fun h => hndvd (Nat.dvd_of_mod_eq_zero h))
-        have hg : Nat.gcd (l % 8) 8 ∣ 4 := by interval_cases (l % 8) <;> decide
-        have hpow_g : (t ^ 2) ^ Nat.gcd (l % 8) 8 = 1 := pow_gcd_eq_one.mpr ⟨hmod, h8⟩
-        obtain ⟨c, hc⟩ := hg
-        have h4_1 : (t ^ 2) ^ 4 = 1 := by rw [hc, pow_mul, hpow_g, one_pow]
-        rw [h4] at h4_1; norm_num at h4_1
-      have hord8 : orderOf (t ^ 2) = 8 := hprim.eq_orderOf.symm
-      rw [hord8] at hord
-      simp at hord
+  have hk8 : k8 = 0 := gamma2_k8_eq_zero (dvd_of_mul6_6 hdvd)
   have hk0 : 2 * k0 + (Fintype.card (Fin 6) + m) % 2 ≤ 1 := by
     obtain ⟨t, ht0, ht_n, ht2, htsum⟩ := exists_t_for_x_sq_0
     have hd := linear_pow_dvd_of_factor_pow_dvd (Q := Polynomial.X) (x := t + t⁻¹)
@@ -1094,7 +1155,7 @@ private lemma gamma3_mult_bound {m : ℕ} (hm : 30 ≤ m) (k0 k1 k2 k3 k4 k8 : �
 /-! ### 5. Headline Theorems: Example 10.1.9 & Corollary 10.1.10 -/
 
 private lemma fact_prime_of_batch {l : List (ℕ × ℕ)} {k p : ℕ}
-    (hl : l.all (fun kp => isSmallPrime kp.2) = true) (hmem : (k, p) ∈ l) : Fact p.Prime :=
+    (hl : l.all (fun kp => isSmallPrime kp.snd) = true) (hmem : (k, p) ∈ l) : Fact p.Prime :=
   ⟨smallPrimes_prime p (List.contains_iff_mem.mp (List.all_eq_true.mp hl (k, p) hmem))⟩
 
 private lemma apply_batch_sound {V : Type*} [Fintype V] [DecidableEq V]
@@ -1110,7 +1171,7 @@ private lemma apply_batch_sound {V : Type*} [Fintype V] [DecidableEq V]
     (hq2 : extendCharpoly Γ v (m0 + 2) =
       Polynomial.X ^ ((Fintype.card V + (m0 + 2)) % 2) * (listToPoly q2).comp (Polynomial.X ^ 2))
     (k0 : ℕ) (l : List (ℕ × ℕ)) (hval : checkHenselQBatch q0 q2 k0 l = true)
-    (hpr : l.all (fun kp => isSmallPrime kp.2) = true)
+    (hpr : l.all (fun kp => isSmallPrime kp.snd) = true)
     {k p : ℕ} (hmem : (k, p) ∈ l) :
     (((extendCharpoly Γ v (m0 + 2 * k)).map (Int.castRingHom ℂ)).rootMultiplicity
       ((extendGraph Γ v (m0 + 2 * k)).adjSpectralRadius : ℂ) = 1) ∧
@@ -1136,7 +1197,7 @@ theorem ex_threecases_gamma1 (m : ℕ) (hnot : 7 + m ∉ ({7, 8, 10, 14} : Finse
   by_cases hlarge : 110 ≤ m
   · refine bipartite_extend_large_m_not_isCyclotomicInt gamma1 gamma1_connected gamma1_isBipartite
       0 gamma1_del_spectralRadius_le_two (Cmax := 12) (by omega) (gamma1_cyc_ord m)
-      (gamma1_mult_bound (by omega)) (by simp; omega) ?_
+      (gamma1_mult_bound (by omega)) (by simp only [Fintype.card_fin]; omega) ?_
     rw [graphK_gamma1]
     have hcard : Fintype.card (Fin 7) = 7 := Fintype.card_fin 7
     rw [hcard]
@@ -1175,7 +1236,7 @@ theorem ex_threecases_gamma1 (m : ℕ) (hnot : 7 + m ∉ ({7, 8, 10, 14} : Finse
       by_cases h1 : k < 23
       · have hall := List.all_eq_true.mp cover_henselOdd1A k (List.mem_range.mpr h1)
         rw [Bool.or_eq_true] at hall
-        have hex : (henselOdd1A.any fun kp => kp.1 == k) = true := hall.resolve_left (by
+        have hex : (henselOdd1A.any fun kp => kp.fst == k) = true := hall.resolve_left (by
           simp only [List.contains_iff_mem, List.mem_cons, List.not_mem_nil, or_false]; omega)
         rw [List.any_eq_true] at hex
         obtain ⟨⟨k', p⟩, hp, hk'⟩ := hex
@@ -1207,7 +1268,7 @@ theorem ex_threecases_gamma2 (m : ℕ) (hnot : 6 + m ∉ ({6, 7, 8, 9, 11} : Fin
   by_cases hlarge : 101 ≤ m
   · refine bipartite_extend_large_m_not_isCyclotomicInt gamma2 gamma2_connected gamma2_isBipartite
       0 gamma2_del_spectralRadius_le_two (Cmax := 9) (by omega) (gamma2_cyc_ord m)
-      (gamma2_mult_bound (by omega)) (by simp; omega) ?_
+      (gamma2_mult_bound (by omega)) (by simp only [Fintype.card_fin]; omega) ?_
     rw [graphK_gamma2]
     have hcard : Fintype.card (Fin 6) = 6 := Fintype.card_fin 6
     rw [hcard]
@@ -1272,7 +1333,7 @@ theorem ex_threecases_gamma3 (m : ℕ) (hnot : 8 + m ≠ 8) :
   by_cases hlarge : 142 ≤ m
   · refine bipartite_extend_large_m_not_isCyclotomicInt gamma3 gamma3_connected gamma3_isBipartite
       0 gamma3_del_spectralRadius_le_two (Cmax := 13) (by omega) (gamma3_cyc_ord m)
-      (gamma3_mult_bound (by omega)) (by simp; omega) ?_
+      (gamma3_mult_bound (by omega)) (by simp only [Fintype.card_fin]; omega) ?_
     rw [graphK_gamma3]
     have hcard : Fintype.card (Fin 8) = 8 := Fintype.card_fin 8
     rw [hcard]

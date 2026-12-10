@@ -134,7 +134,7 @@ lemma four_cos_two_pi_div_seven_lt : 4 * Real.cos (2 * Real.pi / 7) < 2.502 := b
   have hx4_le : (Real.pi / 7) ^ 4 < (0.4489 : ℝ) ^ 4 := by
     have h2 : (Real.pi / 7) ^ 2 < (0.4489 : ℝ) ^ 2 := by nlinarith
     nlinarith [sq_nonneg (Real.pi / 7)]
-  have hcos_lt : Real.cos (Real.pi / 7) < 0.9015 := by linarith [hb.2]
+  have hcos_lt : Real.cos (Real.pi / 7) < 0.9015 := by linarith [hb.right]
   have hcos_nonneg : 0 ≤ Real.cos (Real.pi / 7) :=
     Real.cos_nonneg_of_mem_Icc ⟨by linarith, by linarith⟩
   have hdup : Real.cos (2 * Real.pi / 7) = 2 * Real.cos (Real.pi / 7) ^ 2 - 1 := by
@@ -645,30 +645,18 @@ lemma house_gamma8e_gt : 4 * Real.cos (2 * Real.pi / 7) < house gamma8e := by
     have hx4_le : (3 * Real.pi / 14) ^ 4 < (0.674 : ℝ) ^ 4 := by
       have h2 : (3 * Real.pi / 14) ^ 2 < (0.674 : ℝ) ^ 2 := by nlinarith
       nlinarith [sq_nonneg (3 * Real.pi / 14)]
-    linarith [hb.2]
+    linarith [hb.right]
   have hc4 : (0.99 : ℝ) < Real.cos (Real.pi / 42) := by nlinarith [hcos_lb (Real.pi / 42)]
   have hc5 : (0.52 : ℝ) < Real.cos (13 * Real.pi / 42) := by nlinarith [hcos_lb (13 * Real.pi / 42)]
   linarith [four_cos_two_pi_div_seven_lt]
 
 /-! ### 5. Item (3) of Lemma 4.1.3: `β = ±(ω + ω⁻¹ + 1)` with `numRoots β = 3` -/
 
-/-- Item (3) of Theorem 4.2.10: if `numRoots β = 3` and `β = ±(ω + ω⁻¹ + 1)` for a root of unity
-`ω`, then either `house β ≥ 4 cos(2π/7)`, or `±β` is Galois conjugate to `1 + 2 cos(2π/7)` or
-`1 + √2`. -/
-theorem theorem_use_item3 {β ω : ℂ} (hω : IsRootOfUnity ω) (hnum : numRoots β = 3)
-    (hβ : β = ω + ω⁻¹ + 1 ∨ β = -(ω + ω⁻¹ + 1)) :
-    4 * Real.cos (2 * Real.pi / 7) ≤ house β ∨ TheoremUseExc β := by
+private lemma smallRootHouses_isGaloisConjugate_std {ω : ℂ} (hω : IsRootOfUnity ω) :
+    IsGaloisConjugate (ω + ω⁻¹ + 1) (zeta (orderOf ω) + (zeta (orderOf ω))⁻¹ + 1) := by
   have hci_pos : IsCyclotomicInt (ω + ω⁻¹ + 1) :=
     ((IsCyclotomicInt.of_isRootOfUnity hω).add
       (IsCyclotomicInt.of_isRootOfUnity hω.inv)).add IsCyclotomicInt.one
-  have hnum_pos : numRoots (ω + ω⁻¹ + 1) = 3 := by
-    rcases hβ with rfl | rfl
-    · exact hnum
-    · rwa [numRoots_neg hci_pos] at hnum
-  have hhouse_eq : house β = house (ω + ω⁻¹ + 1) := by
-    rcases hβ with rfl | rfl
-    · rfl
-    · exact house_neg hci_pos
   have hfin : IsOfFinOrder ω := isRootOfUnity_iff_isOfFinOrder.mp hω
   let N : ℕ := orderOf ω
   have hN_pos : 0 < N := orderOf_pos_iff.mpr hfin
@@ -693,28 +681,157 @@ theorem theorem_use_item3 {β ω : ℂ} (hω : IsRootOfUnity ω) (hnum : numRoot
         rw [← hord'] at hmul
         nlinarith
       exact (Nat.coprime_iff_gcd_eq_one.mpr hgcd1).symm
-  -- Conjugate `ω + ω⁻¹ + 1` to `zeta N + (zeta N)⁻¹ + 1`:
-  have hconj_std : IsGaloisConjugate (ω + ω⁻¹ + 1) (zeta N + (zeta N)⁻¹ + 1) := by
-    have : NeZero N := ⟨hN_pos.ne'⟩
-    let u : (ZMod N)ˣ := ZMod.unitOfCoprime a ha_cop
-    have hcop_inv : Nat.Coprime ((u⁻¹ : (ZMod N)ˣ) : ZMod N).val N := by
-      have hunit : IsUnit ((((u⁻¹ : (ZMod N)ˣ) : ZMod N).val : ZMod N)) := by
-        rw [ZMod.natCast_zmod_val]; exact (u⁻¹).isUnit
-      exact (ZMod.isUnit_iff_coprime _ _).mp hunit
-    refine isGaloisConjugate_of_unit (N := N) ((u⁻¹ : (ZMod N)ˣ) : ZMod N).val hcop_inv
-      hci_pos.isAlgebraic ?_
-    have hunit_eq : ZMod.unitOfCoprime ((u⁻¹ : (ZMod N)ˣ) : ZMod N).val hcop_inv = u⁻¹ := by
-      ext; simp [ZMod.unitOfCoprime]
-    rw [hunit_eq, hω_eq, map_add, map_add, map_inv₀, map_one, cyclotomicRingHom_zeta_pow]
-    have hmul1 : ((u⁻¹ : (ZMod N)ˣ) : ZMod N).val * a % N = 1 % N := by
-      have h1 : ((((u⁻¹ : (ZMod N)ˣ) : ZMod N).val * a : ℕ) : ZMod N) = ((1 : ℕ) : ZMod N) := by
-        rw [Nat.cast_mul, ZMod.natCast_zmod_val, Nat.cast_one]
-        have ha_u : (a : ZMod N) = (u : ZMod N) := by simp [u, ZMod.unitOfCoprime]
-        rw [ha_u, ← Units.val_mul, inv_mul_cancel, Units.val_one]
-      have h2 := congr_arg ZMod.val h1
-      simpa only [ZMod.val_natCast] using h2
-    rw [hmul1, ← zeta_pow_mod, pow_one]
-  -- Now split on `N`:
+  let u : (ZMod N)ˣ := ZMod.unitOfCoprime a ha_cop
+  have hcop_inv : Nat.Coprime ((u⁻¹ : (ZMod N)ˣ) : ZMod N).val N := by
+    have hunit : IsUnit ((((u⁻¹ : (ZMod N)ˣ) : ZMod N).val : ZMod N)) := by
+      rw [ZMod.natCast_zmod_val]; exact (u⁻¹).isUnit
+    exact (ZMod.isUnit_iff_coprime _ _).mp hunit
+  refine isGaloisConjugate_of_unit (N := N) ((u⁻¹ : (ZMod N)ˣ) : ZMod N).val hcop_inv
+    hci_pos.isAlgebraic ?_
+  have hunit_eq : ZMod.unitOfCoprime ((u⁻¹ : (ZMod N)ˣ) : ZMod N).val hcop_inv = u⁻¹ := by
+    ext; simp [ZMod.unitOfCoprime]
+  rw [hunit_eq, hω_eq, map_add, map_add, map_inv₀, map_one, cyclotomicRingHom_zeta_pow]
+  have hmul1 : ((u⁻¹ : (ZMod N)ˣ) : ZMod N).val * a % N = 1 % N := by
+    have h1 : ((((u⁻¹ : (ZMod N)ˣ) : ZMod N).val * a : ℕ) : ZMod N) = ((1 : ℕ) : ZMod N) := by
+      rw [Nat.cast_mul, ZMod.natCast_zmod_val, Nat.cast_one]
+      have ha_u : (a : ZMod N) = (u : ZMod N) := by simp [u, ZMod.unitOfCoprime]
+      rw [ha_u, ← Units.val_mul, inv_mul_cancel, Units.val_one]
+    have h2 := congr_arg ZMod.val h1
+    simpa only [ZMod.val_natCast] using h2
+  rw [hmul1, ← zeta_pow_mod, pow_one, ← hω_eq]
+
+private lemma smallRootHouses_house_std_ge_of_ge_nine {N : ℕ} (hN9 : 9 ≤ N)
+    (halg : IsAlgebraic ℚ (zeta N + (zeta N)⁻¹ + 1)) :
+    4 * Real.cos (2 * Real.pi / 7) ≤ house (zeta N + (zeta N)⁻¹ + 1) := by
+  have hN_pos : 0 < N := by omega
+  have hval : zeta N + (zeta N)⁻¹ + 1 = ((1 + 2 * Real.cos (2 * Real.pi / N) : ℝ) : ℂ) := by
+    have h := zeta_pow_add_inv hN_pos 1
+    rw [pow_one] at h
+    rw [h]
+    have harg : 2 * Real.pi * (1 : ℕ) / N = 2 * Real.pi / N := by push_cast; ring
+    rw [harg]; push_cast; ring
+  have hle : (zeta N + (zeta N)⁻¹ + 1).re ≤ house (zeta N + (zeta N)⁻¹ + 1) :=
+    (Complex.re_le_norm _).trans (self_norm_le_house halg)
+  have hre_val : (zeta N + (zeta N)⁻¹ + 1).re = 1 + 2 * Real.cos (2 * Real.pi / N) := by
+    rw [hval, Complex.ofReal_re]
+  have hN_real : (9 : ℝ) ≤ N := by exact_mod_cast hN9
+  have hpi : 0 < Real.pi := Real.pi_pos
+  have hpi_lt : Real.pi < 3.1416 := Real.pi_lt_d4
+  have hdiv_le : 2 * Real.pi / N ≤ 2 * Real.pi / 9 :=
+    div_le_div_of_nonneg_left (by positivity) (by norm_num) hN_real
+  have hcos_mono : Real.cos (2 * Real.pi / 9) ≤ Real.cos (2 * Real.pi / N) :=
+    Real.strictAntiOn_cos.antitoneOn
+      ⟨by positivity, by linarith⟩ ⟨by positivity, by linarith⟩ hdiv_le
+  have hlb9 : (0.9389 : ℝ) < Real.cos (Real.pi / 9) := by
+    have h := Real.one_sub_sq_div_two_le_cos (x := Real.pi / 9)
+    nlinarith [sq_nonneg (Real.pi / 9)]
+  have hdup9 : Real.cos (2 * Real.pi / 9) = 2 * Real.cos (Real.pi / 9) ^ 2 - 1 := by
+    rw [show 2 * Real.pi / 9 = 2 * (Real.pi / 9) by ring, Real.cos_two_mul]
+  have hcos9_gt : (0.763 : ℝ) < Real.cos (2 * Real.pi / 9) := by
+    rw [hdup9]; nlinarith
+  linarith [four_cos_two_pi_div_seven_lt]
+
+private lemma smallRootHouses_numRoots_le_two_of_small_order {ω : ℂ} (hω : IsRootOfUnity ω)
+    (hcases : orderOf ω = 2 ∨ orderOf ω = 3 ∨ orderOf ω = 4 ∨ orderOf ω = 5 ∨ orderOf ω = 6) :
+    numRoots (ω + ω⁻¹ + 1) ≤ 2 := by
+  rcases hcases with hN | hN | hN | hN | hN
+  · have h2 : ω ^ 2 = 1 := hN ▸ pow_orderOf_eq_one ω
+    have hne1 : ω ≠ 1 := by
+      intro h1; have : orderOf ω = 1 := by simp [h1]
+      omega
+    have hfac : (ω - 1) * (ω + 1) = ω ^ 2 - 1 := by ring
+    rw [h2, sub_self] at hfac
+    have hωm1 : ω = -1 := by
+      linear_combination (mul_eq_zero.mp hfac).resolve_left (sub_ne_zero.mpr hne1)
+    have heq : ω + ω⁻¹ + 1 = -1 := by rw [hωm1]; norm_num
+    rw [heq]
+    exact (numRoots_le_of_sum ![-1] (fun i => by fin_cases i; exact isRootOfUnity_neg_one)
+      (by simp)).trans (by norm_num)
+  · have hsum0 : ω + ω⁻¹ + 1 = 0 := by
+      have h3 : ω ^ 3 = 1 := hN ▸ pow_orderOf_eq_one ω
+      have hne1 : ω ≠ 1 := by
+        intro h1; have : orderOf ω = 1 := by simp [h1]
+        omega
+      have hfac : (ω - 1) * (ω ^ 2 + ω + 1) = ω ^ 3 - 1 := by ring
+      rw [h3, sub_self] at hfac
+      have h0 := (mul_eq_zero.mp hfac).resolve_left (sub_ne_zero.mpr hne1)
+      have hinv : ω⁻¹ = ω ^ 2 :=
+        (eq_inv_of_mul_eq_one_right (by rw [← pow_succ', h3])).symm
+      rw [hinv]; linear_combination h0
+    rw [hsum0, numRoots_zero]; omega
+  · have hsum1 : ω + ω⁻¹ + 1 = 1 := by
+      have h4 : ω ^ 4 = 1 := hN ▸ pow_orderOf_eq_one ω
+      have h2 : ω ^ 2 ≠ 1 := by
+        intro h
+        have hdvd : orderOf ω ∣ 2 := orderOf_dvd_of_pow_eq_one h
+        rw [hN] at hdvd; norm_num at hdvd
+      have hfac : (ω ^ 2 - 1) * (ω ^ 2 + 1) = ω ^ 4 - 1 := by ring
+      rw [h4, sub_self] at hfac
+      have h0 := (mul_eq_zero.mp hfac).resolve_left (sub_ne_zero.mpr h2)
+      have hinv : ω⁻¹ = -ω :=
+        (eq_inv_of_mul_eq_one_right (by linear_combination -h0)).symm
+      rw [hinv]; ring
+    rw [hsum1]
+    exact (numRoots_le_of_sum ![1] (fun i => by fin_cases i; exact isRootOfUnity_one)
+      (by simp)).trans (by norm_num)
+  · have h5 : ω ^ 5 = 1 := hN ▸ pow_orderOf_eq_one ω
+    have hne1 : ω ≠ 1 := by
+      intro h1; have : orderOf ω = 1 := by simp [h1]
+      omega
+    have hfac : (ω - 1) * (1 + ω + ω ^ 2 + ω ^ 3 + ω ^ 4) = ω ^ 5 - 1 := by ring
+    rw [h5, sub_self] at hfac
+    have h0 := (mul_eq_zero.mp hfac).resolve_left (sub_ne_zero.mpr hne1)
+    have hinv : ω⁻¹ = ω ^ 4 :=
+      (eq_inv_of_mul_eq_one_right (by rw [← pow_succ', h5])).symm
+    have heq : ω + ω⁻¹ + 1 = -(ω ^ 2) + -(ω ^ 3) := by
+      rw [hinv]; linear_combination h0
+    exact numRoots_le_of_sum ![-(ω ^ 2), -(ω ^ 3)]
+      (fun i => by fin_cases i <;> [exact (hω.pow 2).neg; exact (hω.pow 3).neg])
+      (by rw [Fin.sum_univ_two]; exact heq.symm)
+  · have h6 : ω ^ 6 = 1 := hN ▸ pow_orderOf_eq_one ω
+    have h3 : ω ^ 3 ≠ 1 := by
+      intro h; have hdvd : orderOf ω ∣ 3 := orderOf_dvd_of_pow_eq_one h
+      rw [hN] at hdvd; norm_num at hdvd
+    have hfac1 : (ω ^ 3 - 1) * (ω ^ 3 + 1) = ω ^ 6 - 1 := by ring
+    rw [h6, sub_self] at hfac1
+    have h3m : ω ^ 3 = -1 := by
+      linear_combination (mul_eq_zero.mp hfac1).resolve_left (sub_ne_zero.mpr h3)
+    have hne_m1 : ω ≠ -1 := by
+      intro h; have h2 : ω ^ 2 = 1 := by rw [h]; norm_num
+      have hdvd : orderOf ω ∣ 2 := orderOf_dvd_of_pow_eq_one h2
+      rw [hN] at hdvd; norm_num at hdvd
+    have hfac2 : (ω + 1) * (ω ^ 2 - ω + 1) = ω ^ 3 + 1 := by ring
+    rw [h3m, neg_add_cancel] at hfac2
+    have h0 := (mul_eq_zero.mp hfac2).resolve_left
+      (by intro h; apply hne_m1; linear_combination h)
+    have hinv : ω⁻¹ = -(ω ^ 2) :=
+      (eq_inv_of_mul_eq_one_right (by calc ω * -(ω ^ 2) = -(ω ^ 3) := by ring
+        _ = 1 := by rw [h3m]; norm_num)).symm
+    have heq : ω + ω⁻¹ + 1 = 1 + 1 := by rw [hinv]; linear_combination -h0
+    exact numRoots_le_of_sum ![1, 1] (fun i => by fin_cases i <;> exact isRootOfUnity_one)
+      (by rw [Fin.sum_univ_two]; exact heq.symm)
+
+/-- Item (3) of Theorem 4.2.10: if `numRoots β = 3` and `β = ±(ω + ω⁻¹ + 1)` for a root of unity
+`ω`, then either `house β ≥ 4 cos(2π/7)`, or `±β` is Galois conjugate to `1 + 2 cos(2π/7)` or
+`1 + √2`. -/
+theorem theorem_use_item3 {β ω : ℂ} (hω : IsRootOfUnity ω) (hnum : numRoots β = 3)
+    (hβ : β = ω + ω⁻¹ + 1 ∨ β = -(ω + ω⁻¹ + 1)) :
+    4 * Real.cos (2 * Real.pi / 7) ≤ house β ∨ TheoremUseExc β := by
+  have hci_pos : IsCyclotomicInt (ω + ω⁻¹ + 1) :=
+    ((IsCyclotomicInt.of_isRootOfUnity hω).add
+      (IsCyclotomicInt.of_isRootOfUnity hω.inv)).add IsCyclotomicInt.one
+  have hnum_pos : numRoots (ω + ω⁻¹ + 1) = 3 := by
+    rcases hβ with rfl | rfl
+    · exact hnum
+    · rwa [numRoots_neg hci_pos] at hnum
+  have hhouse_eq : house β = house (ω + ω⁻¹ + 1) := by
+    rcases hβ with rfl | rfl
+    · rfl
+    · exact house_neg hci_pos
+  let N : ℕ := orderOf ω
+  have hN_pos : 0 < N := orderOf_pos_iff.mpr (isRootOfUnity_iff_isOfFinOrder.mp hω)
+  have hconj_std : IsGaloisConjugate (ω + ω⁻¹ + 1) (zeta N + (zeta N)⁻¹ + 1) :=
+    smallRootHouses_isGaloisConjugate_std hω
   by_cases hN1 : N = 1
   · left
     rw [hhouse_eq, house_eq_of_isGaloisConjugate hconj_std, hN1]
@@ -751,120 +868,10 @@ theorem theorem_use_item3 {β ω : ℂ} (hω : IsRootOfUnity ω) (hnum : numRoot
   by_cases hN9 : 9 ≤ N
   · left
     rw [hhouse_eq, house_eq_of_isGaloisConjugate hconj_std]
-    have hval : zeta N + (zeta N)⁻¹ + 1 = ((1 + 2 * Real.cos (2 * Real.pi / N) : ℝ) : ℂ) := by
-      have h := zeta_pow_add_inv hN_pos 1
-      rw [pow_one] at h
-      rw [h]
-      have harg : 2 * Real.pi * (1 : ℕ) / N = 2 * Real.pi / N := by push_cast; ring
-      rw [harg]; push_cast; ring
-    have hle : (zeta N + (zeta N)⁻¹ + 1).re ≤ house (zeta N + (zeta N)⁻¹ + 1) :=
-      (Complex.re_le_norm _).trans (self_norm_le_house hconj_std.isAlgebraic_right)
-    have hre_val : (zeta N + (zeta N)⁻¹ + 1).re = 1 + 2 * Real.cos (2 * Real.pi / N) := by
-      rw [hval, Complex.ofReal_re]
-    -- Since `N ≥ 9`, `0 < 2π/N ≤ 2π/9 < π`, so `cos(2π/9) ≤ cos(2π/N)`.
-    have hN_real : (9 : ℝ) ≤ N := by exact_mod_cast hN9
-    have hpi : 0 < Real.pi := Real.pi_pos
-    have hpi_lt : Real.pi < 3.1416 := Real.pi_lt_d4
-    have hdiv_le : 2 * Real.pi / N ≤ 2 * Real.pi / 9 :=
-      div_le_div_of_nonneg_left (by positivity) (by norm_num) hN_real
-    have hcos_mono : Real.cos (2 * Real.pi / 9) ≤ Real.cos (2 * Real.pi / N) :=
-      Real.strictAntiOn_cos.antitoneOn
-        ⟨by positivity, by linarith⟩ ⟨by positivity, by linarith⟩ hdiv_le
-    -- Half-angle bound: `cos(2π/9) = 2 cos²(π/9) - 1`, and `cos(π/9) ≥ 1 - (π/9)²/2 > 0.9389`.
-    have hlb9 : (0.9389 : ℝ) < Real.cos (Real.pi / 9) := by
-      have h := Real.one_sub_sq_div_two_le_cos (x := Real.pi / 9)
-      nlinarith [sq_nonneg (Real.pi / 9)]
-    have hdup9 : Real.cos (2 * Real.pi / 9) = 2 * Real.cos (Real.pi / 9) ^ 2 - 1 := by
-      rw [show 2 * Real.pi / 9 = 2 * (Real.pi / 9) by ring, Real.cos_two_mul]
-    have hcos9_gt : (0.763 : ℝ) < Real.cos (2 * Real.pi / 9) := by
-      rw [hdup9]; nlinarith
-    linarith [four_cos_two_pi_div_seven_lt]
-  · -- Remaining small orders `N ∈ {2, 3, 4, 5, 6}` all have `numRoots (ω + ω⁻¹ + 1) ≤ 2`,
-    -- contradicting `hnum_pos = 3`!
-    exfalso
+    exact smallRootHouses_house_std_ge_of_ge_nine hN9 hconj_std.isAlgebraic_right
+  · exfalso
     have hcases : N = 2 ∨ N = 3 ∨ N = 4 ∨ N = 5 ∨ N = 6 := by omega
-    have hle2 : numRoots (ω + ω⁻¹ + 1) ≤ 2 := by
-      rcases hcases with hN | hN | hN | hN | hN
-      · have hωm1 : ω = -1 := by
-          rw [hω_eq, hN]
-          have hcop2 : a % 2 = 1 := by
-            have h := Nat.Coprime.gcd_eq_one (hN ▸ ha_cop)
-            have hlt2 : a % 2 < 2 := Nat.mod_lt a (by norm_num)
-            interval_cases hmod : a % 2
-            · exfalso
-              have h2 : 2 ∣ a := Nat.dvd_of_mod_eq_zero hmod
-              have h21 : 2 ∣ 1 := h ▸ Nat.dvd_gcd h2 dvd_rfl
-              norm_num at h21
-            · rfl
-          rw [zeta_pow_mod, hcop2, pow_one]
-          simpa using (neg_one_eq_zeta_even 1 (by norm_num)).symm
-        have heq : ω + ω⁻¹ + 1 = -1 := by rw [hωm1]; norm_num
-        rw [heq]
-        exact (numRoots_le_of_sum ![-1] (fun i => by fin_cases i; exact isRootOfUnity_neg_one)
-          (by simp)).trans (by norm_num)
-      · have hsum0 : ω + ω⁻¹ + 1 = 0 := by
-          have h3 : ω ^ 3 = 1 := hN ▸ pow_orderOf_eq_one ω
-          have hne1 : ω ≠ 1 := by
-            intro h1; have : N = 1 := by simp [N, h1]
-            omega
-          have hfac : (ω - 1) * (ω ^ 2 + ω + 1) = ω ^ 3 - 1 := by ring
-          rw [h3, sub_self] at hfac
-          have h0 := (mul_eq_zero.mp hfac).resolve_left (sub_ne_zero.mpr hne1)
-          have hinv : ω⁻¹ = ω ^ 2 :=
-            (eq_inv_of_mul_eq_one_right (by rw [← pow_succ', h3])).symm
-          rw [hinv]; linear_combination h0
-        rw [hsum0, numRoots_zero]; omega
-      · have hsum1 : ω + ω⁻¹ + 1 = 1 := by
-          have h4 : ω ^ 4 = 1 := hN ▸ pow_orderOf_eq_one ω
-          have h2 : ω ^ 2 ≠ 1 := by
-            intro h
-            have hdvd : N ∣ 2 := orderOf_dvd_of_pow_eq_one h
-            rw [hN] at hdvd; norm_num at hdvd
-          have hfac : (ω ^ 2 - 1) * (ω ^ 2 + 1) = ω ^ 4 - 1 := by ring
-          rw [h4, sub_self] at hfac
-          have h0 := (mul_eq_zero.mp hfac).resolve_left (sub_ne_zero.mpr h2)
-          have hinv : ω⁻¹ = -ω :=
-            (eq_inv_of_mul_eq_one_right (by linear_combination -h0)).symm
-          rw [hinv]; ring
-        rw [hsum1]
-        exact (numRoots_le_of_sum ![1] (fun i => by fin_cases i; exact isRootOfUnity_one)
-          (by simp)).trans (by norm_num)
-      · have h5 : ω ^ 5 = 1 := hN ▸ pow_orderOf_eq_one ω
-        have hne1 : ω ≠ 1 := by
-          intro h1; have : N = 1 := by simp [N, h1]
-          omega
-        have hfac : (ω - 1) * (1 + ω + ω ^ 2 + ω ^ 3 + ω ^ 4) = ω ^ 5 - 1 := by ring
-        rw [h5, sub_self] at hfac
-        have h0 := (mul_eq_zero.mp hfac).resolve_left (sub_ne_zero.mpr hne1)
-        have hinv : ω⁻¹ = ω ^ 4 :=
-          (eq_inv_of_mul_eq_one_right (by rw [← pow_succ', h5])).symm
-        have heq : ω + ω⁻¹ + 1 = -(ω ^ 2) + -(ω ^ 3) := by
-          rw [hinv]; linear_combination h0
-        exact numRoots_le_of_sum ![-(ω ^ 2), -(ω ^ 3)]
-          (fun i => by fin_cases i <;> [exact (hω.pow 2).neg; exact (hω.pow 3).neg])
-          (by rw [Fin.sum_univ_two]; exact heq.symm)
-      · have h6 : ω ^ 6 = 1 := hN ▸ pow_orderOf_eq_one ω
-        have h3 : ω ^ 3 ≠ 1 := by
-          intro h; have hdvd : N ∣ 3 := orderOf_dvd_of_pow_eq_one h
-          rw [hN] at hdvd; norm_num at hdvd
-        have hfac1 : (ω ^ 3 - 1) * (ω ^ 3 + 1) = ω ^ 6 - 1 := by ring
-        rw [h6, sub_self] at hfac1
-        have h3m : ω ^ 3 = -1 := by
-          linear_combination (mul_eq_zero.mp hfac1).resolve_left (sub_ne_zero.mpr h3)
-        have hne_m1 : ω ≠ -1 := by
-          intro h; have h2 : ω ^ 2 = 1 := by rw [h]; norm_num
-          have hdvd : N ∣ 2 := orderOf_dvd_of_pow_eq_one h2
-          rw [hN] at hdvd; norm_num at hdvd
-        have hfac2 : (ω + 1) * (ω ^ 2 - ω + 1) = ω ^ 3 + 1 := by ring
-        rw [h3m, neg_add_cancel] at hfac2
-        have h0 := (mul_eq_zero.mp hfac2).resolve_left
-          (by intro h; apply hne_m1; linear_combination h)
-        have hinv : ω⁻¹ = -(ω ^ 2) :=
-          (eq_inv_of_mul_eq_one_right (by calc ω * -(ω ^ 2) = -(ω ^ 3) := by ring
-            _ = 1 := by rw [h3m]; norm_num)).symm
-        have heq : ω + ω⁻¹ + 1 = 1 + 1 := by rw [hinv]; linear_combination -h0
-        exact numRoots_le_of_sum ![1, 1] (fun i => by fin_cases i <;> exact isRootOfUnity_one)
-          (by rw [Fin.sum_univ_two]; exact heq.symm)
+    have hle2 := smallRootHouses_numRoots_le_two_of_small_order hω hcases
     omega
 
 /-! ### 6. Lower Bounds `≥ 76/33` for `exc5..exc10` and Deduction of Corollary 4.2.12 -/
@@ -896,7 +903,7 @@ lemma exc5_ge_76_div_33 : (76 / 33 : ℝ) ≤ exc5 := by
     have hx5_le : (Real.pi / 26) ^ 5 < (0.121 : ℝ) ^ 5 := by
       have h2 : (Real.pi / 26) ^ 2 < (0.121 : ℝ) ^ 2 := by nlinarith
       nlinarith [sq_nonneg (Real.pi / 26), sq_nonneg ((Real.pi / 26) ^ 2)]
-    linarith [hb.1]
+    linarith [hb.left]
   linarith
 
 lemma exc6_ge_76_div_33 : (76 / 33 : ℝ) ≤ exc6 := by
@@ -936,7 +943,7 @@ lemma exc7_ge_76_div_33 : (76 / 33 : ℝ) ≤ exc7 := by
     have hx5_le : (Real.pi / 15) ^ 5 < (0.211 : ℝ) ^ 5 := by
       have h2 : (Real.pi / 15) ^ 2 < (0.211 : ℝ) ^ 2 := by nlinarith
       nlinarith [sq_nonneg (Real.pi / 15), sq_nonneg ((Real.pi / 15) ^ 2)]
-    linarith [hb.1]
+    linarith [hb.left]
   linarith
 
 lemma exc8_ge_76_div_33 : (76 / 33 : ℝ) ≤ exc8 := by

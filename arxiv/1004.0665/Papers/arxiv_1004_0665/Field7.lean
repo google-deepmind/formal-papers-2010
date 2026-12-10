@@ -196,7 +196,7 @@ lemma normTrace_sum_zeta7 (b : Fin 7 → ℤ) :
       simp only [β, sub_mul, Finset.sum_sub_distrib]
     rw [this, ← hβ, sub_self]
   have hconst := eq_of_sum_mul_zeta_prime_eq_zero (p := 7) (M := 1) (by decide) Nat.one_pos
-    (by decide) (fun r => sub_mem (hα r).2 (intCast_mem_cyclotomic 1 _)) hdiff
+    (by decide) (fun r => sub_mem (hα r).right (intCast_mem_cyclotomic 1 _)) hdiff
   have h12 : (2 : ℝ) * (((7 : ℕ) : ℝ) - 1) = 12 := by norm_num
   rw [h12] at hnt
   rw [hnt]
@@ -250,13 +250,13 @@ private lemma sum_sq_sub_of_mem_012 (b : Fin 7 → ℤ) (hb : ∀ r, b r = 0 ∨
     rw [hpart]
     have h0 : ∑ s ∈ S0, (x - b s) ^ 2 = (S0.card : ℤ) * (x - 0) ^ 2 := by
       rw [Finset.sum_congr rfl fun s hs => by
-        rw [(Finset.mem_filter.mp hs).2], Finset.sum_const, nsmul_eq_mul]
+        rw [(Finset.mem_filter.mp hs).right], Finset.sum_const, nsmul_eq_mul]
     have h1 : ∑ s ∈ S1, (x - b s) ^ 2 = (S1.card : ℤ) * (x - 1) ^ 2 := by
       rw [Finset.sum_congr rfl fun s hs => by
-        rw [(Finset.mem_filter.mp hs).2], Finset.sum_const, nsmul_eq_mul]
+        rw [(Finset.mem_filter.mp hs).right], Finset.sum_const, nsmul_eq_mul]
     have h2 : ∑ s ∈ S2, (x - b s) ^ 2 = (S2.card : ℤ) * (x - 2) ^ 2 := by
       rw [Finset.sum_congr rfl fun s hs => by
-        rw [(Finset.mem_filter.mp hs).2], Finset.sum_const, nsmul_eq_mul]
+        rw [(Finset.mem_filter.mp hs).right], Finset.sum_const, nsmul_eq_mul]
     rw [h0, h1, h2]
   simp_rw [hinner]
   rw [hpart]
@@ -264,19 +264,19 @@ private lemma sum_sq_sub_of_mem_012 (b : Fin 7 → ℤ) (hb : ∀ r, b r = 0 ∨
       (S2.card : ℤ) * (b r - 2) ^ 2) =
       (S0.card : ℤ) * ((S1.card : ℤ) + 4 * (S2.card : ℤ)) := by
     rw [Finset.sum_congr rfl fun r hr => by
-      rw [(Finset.mem_filter.mp hr).2], Finset.sum_const, nsmul_eq_mul]
+      rw [(Finset.mem_filter.mp hr).right], Finset.sum_const, nsmul_eq_mul]
     ring
   have h1 : ∑ r ∈ S1, ((S0.card : ℤ) * (b r - 0) ^ 2 + (S1.card : ℤ) * (b r - 1) ^ 2 +
       (S2.card : ℤ) * (b r - 2) ^ 2) =
       (S1.card : ℤ) * ((S0.card : ℤ) + (S2.card : ℤ)) := by
     rw [Finset.sum_congr rfl fun r hr => by
-      rw [(Finset.mem_filter.mp hr).2], Finset.sum_const, nsmul_eq_mul]
+      rw [(Finset.mem_filter.mp hr).right], Finset.sum_const, nsmul_eq_mul]
     ring
   have h2 : ∑ r ∈ S2, ((S0.card : ℤ) * (b r - 0) ^ 2 + (S1.card : ℤ) * (b r - 1) ^ 2 +
       (S2.card : ℤ) * (b r - 2) ^ 2) =
       (S2.card : ℤ) * (4 * (S0.card : ℤ) + (S1.card : ℤ)) := by
     rw [Finset.sum_congr rfl fun r hr => by
-      rw [(Finset.mem_filter.mp hr).2], Finset.sum_const, nsmul_eq_mul]
+      rw [(Finset.mem_filter.mp hr).right], Finset.sum_const, nsmul_eq_mul]
     ring
   rw [h0, h1, h2]
   push_cast
@@ -470,7 +470,7 @@ lemma normTrace_add_indicators_fin7 (S T : Finset (Fin 7)) :
     by_cases hS : r ∈ S <;> by_cases hT : r ∈ T <;> simp [hS, hT]
   have hdisjST : Disjoint (S \ T) (T \ S) :=
     Finset.disjoint_left.mpr fun _ hr1 hr2 =>
-      (Finset.mem_sdiff.mp hr2).2 (Finset.mem_sdiff.mp hr1).1
+      (Finset.mem_sdiff.mp hr2).right (Finset.mem_sdiff.mp hr1).left
   have hS1card : (Finset.univ.filter fun r => b r = 1).card = (S \ T).card + (T \ S).card := by
     rw [hS1, Finset.card_union_of_disjoint hdisjST]
   have hS0card : (Finset.univ.filter fun r => b r = 0).card +
@@ -603,12 +603,12 @@ private lemma sum_zeta7_012_eq (b : Fin 7 → ℤ) (hb : ∀ r, b r = 0 ∨ b r 
     rcases hb r with h | h | h <;> tauto
   rw [← hun, Finset.sum_union hd012, Finset.sum_union hd01]
   have h0 : ∑ r ∈ S0, (b r : ℂ) * zeta 7 ^ r.val = 0 :=
-    Finset.sum_eq_zero fun r hr => by rw [(Finset.mem_filter.mp hr).2]; simp
+    Finset.sum_eq_zero fun r hr => by rw [(Finset.mem_filter.mp hr).right]; simp
   have h1 : ∑ r ∈ S1, (b r : ℂ) * zeta 7 ^ r.val = ∑ r ∈ S1, zeta 7 ^ r.val :=
-    Finset.sum_congr rfl fun r hr => by rw [(Finset.mem_filter.mp hr).2]; simp
+    Finset.sum_congr rfl fun r hr => by rw [(Finset.mem_filter.mp hr).right]; simp
   have h2 : ∑ r ∈ S2, (b r : ℂ) * zeta 7 ^ r.val = 2 * ∑ r ∈ S2, zeta 7 ^ r.val := by
     rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun r hr => by rw [(Finset.mem_filter.mp hr).2]; simp
+    exact Finset.sum_congr rfl fun r hr => by rw [(Finset.mem_filter.mp hr).right]; simp
   rw [h0, h1, h2, zero_add]
 
 private lemma sum_zeta7_012_shift1 (b : Fin 7 → ℤ) (hb : ∀ r, b r = 0 ∨ b r = 1 ∨ b r = 2) :
@@ -631,11 +631,11 @@ private lemma sum_zeta7_012_shift1 (b : Fin 7 → ℤ) (hb : ∀ r, b r = 0 ∨ 
   rw [← hun, Finset.sum_union hd012, Finset.sum_union hd01]
   have h0 : ∑ r ∈ S0, ((b r - 1 : ℤ) : ℂ) * zeta 7 ^ r.val = -∑ r ∈ S0, zeta 7 ^ r.val := by
     rw [← Finset.sum_neg_distrib]
-    exact Finset.sum_congr rfl fun r hr => by rw [(Finset.mem_filter.mp hr).2]; simp
+    exact Finset.sum_congr rfl fun r hr => by rw [(Finset.mem_filter.mp hr).right]; simp
   have h1 : ∑ r ∈ S1, ((b r - 1 : ℤ) : ℂ) * zeta 7 ^ r.val = 0 :=
-    Finset.sum_eq_zero fun r hr => by rw [(Finset.mem_filter.mp hr).2]; simp
+    Finset.sum_eq_zero fun r hr => by rw [(Finset.mem_filter.mp hr).right]; simp
   have h2 : ∑ r ∈ S2, ((b r - 1 : ℤ) : ℂ) * zeta 7 ^ r.val = ∑ r ∈ S2, zeta 7 ^ r.val :=
-    Finset.sum_congr rfl fun r hr => by rw [(Finset.mem_filter.mp hr).2]; simp
+    Finset.sum_congr rfl fun r hr => by rw [(Finset.mem_filter.mp hr).right]; simp
   rw [h0, h1, h2]
   ring
 
@@ -660,38 +660,32 @@ private lemma sum_zeta7_012_shift2 (b : Fin 7 → ℤ) (hb : ∀ r, b r = 0 ∨ 
   have h0 : ∑ r ∈ S0, ((b r - 2 : ℤ) : ℂ) * zeta 7 ^ r.val =
       -(2 * ∑ r ∈ S0, zeta 7 ^ r.val) := by
     rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
-    exact Finset.sum_congr rfl fun r hr => by rw [(Finset.mem_filter.mp hr).2]; push_cast; ring
+    exact Finset.sum_congr rfl fun r hr => by rw [(Finset.mem_filter.mp hr).right]; push_cast; ring
   have h1 : ∑ r ∈ S1, ((b r - 2 : ℤ) : ℂ) * zeta 7 ^ r.val = -∑ r ∈ S1, zeta 7 ^ r.val := by
     rw [← Finset.sum_neg_distrib]
-    exact Finset.sum_congr rfl fun r hr => by rw [(Finset.mem_filter.mp hr).2]; simp
+    exact Finset.sum_congr rfl fun r hr => by rw [(Finset.mem_filter.mp hr).right]; simp
   have h2 : ∑ r ∈ S2, ((b r - 2 : ℤ) : ℂ) * zeta 7 ^ r.val = 0 :=
-    Finset.sum_eq_zero fun r hr => by rw [(Finset.mem_filter.mp hr).2]; simp
+    Finset.sum_eq_zero fun r hr => by rw [(Finset.mem_filter.mp hr).right]; simp
   rw [h0, h1, h2]
   ring
 
-/-- **Lemma 7.0.1 (`lemma:bound7`)**: Every algebraic integer $\alpha \in \mathbb{Q}(\zeta_7)$ with
-$\mathscr{M}(\alpha) \le 4$ equals, up to sign and multiplication by a $7$th root of unity, one of
-the seven canonical forms with exact normalized trace in $\{0, 1, 5/3, 7/3, 2, 10/3, 4\}$. -/
-theorem lemma_bound7 {α : ℂ} (hint : IsIntegral ℤ α)
+private lemma field7_exists_012_partition {α : ℂ} (hint : IsIntegral ℤ α)
     (hmem : α ∈ Complex.cyclotomicIntermediateField 7) (hM : normTrace α ≤ 4) :
-    ∃ (ε : ℂ) (r : Fin 7), (ε = 1 ∨ ε = -1) ∧
-      let β := ε * zeta 7 ^ r.val * α
-      ((β = 0 ∧ normTrace α = 0) ∨
-       (β = 1 ∧ normTrace α = 1) ∨
-       (∃ i : Fin 7, i ≠ 0 ∧ β = 1 + zeta 7 ^ i.val ∧ normTrace α = 5 / 3) ∨
-       (∃ i : Fin 7, i ≠ 0 ∧ β = 1 - zeta 7 ^ i.val ∧ normTrace α = 7 / 3) ∨
-       (∃ i j : Fin 7, i ≠ 0 ∧ j ≠ 0 ∧ i ≠ j ∧
-          β = 1 + zeta 7 ^ i.val + zeta 7 ^ j.val ∧ normTrace α = 2) ∨
-       (∃ i j : Fin 7, i ≠ 0 ∧ j ≠ 0 ∧ i ≠ j ∧
-          β = 1 + zeta 7 ^ i.val - zeta 7 ^ j.val ∧ normTrace α = 10 / 3) ∨
-       (β = 2 ∧ normTrace α = 4) ∨
-       (∃ i j k : Fin 7, i ≠ 0 ∧ j ≠ 0 ∧ k ≠ 0 ∧ i ≠ j ∧ i ≠ k ∧ j ≠ k ∧
-          β = zeta 7 ^ i.val + zeta 7 ^ j.val + zeta 7 ^ k.val - 1 ∧ normTrace α = 4)) := by
+    ∃ b : Fin 7 → ℤ,
+      (∀ r, b r = 0 ∨ b r = 1 ∨ b r = 2) ∧
+      α = ∑ r : Fin 7, (b r : ℂ) * zeta 7 ^ r.val ∧
+      let S0 := Finset.univ.filter fun r : Fin 7 => b r = 0
+      let S1 := Finset.univ.filter fun r : Fin 7 => b r = 1
+      let S2 := Finset.univ.filter fun r : Fin 7 => b r = 2
+      S0.card + S1.card + S2.card = 7 ∧ 1 ≤ S0.card ∧
+      S0.card * S1.card + S1.card * S2.card + 4 * S0.card * S2.card ≤ 24 ∧
+      6 * normTrace α =
+        ((S0.card * S1.card + S1.card * S2.card + 4 * S0.card * S2.card : ℕ) : ℝ) := by
   have hmem71 : α ∈ Complex.cyclotomicIntermediateField (7 * 1) := by simpa using hmem
   obtain ⟨c, hc, hα_eq, _⟩ :=
     exists_decomp_prime_coprime (p := 7) (M := 1) (by decide) Nat.one_pos (by decide) hint hmem71
   have hintc : ∀ r : Fin 7, ∃ a : ℤ, c r = (a : ℂ) := fun r =>
-    exists_int_of_mem_cyclotomic_one (hc r).1 (hc r).2
+    exists_int_of_mem_cyclotomic_one (hc r).left (hc r).right
   choose a ha using hintc
   set m : ℤ := Finset.univ.inf' Finset.univ_nonempty a
   set b : Fin 7 → ℤ := fun r => a r - m
@@ -738,208 +732,186 @@ theorem lemma_bound7 {α : ℂ} (hint : IsIntegral ℤ α)
             rw [Finset.card_union_of_disjoint hd012, Finset.card_union_of_disjoint hd01]
       _ = 7 := by rw [hun, Finset.card_univ, Fintype.card_fin]
   have h24 : S0.card * S1.card + S1.card * S2.card + 4 * S0.card * S2.card ≤ 24 := by omega
-  have hd02 : Disjoint S0 S2 := Finset.disjoint_filter.mpr fun _ _ h0 h2 => by omega
   have hnt6 : 6 * normTrace α =
       ((S0.card * S1.card + S1.card * S2.card + 4 * S0.card * S2.card : ℕ) : ℝ) := by
     push_cast at hnt ⊢; linarith
-  have hcases := partition7_cases S0.card S1.card S2.card hpart7 hS0pos h24
+  exact ⟨b, hb012, hαb, hpart7, hS0pos, h24, hnt6⟩
+
+private lemma field7_shift_card2 {S : Finset (Fin 7)} (hS : S.card = 2) :
+    ∃ r i : Fin 7, i ≠ 0 ∧
+      zeta 7 ^ r.val * ∑ t ∈ S, zeta 7 ^ t.val = 1 + zeta 7 ^ i.val := by
+  obtain ⟨x, y, hxy, hS⟩ := Finset.card_eq_two.mp hS
+  refine ⟨-x, y - x, sub_ne_zero.mpr hxy.symm, ?_⟩
+  rw [hS, Finset.sum_pair hxy, mul_add, zeta_pow_neg_fin, zeta_pow_add_fin, neg_add_eq_sub]
+
+private lemma field7_shift_card3 {S : Finset (Fin 7)} (hS : S.card = 3) :
+    ∃ r i j : Fin 7, i ≠ 0 ∧ j ≠ 0 ∧ i ≠ j ∧
+      zeta 7 ^ r.val * ∑ t ∈ S, zeta 7 ^ t.val = 1 + zeta 7 ^ i.val + zeta 7 ^ j.val := by
+  obtain ⟨x, y, z, hxy, hxz, hyz, hS⟩ := Finset.card_eq_three.mp hS
+  refine ⟨-x, y - x, z - x, sub_ne_zero.mpr hxy.symm, sub_ne_zero.mpr hxz.symm,
+    fun h => hyz (sub_left_injective h), ?_⟩
+  have hsum3 : ∑ t ∈ S, zeta 7 ^ t.val = zeta 7 ^ x.val + zeta 7 ^ y.val + zeta 7 ^ z.val := by
+    rw [hS, Finset.sum_insert (by simp [hxy, hxz]), Finset.sum_pair hyz]; ring
+  rw [hsum3]
+  calc zeta 7 ^ (-x).val * (zeta 7 ^ x.val + zeta 7 ^ y.val + zeta 7 ^ z.val)
+      = zeta 7 ^ (-x).val * zeta 7 ^ x.val + zeta 7 ^ (-x).val * zeta 7 ^ y.val +
+        zeta 7 ^ (-x).val * zeta 7 ^ z.val := by ring
+    _ = 1 + zeta 7 ^ (y - x).val + zeta 7 ^ (z - x).val := by
+        rw [zeta_pow_neg_fin, zeta_pow_add_fin, zeta_pow_add_fin, neg_add_eq_sub, neg_add_eq_sub]
+
+private lemma field7_shift_card2_sub_card1 {S T : Finset (Fin 7)} (hdisj : Disjoint S T)
+    (hS : S.card = 2) (hT : T.card = 1) :
+    ∃ r i j : Fin 7, i ≠ 0 ∧ j ≠ 0 ∧ i ≠ j ∧
+      zeta 7 ^ r.val * ((∑ t ∈ S, zeta 7 ^ t.val) - ∑ t ∈ T, zeta 7 ^ t.val) =
+        1 + zeta 7 ^ i.val - zeta 7 ^ j.val := by
+  obtain ⟨x, y, hxy, hS⟩ := Finset.card_eq_two.mp hS
+  obtain ⟨z, hz⟩ := Finset.card_eq_one.mp hT
+  have hxz : x ≠ z := fun h => Finset.disjoint_left.mp hdisj
+    (hS ▸ Finset.mem_insert_self x _) (hz ▸ h ▸ Finset.mem_singleton_self _)
+  have hyz : y ≠ z := fun h => Finset.disjoint_left.mp hdisj
+    (hS ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self y))
+    (hz ▸ h ▸ Finset.mem_singleton_self _)
+  refine ⟨-x, y - x, z - x, sub_ne_zero.mpr hxy.symm, sub_ne_zero.mpr hxz.symm,
+    fun h => hyz (sub_left_injective h), ?_⟩
+  rw [hS, hz, Finset.sum_pair hxy, Finset.sum_singleton]
+  calc zeta 7 ^ (-x).val * (zeta 7 ^ x.val + zeta 7 ^ y.val - zeta 7 ^ z.val)
+      = zeta 7 ^ (-x).val * zeta 7 ^ x.val + zeta 7 ^ (-x).val * zeta 7 ^ y.val -
+        zeta 7 ^ (-x).val * zeta 7 ^ z.val := by ring
+    _ = 1 + zeta 7 ^ (y - x).val - zeta 7 ^ (z - x).val := by
+        rw [zeta_pow_neg_fin, zeta_pow_add_fin, zeta_pow_add_fin, neg_add_eq_sub, neg_add_eq_sub]
+
+private lemma field7_shift_card3_sub_card1 {S T : Finset (Fin 7)} (hdisj : Disjoint S T)
+    (hS : S.card = 3) (hT : T.card = 1) :
+    ∃ r i j k : Fin 7, i ≠ 0 ∧ j ≠ 0 ∧ k ≠ 0 ∧ i ≠ j ∧ i ≠ k ∧ j ≠ k ∧
+      zeta 7 ^ r.val * ((∑ t ∈ S, zeta 7 ^ t.val) - ∑ t ∈ T, zeta 7 ^ t.val) =
+        zeta 7 ^ i.val + zeta 7 ^ j.val + zeta 7 ^ k.val - 1 := by
+  obtain ⟨x, y, z, hxy, hxz, hyz, hS⟩ := Finset.card_eq_three.mp hS
+  obtain ⟨w, hw⟩ := Finset.card_eq_one.mp hT
+  have hxw : x ≠ w := fun h => Finset.disjoint_left.mp hdisj
+    (hS ▸ Finset.mem_insert_self x _) (hw ▸ h ▸ Finset.mem_singleton_self _)
+  have hyw : y ≠ w := fun h => Finset.disjoint_left.mp hdisj
+    (hS ▸ Finset.mem_insert_of_mem (Finset.mem_insert_self y _))
+    (hw ▸ h ▸ Finset.mem_singleton_self _)
+  have hzw : z ≠ w := fun h => Finset.disjoint_left.mp hdisj
+    (hS ▸ Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_singleton_self z)))
+    (hw ▸ h ▸ Finset.mem_singleton_self _)
+  refine ⟨-w, x - w, y - w, z - w, sub_ne_zero.mpr hxw, sub_ne_zero.mpr hyw, sub_ne_zero.mpr hzw,
+    fun h => hxy (sub_left_injective h), fun h => hxz (sub_left_injective h),
+    fun h => hyz (sub_left_injective h), ?_⟩
+  have hsum3 : ∑ t ∈ S, zeta 7 ^ t.val = zeta 7 ^ x.val + zeta 7 ^ y.val + zeta 7 ^ z.val := by
+    rw [hS, Finset.sum_insert (by simp [hxy, hxz]), Finset.sum_pair hyz]; ring
+  rw [hsum3, hw, Finset.sum_singleton]
+  calc zeta 7 ^ (-w).val * (zeta 7 ^ x.val + zeta 7 ^ y.val + zeta 7 ^ z.val - zeta 7 ^ w.val)
+      = zeta 7 ^ (-w).val * zeta 7 ^ x.val + zeta 7 ^ (-w).val * zeta 7 ^ y.val +
+        zeta 7 ^ (-w).val * zeta 7 ^ z.val - zeta 7 ^ (-w).val * zeta 7 ^ w.val := by ring
+    _ = zeta 7 ^ (x - w).val + zeta 7 ^ (y - w).val + zeta 7 ^ (z - w).val - 1 := by
+        rw [zeta_pow_neg_fin, zeta_pow_add_fin, zeta_pow_add_fin, zeta_pow_add_fin,
+          neg_add_eq_sub, neg_add_eq_sub, neg_add_eq_sub]
+
+/-- **Lemma 7.0.1 (`lemma:bound7`)**: Every algebraic integer $\alpha \in \mathbb{Q}(\zeta_7)$ with
+$\mathscr{M}(\alpha) \le 4$ equals, up to sign and multiplication by a $7$th root of unity, one of
+the seven canonical forms with exact normalized trace in $\{0, 1, 5/3, 7/3, 2, 10/3, 4\}$. -/
+theorem lemma_bound7 {α : ℂ} (hint : IsIntegral ℤ α)
+    (hmem : α ∈ Complex.cyclotomicIntermediateField 7) (hM : normTrace α ≤ 4) :
+    ∃ (ε : ℂ) (r : Fin 7), (ε = 1 ∨ ε = -1) ∧
+      let β := ε * zeta 7 ^ r.val * α
+      ((β = 0 ∧ normTrace α = 0) ∨
+       (β = 1 ∧ normTrace α = 1) ∨
+       (∃ i : Fin 7, i ≠ 0 ∧ β = 1 + zeta 7 ^ i.val ∧ normTrace α = 5 / 3) ∨
+       (∃ i : Fin 7, i ≠ 0 ∧ β = 1 - zeta 7 ^ i.val ∧ normTrace α = 7 / 3) ∨
+       (∃ i j : Fin 7, i ≠ 0 ∧ j ≠ 0 ∧ i ≠ j ∧
+          β = 1 + zeta 7 ^ i.val + zeta 7 ^ j.val ∧ normTrace α = 2) ∨
+       (∃ i j : Fin 7, i ≠ 0 ∧ j ≠ 0 ∧ i ≠ j ∧
+          β = 1 + zeta 7 ^ i.val - zeta 7 ^ j.val ∧ normTrace α = 10 / 3) ∨
+       (β = 2 ∧ normTrace α = 4) ∨
+       (∃ i j k : Fin 7, i ≠ 0 ∧ j ≠ 0 ∧ k ≠ 0 ∧ i ≠ j ∧ i ≠ k ∧ j ≠ k ∧
+          β = zeta 7 ^ i.val + zeta 7 ^ j.val + zeta 7 ^ k.val - 1 ∧ normTrace α = 4)) := by
+  obtain ⟨b, hb012, hαb, hpart7, hS0pos, h24, hnt6⟩ :=
+    field7_exists_012_partition hint hmem hM
+  set S0 := Finset.univ.filter fun r : Fin 7 => b r = 0
+  set S1 := Finset.univ.filter fun r : Fin 7 => b r = 1
+  set S2 := Finset.univ.filter fun r : Fin 7 => b r = 2
+  have hd02 : Disjoint S0 S2 := Finset.disjoint_filter.mpr fun _ _ h0 h2 => by omega
   have hα012 : α = (∑ r ∈ S1, zeta 7 ^ r.val) + 2 * ∑ r ∈ S2, zeta 7 ^ r.val := by
     rw [hαb]; exact sum_zeta7_012_eq b hb012
   have hαs1 : α = (∑ r ∈ S2, zeta 7 ^ r.val) - ∑ r ∈ S0, zeta 7 ^ r.val := by
     rw [hαb]; exact sum_zeta7_012_shift1 b hb012
   have hαs2 : α = -(2 * ∑ r ∈ S0, zeta 7 ^ r.val) - ∑ r ∈ S1, zeta 7 ^ r.val := by
     rw [hαb]; exact sum_zeta7_012_shift2 b hb012
-  rcases hcases with ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩ |
+  rcases partition7_cases S0.card S1.card S2.card hpart7 hS0pos h24 with
     ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩ |
-    ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩
-  · -- (7, 0, 0): α = 0
-    refine ⟨1, 0, Or.inl rfl, Or.inl ⟨?_, ?_⟩⟩
-    · rw [Fin.val_zero, pow_zero, mul_one, one_mul, hα012,
-        Finset.card_eq_zero.mp h1, Finset.card_eq_zero.mp h2]; simp
-    · rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith
-  · -- (6, 1, 0): α = ζ^x
-    obtain ⟨x, hx⟩ := Finset.card_eq_one.mp h1
-    refine ⟨1, -x, Or.inl rfl, Or.inr (Or.inl ⟨?_, ?_⟩)⟩
-    · rw [one_mul, hα012, hx, Finset.card_eq_zero.mp h2, Finset.sum_singleton, Finset.sum_empty,
-        mul_zero, add_zero, zeta_pow_neg_fin]
-    · rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith
-  · -- (1, 6, 0): α = -ζ^x
-    obtain ⟨x, hx⟩ := Finset.card_eq_one.mp h0
-    refine ⟨-1, -x, Or.inr rfl, Or.inr (Or.inl ⟨?_, ?_⟩)⟩
-    · rw [hαs1, hx, Finset.card_eq_zero.mp h2, Finset.sum_empty, Finset.sum_singleton, zero_sub]
-      calc (-1 : ℂ) * zeta 7 ^ (-x).val * -zeta 7 ^ x.val
-          = zeta 7 ^ (-x).val * zeta 7 ^ x.val := by ring
-        _ = 1 := zeta_pow_neg_fin x
-    · rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith
-  · -- (5, 2, 0): α = ζ^x + ζ^y
-    obtain ⟨x, y, hxy, hS⟩ := Finset.card_eq_two.mp h1
-    refine ⟨1, -x, Or.inl rfl, Or.inr (Or.inr (Or.inl ⟨y - x, sub_ne_zero.mpr hxy.symm, ?_, ?_⟩))⟩
-    · rw [one_mul, hα012, hS, Finset.card_eq_zero.mp h2, Finset.sum_pair hxy, Finset.sum_empty,
-        mul_zero, add_zero, mul_add, zeta_pow_neg_fin, zeta_pow_add_fin, neg_add_eq_sub]
-    · rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith
-  · -- (2, 5, 0): α = -(ζ^x + ζ^y)
-    obtain ⟨x, y, hxy, hS⟩ := Finset.card_eq_two.mp h0
-    refine ⟨-1, -x, Or.inr rfl, Or.inr (Or.inr (Or.inl ⟨y - x, sub_ne_zero.mpr hxy.symm, ?_, ?_⟩))⟩
-    · rw [hαs1, hS, Finset.card_eq_zero.mp h2, Finset.sum_empty, Finset.sum_pair hxy, zero_sub]
-      calc (-1 : ℂ) * zeta 7 ^ (-x).val * -(zeta 7 ^ x.val + zeta 7 ^ y.val)
-          = zeta 7 ^ (-x).val * zeta 7 ^ x.val + zeta 7 ^ (-x).val * zeta 7 ^ y.val := by ring
-        _ = 1 + zeta 7 ^ (y - x).val := by rw [zeta_pow_neg_fin, zeta_pow_add_fin, neg_add_eq_sub]
-    · rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith
-  · -- (1, 5, 1): α = ζ^y - ζ^x
-    obtain ⟨x, hx⟩ := Finset.card_eq_one.mp h0
+    ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩ |
+    ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩
+  · refine ⟨1, 0, Or.inl rfl, Or.inl ⟨?_, by rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith⟩⟩
+    rw [Fin.val_zero, pow_zero, mul_one, one_mul, hα012,
+      Finset.card_eq_zero.mp h1, Finset.card_eq_zero.mp h2]; simp
+  · obtain ⟨x, hx⟩ := Finset.card_eq_one.mp h1
+    refine ⟨1, -x, Or.inl rfl, Or.inr (Or.inl
+      ⟨?_, by rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith⟩)⟩
+    rw [one_mul, hα012, hx, Finset.card_eq_zero.mp h2, Finset.sum_singleton, Finset.sum_empty,
+      mul_zero, add_zero, zeta_pow_neg_fin]
+  · obtain ⟨x, hx⟩ := Finset.card_eq_one.mp h0
+    refine ⟨-1, -x, Or.inr rfl, Or.inr (Or.inl
+      ⟨?_, by rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith⟩)⟩
+    rw [hαs1, hx, Finset.card_eq_zero.mp h2, Finset.sum_empty, Finset.sum_singleton, zero_sub]
+    linear_combination zeta_pow_neg_fin x
+  · obtain ⟨r, i, hi, hreq⟩ := field7_shift_card2 h1
+    refine ⟨1, r, Or.inl rfl, Or.inr (Or.inr (Or.inl
+      ⟨i, hi, ?_, by rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith⟩))⟩
+    rw [one_mul, hα012, Finset.card_eq_zero.mp h2, Finset.sum_empty, mul_zero, add_zero, hreq]
+  · obtain ⟨r, i, hi, hreq⟩ := field7_shift_card2 h0
+    refine ⟨-1, r, Or.inr rfl, Or.inr (Or.inr (Or.inl
+      ⟨i, hi, ?_, by rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith⟩))⟩
+    rw [hαs1, Finset.card_eq_zero.mp h2, Finset.sum_empty, zero_sub]
+    linear_combination hreq
+  · obtain ⟨x, hx⟩ := Finset.card_eq_one.mp h0
     obtain ⟨y, hy⟩ := Finset.card_eq_one.mp h2
-    have hxy : x ≠ y := fun h => by
-      subst h
-      exact Finset.disjoint_left.mp hd02 (hx ▸ Finset.mem_singleton_self x)
-        (hy ▸ Finset.mem_singleton_self x)
-    refine ⟨1, -y, Or.inl rfl,
-      Or.inr (Or.inr (Or.inr (Or.inl ⟨x - y, sub_ne_zero.mpr hxy, ?_, ?_⟩)))⟩
-    · rw [one_mul, hαs1, hx, hy, Finset.sum_singleton, Finset.sum_singleton, mul_sub,
-        zeta_pow_neg_fin, zeta_pow_add_fin, neg_add_eq_sub]
-    · rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith
-  · -- (4, 3, 0): α = ζ^x + ζ^y + ζ^z
-    obtain ⟨x, y, z, hxy, hxz, hyz, hS⟩ := Finset.card_eq_three.mp h1
-    refine ⟨1, -x, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨y - x, z - x, sub_ne_zero.mpr hxy.symm, sub_ne_zero.mpr hxz.symm,
-       fun h => hyz (sub_left_injective h), ?_, ?_⟩))))⟩
-    · have hsum3 : ∑ r ∈ S1, zeta 7 ^ r.val =
-          zeta 7 ^ x.val + zeta 7 ^ y.val + zeta 7 ^ z.val := by
-        rw [hS, Finset.sum_insert (by simp [hxy, hxz]), Finset.sum_pair hyz]; ring
-      rw [one_mul, hα012, hsum3, Finset.card_eq_zero.mp h2, Finset.sum_empty, mul_zero, add_zero]
-      calc zeta 7 ^ (-x).val * (zeta 7 ^ x.val + zeta 7 ^ y.val + zeta 7 ^ z.val)
-          = zeta 7 ^ (-x).val * zeta 7 ^ x.val + zeta 7 ^ (-x).val * zeta 7 ^ y.val +
-            zeta 7 ^ (-x).val * zeta 7 ^ z.val := by ring
-        _ = 1 + zeta 7 ^ (y - x).val + zeta 7 ^ (z - x).val := by
-            rw [zeta_pow_neg_fin, zeta_pow_add_fin, zeta_pow_add_fin,
-              neg_add_eq_sub, neg_add_eq_sub]
-    · rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith
-  · -- (3, 4, 0): α = -(ζ^x + ζ^y + ζ^z)
-    obtain ⟨x, y, z, hxy, hxz, hyz, hS⟩ := Finset.card_eq_three.mp h0
-    refine ⟨-1, -x, Or.inr rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨y - x, z - x, sub_ne_zero.mpr hxy.symm, sub_ne_zero.mpr hxz.symm,
-       fun h => hyz (sub_left_injective h), ?_, ?_⟩))))⟩
-    · have hsum3 : ∑ r ∈ S0, zeta 7 ^ r.val =
-          zeta 7 ^ x.val + zeta 7 ^ y.val + zeta 7 ^ z.val := by
-        rw [hS, Finset.sum_insert (by simp [hxy, hxz]), Finset.sum_pair hyz]; ring
-      rw [hαs1, hsum3, Finset.card_eq_zero.mp h2, Finset.sum_empty, zero_sub]
-      calc (-1 : ℂ) * zeta 7 ^ (-x).val * -(zeta 7 ^ x.val + zeta 7 ^ y.val + zeta 7 ^ z.val)
-          = zeta 7 ^ (-x).val * zeta 7 ^ x.val + zeta 7 ^ (-x).val * zeta 7 ^ y.val +
-            zeta 7 ^ (-x).val * zeta 7 ^ z.val := by ring
-        _ = 1 + zeta 7 ^ (y - x).val + zeta 7 ^ (z - x).val := by
-            rw [zeta_pow_neg_fin, zeta_pow_add_fin, zeta_pow_add_fin,
-              neg_add_eq_sub, neg_add_eq_sub]
-    · rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith
-  · -- (2, 4, 1): α = ζ^z - ζ^x - ζ^y
-    obtain ⟨x, y, hxy, hS0⟩ := Finset.card_eq_two.mp h0
-    obtain ⟨z, hz⟩ := Finset.card_eq_one.mp h2
-    have hxz : x ≠ z := fun h => Finset.disjoint_left.mp hd02
-      (hS0 ▸ Finset.mem_insert_self x _) (hz ▸ h ▸ Finset.mem_singleton_self _)
-    have hyz : y ≠ z := fun h => Finset.disjoint_left.mp hd02
-      (hS0 ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self y))
-      (hz ▸ h ▸ Finset.mem_singleton_self _)
-    refine ⟨-1, -x, Or.inr rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨y - x, z - x, sub_ne_zero.mpr hxy.symm, sub_ne_zero.mpr hxz.symm,
-       fun h => hyz (sub_left_injective h), ?_, ?_⟩)))))⟩
-    · rw [hαs1, hS0, hz, Finset.sum_pair hxy, Finset.sum_singleton]
-      calc (-1 : ℂ) * zeta 7 ^ (-x).val * (zeta 7 ^ z.val - (zeta 7 ^ x.val + zeta 7 ^ y.val))
-          = zeta 7 ^ (-x).val * zeta 7 ^ x.val + zeta 7 ^ (-x).val * zeta 7 ^ y.val -
-            zeta 7 ^ (-x).val * zeta 7 ^ z.val := by ring
-        _ = 1 + zeta 7 ^ (y - x).val - zeta 7 ^ (z - x).val := by
-            rw [zeta_pow_neg_fin, zeta_pow_add_fin, zeta_pow_add_fin,
-              neg_add_eq_sub, neg_add_eq_sub]
-    · rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith
-  · -- (1, 4, 2): α = ζ^x + ζ^y - ζ^z
-    obtain ⟨z, hz⟩ := Finset.card_eq_one.mp h0
-    obtain ⟨x, y, hxy, hS2⟩ := Finset.card_eq_two.mp h2
-    have hxz : x ≠ z := fun h => Finset.disjoint_left.mp hd02
-      (hz ▸ h ▸ Finset.mem_singleton_self _) (hS2 ▸ Finset.mem_insert_self x _)
-    have hyz : y ≠ z := fun h => Finset.disjoint_left.mp hd02
-      (hz ▸ h ▸ Finset.mem_singleton_self _)
-      (hS2 ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self y))
-    refine ⟨1, -x, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨y - x, z - x, sub_ne_zero.mpr hxy.symm, sub_ne_zero.mpr hxz.symm,
-       fun h => hyz (sub_left_injective h), ?_, ?_⟩)))))⟩
-    · rw [one_mul, hαs1, hz, hS2, Finset.sum_pair hxy, Finset.sum_singleton]
-      calc zeta 7 ^ (-x).val * (zeta 7 ^ x.val + zeta 7 ^ y.val - zeta 7 ^ z.val)
-          = zeta 7 ^ (-x).val * zeta 7 ^ x.val + zeta 7 ^ (-x).val * zeta 7 ^ y.val -
-            zeta 7 ^ (-x).val * zeta 7 ^ z.val := by ring
-        _ = 1 + zeta 7 ^ (y - x).val - zeta 7 ^ (z - x).val := by
-            rw [zeta_pow_neg_fin, zeta_pow_add_fin, zeta_pow_add_fin,
-              neg_add_eq_sub, neg_add_eq_sub]
-    · rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith
-  · -- (6, 0, 1): α = 2 ζ^x
-    obtain ⟨x, hx⟩ := Finset.card_eq_one.mp h2
-    refine ⟨1, -x, Or.inl rfl,
-      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, ?_⟩))))))⟩
-    · rw [one_mul, hα012, hx, Finset.card_eq_zero.mp h1, Finset.sum_empty, zero_add,
-        Finset.sum_singleton]
-      calc zeta 7 ^ (-x).val * (2 * zeta 7 ^ x.val)
-          = 2 * (zeta 7 ^ (-x).val * zeta 7 ^ x.val) := by ring
-        _ = 2 := by rw [zeta_pow_neg_fin, mul_one]
-    · rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith
-  · -- (1, 0, 6): α = -2 ζ^x
-    obtain ⟨x, hx⟩ := Finset.card_eq_one.mp h0
-    refine ⟨-1, -x, Or.inr rfl,
-      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, ?_⟩))))))⟩
-    · rw [hαs2, hx, Finset.card_eq_zero.mp h1, Finset.sum_empty, sub_zero, Finset.sum_singleton]
-      calc (-1 : ℂ) * zeta 7 ^ (-x).val * -(2 * zeta 7 ^ x.val)
-          = 2 * (zeta 7 ^ (-x).val * zeta 7 ^ x.val) := by ring
-        _ = 2 := by rw [zeta_pow_neg_fin, mul_one]
-    · rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith
-  · -- (3, 3, 1): α = ζ^w - (ζ^x + ζ^y + ζ^z)
-    obtain ⟨x, y, z, hxy, hxz, hyz, hS0⟩ := Finset.card_eq_three.mp h0
-    obtain ⟨w, hw⟩ := Finset.card_eq_one.mp h2
-    have hxw : x ≠ w := fun h => Finset.disjoint_left.mp hd02
-      (hS0 ▸ Finset.mem_insert_self x _) (hw ▸ h ▸ Finset.mem_singleton_self _)
-    have hyw : y ≠ w := fun h => Finset.disjoint_left.mp hd02
-      (hS0 ▸ Finset.mem_insert_of_mem (Finset.mem_insert_self y _))
-      (hw ▸ h ▸ Finset.mem_singleton_self _)
-    have hzw : z ≠ w := fun h => Finset.disjoint_left.mp hd02
-      (hS0 ▸ Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_singleton_self z)))
-      (hw ▸ h ▸ Finset.mem_singleton_self _)
-    refine ⟨-1, -w, Or.inr rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨x - w, y - w, z - w, sub_ne_zero.mpr hxw, sub_ne_zero.mpr hyw, sub_ne_zero.mpr hzw,
-       fun h => hxy (sub_left_injective h), fun h => hxz (sub_left_injective h),
-       fun h => hyz (sub_left_injective h), ?_, ?_⟩))))))⟩
-    · have hsum3 : ∑ r ∈ S0, zeta 7 ^ r.val =
-          zeta 7 ^ x.val + zeta 7 ^ y.val + zeta 7 ^ z.val := by
-        rw [hS0, Finset.sum_insert (by simp [hxy, hxz]), Finset.sum_pair hyz]; ring
-      rw [hαs1, hsum3, hw, Finset.sum_singleton]
-      calc (-1 : ℂ) * zeta 7 ^ (-w).val *
-            (zeta 7 ^ w.val - (zeta 7 ^ x.val + zeta 7 ^ y.val + zeta 7 ^ z.val))
-          = zeta 7 ^ (-w).val * zeta 7 ^ x.val + zeta 7 ^ (-w).val * zeta 7 ^ y.val +
-            zeta 7 ^ (-w).val * zeta 7 ^ z.val - zeta 7 ^ (-w).val * zeta 7 ^ w.val := by ring
-        _ = zeta 7 ^ (x - w).val + zeta 7 ^ (y - w).val + zeta 7 ^ (z - w).val - 1 := by
-            rw [zeta_pow_neg_fin, zeta_pow_add_fin, zeta_pow_add_fin, zeta_pow_add_fin,
-              neg_add_eq_sub, neg_add_eq_sub, neg_add_eq_sub]
-    · rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith
-  · -- (1, 3, 3): α = ζ^x + ζ^y + ζ^z - ζ^w
-    obtain ⟨w, hw⟩ := Finset.card_eq_one.mp h0
-    obtain ⟨x, y, z, hxy, hxz, hyz, hS2⟩ := Finset.card_eq_three.mp h2
-    have hxw : x ≠ w := fun h => Finset.disjoint_left.mp hd02
-      (hw ▸ h ▸ Finset.mem_singleton_self _) (hS2 ▸ Finset.mem_insert_self x _)
-    have hyw : y ≠ w := fun h => Finset.disjoint_left.mp hd02
-      (hw ▸ h ▸ Finset.mem_singleton_self _)
-      (hS2 ▸ Finset.mem_insert_of_mem (Finset.mem_insert_self y _))
-    have hzw : z ≠ w := fun h => Finset.disjoint_left.mp hd02
-      (hw ▸ h ▸ Finset.mem_singleton_self _)
-      (hS2 ▸ Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_singleton_self z)))
-    refine ⟨1, -w, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      ⟨x - w, y - w, z - w, sub_ne_zero.mpr hxw, sub_ne_zero.mpr hyw, sub_ne_zero.mpr hzw,
-       fun h => hxy (sub_left_injective h), fun h => hxz (sub_left_injective h),
-       fun h => hyz (sub_left_injective h), ?_, ?_⟩))))))⟩
-    · have hsum3 : ∑ r ∈ S2, zeta 7 ^ r.val =
-          zeta 7 ^ x.val + zeta 7 ^ y.val + zeta 7 ^ z.val := by
-        rw [hS2, Finset.sum_insert (by simp [hxy, hxz]), Finset.sum_pair hyz]; ring
-      rw [one_mul, hαs1, hsum3, hw, Finset.sum_singleton]
-      calc zeta 7 ^ (-w).val *
-            (zeta 7 ^ x.val + zeta 7 ^ y.val + zeta 7 ^ z.val - zeta 7 ^ w.val)
-          = zeta 7 ^ (-w).val * zeta 7 ^ x.val + zeta 7 ^ (-w).val * zeta 7 ^ y.val +
-            zeta 7 ^ (-w).val * zeta 7 ^ z.val - zeta 7 ^ (-w).val * zeta 7 ^ w.val := by ring
-        _ = zeta 7 ^ (x - w).val + zeta 7 ^ (y - w).val + zeta 7 ^ (z - w).val - 1 := by
-            rw [zeta_pow_neg_fin, zeta_pow_add_fin, zeta_pow_add_fin, zeta_pow_add_fin,
-              neg_add_eq_sub, neg_add_eq_sub, neg_add_eq_sub]
-    · rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith
+    have hxy : x ≠ y := fun h => Finset.disjoint_left.mp hd02
+      (hx ▸ h ▸ Finset.mem_singleton_self _) (hy ▸ Finset.mem_singleton_self _)
+    refine ⟨1, -y, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨x - y, sub_ne_zero.mpr hxy, ?_, by rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith⟩)))⟩
+    rw [one_mul, hαs1, hx, hy, Finset.sum_singleton, Finset.sum_singleton, mul_sub,
+      zeta_pow_neg_fin, zeta_pow_add_fin, neg_add_eq_sub]
+  · obtain ⟨r, i, j, hi, hj, hij, hreq⟩ := field7_shift_card3 h1
+    refine ⟨1, r, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨i, j, hi, hj, hij, ?_, by rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith⟩))))⟩
+    rw [one_mul, hα012, Finset.card_eq_zero.mp h2, Finset.sum_empty, mul_zero, add_zero, hreq]
+  · obtain ⟨r, i, j, hi, hj, hij, hreq⟩ := field7_shift_card3 h0
+    refine ⟨-1, r, Or.inr rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨i, j, hi, hj, hij, ?_, by rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith⟩))))⟩
+    rw [hαs1, Finset.card_eq_zero.mp h2, Finset.sum_empty, zero_sub]
+    linear_combination hreq
+  · obtain ⟨r, i, j, hi, hj, hij, hreq⟩ := field7_shift_card2_sub_card1 hd02 h0 h2
+    refine ⟨-1, r, Or.inr rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨i, j, hi, hj, hij, ?_, by rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith⟩)))))⟩
+    rw [hαs1]; linear_combination hreq
+  · obtain ⟨r, i, j, hi, hj, hij, hreq⟩ := field7_shift_card2_sub_card1 hd02.symm h2 h0
+    refine ⟨1, r, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨i, j, hi, hj, hij, ?_, by rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith⟩)))))⟩
+    rw [one_mul, hαs1, hreq]
+  · obtain ⟨x, hx⟩ := Finset.card_eq_one.mp h2
+    refine ⟨1, -x, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨?_, by rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith⟩))))))⟩
+    rw [one_mul, hα012, hx, Finset.card_eq_zero.mp h1, Finset.sum_empty, zero_add,
+      Finset.sum_singleton]
+    linear_combination 2 * zeta_pow_neg_fin x
+  · obtain ⟨x, hx⟩ := Finset.card_eq_one.mp h0
+    refine ⟨-1, -x, Or.inr rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+      ⟨?_, by rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith⟩))))))⟩
+    rw [hαs2, hx, Finset.card_eq_zero.mp h1, Finset.sum_empty, sub_zero, Finset.sum_singleton]
+    linear_combination 2 * zeta_pow_neg_fin x
+  · obtain ⟨r, i, j, k, hi, hj, hk, hij, hik, hjk, hreq⟩ :=
+      field7_shift_card3_sub_card1 hd02 h0 h2
+    refine ⟨-1, r, Or.inr rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      ⟨i, j, k, hi, hj, hk, hij, hik, hjk, ?_,
+       by rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith⟩))))))⟩
+    rw [hαs1]; linear_combination hreq
+  · obtain ⟨r, i, j, k, hi, hj, hk, hij, hik, hjk, hreq⟩ :=
+      field7_shift_card3_sub_card1 hd02.symm h2 h0
+    refine ⟨1, r, Or.inl rfl, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      ⟨i, j, k, hi, hj, hk, hij, hik, hjk, ?_,
+       by rw [h0, h1, h2] at hnt6; norm_num at hnt6; linarith⟩))))))⟩
+    rw [one_mul, hαs1, hreq]
 
 /-! ### 4. Corollary 7.0.2 (`corr_bound7`) and $\mathbb{Q}(\zeta_7)$ Lower Bounds -/
 

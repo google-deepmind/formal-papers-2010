@@ -65,11 +65,11 @@ private lemma exists_coprime_lift {d M r : ℕ} (hd : 0 < d) (hM : 0 < M)
         · rcases ih hps with ⟨q, hqs, hpq⟩
           exact ⟨q, Finset.mem_insert_of_mem hqs, hpq⟩
     rcases hmem S hpP with ⟨q, hqS, hpq⟩
-    have hq_mem := Finset.mem_sdiff.mp hqS
-    have hq_prime : q.Prime := (Nat.mem_primeFactors.mp hq_mem.1).1
+    obtain ⟨hq_dm, hq_notM⟩ := Finset.mem_sdiff.mp hqS
+    have hq_prime : q.Prime := (Nat.mem_primeFactors.mp hq_dm).left
     have hp_eq : p = q := ((hq_prime.dvd_iff_eq hp.ne_one).mp hpq).symm
     subst hp_eq
-    exact hq_mem.2 (Nat.mem_primeFactors.mpr ⟨hp, hpM, hM.ne'⟩)
+    exact hq_notM (Nat.mem_primeFactors.mpr ⟨hp, hpM, hM.ne'⟩)
   obtain ⟨k, hkM, hkP⟩ := Nat.chineseRemainder hP_cop r 1
   refine ⟨k, ?_, hkM⟩
   refine Nat.coprime_of_dvd fun p hp hpk hpdM => ?_
@@ -81,7 +81,7 @@ private lemma exists_coprime_lift {d M r : ℕ} (hd : 0 < d) (hM : 0 < M)
     exact hp.not_dvd_one (hr.gcd_eq_one ▸ Nat.dvd_gcd hpr hpM)
   · have hpS : p ∈ S :=
       Finset.mem_sdiff.mpr ⟨Nat.mem_primeFactors.mpr ⟨hp, hpdM, (Nat.mul_pos hd hM).ne'⟩,
-        fun h => hpM (Nat.mem_primeFactors.mp h).2.1⟩
+        fun h => hpM (Nat.mem_primeFactors.mp h).right.left⟩
     have hpP : p ∣ P := Finset.dvd_prod_of_mem id hpS
     have hmod : k % p = 1 % p := hkP.of_dvd hpP
     rw [Nat.dvd_iff_mod_eq_zero] at hpk
@@ -125,6 +125,61 @@ private lemma isGaloisConjugate_five_mul {N a b k : ℕ} (hN : 0 < N) (hcop : Na
   rw [map_add, map_add, map_add, map_add, map_one, map_inv₀, map_inv₀,
     cyclotomicRingHom_zeta_pow, cyclotomicRingHom_zeta_pow, hu,
     Nat.mod_mul_mod, Nat.mod_mul_mod]
+
+/-- Given `0 < N` and `a`, finds `k` coprime to `N` with `k * a % N = Nat.gcd a N % N`. -/
+private lemma exists_coprime_mul_mod_eq_gcd {N a : ℕ} (hN_pos : 0 < N) :
+    ∃ k : ℕ, Nat.Coprime k N ∧ k * a % N = Nat.gcd a N % N := by
+  let d : ℕ := Nat.gcd a N
+  have hd_pos : 0 < d := Nat.gcd_pos_of_pos_right a hN_pos
+  have hdvd : d ∣ N := Nat.gcd_dvd_right a N
+  have hda : d ∣ a := Nat.gcd_dvd_left a N
+  let M' : ℕ := N / d
+  have hM'_pos : 0 < M' := Nat.div_pos (Nat.le_of_dvd hN_pos hdvd) hd_pos
+  have hNd : d * M' = N := Nat.mul_div_cancel' hdvd
+  let q : ℕ := a / d
+  have hq_cop : Nat.Coprime q M' := by
+    have h := Nat.gcd_div hda hdvd
+    rw [Nat.div_self hd_pos] at h
+    exact Nat.coprime_iff_gcd_eq_one.mpr h
+  have : NeZero M' := ⟨hM'_pos.ne'⟩
+  let uq : (ZMod M')ˣ := ZMod.unitOfCoprime q hq_cop
+  let r : ℕ := ((uq⁻¹ : (ZMod M')ˣ) : ZMod M').val
+  have hr_cop : Nat.Coprime r M' := by
+    have hunit : IsUnit ((r : ZMod M')) := by
+      dsimp only [r]; rw [ZMod.natCast_zmod_val]; exact (uq⁻¹).isUnit
+    exact (ZMod.isUnit_iff_coprime r M').mp hunit
+  have hrq : r * q ≡ 1 [MOD M'] := by
+    rw [Nat.ModEq, ← ZMod.natCast_eq_natCast_iff']
+    rw [Nat.cast_mul, Nat.cast_one]
+    have h1 : (r : ZMod M') = (uq⁻¹ : (ZMod M')ˣ) := by dsimp only [r]; rw [ZMod.natCast_zmod_val]
+    have h2 : (q : ZMod M') = (uq : (ZMod M')ˣ) := by simp [uq, ZMod.unitOfCoprime]
+    rw [h1, h2, ← Units.val_mul, inv_mul_cancel, Units.val_one]
+  obtain ⟨k, hk_cop', hk_mod⟩ := exists_coprime_lift hd_pos hM'_pos hr_cop
+  refine ⟨k, hNd ▸ hk_cop', ?_⟩
+  have hkq : k * q ≡ 1 [MOD M'] := (hk_mod.mul_right q).trans hrq
+  have hmul : d * (k * q) ≡ d * 1 [MOD d * M'] := hkq.mul_left' d
+  rw [mul_one, show d * (k * q) = k * (d * q) by ring, Nat.mul_div_cancel' hda, hNd] at hmul
+  exact hmul
+
+/-- Fold a residue `b'' < N` into `[0, N / 2]` while preserving `gcd · N` and `ζ_N^b + ζ_N^{-b}`. -/
+private lemma fold_residue_half {N b'' : ℕ} (hlt : b'' < N) :
+    ∃ b : ℕ, b ≤ N / 2 ∧ Nat.gcd b N = Nat.gcd b'' N ∧
+      zeta N ^ b'' + (zeta N ^ b'')⁻¹ = zeta N ^ b + (zeta N ^ b)⁻¹ := by
+  by_cases hle : b'' ≤ N / 2
+  · exact ⟨b'', hle, rfl, rfl⟩
+  · refine ⟨N - b'', by omega, ?_, ?_⟩
+    · have hleN : b'' ≤ N := le_of_lt hlt
+      apply Nat.dvd_antisymm
+      · refine Nat.dvd_gcd ?_ (Nat.gcd_dvd_right _ _)
+        have hsub := Nat.dvd_sub (Nat.gcd_dvd_right (N - b'') N) (Nat.gcd_dvd_left (N - b'') N)
+        rwa [Nat.sub_sub_self hleN] at hsub
+      · refine Nat.dvd_gcd (Nat.dvd_sub (Nat.gcd_dvd_right _ _) (Nat.gcd_dvd_left _ _))
+          (Nat.gcd_dvd_right _ _)
+    · have hleN : b'' ≤ N := le_of_lt hlt
+      have hinv : (zeta N ^ b'')⁻¹ = zeta N ^ (N - b'') :=
+        (eq_inv_of_mul_eq_one_right (by
+          rw [← pow_add, Nat.add_sub_cancel' hleN, zeta_pow_self])).symm
+      rw [← hinv, inv_inv, add_comm]
 
 /-- Symmetry reduction for any pair of roots of unity `(ω₁, ω₂)`: produces `(N, d, b)` with
 `0 < d`, `d * d ≤ N`, `d ∣ N`, `b ≤ N / 2`, `d ≤ Nat.gcd b N`, `Nat.Coprime d (Nat.gcd b N)`
@@ -202,68 +257,15 @@ theorem exists_reduced_pair_of_two_roots {ω₁ ω₂ : ℂ}
     have hleN : d * Nat.gcd b' N ≤ N := Nat.le_of_dvd hN_pos hmul_dvd
     exact (Nat.mul_le_mul_left d hgle).trans hleN
   -- Conjugate by `k` coprime to `N` sending `a ↦ d mod N`:
-  let M' : ℕ := N / d
-  have hM'_pos : 0 < M' := Nat.div_pos (Nat.le_of_dvd hN_pos hdvd) hd_pos
-  have hNd : d * M' = N := Nat.mul_div_cancel' hdvd
-  let q : ℕ := a / d
-  have hq_cop : Nat.Coprime q M' := by
-    have h := Nat.gcd_div hda hdvd
-    rw [Nat.div_self hd_pos] at h
-    exact Nat.coprime_iff_gcd_eq_one.mpr h
-  have : NeZero M' := ⟨hM'_pos.ne'⟩
-  let uq : (ZMod M')ˣ := ZMod.unitOfCoprime q hq_cop
-  let r : ℕ := ((uq⁻¹ : (ZMod M')ˣ) : ZMod M').val
-  have hr_cop : Nat.Coprime r M' := by
-    have hunit : IsUnit ((r : ZMod M')) := by
-      dsimp only [r]; rw [ZMod.natCast_zmod_val]; exact (uq⁻¹).isUnit
-    exact (ZMod.isUnit_iff_coprime r M').mp hunit
-  have hrq : r * q ≡ 1 [MOD M'] := by
-    rw [Nat.ModEq, ← ZMod.natCast_eq_natCast_iff']
-    rw [Nat.cast_mul, Nat.cast_one]
-    have h1 : (r : ZMod M') = (uq⁻¹ : (ZMod M')ˣ) := by dsimp only [r]; rw [ZMod.natCast_zmod_val]
-    have h2 : (q : ZMod M') = (uq : (ZMod M')ˣ) := by simp [uq, ZMod.unitOfCoprime]
-    rw [h1, h2, ← Units.val_mul, inv_mul_cancel, Units.val_one]
-  obtain ⟨k, hk_cop', hk_mod⟩ := exists_coprime_lift hd_pos hM'_pos hr_cop
-  have hk_cop : Nat.Coprime k N := hNd ▸ hk_cop'
-  have hka : k * a % N = d % N := by
-    have hkq : k * q ≡ 1 [MOD M'] := (hk_mod.mul_right q).trans hrq
-    have hmul : d * (k * q) ≡ d * 1 [MOD d * M'] := hkq.mul_left' d
-    rw [mul_one, show d * (k * q) = k * (d * q) by ring, Nat.mul_div_cancel' hda, hNd] at hmul
-    exact hmul
-  -- Now fold `b'' = k * b' % N` into `[0, N / 2]` via `b = min b'' (N - b'')`:
+  obtain ⟨k, hk_cop, hka⟩ := exists_coprime_mul_mod_eq_gcd (a := a) hN_pos
+  -- Now fold `b'' = k * b' % N` into `[0, N / 2]`:
   let b'' : ℕ := k * b' % N
-  let b : ℕ := if b'' ≤ N / 2 then b'' else N - b''
-  have hb_le : b ≤ N / 2 := by
-    have hlt : b'' < N := Nat.mod_lt _ hN_pos
-    dsimp only [b]; split_ifs <;> omega
   have hgcd_b'' : Nat.gcd b'' N = Nat.gcd b' N := by
     calc Nat.gcd (k * b' % N) N = Nat.gcd N (k * b') := (Nat.gcd_rec N (k * b')).symm
       _ = Nat.gcd (k * b') N := Nat.gcd_comm _ _
       _ = Nat.gcd b' N := hk_cop.gcd_mul_left_cancel b'
-  have hgcd_b : Nat.gcd b N = Nat.gcd b' N := by
-    dsimp only [b]
-    split_ifs with hle
-    · exact hgcd_b''
-    · have hleN : b'' ≤ N := le_of_lt (Nat.mod_lt _ hN_pos)
-      have heq : Nat.gcd (N - b'') N = Nat.gcd b'' N := by
-        apply Nat.dvd_antisymm
-        · refine Nat.dvd_gcd ?_ (Nat.gcd_dvd_right _ _)
-          have h1 := Nat.gcd_dvd_left (N - b'') N
-          have h2 := Nat.gcd_dvd_right (N - b'') N
-          have hsub := Nat.dvd_sub h2 h1
-          rwa [Nat.sub_sub_self hleN] at hsub
-        · refine Nat.dvd_gcd (Nat.dvd_sub (Nat.gcd_dvd_right _ _) (Nat.gcd_dvd_left _ _))
-            (Nat.gcd_dvd_right _ _)
-      exact heq.trans hgcd_b''
-  have hzb : zeta N ^ b'' + (zeta N ^ b'')⁻¹ = zeta N ^ b + (zeta N ^ b)⁻¹ := by
-    dsimp only [b]
-    split_ifs with hle
-    · rfl
-    · have hleN : b'' ≤ N := le_of_lt (Nat.mod_lt _ hN_pos)
-      have hinv : (zeta N ^ b'')⁻¹ = zeta N ^ (N - b'') :=
-        (eq_inv_of_mul_eq_one_right (by
-          rw [← pow_add, Nat.add_sub_cancel' hleN, zeta_pow_self])).symm
-      rw [← hinv, inv_inv, add_comm]
+  obtain ⟨b, hb_le, hgcd_fold, hzb⟩ := fold_residue_half (Nat.mod_lt (k * b') hN_pos)
+  have hgcd_b : Nat.gcd b N = Nat.gcd b' N := hgcd_fold.trans hgcd_b''
   refine ⟨N, d, b, hN_pos, hd_pos, hdsq, hdvd, hb_le, hgcd_b ▸ hgle, hgcd_b ▸ hcop_dg, ?_, ?_⟩
   · rw [h4_eq]
     have hconj := isGaloisConjugate_four_mul (a := a) (b := b') hN_pos hk_cop
@@ -562,7 +564,7 @@ private lemma sin_gt_of_bounds {x lo hi c : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1)
   rw [abs_le, abs_of_nonneg h0] at hb
   have h3 : x ^ 3 < hi ^ 3 := pow_lt_pow_left₀ hhi h0 (by norm_num)
   have h5 : x ^ 5 < hi ^ 5 := pow_lt_pow_left₀ hhi h0 (by norm_num)
-  linarith [hb.1]
+  linarith [hb.left]
 
 private lemma cos_two_pi_div_five_gt : (0.28 : ℝ) < Real.cos (2 * Real.pi / 5) := by
   rw [show 2 * Real.pi / 5 = 2 * (Real.pi / 5) by ring, Real.cos_two_mul]
@@ -573,21 +575,15 @@ private lemma cos_two_pi_div_five_gt : (0.28 : ℝ) < Real.cos (2 * Real.pi / 5)
     linarith [Real.one_sub_sq_div_two_le_cos (x := Real.pi / 5)]
   nlinarith
 
-private lemma survivors4_classified_part1 {N a b : ℕ}
-    (hmem : (N, a, b) ∈ [(5, 1, 0), (5, 1, 2), (7, 1, 2), (7, 1, 3), (10, 1, 2), (10, 1, 3),
-      (10, 1, 5), (11, 1, 2), (11, 1, 5), (13, 1, 5), (14, 1, 3), (14, 1, 5)])
+private lemma survivors4_classified_part1a {N a b : ℕ}
+    (hmem : (N, a, b) ∈ [(5, 1, 0), (5, 1, 2), (7, 1, 2), (7, 1, 3), (10, 1, 2), (10, 1, 3)])
     (hnum : numRoots (zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) = 4) :
     4 * Real.cos (2 * Real.pi / 7) ≤
       house (zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) ∨
       TheoremUseExc (zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) := by
-  have hcos_lb : ∀ x : ℝ, 1 - x ^ 2 / 2 ≤ Real.cos x := fun x => Real.one_sub_sq_div_two_le_cos
-  have hpi_lt : Real.pi < 3.1416 := Real.pi_lt_d4
-  have hpi_gt : (3.1415 : ℝ) < Real.pi := Real.pi_gt_d4
-  have hpi_pos : 0 < Real.pi := Real.pi_pos
   simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
   rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
+      ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
   · -- `(5, 1, 0)`: `2 cos(2π/5) + 2 > 2.56 > 2.502`
     left
     have hle := cos_sum_four_le_house (N := 5) (a := 1) (b := 0) (k := 1) (by norm_num) (by decide)
@@ -674,6 +670,19 @@ private lemma survivors4_classified_part1 {N a b : ℕ}
       rw [heq]; exact numRoots_le_of_sum ![1] (fun i => by fin_cases i; exact isRootOfUnity_one)
         (by simp)
     omega
+
+private lemma survivors4_classified_part1b {N a b : ℕ}
+    (hmem : (N, a, b) ∈ [(10, 1, 5), (11, 1, 2), (11, 1, 5), (13, 1, 5), (14, 1, 3), (14, 1, 5)]) :
+    4 * Real.cos (2 * Real.pi / 7) ≤
+      house (zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) ∨
+      TheoremUseExc (zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) := by
+  have hcos_lb : ∀ x : ℝ, 1 - x ^ 2 / 2 ≤ Real.cos x := fun x => Real.one_sub_sq_div_two_le_cos
+  have hpi_lt : Real.pi < 3.1416 := Real.pi_lt_d4
+  have hpi_gt : (3.1415 : ℝ) < Real.pi := Real.pi_gt_d4
+  have hpi_pos : 0 < Real.pi := Real.pi_pos
+  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+  rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
+      ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
   · -- `(10, 1, 5)`: witness `k = 7` gives `-(2 cos(2π/5) + 2) < -2.6`
     left
     have hle := cos_sum_four_le_house (N := 10) (a := 1) (b := 5) (k := 7) (by norm_num) (by decide)
@@ -753,9 +762,8 @@ private lemma survivors4_classified_part1 {N a b : ℕ}
       rw [exc3_eq_zeta14_1_3]; ring
     rwa [heq] at hconj
 
-private lemma survivors4_classified_part2 {N a b : ℕ}
-    (hmem : (N, a, b) ∈ [(16, 1, 3), (16, 1, 5), (22, 1, 5), (22, 1, 9), (24, 1, 5), (26, 1, 5),
-      (40, 1, 9), (56, 1, 15), (60, 1, 13), (60, 1, 23), (72, 1, 17), (84, 1, 25), (84, 1, 37)]) :
+private lemma survivors4_classified_part2a {N a b : ℕ}
+    (hmem : (N, a, b) ∈ [(16, 1, 3), (16, 1, 5), (22, 1, 5), (22, 1, 9), (24, 1, 5)]) :
     4 * Real.cos (2 * Real.pi / 7) ≤
       house (zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) ∨
       TheoremUseExc (zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) := by
@@ -765,8 +773,6 @@ private lemma survivors4_classified_part2 {N a b : ℕ}
   have hpi_pos : 0 < Real.pi := Real.pi_pos
   simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
   rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
       ⟨rfl, rfl, rfl⟩
   · -- `(16, 1, 3)`: witness `k = 9` gives `-2 cos(π/8) - 2 cos(3π/8) < -2.61`
     left
@@ -855,6 +861,18 @@ private lemma survivors4_classified_part2 {N a b : ℕ}
         (isCyclotomicInt_zeta_pow 24 (by norm_num) 5)).add
         (IsCyclotomicInt.of_isRootOfUnity (isRootOfUnity_zeta_pow 24
           (by norm_num) 5).inv)).isAlgebraic)
+
+private lemma survivors4_classified_part2b {N a b : ℕ}
+    (hmem : (N, a, b) ∈ [(26, 1, 5), (40, 1, 9), (56, 1, 15), (60, 1, 13)]) :
+    4 * Real.cos (2 * Real.pi / 7) ≤
+      house (zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) ∨
+      TheoremUseExc (zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) := by
+  have hcos_lb : ∀ x : ℝ, 1 - x ^ 2 / 2 ≤ Real.cos x := fun x => Real.one_sub_sq_div_two_le_cos
+  have hpi_lt : Real.pi < 3.1416 := Real.pi_lt_d4
+  have hpi_gt : (3.1415 : ℝ) < Real.pi := Real.pi_gt_d4
+  have hpi_pos : 0 < Real.pi := Real.pi_pos
+  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+  rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
   · -- `(26, 1, 5)`: witness `k = 25` gives `2 cos(π/13) + 2 cos(5π/13) > 2.65`
     left
     have hle := cos_sum_four_le_house (N := 26) (a := 1) (b := 5) (k := 25)
@@ -926,6 +944,18 @@ private lemma survivors4_classified_part2 {N a b : ℕ}
         (isCyclotomicInt_zeta_pow 60 (by norm_num) 13)).add
         (IsCyclotomicInt.of_isRootOfUnity (isRootOfUnity_zeta_pow 60
           (by norm_num) 13).inv)).isAlgebraic)
+
+private lemma survivors4_classified_part2c {N a b : ℕ}
+    (hmem : (N, a, b) ∈ [(60, 1, 23), (72, 1, 17), (84, 1, 25), (84, 1, 37)]) :
+    4 * Real.cos (2 * Real.pi / 7) ≤
+      house (zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) ∨
+      TheoremUseExc (zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) := by
+  have hcos_lb : ∀ x : ℝ, 1 - x ^ 2 / 2 ≤ Real.cos x := fun x => Real.one_sub_sq_div_two_le_cos
+  have hpi_lt : Real.pi < 3.1416 := Real.pi_lt_d4
+  have hpi_gt : (3.1415 : ℝ) < Real.pi := Real.pi_gt_d4
+  have hpi_pos : 0 < Real.pi := Real.pi_pos
+  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+  rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
   · -- `(60, 1, 23)`: conjugate at `k = 13` to `(60, 13, 59) = exc7`
     right; rw [theoremUseExc_iff]; right; right; right; right; right; right; left; left
     have hconj := isGaloisConjugate_four_mul (N := 60) (a := 1) (b := 23) (k := 13)
@@ -1005,30 +1035,30 @@ theorem survivors4_classified {N a b : ℕ} (hmem : (N, a, b) ∈ survivors4)
       house (zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) ∨
       TheoremUseExc (zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) := by
   rw [survivors4_def] at hmem
-  have hsplit : (N, a, b) ∈ [(5, 1, 0), (5, 1, 2), (7, 1, 2), (7, 1, 3), (10, 1, 2), (10, 1, 3),
-      (10, 1, 5), (11, 1, 2), (11, 1, 5), (13, 1, 5), (14, 1, 3), (14, 1, 5)] ∨
-      (N, a, b) ∈ [(16, 1, 3), (16, 1, 5), (22, 1, 5), (22, 1, 9), (24, 1, 5), (26, 1, 5),
-      (40, 1, 9), (56, 1, 15), (60, 1, 13), (60, 1, 23), (72, 1, 17), (84, 1, 25), (84, 1, 37)] :=
-    List.mem_append.mp hmem
-  rcases hsplit with h1 | h2
-  · exact survivors4_classified_part1 h1 hnum
-  · exact survivors4_classified_part2 h2
+  have h12 : (N, a, b) ∈ [(5, 1, 0), (5, 1, 2), (7, 1, 2), (7, 1, 3), (10, 1, 2), (10, 1, 3)] ∨
+      (N, a, b) ∈ [(10, 1, 5), (11, 1, 2), (11, 1, 5), (13, 1, 5), (14, 1, 3), (14, 1, 5)] ∨
+      (N, a, b) ∈ [(16, 1, 3), (16, 1, 5), (22, 1, 5), (22, 1, 9), (24, 1, 5)] ∨
+      (N, a, b) ∈ [(26, 1, 5), (40, 1, 9), (56, 1, 15), (60, 1, 13)] ∨
+      (N, a, b) ∈ [(60, 1, 23), (72, 1, 17), (84, 1, 25), (84, 1, 37)] := by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem ⊢
+    tauto
+  rcases h12 with h1a | h1b | h2a | h2b | h2c
+  · exact survivors4_classified_part1a h1a hnum
+  · exact survivors4_classified_part1b h1b
+  · exact survivors4_classified_part2a h2a
+  · exact survivors4_classified_part2b h2b
+  · exact survivors4_classified_part2c h2c
 
 /-! ### 4. Classification of All 13 `survivors5` Triples -/
 
-theorem survivors5_classified {N a b : ℕ} (hmem : (N, a, b) ∈ survivors5)
+private lemma survivors5_classified_part1 {N a b : ℕ}
+    (hmem : (N, a, b) ∈ [(5, 1, 1), (5, 1, 2), (7, 1, 2), (7, 1, 3), (10, 1, 3)])
     (hnum : numRoots (1 + zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) = 5) :
     4 * Real.cos (2 * Real.pi / 7) ≤
       house (1 + zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) ∨
       TheoremUseExc (1 + zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) := by
-  have hcos_lb : ∀ x : ℝ, 1 - x ^ 2 / 2 ≤ Real.cos x := fun x => Real.one_sub_sq_div_two_le_cos
-  have hpi_lt : Real.pi < 3.1416 := Real.pi_lt_d4
-  have hpi_pos : 0 < Real.pi := Real.pi_pos
-  rw [survivors5_def] at hmem
   simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
   rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
       ⟨rfl, rfl, rfl⟩
   · -- `(5, 1, 1)`: literally `exc2 = √5`
     right; rw [theoremUseExc_iff]; right; left; left
@@ -1116,6 +1146,17 @@ theorem survivors5_classified {N a b : ℕ} (hmem : (N, a, b) ∈ survivors5)
         (fun i => by fin_cases i <;> exact isRootOfUnity_one)
         (by rw [Fin.sum_univ_two]; rfl)
     omega
+
+private lemma survivors5_classified_part2 {N a b : ℕ}
+    (hmem : (N, a, b) ∈ [(11, 1, 3), (11, 1, 4), (13, 1, 5), (14, 1, 4)]) :
+    4 * Real.cos (2 * Real.pi / 7) ≤
+      house (1 + zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) ∨
+      TheoremUseExc (1 + zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) := by
+  have hcos_lb : ∀ x : ℝ, 1 - x ^ 2 / 2 ≤ Real.cos x := fun x => Real.one_sub_sq_div_two_le_cos
+  have hpi_lt : Real.pi < 3.1416 := Real.pi_lt_d4
+  have hpi_pos : 0 < Real.pi := Real.pi_pos
+  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+  rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
   · -- `(11, 1, 3)`: literally `exc6`
     right; rw [theoremUseExc_iff]; right; right; right; right; right; left; left
     have heq : 1 + zeta 11 ^ 1 + (zeta 11 ^ 1)⁻¹ + zeta 11 ^ 3 + (zeta 11 ^ 3)⁻¹ = (exc6 : ℂ) := by
@@ -1190,6 +1231,18 @@ theorem survivors5_classified {N a b : ℕ} (hmem : (N, a, b) ∈ survivors5)
     have hc2 : (0.59 : ℝ) < Real.cos (2 * Real.pi / 7) := by nlinarith [hcos_lb (2 * Real.pi / 7)]
     have habs := le_abs_self (1 + 2 * Real.cos (3 * Real.pi / 7) + 2 * Real.cos (2 * Real.pi / 7))
     linarith [four_cos_two_pi_div_seven_lt]
+
+private lemma survivors5_classified_part3 {N a b : ℕ}
+    (hmem : (N, a, b) ∈ [(30, 1, 12), (35, 5, 7), (35, 5, 14), (70, 1, 29)])
+    (hnum : numRoots (1 + zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) = 5) :
+    4 * Real.cos (2 * Real.pi / 7) ≤
+      house (1 + zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) ∨
+      TheoremUseExc (1 + zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) := by
+  have hcos_lb : ∀ x : ℝ, 1 - x ^ 2 / 2 ≤ Real.cos x := fun x => Real.one_sub_sq_div_two_le_cos
+  have hpi_lt : Real.pi < 3.1416 := Real.pi_lt_d4
+  have hpi_pos : 0 < Real.pi := Real.pi_pos
+  simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hmem
+  rcases hmem with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
   · -- `(30, 1, 12)`: `1 + ζ_30^12 + ζ_30^18 = -(ζ_5 + ζ_5^4)`, so `numRoots ≤ 4 < 5`!
     exfalso
     have h5_30 : zeta 5 = zeta 30 ^ 6 :=
@@ -1249,5 +1302,21 @@ theorem survivors5_classified {N a b : ℕ} (hmem : (N, a, b) ∈ survivors5)
     have habs :=
       le_abs_self (1 + 2 * Real.cos (17 * Real.pi / 35) + 2 * Real.cos (3 * Real.pi / 35))
     linarith [four_cos_two_pi_div_seven_lt]
+
+theorem survivors5_classified {N a b : ℕ} (hmem : (N, a, b) ∈ survivors5)
+    (hnum : numRoots (1 + zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) = 5) :
+    4 * Real.cos (2 * Real.pi / 7) ≤
+      house (1 + zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) ∨
+      TheoremUseExc (1 + zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) := by
+  rw [survivors5_def] at hmem
+  have hsplit : (N, a, b) ∈ [(5, 1, 1), (5, 1, 2), (7, 1, 2), (7, 1, 3), (10, 1, 3)] ∨
+      (N, a, b) ∈ [(11, 1, 3), (11, 1, 4), (13, 1, 5), (14, 1, 4)] ∨
+      (N, a, b) ∈ [(30, 1, 12), (35, 5, 7), (35, 5, 14), (70, 1, 29)] := by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem ⊢
+    tauto
+  rcases hsplit with h1 | h2 | h3
+  · exact survivors5_classified_part1 h1 hnum
+  · exact survivors5_classified_part2 h2
+  · exact survivors5_classified_part3 h3 hnum
 
 end Papers.arxiv_1004_0665

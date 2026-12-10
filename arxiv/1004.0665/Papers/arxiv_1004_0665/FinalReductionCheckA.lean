@@ -36,10 +36,6 @@ open Complex
 
 namespace Papers.arxiv_1004_0665
 
-private lemma zeta84_mul_zeta5_one (a : ℕ) :
-    zeta 84 ^ a * zeta 5 = zeta 420 ^ ((5 * a + 84) % 420) := by
-  simpa using zeta84_mul_zeta5_eq a 1
-
 /-! ### 1. Section 8.2 Finite Check (`α = ζ_84^r (1 + ζ_7^i + ζ_7^j)`) -/
 
 private def check82Pair (r i j : ℕ) : Bool :=
@@ -139,21 +135,6 @@ private lemma check832_div_ok {l : ℕ} (hl : l ∣ 84) (hl0 : 0 < l) : check832
   · exact List.all_eq_true.mp check832_g4 42 (by simp)
   · exact List.all_eq_true.mp check832_g4 84 (by simp)
 
-private lemma zeta84_pow_42 : zeta 84 ^ 42 = -1 := by
-  have := neg_one_eq_zeta_even 42 (by norm_num); simpa using this.symm
-
-private lemma natBeq_false {a b : ℕ} (h : a ≠ b) : Nat.beq a b = false := by
-  cases hb : Nat.beq a b
-  · rfl
-  · exfalso; exact h (Nat.eq_of_beq_eq_true hb)
-
-private lemma natBle_false {a b : ℕ} (h : b < a) : Nat.ble a b = false := by
-  cases hb : Nat.ble a b
-  · rfl
-  · exfalso; have := Nat.le_of_ble_eq_true hb; omega
-
-private lemma neg84_lt (a : ℕ) : neg84 a < 84 := Nat.mod_lt _ (by norm_num)
-
 /-- **Section 8.3.2 finite check**: for `γ = ζ_84^l + star (ζ_84^l)` (`l ∣ 84`),
 `α = ζ_84^r (1 + ζ_7^i + ζ_7^j)` (`i, j ∈ Fin 7` distinct nonzero), if `γ ≠ 0`, `α ≠ γ`, and
 `normTrace β < 23 / 6`, then `house β > 76 / 33`. -/
@@ -208,14 +189,16 @@ theorem case832_house_gt (l : ℕ) (r : Fin 84) (i j : Fin 7) (hl : l ∣ 84) (h
   have hγ_eq : γ = evalTerms84 [(1, lm), (1, nlm)] := by
     simp [γ, evalTerms84_cons, evalTerms84_nil]
   have hαg_eq : α - γ = evalTerms84 [(1, a0), (1, a1), (1, a2), (-1, lm), (-1, nlm)] := by
-    rw [hα_eq, hγ_eq]; simp [evalTerms84_cons, evalTerms84_nil]; ring
+    rw [hα_eq, hγ_eq]
+    simp only [evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg, one_mul, neg_mul,
+      add_zero]
+    ring
   have hαs_eq : α - star α =
       evalTerms84 [(1, a0), (1, a1), (1, a2), (-1, na0), (-1, na1), (-1, na2)] := by
     rw [hα_eq]
     simp only [evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg, one_mul, neg_mul,
       add_zero, star_add, star_zeta84_pow]
-    change _ = zeta 84 ^ a0 + (zeta 84 ^ a1 + (zeta 84 ^ a2 + (-zeta 84 ^ neg84 a0 +
-      (-zeta 84 ^ neg84 a1 + -zeta 84 ^ neg84 a2))))
+    dsimp only [na0, na1, na2]
     ring
   have hmag_ne : m24 [(1, a0), (1, a1), (1, a2), (-1, lm), (-1, nlm)] ≠ 0 := by
     intro h0
@@ -253,6 +236,7 @@ theorem case832_house_gt (l : ℕ) (r : Fin 84) (i j : Fin 7) (hl : l ∣ 84) (h
       2 * m24 [(1, a0), (1, a1), (1, a2), (-1, lm), (-1, nlm)] +
       m24 [(1, a0), (1, a1), (1, a2), (-1, na0), (-1, na1), (-1, na2)]) 368 = false :=
     (intGe_eq_false _ _).mpr hm96_lt
+  -- Zeta-reduce let-bindings in `check833` to expose the `if` guards
   change (if (lm == 21) = true then true else
     if intEqZero (m24 [(1, a0), (1, a1), (1, a2), (-1, lm), (-1, nlm)]) = true then true else
     if intGe (4 * m24 [(1, a0), (1, a1), (1, a2)] + 2 * m24Two lm nlm +
@@ -267,10 +251,7 @@ theorem case832_house_gt (l : ℕ) (r : Fin 84) (i j : Fin 7) (hl : l ∣ 84) (h
     Int.cast_one, one_mul, add_zero, add_mul, star_add, star_zeta84_pow,
     zeta84_mul_zeta5_eq, zeta84_mul_zeta5_one]
   simp only [zeta84_eq_zeta420]
-  change _ = zeta 420 ^ (5 * lm % 420) + (zeta 420 ^ (5 * nlm % 420) +
-    (zeta 420 ^ ((5 * a0 + 84) % 420) + (zeta 420 ^ ((5 * a1 + 84) % 420) +
-    (zeta 420 ^ ((5 * a2 + 84) % 420) + (zeta 420 ^ ((5 * neg84 a0 + 336) % 420) +
-    (zeta 420 ^ ((5 * neg84 a1 + 336) % 420) + zeta 420 ^ ((5 * neg84 a2 + 336) % 420)))))))
+  dsimp only [na0, na1, na2]
   ring
 
 private def check834One (lm nlm mg i j : ℕ) : Bool :=
@@ -358,6 +339,7 @@ theorem case834_house_gt (l : ℕ) (i j : Fin 84) (hl : l ∣ 84) (hl0 : 0 < l) 
     intro h21
     apply hγ0
     have hn21 : neg84 21 = 63 := by decide
+    -- Fold `l % 84` as `lm`
     change zeta 84 ^ lm + zeta 84 ^ neg84 lm = 0
     rw [h21, hn21]
     calc zeta 84 ^ 21 + zeta 84 ^ 63 = zeta 84 ^ 21 * (1 + zeta 84 ^ 42) := by ring
@@ -374,12 +356,13 @@ theorem case834_house_gt (l : ℕ) (i j : Fin 84) (hl : l ∣ 84) (hl0 : 0 < l) 
   have hγ_eq : γ = evalTerms84 [(1, lm), (1, nlm)] := by
     simp [γ, evalTerms84_cons, evalTerms84_nil]
   have hαg_eq : α - γ = evalTerms84 [(1, i.val), (1, j.val), (-1, lm), (-1, nlm)] := by
-    simp [α, γ, evalTerms84_cons, evalTerms84_nil]; ring
+    simp only [α, γ, evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg, one_mul,
+      neg_mul, add_zero]
+    ring
   have hαs_eq : α - star α = evalTerms84 [(1, i.val), (1, j.val), (-1, ni), (-1, nj)] := by
     simp only [α, evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg, one_mul, neg_mul,
       add_zero, star_add, star_zeta84_pow]
-    change _ = zeta 84 ^ i.val + (zeta 84 ^ j.val +
-      (-zeta 84 ^ neg84 i.val + -zeta 84 ^ neg84 j.val))
+    dsimp only [ni, nj]
     ring
   have hγr : star γ = γ := by
     simp only [γ, star_add, star_zeta84_pow]
@@ -400,7 +383,8 @@ theorem case834_house_gt (l : ℕ) (i j : Fin 84) (hl : l ∣ 84) (hl0 : 0 < l) 
   rw [← hαs_eq, ← m24Diff22Nat_eq i.val j.val ni nj j.isLt (neg84_lt _) (neg84_lt _)] at hmaa
   have hmag_ne : m24Diff22Nat i.val j.val lm nlm ≠ 0 := by
     intro h0
-    have : normTrace (α - γ) = 0 := by simp [h0] at hmag; linarith
+    have : normTrace (α - γ) = 0 := by
+      simp only [h0, Nat.cast_zero, Int.cast_zero] at hmag; linarith
     exact hne (sub_eq_zero.mp ((normTrace_eq_zero_iff (hαg_eq ▸ evalTerms84_isIntegral _)).mp this))
   have hm96_lt : 4 * m24TwoNat i.val j.val + 2 * m24TwoNat lm nlm +
       2 * m24Diff22Nat i.val j.val lm nlm + m24Diff22Nat i.val j.val ni nj < 368 := by
@@ -421,6 +405,7 @@ theorem case834_house_gt (l : ℕ) (i j : Fin 84) (hl : l ∣ 84) (hl0 : 0 < l) 
   have hb3 : Nat.ble 368 (4 * m24TwoNat i.val j.val + 2 * m24TwoNat lm nlm +
       2 * m24Diff22Nat i.val j.val lm nlm + m24Diff22Nat i.val j.val ni nj) = false :=
     natBle_false hm96_lt
+  -- Zeta-reduce let-bindings in `check834One` to expose the match branches
   change (match Nat.beq (j.val - i.val) 42 with
     | true => true
     | false =>
@@ -440,9 +425,6 @@ theorem case834_house_gt (l : ℕ) (i j : Fin 84) (hl : l ∣ 84) (hl0 : 0 < l) 
   simp only [evalTerms420_cons, evalTerms420_nil, Int.cast_one, one_mul, add_zero, add_mul,
     star_add, star_zeta84_pow, zeta84_mul_zeta5_eq, zeta84_mul_zeta5_one]
   simp only [zeta84_eq_zeta420]
-  change _ = zeta 420 ^ (5 * lm % 420) + (zeta 420 ^ (5 * nlm % 420) +
-    (zeta 420 ^ ((5 * i.val + 84) % 420) + (zeta 420 ^ ((5 * j.val + 84) % 420) +
-    (zeta 420 ^ ((5 * neg84 i.val + 336) % 420) + zeta 420 ^ ((5 * neg84 j.val + 336) % 420)))))
   ring
 
 /-! ### 3. Section 8.4 Finite Checks (1-root and `M = 5/3` cases) -/
@@ -483,7 +465,7 @@ theorem case84_one_house_gt (r : Fin 84)
     (hi2 : zeta 84 ^ r.val - star (zeta 84 ^ r.val) ≠ -Complex.I) :
     let α := zeta 84 ^ r.val
     (76 / 33 : ℝ) < house (α + (α - star α) * (zeta 5 + zeta 5 ^ 2)) := by
-  have h1 := allRangeTree_sound check84_all.1 (Nat.zero_le r.val) (by omega) r.isLt
+  have h1 := allRangeTree_sound check84_all.left (Nat.zero_le r.val) (by omega) r.isLt
   simp only [check84One] at h1
   set nr := neg84 r.val
   have hst : star (zeta 84 ^ r.val) = zeta 84 ^ nr := star_zeta84_pow r.val
@@ -510,6 +492,7 @@ theorem case84_one_house_gt (r : Fin 84)
       intEqZero (m24 [(1, r.val), (-1, nr), (1, 21)])) = false := by
     simp [(intEqZero_eq_false _).mpr hne0, (intEqZero_eq_false _).mpr hne1,
       (intEqZero_eq_false _).mpr hne2]
+  -- Zeta-reduce let-bindings in `check84One` to expose the `if` condition
   change (if (((intEqZero (m24 [(1, r.val), (-1, nr)]) ||
       intEqZero (m24 [(1, r.val), (-1, nr), (-1, 21)])) ||
       intEqZero (m24 [(1, r.val), (-1, nr), (1, 21)])) = true) then true else _) = true at h1
@@ -529,7 +512,7 @@ theorem case84_two_house_gt (r : Fin 84)
     (hne : zeta 84 ^ r.val * (1 + zeta 7) ≠ star (zeta 84 ^ r.val * (1 + zeta 7))) :
     let α := zeta 84 ^ r.val * (1 + zeta 7)
     (76 / 33 : ℝ) < house (α + (α - star α) * (zeta 5 + zeta 5 ^ 2)) := by
-  have h1 := allRangeTree_sound check84_all.2 (Nat.zero_le r.val) (by omega) r.isLt
+  have h1 := allRangeTree_sound check84_all.right (Nat.zero_le r.val) (by omega) r.isLt
   simp only [check84Two] at h1
   set r2 := (r.val + 12) % 84
   set nr := neg84 r.val
@@ -545,6 +528,7 @@ theorem case84_two_house_gt (r : Fin 84)
     rw [hα_eq, star_add, star_zeta84_pow, star_zeta84_pow]
     linear_combination h
   have hc : intEqZero (m24Diff22 r.val r2 nr nr2) = false := (intEqZero_eq_false _).mpr hne0
+  -- Zeta-reduce let-bindings in `check84Two` to expose the `if` condition
   change (if intEqZero (m24Diff22 r.val r2 nr nr2) = true then true else _) = true at h1
   rw [hc] at h1
   simp only [Bool.false_eq_true, ↓reduceIte] at h1
@@ -555,11 +539,7 @@ theorem case84_two_house_gt (r : Fin 84)
     add_zero, star_add, star_zeta84_pow, mul_add, sub_mul, add_mul,
     zeta84_mul_zeta5_eq, zeta84_mul_zeta5_one]
   simp only [zeta84_eq_zeta420]
-  change _ = zeta 420 ^ (5 * r.val % 420) + (zeta 420 ^ (5 * r2 % 420) +
-    (zeta 420 ^ ((5 * r.val + 84) % 420) + (zeta 420 ^ ((5 * r2 + 84) % 420) +
-    (-zeta 420 ^ ((5 * neg84 r.val + 84) % 420) + (-zeta 420 ^ ((5 * neg84 r2 + 84) % 420) +
-    (zeta 420 ^ ((5 * r.val + 168) % 420) + (zeta 420 ^ ((5 * r2 + 168) % 420) +
-    (-zeta 420 ^ ((5 * neg84 r.val + 168) % 420) + -zeta 420 ^ ((5 * neg84 r2 + 168) % 420)))))))))
+  dsimp only [nr, nr2]
   ring
 
 /-! ### 4. Section 8.5 ($X = 4, \lambda \ne 0$) Finite Checks -/
@@ -686,6 +666,110 @@ private lemma m24TwoNat_shift (k diff : ℕ) (hkl : k + diff < 84) :
   have h1 : (0 + 84 - diff) = (k + 84 - (k + diff)) := by omega
   rw [h1]
 
+private lemma bigcomp1_m24_bounds (i : ℕ) (j k l : Fin 84)
+    (hγ0 : zeta 84 ^ k.val + zeta 84 ^ l.val ≠ 0)
+    (hlam0 : (zeta 84 ^ i + zeta 84 ^ j.val) - star (zeta 84 ^ i + zeta 84 ^ j.val) ≠ 0)
+    (hθ0 : star (zeta 84 ^ k.val + zeta 84 ^ l.val) +
+      ((zeta 84 ^ i + zeta 84 ^ j.val) - star (zeta 84 ^ i + zeta 84 ^ j.val)) ≠ 0)
+    (hαγ : zeta 84 ^ i + zeta 84 ^ j.val ≠ zeta 84 ^ k.val + zeta 84 ^ l.val)
+    (hθγ : star (zeta 84 ^ k.val + zeta 84 ^ l.val) +
+      ((zeta 84 ^ i + zeta 84 ^ j.val) - star (zeta 84 ^ i + zeta 84 ^ j.val)) ≠
+      zeta 84 ^ k.val + zeta 84 ^ l.val)
+    (hlamγ : (zeta 84 ^ i + zeta 84 ^ j.val) - star (zeta 84 ^ i + zeta 84 ^ j.val) ≠
+      zeta 84 ^ k.val + zeta 84 ^ l.val)
+    (hM : normTrace ((zeta 84 ^ i + zeta 84 ^ j.val) +
+      ((zeta 84 ^ i + zeta 84 ^ j.val) - star (zeta 84 ^ i + zeta 84 ^ j.val)) * zeta 5 +
+      (star (zeta 84 ^ k.val + zeta 84 ^ l.val) +
+        ((zeta 84 ^ i + zeta 84 ^ j.val) - star (zeta 84 ^ i + zeta 84 ^ j.val))) * zeta 5 ^ 2 +
+      (zeta 84 ^ k.val + zeta 84 ^ l.val) * zeta 5 ^ 3) < 23 / 6) :
+    let ni := neg84 i; let nj := neg84 j.val; let nk := neg84 k.val; let nl := neg84 l.val
+    24 ≤ m24TwoNat k.val l.val ∧
+    24 ≤ m24Diff22Nat i j.val k.val l.val ∧
+    24 ≤ m24 [(1, nk), (1, nl), (1, i), (1, j.val), (-1, ni), (-1, nj)] ∧
+    24 ≤ m24 [(1, nk), (1, nl), (1, i), (1, j.val), (-1, ni), (-1, nj), (-1, k.val), (-1, l.val)] ∧
+    24 ≤ m24Diff22Nat i j.val ni nj ∧
+    m24 [(1, i), (1, j.val), (-1, ni), (-1, nj), (-1, k.val), (-1, l.val)] ≠ 0 ∧
+    ((2 * m24TwoNat i j.val + m24Diff22Nat i j.val ni nj +
+      2 * m24TwoNat k.val l.val + 2 * m24Diff22Nat i j.val k.val l.val : ℕ) : ℤ) +
+      2 * m24 [(1, nk), (1, nl), (1, i), (1, j.val), (-1, ni), (-1, nj)] +
+      m24 [(1, nk), (1, nl), (1, i), (1, j.val), (-1, ni), (-1, nj), (-1, k.val), (-1, l.val)] <
+      368 := by
+  set ni := neg84 i; set nj := neg84 j.val; set nk := neg84 k.val; set nl := neg84 l.val
+  set α := zeta 84 ^ i + zeta 84 ^ j.val; set γ := zeta 84 ^ k.val + zeta 84 ^ l.val
+  set lam := α - star α; set θ := star γ + lam
+  have hα_eq : α = evalTerms84 [(1, i), (1, j.val)] := by
+    simp [α, evalTerms84_cons, evalTerms84_nil]
+  have hγ_eq : γ = evalTerms84 [(1, k.val), (1, l.val)] := by
+    simp [γ, evalTerms84_cons, evalTerms84_nil]
+  have hlam_eq : lam = evalTerms84 [(1, i), (1, j.val), (-1, ni), (-1, nj)] := by
+    simp only [lam, α, evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg, one_mul,
+      neg_mul, add_zero, star_add, star_zeta84_pow]
+    dsimp only [ni, nj]; ring
+  have hαγ_eq : α - γ = evalTerms84 [(1, i), (1, j.val), (-1, k.val), (-1, l.val)] := by
+    simp only [α, γ, evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg, one_mul,
+      neg_mul, add_zero]; ring
+  have hθ_eq : θ = evalTerms84 [(1, nk), (1, nl), (1, i), (1, j.val), (-1, ni), (-1, nj)] := by
+    simp only [θ, γ, lam, α, evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg,
+      one_mul, neg_mul, add_zero, star_add, star_zeta84_pow]
+    dsimp only [ni, nj, nk, nl]; ring
+  have hθγ_eq : θ - γ =
+      evalTerms84 [(1, nk), (1, nl), (1, i), (1, j.val), (-1, ni), (-1, nj),
+        (-1, k.val), (-1, l.val)] := by
+    simp only [θ, γ, lam, α, evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg,
+      one_mul, neg_mul, add_zero, star_add, star_zeta84_pow]
+    dsimp only [ni, nj, nk, nl]; ring
+  have hlamγ_eq : lam - γ =
+      evalTerms84 [(1, i), (1, j.val), (-1, ni), (-1, nj), (-1, k.val), (-1, l.val)] := by
+    simp only [lam, α, γ, evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg, one_mul,
+      neg_mul, add_zero, star_add, star_zeta84_pow]
+    dsimp only [ni, nj]; ring
+  have hcas := cassels_85_lam_ne_zero (hα_eq ▸ evalTerms84_isIntegral _)
+    (hα_eq ▸ evalTerms84_mem _) (hγ_eq ▸ evalTerms84_isIntegral _) (hγ_eq ▸ evalTerms84_mem _)
+  have hma := twenty_four_mul_normTrace_evalTerms84 [(1, i), (1, j.val)] (by simp)
+  have hmg := twenty_four_mul_normTrace_evalTerms84 [(1, k.val), (1, l.val)] (by simp)
+  have hmaa := twenty_four_mul_normTrace_evalTerms84 [(1, i), (1, j.val), (-1, ni), (-1, nj)]
+    (by simp)
+  have hmag := twenty_four_mul_normTrace_evalTerms84
+    [(1, i), (1, j.val), (-1, k.val), (-1, l.val)] (by simp)
+  have hmth := twenty_four_mul_normTrace_evalTerms84
+    [(1, nk), (1, nl), (1, i), (1, j.val), (-1, ni), (-1, nj)] (by simp)
+  have hmthg := twenty_four_mul_normTrace_evalTerms84
+    [(1, nk), (1, nl), (1, i), (1, j.val), (-1, ni), (-1, nj), (-1, k.val), (-1, l.val)] (by simp)
+  rw [← hα_eq, ← m24TwoNat_eq i j.val j.isLt] at hma
+  rw [← hγ_eq, ← m24TwoNat_eq k.val l.val l.isLt] at hmg
+  rw [← hlam_eq, ← m24Diff22Nat_eq i j.val ni nj j.isLt (neg84_lt _) (neg84_lt _)] at hmaa
+  rw [← hαγ_eq, ← m24Diff22Nat_eq i j.val k.val l.val j.isLt k.isLt l.isLt] at hmag
+  rw [← hθ_eq] at hmth; rw [← hθγ_eq] at hmthg
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · exact_mod_cast (show (24 : ℝ) ≤ (m24TwoNat k.val l.val : ℕ) by
+      rw [← Int.cast_natCast, ← hmg]
+      linarith [one_le_normTrace_of_ne_zero (hγ_eq ▸ evalTerms84_isIntegral _) hγ0])
+  · exact_mod_cast (show (24 : ℝ) ≤ (m24Diff22Nat i j.val k.val l.val : ℕ) by
+      rw [← Int.cast_natCast, ← hmag]
+      linarith [one_le_normTrace_of_ne_zero (hαγ_eq ▸ evalTerms84_isIntegral _)
+        (sub_ne_zero.mpr hαγ)])
+  · exact_mod_cast (show (24 : ℝ) ≤
+        (m24 [(1, nk), (1, nl), (1, i), (1, j.val), (-1, ni), (-1, nj)] : ℤ) by
+      rw [← hmth]; linarith [one_le_normTrace_of_ne_zero (hθ_eq ▸ evalTerms84_isIntegral _) hθ0])
+  · exact_mod_cast (show (24 : ℝ) ≤ (m24 [(1, nk), (1, nl), (1, i), (1, j.val), (-1, ni),
+        (-1, nj), (-1, k.val), (-1, l.val)] : ℤ) by
+      rw [← hmthg]
+      linarith [one_le_normTrace_of_ne_zero (hθγ_eq ▸ evalTerms84_isIntegral _)
+        (sub_ne_zero.mpr hθγ)])
+  · exact_mod_cast (show (24 : ℝ) ≤ (m24Diff22Nat i j.val ni nj : ℕ) by
+      rw [← Int.cast_natCast, ← hmaa]
+      linarith [one_le_normTrace_of_ne_zero (hlam_eq ▸ evalTerms84_isIntegral _) hlam0])
+  · intro h0
+    have h := (evalTerms84_eq_zero_iff _ (by simp)).mpr h0
+    rw [← hlamγ_eq] at h; exact hlamγ (sub_eq_zero.mp h)
+  · have hreal : ((((2 * m24TwoNat i j.val + m24Diff22Nat i j.val ni nj +
+        2 * m24TwoNat k.val l.val + 2 * m24Diff22Nat i j.val k.val l.val : ℕ) : ℤ) +
+        2 * m24 [(1, nk), (1, nl), (1, i), (1, j.val), (-1, ni), (-1, nj)] +
+        m24 [(1, nk), (1, nl), (1, i), (1, j.val), (-1, ni), (-1, nj), (-1, k.val), (-1, l.val)] :
+        ℤ) : ℝ) < 368 := by
+      push_cast; simp only [Int.cast_natCast] at hma hmg hmaa hmag; linarith
+    exact_mod_cast hreal
+
 /-- **Lemma `bigcomp1` finite check**: for canonical `α = ζ_84^{d%84} + ζ_84^j` (`d ∣ 84`,
 `d ≤ gcd(j, 84)`) and `γ = ζ_84^k + ζ_84^l` (`k ≤ l`) with distinct coefficients and
 `normTrace β < 23 / 6`, `house β > 76 / 33`. -/
@@ -721,117 +805,22 @@ theorem bigcomp1_house_gt (d : ℕ) (j k l : Fin 84) (hd : d ∣ 84) (hd0 : 0 < 
           star (zeta 84 ^ (d % 84) + zeta 84 ^ j.val))) * zeta 5 ^ 2 +
       (zeta 84 ^ k.val + zeta 84 ^ l.val) * zeta 5 ^ 3) := by
   have hdj_ok := checkBigcomp1DJ_all d hd hd0 j
-  set i := d % 84
-  set ni := neg84 i
-  set nj := neg84 j.val
-  set nk := neg84 k.val
-  set nl := neg84 l.val
-  set α := zeta 84 ^ i + zeta 84 ^ j.val
-  set γ := zeta 84 ^ k.val + zeta 84 ^ l.val
-  set lam := α - star α
-  set θ := star γ + lam
-  have hα_eq : α = evalTerms84 [(1, i), (1, j.val)] := by
-    simp [α, evalTerms84_cons, evalTerms84_nil]
-  have hγ_eq : γ = evalTerms84 [(1, k.val), (1, l.val)] := by
-    simp [γ, evalTerms84_cons, evalTerms84_nil]
-  have hlam_eq : lam = evalTerms84 [(1, i), (1, j.val), (-1, ni), (-1, nj)] := by
-    simp only [lam, α, evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg, one_mul,
-      neg_mul, add_zero, star_add, star_zeta84_pow]
-    change _ = zeta 84 ^ i + (zeta 84 ^ j.val + (-zeta 84 ^ neg84 i + -zeta 84 ^ neg84 j.val))
-    ring
-  have hαγ_eq : α - γ = evalTerms84 [(1, i), (1, j.val), (-1, k.val), (-1, l.val)] := by
-    simp [α, γ, evalTerms84_cons, evalTerms84_nil]; ring
-  have hθ_eq : θ = evalTerms84 [(1, nk), (1, nl), (1, i), (1, j.val), (-1, ni), (-1, nj)] := by
-    simp only [θ, γ, lam, α, evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg,
-      one_mul, neg_mul, add_zero, star_add, star_zeta84_pow]
-    change _ = zeta 84 ^ neg84 k.val + (zeta 84 ^ neg84 l.val + (zeta 84 ^ i + (zeta 84 ^ j.val +
-      (-zeta 84 ^ neg84 i + -zeta 84 ^ neg84 j.val))))
-    ring
-  have hθγ_eq : θ - γ =
-      evalTerms84 [(1, nk), (1, nl), (1, i), (1, j.val), (-1, ni), (-1, nj),
-        (-1, k.val), (-1, l.val)] := by
-    simp only [θ, γ, lam, α, evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg,
-      one_mul, neg_mul, add_zero, star_add, star_zeta84_pow]
-    change _ = zeta 84 ^ neg84 k.val + (zeta 84 ^ neg84 l.val + (zeta 84 ^ i + (zeta 84 ^ j.val +
-      (-zeta 84 ^ neg84 i + (-zeta 84 ^ neg84 j.val + (-zeta 84 ^ k.val + -zeta 84 ^ l.val))))))
-    ring
-  have hlamγ_eq : lam - γ =
-      evalTerms84 [(1, i), (1, j.val), (-1, ni), (-1, nj), (-1, k.val), (-1, l.val)] := by
-    simp only [lam, α, γ, evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg, one_mul,
-      neg_mul, add_zero, star_add, star_zeta84_pow]
-    change _ = zeta 84 ^ i + (zeta 84 ^ j.val + (-zeta 84 ^ neg84 i + (-zeta 84 ^ neg84 j.val +
-      (-zeta 84 ^ k.val + -zeta 84 ^ l.val))))
-    ring
-  have hcas := cassels_85_lam_ne_zero (hα_eq ▸ evalTerms84_isIntegral _)
-    (hα_eq ▸ evalTerms84_mem _) (hγ_eq ▸ evalTerms84_isIntegral _) (hγ_eq ▸ evalTerms84_mem _)
-  have hma := twenty_four_mul_normTrace_evalTerms84 [(1, i), (1, j.val)] (by simp)
-  have hmg := twenty_four_mul_normTrace_evalTerms84 [(1, k.val), (1, l.val)] (by simp)
-  have hmaa := twenty_four_mul_normTrace_evalTerms84 [(1, i), (1, j.val), (-1, ni), (-1, nj)]
-    (by simp)
-  have hmag := twenty_four_mul_normTrace_evalTerms84
-    [(1, i), (1, j.val), (-1, k.val), (-1, l.val)] (by simp)
-  have hmth := twenty_four_mul_normTrace_evalTerms84
-    [(1, nk), (1, nl), (1, i), (1, j.val), (-1, ni), (-1, nj)] (by simp)
-  have hmthg := twenty_four_mul_normTrace_evalTerms84
-    [(1, nk), (1, nl), (1, i), (1, j.val), (-1, ni), (-1, nj), (-1, k.val), (-1, l.val)] (by simp)
-  rw [← hα_eq, ← m24TwoNat_eq i j.val j.isLt] at hma
-  rw [← hγ_eq, ← m24TwoNat_eq k.val l.val l.isLt] at hmg
-  rw [← hlam_eq, ← m24Diff22Nat_eq i j.val ni nj j.isLt (neg84_lt _) (neg84_lt _)] at hmaa
-  rw [← hαγ_eq, ← m24Diff22Nat_eq i j.val k.val l.val j.isLt k.isLt l.isLt] at hmag
-  rw [← hθ_eq] at hmth; rw [← hθγ_eq] at hmthg
-  have hge1_γ : 24 ≤ m24TwoNat k.val l.val := by
-    have : (24 : ℝ) ≤ (m24TwoNat k.val l.val : ℕ) := by
-      rw [← Int.cast_natCast, ← hmg]
-      linarith [one_le_normTrace_of_ne_zero (hγ_eq ▸ evalTerms84_isIntegral _) hγ0]
-    exact_mod_cast this
-  have hge1_αγ : 24 ≤ m24Diff22Nat i j.val k.val l.val := by
-    have : (24 : ℝ) ≤ (m24Diff22Nat i j.val k.val l.val : ℕ) := by
-      rw [← Int.cast_natCast, ← hmag]
-      linarith [one_le_normTrace_of_ne_zero (hαγ_eq ▸ evalTerms84_isIntegral _)
-        (sub_ne_zero.mpr hαγ)]
-    exact_mod_cast this
-  have hge1_θ : 24 ≤ m24 [(1, nk), (1, nl), (1, i), (1, j.val), (-1, ni), (-1, nj)] := by
-    have : (24 : ℝ) ≤ (m24 [(1, nk), (1, nl), (1, i), (1, j.val), (-1, ni), (-1, nj)] : ℤ) := by
-      rw [← hmth]; linarith [one_le_normTrace_of_ne_zero (hθ_eq ▸ evalTerms84_isIntegral _) hθ0]
-    exact_mod_cast this
-  have hge1_θγ : 24 ≤ m24 [(1, nk), (1, nl), (1, i), (1, j.val), (-1, ni), (-1, nj),
-      (-1, k.val), (-1, l.val)] := by
-    have : (24 : ℝ) ≤ (m24 [(1, nk), (1, nl), (1, i), (1, j.val), (-1, ni), (-1, nj),
-        (-1, k.val), (-1, l.val)] : ℤ) := by
-      rw [← hmthg]
-      linarith [one_le_normTrace_of_ne_zero (hθγ_eq ▸ evalTerms84_isIntegral _)
-        (sub_ne_zero.mpr hθγ)]
-    exact_mod_cast this
-  have hge1_lam : 24 ≤ m24Diff22Nat i j.val ni nj := by
-    have : (24 : ℝ) ≤ (m24Diff22Nat i j.val ni nj : ℕ) := by
-      rw [← Int.cast_natCast, ← hmaa]
-      linarith [one_le_normTrace_of_ne_zero (hlam_eq ▸ evalTerms84_isIntegral _) hlam0]
-    exact_mod_cast this
-  have htot_lt : ((2 * m24TwoNat i j.val + m24Diff22Nat i j.val ni nj +
-      2 * m24TwoNat k.val l.val + 2 * m24Diff22Nat i j.val k.val l.val : ℕ) : ℤ) +
-      2 * m24 [(1, nk), (1, nl), (1, i), (1, j.val), (-1, ni), (-1, nj)] +
-      m24 [(1, nk), (1, nl), (1, i), (1, j.val), (-1, ni), (-1, nj), (-1, k.val), (-1, l.val)] <
-      368 := by
-    have hreal : ((((2 * m24TwoNat i j.val + m24Diff22Nat i j.val ni nj +
-        2 * m24TwoNat k.val l.val + 2 * m24Diff22Nat i j.val k.val l.val : ℕ) : ℤ) +
-        2 * m24 [(1, nk), (1, nl), (1, i), (1, j.val), (-1, ni), (-1, nj)] +
-        m24 [(1, nk), (1, nl), (1, i), (1, j.val), (-1, ni), (-1, nj), (-1, k.val), (-1, l.val)] :
-        ℤ) : ℝ) < 368 := by
-      push_cast; simp only [Int.cast_natCast] at hma hmg hmaa hmag; linarith
-    exact_mod_cast hreal
+  set i := d % 84; set ni := neg84 i; set nj := neg84 j.val
+  set nk := neg84 k.val; set nl := neg84 l.val
+  obtain ⟨hge1_γ, hge1_αγ, hge1_θ, hge1_θγ, hge1_lam, hlamγ_ne, htot_lt⟩ :=
+    bigcomp1_m24_bounds i j k l hγ0 hlam0 hθ0 hαγ hθγ hlamγ hM
+  have hni : neg84 i = ni := rfl; have hnj : neg84 j.val = nj := rfl
+  have hnk : neg84 k.val = nk := rfl; have hnl : neg84 l.val = nl := rfl
+  simp only [hni, hnj, hnk, hnl] at hge1_θ hge1_θγ hge1_lam hlamγ_ne htot_lt
   have hji42 : (j.val + 84 - i) % 84 ≠ 42 := by
-    intro h42; apply hα0; dsimp only [α]
+    intro h42; apply hα0
     have hmod : j.val = (i + 42) % 84 := by
       have hi_lt : i < 84 := Nat.mod_lt _ (by norm_num); omega
     rw [hmod, ← zeta_pow_mod 84 (i + 42), pow_add, zeta84_pow_42]; ring
   have hlk42 : l.val - k.val ≠ 42 := by
-    intro h42; apply hγ0; dsimp only [γ]
+    intro h42; apply hγ0
     have hl_eq : l.val = k.val + 42 := by omega
     rw [hl_eq, pow_add, zeta84_pow_42]; ring
-  have hlamγ_ne : m24 [(1, i), (1, j.val), (-1, ni), (-1, nj), (-1, k.val), (-1, l.val)] ≠ 0 := by
-    intro h0
-    have h := (evalTerms84_eq_zero_iff _ (by simp)).mpr h0
-    rw [← hlamγ_eq] at h; exact hlamγ (sub_eq_zero.mp h)
   have h1 : checkBigcomp1KL i j.val ni nj (2 * m24TwoNat i j.val + m24Diff22Nat i j.val ni nj)
       (m24TwoNat k.val l.val) k.val l.val = true := by
     simp only [checkBigcomp1DJ] at hdj_ok
@@ -854,6 +843,7 @@ theorem bigcomp1_house_gt (d : ℕ) (j k l : Fin 84) (hd : d ∣ 84) (hd0 : 0 < 
     have hd2 : Nat.ble 248 (2 * m24TwoNat i j.val + m24Diff22Nat i j.val ni nj +
         2 * m24TwoNat 0 diff) = false := by
       rw [hsh]; exact natBle_false (by omega)
+    -- Zeta-reduce let-bindings in `checkBigcomp1DJ` inner loop to expose match guard
     change (match Nat.beq diff 42 ||
         Nat.ble 248 (2 * m24TwoNat i j.val + m24Diff22Nat i j.val ni nj + 2 * m24TwoNat 0 diff) with
       | true => true
@@ -884,18 +874,11 @@ theorem bigcomp1_house_gt (d : ℕ) (j k l : Fin 84) (hd : d ∣ 84) (hd0 : 0 < 
   simp only [nk, nl, hb2, hb3, hb4, hb5, hb6, hb7, hb8, Bool.or_self] at h1
   have hho := house_gt_of_hasLargeConj420 _ (by simp) h1
   convert hho using 2
-  dsimp only [α, γ, lam, θ]
   simp only [evalTerms420_cons, evalTerms420_nil, Int.cast_one, Int.cast_neg, one_mul, neg_mul,
     add_zero, star_add, star_zeta84_pow, add_mul, sub_mul,
     zeta84_mul_zeta5_eq, zeta84_mul_zeta5_one]
   simp only [zeta84_eq_zeta420]
-  change _ = zeta 420 ^ (5 * i % 420) + (zeta 420 ^ (5 * j.val % 420) +
-    (zeta 420 ^ ((5 * i + 84) % 420) + (zeta 420 ^ ((5 * j.val + 84) % 420) +
-    (-zeta 420 ^ ((5 * neg84 i + 84) % 420) + (-zeta 420 ^ ((5 * neg84 j.val + 84) % 420) +
-    (zeta 420 ^ ((5 * neg84 k.val + 168) % 420) + (zeta 420 ^ ((5 * neg84 l.val + 168) % 420) +
-    (zeta 420 ^ ((5 * i + 168) % 420) + (zeta 420 ^ ((5 * j.val + 168) % 420) +
-    (-zeta 420 ^ ((5 * neg84 i + 168) % 420) + (-zeta 420 ^ ((5 * neg84 j.val + 168) % 420) +
-    (zeta 420 ^ ((5 * k.val + 252) % 420) + zeta 420 ^ ((5 * l.val + 252) % 420)))))))))))))
+  dsimp only [ni, nj, nk, nl]
   ring
 
 private def check85Case5a (r i j : ℕ) : Bool :=
@@ -968,13 +951,13 @@ theorem case85_5a_branch1_house_gt (r : Fin 84) (i j : Fin 7) (hi : i ≠ 0) (hj
         zeta 84 ^ 21 := by
       simp only [evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg, one_mul, neg_mul,
         add_zero, star_add, star_zeta84_pow]
-      change zeta 84 ^ a0 + (zeta 84 ^ a1 + (zeta 84 ^ a2 + (-zeta 84 ^ neg84 a0 +
-        (-zeta 84 ^ neg84 a1 + (-zeta 84 ^ neg84 a2 + -zeta 84 ^ 21))))) = _
+      dsimp only [na0, na1, na2]
       ring
     rw [hrew, ← hα_eq, hreal, sub_self]
-  have hchk := h3.1
+  have hchk := h3.left
   have hz : intEqZero (m24 [(1, a0), (1, a1), (1, a2), (-1, na0), (-1, na1), (-1, na2),
       (-1, 21)]) = true := (intEqZero_eq_true _).mpr hm0
+  -- Zeta-reduce let-bindings in `check85Case5a` to expose the match guard
   change (match intEqZero (m24 [(1, a0), (1, a1), (1, a2), (-1, na0), (-1, na1), (-1, na2),
       (-1, 21)]) with | false => true | true => _) = true at hchk
   rw [hz] at hchk
@@ -1021,7 +1004,7 @@ theorem case85_5a_branch2_impossible (r : Fin 84) (i j : Fin 7) (hi : i ≠ 0) (
     have h2' : (r.val + 12 * j.val % 84) % 84 = a2 := by simp only [a2]; omega
     rw [h0, h1', h2']; ring
   have hne : m24 [(1, 49), (1, a0), (1, a1), (1, a2), (-1, 35), (-1, na0), (-1, na1), (-1, na2),
-      (-1, 21)] ≠ 0 := (intEqZero_eq_false _).mp h3.2
+      (-1, 21)] ≠ 0 := (intEqZero_eq_false _).mp h3.right
   exact hne (by
     rw [← evalTerms84_eq_zero_iff _ (by simp)]
     have hst49 : star (zeta 84 ^ 49) = zeta 84 ^ 35 := by
@@ -1032,9 +1015,7 @@ theorem case85_5a_branch2_impossible (r : Fin 84) (i j : Fin 7) (hi : i ≠ 0) (
         star (zeta 84 ^ 49 + evalTerms84 [(1, a0), (1, a1), (1, a2)]) - zeta 84 ^ 21 := by
       simp only [evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg, one_mul, neg_mul,
         add_zero, star_add, hst49, star_zeta84_pow]
-      change zeta 84 ^ 49 + (zeta 84 ^ a0 + (zeta 84 ^ a1 + (zeta 84 ^ a2 + (-zeta 84 ^ 35 +
-        (-zeta 84 ^ neg84 a0 + (-zeta 84 ^ neg84 a1 +
-          (-zeta 84 ^ neg84 a2 + -zeta 84 ^ 21))))))) = _
+      dsimp only [na0, na1, na2]
       ring
     rw [hrew, ← hα_eq, hreal, sub_self])
 
@@ -1110,6 +1091,100 @@ private lemma check85Case5b_div_ok {d : ℕ} (hd : d ∣ 84) (hd0 : 0 < d) :
   · exact check85Case5b_d42
   · exact check85Case5b_d84
 
+private lemma case85_5b_m24_bounds (i : ℕ) (j k : Fin 84)
+    (hα0 : zeta 84 ^ i + zeta 84 ^ j.val + zeta 84 ^ k.val ≠ 0)
+    (hlam0 : (zeta 84 ^ i + zeta 84 ^ j.val + zeta 84 ^ k.val) -
+      star (zeta 84 ^ i + zeta 84 ^ j.val + zeta 84 ^ k.val) ≠ 0)
+    (hθ0 : star (zeta 84 ^ i) +
+      ((zeta 84 ^ i + zeta 84 ^ j.val + zeta 84 ^ k.val) -
+        star (zeta 84 ^ i + zeta 84 ^ j.val + zeta 84 ^ k.val)) ≠ 0)
+    (hθγ : star (zeta 84 ^ i) +
+      ((zeta 84 ^ i + zeta 84 ^ j.val + zeta 84 ^ k.val) -
+        star (zeta 84 ^ i + zeta 84 ^ j.val + zeta 84 ^ k.val)) ≠ zeta 84 ^ i)
+    (hlamγ : (zeta 84 ^ i + zeta 84 ^ j.val + zeta 84 ^ k.val) -
+      star (zeta 84 ^ i + zeta 84 ^ j.val + zeta 84 ^ k.val) ≠ zeta 84 ^ i)
+    (hM : normTrace ((zeta 84 ^ i + zeta 84 ^ j.val + zeta 84 ^ k.val) +
+      ((zeta 84 ^ i + zeta 84 ^ j.val + zeta 84 ^ k.val) -
+        star (zeta 84 ^ i + zeta 84 ^ j.val + zeta 84 ^ k.val)) * zeta 5 +
+      (star (zeta 84 ^ i) +
+        ((zeta 84 ^ i + zeta 84 ^ j.val + zeta 84 ^ k.val) -
+          star (zeta 84 ^ i + zeta 84 ^ j.val + zeta 84 ^ k.val))) * zeta 5 ^ 2 +
+      zeta 84 ^ i * zeta 5 ^ 3) < 23 / 6) :
+    let ni := neg84 i; let nj := neg84 j.val; let nk := neg84 k.val
+    24 ≤ m24ThreeNat i j.val k.val ∧
+    24 ≤ m24 [(1, i), (1, j.val), (1, k.val), (-1, ni), (-1, nj), (-1, nk)] ∧
+    24 ≤ m24 [(1, i), (1, j.val), (1, k.val), (-1, nj), (-1, nk)] ∧
+    24 ≤ m24 [(1, j.val), (1, k.val), (-1, nj), (-1, nk)] ∧
+    m24 [(1, j.val), (1, k.val), (-1, ni), (-1, nj), (-1, nk)] ≠ 0 ∧
+    ((2 * m24ThreeNat i j.val k.val + 48 + 2 * m24TwoNat j.val k.val : ℕ) : ℤ) +
+      2 * m24 [(1, i), (1, j.val), (1, k.val), (-1, nj), (-1, nk)] +
+      m24 [(1, i), (1, j.val), (1, k.val), (-1, ni), (-1, nj), (-1, nk)] +
+      m24 [(1, j.val), (1, k.val), (-1, nj), (-1, nk)] < 368 := by
+  set ni := neg84 i; set nj := neg84 j.val; set nk := neg84 k.val
+  set γ := zeta 84 ^ i; set α := γ + zeta 84 ^ j.val + zeta 84 ^ k.val
+  set lam := α - star α; set θ := star γ + lam
+  have hα_eq : α = evalTerms84 [(1, i), (1, j.val), (1, k.val)] := by
+    simp only [α, γ, evalTerms84_cons, evalTerms84_nil, Int.cast_one, one_mul, add_zero]; ring
+  have hγ_eq : γ = evalTerms84 [(1, i)] := by simp [γ, evalTerms84_cons, evalTerms84_nil]
+  have hαγ_eq : α - γ = evalTerms84 [(1, j.val), (1, k.val)] := by
+    simp only [α, γ, evalTerms84_cons, evalTerms84_nil, Int.cast_one, one_mul, add_zero]; ring
+  have hlam_eq : lam =
+      evalTerms84 [(1, i), (1, j.val), (1, k.val), (-1, ni), (-1, nj), (-1, nk)] := by
+    simp only [lam, α, γ, evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg, one_mul,
+      neg_mul, add_zero, star_add, star_zeta84_pow]
+    dsimp only [ni, nj, nk]; ring
+  have hθ_eq : θ = evalTerms84 [(1, i), (1, j.val), (1, k.val), (-1, nj), (-1, nk)] := by
+    simp only [θ, lam, α, γ, evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg, one_mul,
+      neg_mul, add_zero, star_add, star_zeta84_pow]
+    dsimp only [nj, nk]; ring
+  have hθγ_eq : θ - γ = evalTerms84 [(1, j.val), (1, k.val), (-1, nj), (-1, nk)] := by
+    simp only [θ, lam, α, γ, evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg, one_mul,
+      neg_mul, add_zero, star_add, star_zeta84_pow]
+    dsimp only [nj, nk]; ring
+  have hlamγ_eq : lam - γ =
+      evalTerms84 [(1, j.val), (1, k.val), (-1, ni), (-1, nj), (-1, nk)] := by
+    simp only [lam, α, γ, evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg, one_mul,
+      neg_mul, add_zero, star_add, star_zeta84_pow]
+    dsimp only [ni, nj, nk]; ring
+  have hcas := cassels_85_lam_ne_zero (hα_eq ▸ evalTerms84_isIntegral _)
+    (hα_eq ▸ evalTerms84_mem _) (hγ_eq ▸ evalTerms84_isIntegral _) (hγ_eq ▸ evalTerms84_mem _)
+  have hγ_nt : normTrace γ = 1 := normTrace_rootOfUnity (isRootOfUnity_zeta_pow 84 (by norm_num) i)
+  have hma := twenty_four_mul_normTrace_evalTerms84 [(1, i), (1, j.val), (1, k.val)] (by simp)
+  have hmag := twenty_four_mul_normTrace_evalTerms84 [(1, j.val), (1, k.val)] (by simp)
+  have hmaa := twenty_four_mul_normTrace_evalTerms84
+    [(1, i), (1, j.val), (1, k.val), (-1, ni), (-1, nj), (-1, nk)] (by simp)
+  have hmth := twenty_four_mul_normTrace_evalTerms84
+    [(1, i), (1, j.val), (1, k.val), (-1, nj), (-1, nk)] (by simp)
+  have hmthg := twenty_four_mul_normTrace_evalTerms84
+    [(1, j.val), (1, k.val), (-1, nj), (-1, nk)] (by simp)
+  rw [← hα_eq, ← m24ThreeNat_eq i j.val k.val j.isLt k.isLt] at hma
+  rw [← hαγ_eq, ← m24TwoNat_eq j.val k.val k.isLt] at hmag
+  rw [← hlam_eq] at hmaa; rw [← hθ_eq] at hmth; rw [← hθγ_eq] at hmthg
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  · exact_mod_cast (show (24 : ℝ) ≤ (m24ThreeNat i j.val k.val : ℕ) by
+      rw [← Int.cast_natCast, ← hma]
+      linarith [one_le_normTrace_of_ne_zero (hα_eq ▸ evalTerms84_isIntegral _) hα0])
+  · exact_mod_cast (show (24 : ℝ) ≤
+        (m24 [(1, i), (1, j.val), (1, k.val), (-1, ni), (-1, nj), (-1, nk)] : ℤ) by
+      rw [← hmaa]
+      linarith [one_le_normTrace_of_ne_zero (hlam_eq ▸ evalTerms84_isIntegral _) hlam0])
+  · exact_mod_cast (show (24 : ℝ) ≤
+        (m24 [(1, i), (1, j.val), (1, k.val), (-1, nj), (-1, nk)] : ℤ) by
+      rw [← hmth]; linarith [one_le_normTrace_of_ne_zero (hθ_eq ▸ evalTerms84_isIntegral _) hθ0])
+  · exact_mod_cast (show (24 : ℝ) ≤ (m24 [(1, j.val), (1, k.val), (-1, nj), (-1, nk)] : ℤ) by
+      rw [← hmthg]
+      linarith [one_le_normTrace_of_ne_zero (hθγ_eq ▸ evalTerms84_isIntegral _)
+        (sub_ne_zero.mpr hθγ)])
+  · intro h0
+    have h := (evalTerms84_eq_zero_iff _ (by simp)).mpr h0
+    rw [← hlamγ_eq] at h; exact hlamγ (sub_eq_zero.mp h)
+  · have hreal : ((((2 * m24ThreeNat i j.val k.val + 48 + 2 * m24TwoNat j.val k.val : ℕ) : ℤ) +
+        2 * m24 [(1, i), (1, j.val), (1, k.val), (-1, nj), (-1, nk)] +
+        m24 [(1, i), (1, j.val), (1, k.val), (-1, ni), (-1, nj), (-1, nk)] +
+        m24 [(1, j.val), (1, k.val), (-1, nj), (-1, nk)] : ℤ) : ℝ) < 368 := by
+      push_cast; simp only [Int.cast_natCast] at hma hmag; linarith
+    exact_mod_cast hreal
+
 /-- **Section 8.5 (`λ ≠ 0`) Case 5b/7 finite check**: for `γ = ζ_84^{d%84}` (`d ∣ 84`) and
 `α = γ + ζ_84^j + ζ_84^k` (`j ≤ k`) with distinct coefficients and `normTrace β < 23 / 6`,
 `house β > 76 / 33`. -/
@@ -1145,97 +1220,16 @@ theorem case85_5b_house_gt (d : ℕ) (j k : Fin 84) (hd : d ∣ 84) (hd0 : 0 < d
   have h2 := allRangeTree_sound h1 (Nat.zero_le j.val) (by omega) j.isLt
   have h3 := allRangeTree_sound h2 hjk (by omega) k.isLt
   simp only [check85Case5bOne] at h3
-  set i := d % 84
-  set ni := neg84 i
-  set nj := neg84 j.val
-  set nk := neg84 k.val
-  set γ := zeta 84 ^ i
-  set α := γ + zeta 84 ^ j.val + zeta 84 ^ k.val
-  set lam := α - star α
-  set θ := star γ + lam
+  set i := d % 84; set ni := neg84 i; set nj := neg84 j.val; set nk := neg84 k.val
+  obtain ⟨hge1_α, hge1_lam, hge1_θ, hge1_θγ, hlamγ_ne, htot_lt⟩ :=
+    case85_5b_m24_bounds i j k hα0 hlam0 hθ0 hθγ hlamγ hM
+  have hni : neg84 i = ni := rfl; have hnj : neg84 j.val = nj := rfl
+  have hnk : neg84 k.val = nk := rfl
+  simp only [hni, hnj, hnk] at hge1_lam hge1_θ hge1_θγ hlamγ_ne htot_lt
   have hkj42 : k.val - j.val ≠ 42 := by
-    intro h42; apply hαγ; dsimp only [α, γ]
+    intro h42; apply hαγ
     have hk_eq : k.val = j.val + 42 := by omega
     rw [hk_eq, pow_add, zeta84_pow_42]; ring
-  have hα_eq : α = evalTerms84 [(1, i), (1, j.val), (1, k.val)] := by
-    simp [α, γ, evalTerms84_cons, evalTerms84_nil]; ring
-  have hγ_eq : γ = evalTerms84 [(1, i)] := by simp [γ, evalTerms84_cons, evalTerms84_nil]
-  have hαγ_eq : α - γ = evalTerms84 [(1, j.val), (1, k.val)] := by
-    simp [α, γ, evalTerms84_cons, evalTerms84_nil]; ring
-  have hlam_eq : lam =
-      evalTerms84 [(1, i), (1, j.val), (1, k.val), (-1, ni), (-1, nj), (-1, nk)] := by
-    simp only [lam, α, γ, evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg, one_mul,
-      neg_mul, add_zero, star_add, star_zeta84_pow]
-    change _ = zeta 84 ^ i + (zeta 84 ^ j.val + (zeta 84 ^ k.val + (-zeta 84 ^ neg84 i +
-      (-zeta 84 ^ neg84 j.val + -zeta 84 ^ neg84 k.val))))
-    ring
-  have hθ_eq : θ = evalTerms84 [(1, i), (1, j.val), (1, k.val), (-1, nj), (-1, nk)] := by
-    simp only [θ, lam, α, γ, evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg, one_mul,
-      neg_mul, add_zero, star_add, star_zeta84_pow]
-    change _ = zeta 84 ^ i + (zeta 84 ^ j.val + (zeta 84 ^ k.val +
-      (-zeta 84 ^ neg84 j.val + -zeta 84 ^ neg84 k.val)))
-    ring
-  have hθγ_eq : θ - γ = evalTerms84 [(1, j.val), (1, k.val), (-1, nj), (-1, nk)] := by
-    simp only [θ, lam, α, γ, evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg, one_mul,
-      neg_mul, add_zero, star_add, star_zeta84_pow]
-    change _ = zeta 84 ^ j.val + (zeta 84 ^ k.val +
-      (-zeta 84 ^ neg84 j.val + -zeta 84 ^ neg84 k.val))
-    ring
-  have hlamγ_eq : lam - γ =
-      evalTerms84 [(1, j.val), (1, k.val), (-1, ni), (-1, nj), (-1, nk)] := by
-    simp only [lam, α, γ, evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg, one_mul,
-      neg_mul, add_zero, star_add, star_zeta84_pow]
-    change _ = zeta 84 ^ j.val + (zeta 84 ^ k.val + (-zeta 84 ^ neg84 i +
-      (-zeta 84 ^ neg84 j.val + -zeta 84 ^ neg84 k.val)))
-    ring
-  have hcas := cassels_85_lam_ne_zero (hα_eq ▸ evalTerms84_isIntegral _)
-    (hα_eq ▸ evalTerms84_mem _) (hγ_eq ▸ evalTerms84_isIntegral _) (hγ_eq ▸ evalTerms84_mem _)
-  have hγ_nt : normTrace γ = 1 := normTrace_rootOfUnity (isRootOfUnity_zeta_pow 84 (by norm_num) i)
-  have hma := twenty_four_mul_normTrace_evalTerms84 [(1, i), (1, j.val), (1, k.val)] (by simp)
-  have hmag := twenty_four_mul_normTrace_evalTerms84 [(1, j.val), (1, k.val)] (by simp)
-  have hmaa := twenty_four_mul_normTrace_evalTerms84
-    [(1, i), (1, j.val), (1, k.val), (-1, ni), (-1, nj), (-1, nk)] (by simp)
-  have hmth := twenty_four_mul_normTrace_evalTerms84
-    [(1, i), (1, j.val), (1, k.val), (-1, nj), (-1, nk)] (by simp)
-  have hmthg := twenty_four_mul_normTrace_evalTerms84
-    [(1, j.val), (1, k.val), (-1, nj), (-1, nk)] (by simp)
-  rw [← hα_eq, ← m24ThreeNat_eq i j.val k.val j.isLt k.isLt] at hma
-  rw [← hαγ_eq, ← m24TwoNat_eq j.val k.val k.isLt] at hmag
-  rw [← hlam_eq] at hmaa; rw [← hθ_eq] at hmth; rw [← hθγ_eq] at hmthg
-  have hge1_α : 24 ≤ m24ThreeNat i j.val k.val := by
-    have : (24 : ℝ) ≤ (m24ThreeNat i j.val k.val : ℕ) := by
-      rw [← Int.cast_natCast, ← hma]
-      linarith [one_le_normTrace_of_ne_zero (hα_eq ▸ evalTerms84_isIntegral _) hα0]
-    exact_mod_cast this
-  have hge1_lam : 24 ≤ m24 [(1, i), (1, j.val), (1, k.val), (-1, ni), (-1, nj), (-1, nk)] := by
-    have : (24 : ℝ) ≤
-        (m24 [(1, i), (1, j.val), (1, k.val), (-1, ni), (-1, nj), (-1, nk)] : ℤ) := by
-      rw [← hmaa]; linarith [one_le_normTrace_of_ne_zero (hlam_eq ▸ evalTerms84_isIntegral _) hlam0]
-    exact_mod_cast this
-  have hge1_θ : 24 ≤ m24 [(1, i), (1, j.val), (1, k.val), (-1, nj), (-1, nk)] := by
-    have : (24 : ℝ) ≤ (m24 [(1, i), (1, j.val), (1, k.val), (-1, nj), (-1, nk)] : ℤ) := by
-      rw [← hmth]; linarith [one_le_normTrace_of_ne_zero (hθ_eq ▸ evalTerms84_isIntegral _) hθ0]
-    exact_mod_cast this
-  have hge1_θγ : 24 ≤ m24 [(1, j.val), (1, k.val), (-1, nj), (-1, nk)] := by
-    have : (24 : ℝ) ≤ (m24 [(1, j.val), (1, k.val), (-1, nj), (-1, nk)] : ℤ) := by
-      rw [← hmthg]
-      linarith [one_le_normTrace_of_ne_zero (hθγ_eq ▸ evalTerms84_isIntegral _)
-        (sub_ne_zero.mpr hθγ)]
-    exact_mod_cast this
-  have hlamγ_ne : m24 [(1, j.val), (1, k.val), (-1, ni), (-1, nj), (-1, nk)] ≠ 0 := by
-    intro h0
-    have h := (evalTerms84_eq_zero_iff _ (by simp)).mpr h0
-    rw [← hlamγ_eq] at h; exact hlamγ (sub_eq_zero.mp h)
-  have htot_lt : ((2 * m24ThreeNat i j.val k.val + 48 + 2 * m24TwoNat j.val k.val : ℕ) : ℤ) +
-      2 * m24 [(1, i), (1, j.val), (1, k.val), (-1, nj), (-1, nk)] +
-      m24 [(1, i), (1, j.val), (1, k.val), (-1, ni), (-1, nj), (-1, nk)] +
-      m24 [(1, j.val), (1, k.val), (-1, nj), (-1, nk)] < 368 := by
-    have hreal : ((((2 * m24ThreeNat i j.val k.val + 48 + 2 * m24TwoNat j.val k.val : ℕ) : ℤ) +
-        2 * m24 [(1, i), (1, j.val), (1, k.val), (-1, nj), (-1, nk)] +
-        m24 [(1, i), (1, j.val), (1, k.val), (-1, ni), (-1, nj), (-1, nk)] +
-        m24 [(1, j.val), (1, k.val), (-1, nj), (-1, nk)] : ℤ) : ℝ) < 368 := by
-      push_cast; simp only [Int.cast_natCast] at hma hmag; linarith
-    exact_mod_cast hreal
   have hb0 : Nat.beq (k.val - j.val) 42 = false := natBeq_false hkj42
   have hb1 : Nat.beq (m24ThreeNat i j.val k.val) 0 = false := natBeq_false (by omega)
   have hb2 : Nat.ble 272 (2 * m24ThreeNat i j.val k.val + 48 + 2 * m24TwoNat j.val k.val) =
@@ -1260,19 +1254,10 @@ theorem case85_5b_house_gt (d : ℕ) (j k : Fin 84) (hd : d ∣ 84) (hd0 : 0 < d
   simp only [i, ni, nj, nk, hb0, hb1, hb2, hb3, hb4, hb4b, hb5, hb6, hb7, Bool.or_self] at h3
   have hho := house_gt_of_hasLargeConj420 _ (by simp) h3
   convert hho using 2
-  dsimp only [α, γ, lam, θ]
   simp only [evalTerms420_cons, evalTerms420_nil, Int.cast_one, Int.cast_neg, one_mul, neg_mul,
     add_zero, star_add, star_zeta84_pow, add_mul, sub_mul,
     zeta84_mul_zeta5_eq, zeta84_mul_zeta5_one]
   simp only [zeta84_eq_zeta420]
-  change _ = zeta 420 ^ (5 * i % 420) + (zeta 420 ^ (5 * j.val % 420) +
-    (zeta 420 ^ (5 * k.val % 420) + (zeta 420 ^ ((5 * i + 84) % 420) +
-    (zeta 420 ^ ((5 * j.val + 84) % 420) + (zeta 420 ^ ((5 * k.val + 84) % 420) +
-    (-zeta 420 ^ ((5 * neg84 i + 84) % 420) + (-zeta 420 ^ ((5 * neg84 j.val + 84) % 420) +
-    (-zeta 420 ^ ((5 * neg84 k.val + 84) % 420) + (zeta 420 ^ ((5 * i + 168) % 420) +
-    (zeta 420 ^ ((5 * j.val + 168) % 420) + (zeta 420 ^ ((5 * k.val + 168) % 420) +
-    (-zeta 420 ^ ((5 * neg84 j.val + 168) % 420) + (-zeta 420 ^ ((5 * neg84 k.val + 168) % 420) +
-    zeta 420 ^ ((5 * i + 252) % 420))))))))))))))
   ring
 
 private def check85Case8 (r i j : ℕ) : Bool :=
@@ -1369,12 +1354,12 @@ theorem case85_8_house_gt (r : Fin 84) (i j : Fin 7) (k : Fin 84)
         zeta 84 ^ 21 := by
       simp only [evalTerms84_cons, evalTerms84_nil, Int.cast_one, Int.cast_neg, one_mul, neg_mul,
         add_zero, star_add, star_zeta84_pow]
-      change zeta 84 ^ a0 + (zeta 84 ^ a1 + (zeta 84 ^ a2 + (-zeta 84 ^ neg84 a0 +
-        (-zeta 84 ^ neg84 a1 + (-zeta 84 ^ neg84 a2 + -zeta 84 ^ 21))))) = _
+      dsimp only [na0, na1, na2]
       ring
     rw [hrew, ← hα_eq, hreal, sub_self]
   have hz : intEqZero (m24 [(1, a0), (1, a1), (1, a2), (-1, na0), (-1, na1), (-1, na2),
       (-1, 21)]) = true := (intEqZero_eq_true _).mpr hm0
+  -- Zeta-reduce let-bindings in `check85Case8` to expose the match guard
   change (match intEqZero (m24 [(1, a0), (1, a1), (1, a2), (-1, na0), (-1, na1), (-1, na2),
       (-1, 21)]) with | false => true | true => _) = true at h3
   rw [hz] at h3
@@ -1405,6 +1390,7 @@ theorem case85_8_house_gt (r : Fin 84) (i j : Fin 7) (k : Fin 84)
       intEqZero (m24 [(1, k.val), (-1, nk)]))) = false := by
     simp [(intEqZero_eq_false _).mpr hg_ne, (intEqZero_eq_false _).mpr hth_ne,
       (intEqZero_eq_false _).mpr hknk_ne]
+  -- Zeta-reduce let-bindings in `check85Case8` inner branch to expose match guard
   change (match (((intEqZero (m24 [(1, a0), (1, a1), (1, a2), (-1, k.val)]) ||
       intEqZero (m24 [(1, a0), (1, a1), (1, a2), (-1, nk)])) ||
       intEqZero (m24 [(1, k.val), (-1, nk)]))) with | true => true | false => _) = true at hk_ok

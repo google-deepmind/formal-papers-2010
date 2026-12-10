@@ -71,9 +71,9 @@ private lemma ex_cop_lin {a b : ℤ} (hab : Int.gcd a b = 1) {N : ℕ} (hN : 1 �
     · rcases (Int.prime_iff_natAbs_prime.mpr (by simpa using hp)).dvd_or_dvd
           (by simpa using dvd_sub hdiv hpa : (p : ℤ) ∣ (P : ℤ) * b) with h | h
       · obtain ⟨q, hqS, hpq⟩ := hp.prime.exists_mem_finset_dvd (Int.natCast_dvd_natCast.mp h)
-        have hq := Finset.mem_filter.mp hqS
-        rw [(Nat.prime_dvd_prime_iff_eq hp (Nat.prime_of_mem_primeFactors hq.1)).mp hpq] at hpa
-        exact hq.2.2 hpa
+        obtain ⟨hq1, _, hq2⟩ := Finset.mem_filter.mp hqS
+        rw [(Nat.prime_dvd_prime_iff_eq hp (Nat.prime_of_mem_primeFactors hq1)).mp hpq] at hpa
+        exact hq2 hpa
       · exact hpb h
     · have hpS : p ∈ S :=
         Finset.mem_filter.mpr ⟨Nat.mem_primeFactors.mpr ⟨hp, hpN, by omega⟩, hpb, hpa⟩
@@ -88,13 +88,14 @@ theorem exists_ap_coprime_of_jacobsthal_le {N m : ℕ} (hN : 1 ≤ N)
   rcases hcop with ⟨k₀, hk₀⟩; let S := N.primeFactors.filter (fun p => ¬ p ∣ d.natAbs)
   let N₂ : ℕ := ∏ p ∈ S, p
   have hN₂_pos : 1 ≤ N₂ := Nat.one_le_iff_ne_zero.mpr (Finset.prod_pos fun p hp =>
-    (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1).pos).ne'
+    (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).left).pos).ne'
   have hN₂_dvd : N₂ ∣ N := (Finset.prod_dvd_prod_of_subset _ _ _
     (Finset.filter_subset _ _)).trans (Nat.prod_primeFactors_dvd N)
   have hdN₂ : Int.gcd d N₂ = 1 := gcd1_iff.mpr fun p hp hpN₂ hpd => by
-    obtain ⟨q, hqS, hpq⟩ := hp.prime.exists_mem_finset_dvd hpN₂; rw [(Nat.prime_dvd_prime_iff_eq hp
-      (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hqS).1)).mp hpq] at hpd
-    exact (Finset.mem_filter.mp hqS).2 (Int.natCast_dvd.mp hpd)
+    obtain ⟨q, hqS, hpq⟩ := hp.prime.exists_mem_finset_dvd hpN₂
+    obtain ⟨hq1, hq2⟩ := Finset.mem_filter.mp hqS
+    rw [(Nat.prime_dvd_prime_iff_eq hp (Nat.prime_of_mem_primeFactors hq1)).mp hpq] at hpd
+    exact hq2 (Int.natCast_dvd.mp hpd)
   have hbez := Int.gcd_eq_gcd_ab d N₂; rw [hdN₂, Nat.cast_one] at hbez
   obtain ⟨i, hi, hcop_i⟩ := (Nat.jacobsthal_le_iff_forall_int hN₂_pos).mp
     ((Nat.jacobsthal_mono_dvd hN₂_pos hN hN₂_dvd).trans hm) (Int.gcdA d N₂ * a)
@@ -191,7 +192,7 @@ theorem lemma_jacob_nat {M N : ℕ} (hMN : M ∣ N) (hN : 0 < N)
                     Nat.primorialProd_le_of_cardDistinctFactors_le hMpos (by omega : 3 ≤ ω _)
                 have := Nat.le_self_pow (Nat.Prime.factorization_pos_of_dvd hp (by omega) hpN).ne' p
                 nlinarith [Nat.mul_div_cancel' (Nat.ordProj_dvd N p)]
-              interval_cases p <;> first | (simp; done) | exact absurd hp (by decide)
+              interval_cases p <;> first | decide | exact absurd hp (by decide)
           have hdec : (List.range 185).all (fun k => let n := 211 + k; n == 330 || n == 390 ||
               ([2, 3, 5, 7, 11, 13].filter (fun p => decide (p ∣ n))).length != 4) = true := by
             decide
@@ -241,7 +242,7 @@ theorem lemma_jacob2_nat {M : ℕ} (hM : 1 ≤ M)
       omega
     · have hj : Nat.jacobsthal M ≤ 4 := by simpa [hd] using Nat.jacobsthal_le_jacobsthalMax hM
       have : 13 ≤ M := by
-        by_contra hlt; interval_cases M <;> try (simp at hnot; done)
+        by_contra hlt; interval_cases M <;> try (exact absurd (by decide) hnot)
         · rw [show (8 : ℕ) = 2 ^ 3 from rfl,
             cardDistinctFactors_apply_prime_pow Nat.prime_two (by norm_num)] at hd; omega
         · rw [show (9 : ℕ) = 3 ^ 2 from rfl,
@@ -329,7 +330,7 @@ private lemma cos_sqrt_mid {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b �
     simpa using strictMonoOn_of_deriv_pos (convex_Icc 0 π)
       (continuous_iff_continuousAt.mpr fun s => (hd s).continuousAt).continuousOn (fun s hs => by
         rw [interior_Icc] at hs; rw [(hd s).deriv]
-        exact mul_pos hs.1 (Real.sin_pos_of_pos_of_lt_pi hs.1 hs.2))
+        exact mul_pos hs.left (Real.sin_pos_of_pos_of_lt_pi hs.left hs.right))
       ⟨le_refl 0, Real.pi_nonneg⟩ ⟨ht0.le, htpi⟩ ht0
   have hφ_mono : StrictMonoOn (fun t : ℝ => -Real.sin t / (2 * t)) (Set.Ioc 0 π) := by
     have hd : ∀ t : ℝ, t ≠ 0 → HasDerivAt (fun s => -Real.sin s / (2 * s))
@@ -338,9 +339,9 @@ private lemma cos_sqrt_mid {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b �
         (by simpa using (hasDerivAt_id t).const_mul 2) (mul_ne_zero two_ne_zero ht) using 1
       field_simp [ht]; ring
     exact strictMonoOn_of_deriv_pos (convex_Ioc 0 π)
-      (fun t ht => (hd t ht.1.ne').continuousAt.continuousWithinAt) fun t ht => by
-        rw [interior_Ioc] at ht; rw [(hd t ht.1.ne').deriv]
-        exact div_pos (hsin_pos t ht.1 ht.2.le) (mul_pos two_pos (sq_pos_of_pos ht.1))
+      (fun t ht => (hd t ht.left.ne').continuousAt.continuousWithinAt) fun t ht => by
+        rw [interior_Ioc] at ht; rw [(hd t ht.left.ne').deriv]
+        exact div_pos (hsin_pos t ht.left ht.right.le) (mul_pos two_pos (sq_pos_of_pos ht.left))
   let f : ℝ → ℝ := Real.cos ∘ Real.sqrt
   let f' : ℝ → ℝ := fun u => -Real.sin (Real.sqrt u) / (2 * Real.sqrt u)
   have hfd : ∀ u : ℝ, 0 < u → HasDerivAt f (f' u) u := fun u hu => by
@@ -352,15 +353,15 @@ private lemma cos_sqrt_mid {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b �
     have hmb : m < b := by dsimp only [m]; linarith
     have hfc : Continuous f := Real.continuous_cos.comp Real.continuous_sqrt
     obtain ⟨ξ₁, hξ₁, heq₁⟩ := exists_hasDerivAt_eq_slope f f' ham hfc.continuousOn
-      (fun u hu => hfd u (lt_of_le_of_lt ha hu.1))
+      (fun u hu => hfd u (lt_of_le_of_lt ha hu.left))
     obtain ⟨ξ₂, hξ₂, heq₂⟩ := exists_hasDerivAt_eq_slope f f' hmb hfc.continuousOn
-      (fun u hu => hfd u (lt_of_le_of_lt (by linarith) hu.1))
-    have hξ₁_pos : 0 < ξ₁ := lt_of_le_of_lt ha hξ₁.1; have hf'_lt : f' ξ₁ < f' ξ₂ := hφ_mono
+      (fun u hu => hfd u (lt_of_le_of_lt (by linarith) hu.left))
+    have hξ₁_pos : 0 < ξ₁ := lt_of_le_of_lt ha hξ₁.left; have hf'_lt : f' ξ₁ < f' ξ₂ := hφ_mono
       ⟨Real.sqrt_pos.mpr hξ₁_pos,
-        (Real.sqrt_le_sqrt (by linarith [hξ₁.2])).trans_eq (Real.sqrt_sq Real.pi_nonneg)⟩
-      ⟨Real.sqrt_pos.mpr (lt_trans hξ₁_pos (lt_trans hξ₁.2 hξ₂.1)),
-        (Real.sqrt_le_sqrt (by linarith [hξ₂.2])).trans_eq (Real.sqrt_sq Real.pi_nonneg)⟩
-      (Real.sqrt_lt_sqrt hξ₁_pos.le (lt_trans hξ₁.2 hξ₂.1))
+        (Real.sqrt_le_sqrt (by linarith [hξ₁.right])).trans_eq (Real.sqrt_sq Real.pi_nonneg)⟩
+      ⟨Real.sqrt_pos.mpr (lt_trans hξ₁_pos (lt_trans hξ₁.right hξ₂.left)),
+        (Real.sqrt_le_sqrt (by linarith [hξ₂.right])).trans_eq (Real.sqrt_sq Real.pi_nonneg)⟩
+      (Real.sqrt_lt_sqrt hξ₁_pos.le (lt_trans hξ₁.right hξ₂.left))
     have hne : m - a ≠ 0 := sub_ne_zero.mpr ham.ne'
     have h1 := mul_lt_mul_of_pos_right hf'_lt (sub_pos.mpr ham)
     rw [heq₁, heq₂, show b - m = m - a by dsimp only [m]; ring, div_mul_cancel₀ _ hne,
@@ -398,7 +399,7 @@ theorem lemma_estimate_le {x y : ℝ} (hxy : x ^ 2 + y ^ 2 ≤ 2 / 49) :
 /-- **Lemma 4.2.7** (`lemma:estimate`): `x² + y² < 2/49 → 2 cos(2πx) + 2 cos(2πy) > 4 cos(2π/7)`. -/
 theorem lemma_estimate {x y : ℝ} (hxy : x ^ 2 + y ^ 2 < 2 / 49) :
     2 * Real.cos (2 * π * x) + 2 * Real.cos (2 * π * y) > 4 * Real.cos (2 * π / 7) :=
-  (lemma_estimate_le hxy.le).2 hxy
+  (lemma_estimate_le hxy.le).right hxy
 /-! ### 3. Cyclotomic Galois Action Helpers -/
 private noncomputable abbrev cycHom := Complex.cyclotomicRingHom
 private lemma norm_im0 {z : ℂ} (hz : z.im = 0) : ‖z‖ = |z.re| := by
@@ -489,10 +490,10 @@ private lemma ex_cop_mul {N : ℕ} (hN : 1 ≤ N) (a x : ℤ) (hx : Int.gcd x (N
 private lemma cosN_mod {N : ℕ} (hN : 0 < N) {x y : ℤ} (hxy : x ≡ y [ZMOD N]) :
     Real.cos (2 * π * (x : ℝ) / N) = Real.cos (2 * π * (y : ℝ) / N) := by
   obtain ⟨q, hq⟩ := Int.ModEq.dvd hxy
-  rw [show (y : ℝ) = (x : ℝ) + (N : ℝ) * (q : ℝ) by exact_mod_cast (show y = x + N * q by linarith),
-    show 2 * π * ((x : ℝ) + (N : ℝ) * (q : ℝ)) / N = 2 * π * (x : ℝ) / N + (q : ℤ) * (2 * π) by
-      field_simp [Nat.cast_ne_zero.mpr hN.ne']]
-  exact (Real.cos_add_int_mul_two_pi _ q).symm
+  have hy : (y : ℝ) = (x : ℝ) + N * q := by exact_mod_cast (by linarith : y = x + N * q)
+  have hang : 2 * π * (y : ℝ) / N = 2 * π * (x : ℝ) / N + (q : ℤ) * (2 * π) := by
+    rw [hy]; field_simp [Nat.cast_ne_zero.mpr hN.ne']
+  rw [hang]; exact (Real.cos_add_int_mul_two_pi _ q).symm
 private lemma zeta_mul_neg1 {N : ℕ} (hN : 0 < N) {c k : ℤ}
     (hc : zeta N ^ c = -1) (hk : Int.gcd k N = 1) : zeta N ^ (k * c) = -1 := by
   have h2N : 2 ∣ N := by
@@ -525,10 +526,10 @@ private lemma two_cos_zeta {N : ℕ} (hN : 0 < N) {x : ℤ} {c : ℝ}
   simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, Complex.re_ofNat,
     Complex.im_ofNat] at hre; linarith
 /-- **Definition 4.2.8**: Lattice `Λ_{a,b,N} = { (x, y) ∈ ℤ² | x*a - y*b ≡ 0 [ZMOD N] }`. -/
-def latticeLambda (a b : ℤ) (N : ℕ) : Set (ℤ × ℤ) := { p | p.1 * a - p.2 * b ≡ 0 [ZMOD N] }
+def latticeLambda (a b : ℤ) (N : ℕ) : Set (ℤ × ℤ) := { p | p.fst * a - p.snd * b ≡ 0 [ZMOD N] }
 /-- Coprimality to `N` in `Λ_{a,b,N}`: `∃ k, Nat.Coprime k N ∧ p ≡ k • (b, a) [ZMOD N]`. -/
 def IsCoprimeToN (a b : ℤ) (N : ℕ) (p : ℤ × ℤ) : Prop :=
-  ∃ k : ℕ, Nat.Coprime k N ∧ p.1 ≡ (k : ℤ) * b [ZMOD N] ∧ p.2 ≡ (k : ℤ) * a [ZMOD N]
+  ∃ k : ℕ, Nat.Coprime k N ∧ p.fst ≡ (k : ℤ) * b [ZMOD N] ∧ p.snd ≡ (k : ℤ) * a [ZMOD N]
 private noncomputable abbrev fourZeta (N : ℕ) (a b : ℤ) : ℂ :=
   zeta N ^ a + zeta N ^ (-a) + zeta N ^ b + zeta N ^ (-b)
 private noncomputable abbrev cN (N : ℕ) (x : ℝ) : ℝ := Real.cos (2 * π * x / N)
@@ -554,17 +555,17 @@ private lemma fourZeta_conj {N : ℕ} (hN : 0 < N) (a b k : ℤ) (hk : Int.gcd k
   exact hmap ▸ cyclotomicRingHom_mem_rootSet u (fourZeta_int hN a b).isAlgebraic
 private lemma lemma_ineq_core {N : ℕ} (hN : 0 < N) {a b : ℤ} {p : ℤ × ℤ}
     (hcop : IsCoprimeToN a b N p)
-    (hle : (p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2 ≤ (2 / 49 : ℝ) * (N : ℝ) ^ 2) :
+    (hle : (p.fst : ℝ) ^ 2 + (p.snd : ℝ) ^ 2 ≤ (2 / 49 : ℝ) * (N : ℝ) ^ 2) :
     ∃ z ∈ (minpoly ℚ (fourZeta N a b)).rootSet ℂ, z.im = 0 ∧ 4 * Real.cos (2 * π / 7) ≤ z.re ∧
-      ((p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2 < (2 / 49 : ℝ) * (N : ℝ) ^ 2 →
+      ((p.fst : ℝ) ^ 2 + (p.snd : ℝ) ^ 2 < (2 / 49 : ℝ) * (N : ℝ) ^ 2 →
         4 * Real.cos (2 * π / 7) < z.re) := by
-  rcases hcop with ⟨k, hk, hp1, hp2⟩
+  rcases p with ⟨px, py⟩; rcases hcop with ⟨k, hk, hp1, hp2⟩
   have hk_gcd : Int.gcd (k : ℤ) N = 1 := (Int.gcd_natCast_natCast k N).trans hk.gcd_eq_one
   have hN_pos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN
   have hcos_eq : 2 * cN N ((k : ℤ) * a : ℤ) + 2 * cN N ((k : ℤ) * b : ℤ) =
-      2 * Real.cos (2 * π * ((p.2 : ℝ) / N)) + 2 * Real.cos (2 * π * ((p.1 : ℝ) / N)) := by
+      2 * Real.cos (2 * π * ((py : ℝ) / N)) + 2 * Real.cos (2 * π * ((px : ℝ) / N)) := by
     rw [cN, cN, cosN_mod hN hp2.symm, cosN_mod hN hp1.symm, mul_div_assoc, mul_div_assoc]
-  obtain ⟨h1, h2⟩ := lemma_estimate_le (show ((p.2 : ℝ) / N) ^ 2 + ((p.1 : ℝ) / N) ^ 2 ≤ 2 / 49 by
+  obtain ⟨h1, h2⟩ := lemma_estimate_le (show ((py : ℝ) / N) ^ 2 + ((px : ℝ) / N) ^ 2 ≤ 2 / 49 by
     rw [div_pow, div_pow, ← add_div, div_le_iff₀ (sq_pos_of_pos hN_pos)]; linarith)
   refine ⟨_, fourZeta_conj hN a b (k : ℤ) hk_gcd, Complex.ofReal_im _,
     by simpa only [Complex.ofReal_re, hcos_eq] using h1, fun hlt => by
@@ -573,54 +574,58 @@ private lemma lemma_ineq_core {N : ℕ} (hN : 0 < N) {a b : ℤ} {p : ℤ × ℤ
 /-- **Lemma 4.2.9** (`lemma:ineq`): coprime `p ∈ Λ_{a,b,N}` with `‖p‖² ≤ (2/49)N²` gives
 `4 * cos(2π/7) ≤ house β`. -/
 theorem lemma_ineq {N : ℕ} (hN : 0 < N) {a b : ℤ} {p : ℤ × ℤ} (hcop : IsCoprimeToN a b N p)
-    (hle : (p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2 ≤ (2 / 49 : ℝ) * (N : ℝ) ^ 2) :
+    (hle : (p.fst : ℝ) ^ 2 + (p.snd : ℝ) ^ 2 ≤ (2 / 49 : ℝ) * (N : ℝ) ^ 2) :
     4 * Real.cos (2 * π / 7) ≤ house (zeta N ^ a + zeta N ^ (-a) + zeta N ^ b + zeta N ^ (-b)) := by
   obtain ⟨z, hz, him, hge, _⟩ := lemma_ineq_core hN hcop hle
   exact hge.trans ((le_abs_self _).trans ((norm_im0 him) ▸
     norm_le_house (fourZeta_int hN a b).isAlgebraic hz))
 /-- Gauss reduction for a 2D integer lattice basis `u, v` with `|det(u, v)| = N > 0`. -/
 theorem gauss_reduction {N : ℕ} (hN : 0 < N) (u v : ℤ × ℤ)
-    (hdet : |u.1 * v.2 - u.2 * v.1| = (N : ℤ)) :
+    (hdet : |u.fst * v.snd - u.snd * v.fst| = (N : ℤ)) :
     ∃ (μ ν : ℤ × ℤ) (p q r s : ℤ), |p * s - q * r| = 1 ∧
-      μ = (p * u.1 + q * v.1, p * u.2 + q * v.2) ∧ ν = (r * u.1 + s * v.1, r * u.2 + s * v.2) ∧
-      let A := μ.1 ^ 2 + μ.2 ^ 2; let B := 2 * (μ.1 * ν.1 + μ.2 * ν.2); let C := ν.1 ^ 2 + ν.2 ^ 2
+      μ = (p * u.fst + q * v.fst, p * u.snd + q * v.snd) ∧
+      ν = (r * u.fst + s * v.fst, r * u.snd + s * v.snd) ∧
+      let A := μ.fst ^ 2 + μ.snd ^ 2; let B := 2 * (μ.fst * ν.fst + μ.snd * ν.snd)
+      let C := ν.fst ^ 2 + ν.snd ^ 2
       0 < A ∧ |B| ≤ A ∧ A ≤ C ∧ 4 * A * C - B ^ 2 = 4 * (N : ℤ) ^ 2 := by
+  rcases u with ⟨ux, uy⟩; rcases v with ⟨vx, vy⟩
   let P : ℕ → Prop := fun n => ∃ (μ ν : ℤ × ℤ) (p q r s : ℤ), |p * s - q * r| = 1 ∧
-    μ = (p * u.1 + q * v.1, p * u.2 + q * v.2) ∧ ν = (r * u.1 + s * v.1, r * u.2 + s * v.2) ∧
-    μ.1 ^ 2 + μ.2 ^ 2 + (ν.1 ^ 2 + ν.2 ^ 2) = (n : ℤ)
-  have hne : ∃ n : ℕ, P n := ⟨(u.1 ^ 2 + u.2 ^ 2 + (v.1 ^ 2 + v.2 ^ 2)).toNat, u, v, 1, 0, 0, 1,
-    by norm_num, by simp, by simp, (Int.toNat_of_nonneg (by positivity)).symm⟩
-  classical
-  let n₀ := Nat.find hne
+    μ = (p * ux + q * vx, p * uy + q * vy) ∧ ν = (r * ux + s * vx, r * uy + s * vy) ∧
+    μ.fst ^ 2 + μ.snd ^ 2 + (ν.fst ^ 2 + ν.snd ^ 2) = (n : ℤ)
+  have hne : ∃ n : ℕ, P n := ⟨(ux ^ 2 + uy ^ 2 + (vx ^ 2 + vy ^ 2)).toNat, (ux, uy), (vx, vy),
+    1, 0, 0, 1, by norm_num, by simp, by simp, (Int.toNat_of_nonneg (by positivity)).symm⟩
+  let _ := Classical.decPred P; let n₀ := Nat.find hne
   obtain ⟨μ₀, ν₀, p₀, q₀, r₀, s₀, hdet₀, hμ₀, hν₀, hsum₀⟩ := Nat.find_spec hne
   obtain ⟨μ, ν, p, q, r, s, hdet1, hμ, hν, hsum, hAC⟩ : ∃ (μ ν : ℤ × ℤ) (p q r s : ℤ),
-      |p * s - q * r| = 1 ∧ μ = (p * u.1 + q * v.1, p * u.2 + q * v.2) ∧
-        ν = (r * u.1 + s * v.1, r * u.2 + s * v.2) ∧ μ.1 ^ 2 + μ.2 ^ 2 + (ν.1 ^ 2 + ν.2 ^ 2) = n₀ ∧
-        μ.1 ^ 2 + μ.2 ^ 2 ≤ ν.1 ^ 2 + ν.2 ^ 2 := by
-    by_cases hle : μ₀.1 ^ 2 + μ₀.2 ^ 2 ≤ ν₀.1 ^ 2 + ν₀.2 ^ 2
+      |p * s - q * r| = 1 ∧ μ = (p * ux + q * vx, p * uy + q * vy) ∧
+        ν = (r * ux + s * vx, r * uy + s * vy) ∧ μ.fst ^ 2 + μ.snd ^ 2 +
+        (ν.fst ^ 2 + ν.snd ^ 2) = n₀ ∧ μ.fst ^ 2 + μ.snd ^ 2 ≤ ν.fst ^ 2 + ν.snd ^ 2 := by
+    by_cases hle : μ₀.fst ^ 2 + μ₀.snd ^ 2 ≤ ν₀.fst ^ 2 + ν₀.snd ^ 2
     · exact ⟨μ₀, ν₀, p₀, q₀, r₀, s₀, hdet₀, hμ₀, hν₀, hsum₀, hle⟩
     · exact ⟨ν₀, μ₀, r₀, s₀, p₀, q₀, by rwa [show r₀ * q₀ - s₀ * p₀ = -(p₀ * s₀ - q₀ * r₀) by ring,
         abs_neg], hν₀, hμ₀, by linarith, by linarith⟩
-  have hdisc : 4 * (μ.1 ^ 2 + μ.2 ^ 2) * (ν.1 ^ 2 + ν.2 ^ 2) -
-      (2 * (μ.1 * ν.1 + μ.2 * ν.2)) ^ 2 = 4 * (N : ℤ) ^ 2 := by
+  have hdisc : 4 * (μ.fst ^ 2 + μ.snd ^ 2) * (ν.fst ^ 2 + ν.snd ^ 2) -
+      (2 * (μ.fst * ν.fst + μ.snd * ν.snd)) ^ 2 = 4 * (N : ℤ) ^ 2 := by
     have h1 : (p * s - q * r) ^ 2 = 1 := by
       have h := congr_arg (· ^ 2) hdet1; rwa [sq_abs, one_pow] at h
-    have h2 : (u.1 * v.2 - u.2 * v.1) ^ 2 = (N : ℤ) ^ 2 := by
+    have h2 : (ux * vy - uy * vx) ^ 2 = (N : ℤ) ^ 2 := by
       have h := congr_arg (· ^ 2) hdet; rwa [sq_abs] at h
-    rw [show 4 * (μ.1 ^ 2 + μ.2 ^ 2) * (ν.1 ^ 2 + ν.2 ^ 2) - (2 * (μ.1 * ν.1 + μ.2 * ν.2)) ^ 2 =
-      4 * (μ.1 * ν.2 - μ.2 * ν.1) ^ 2 by ring,
-      show μ.1 * ν.2 - μ.2 * ν.1 = (p * s - q * r) * (u.1 * v.2 - u.2 * v.1) by
-        rw [hμ, hν]; simp only; ring, mul_pow, h1, one_mul, h2]
-  have hA_pos : 0 < μ.1 ^ 2 + μ.2 ^ 2 := by
+    have hdm : μ.fst * ν.snd - μ.snd * ν.fst = (p * s - q * r) * (ux * vy - uy * vx) := by
+      rw [hμ, hν]; ring
+    rw [show 4 * (μ.fst ^ 2 + μ.snd ^ 2) * (ν.fst ^ 2 + ν.snd ^ 2) -
+      (2 * (μ.fst * ν.fst + μ.snd * ν.snd)) ^ 2 = 4 * (μ.fst * ν.snd - μ.snd * ν.fst) ^ 2 by ring,
+      hdm, mul_pow, h1, one_mul, h2]
+  have hA_pos : 0 < μ.fst ^ 2 + μ.snd ^ 2 := by
     nlinarith [show (0 : ℤ) < 4 * (N : ℤ) ^ 2 by positivity,
-      sq_nonneg (2 * (μ.1 * ν.1 + μ.2 * ν.2)), sq_nonneg μ.1, sq_nonneg μ.2]
+      sq_nonneg (2 * (μ.fst * ν.fst + μ.snd * ν.snd)), sq_nonneg μ.fst, sq_nonneg μ.snd]
   have hstep : ∀ σ : ℤ, σ = 1 ∨ σ = -1 →
-      ¬ (2 * σ * (μ.1 * ν.1 + μ.2 * ν.2) + (μ.1 ^ 2 + μ.2 ^ 2) < 0) := fun σ hσ hlt => by
-    let ν' : ℤ × ℤ := (ν.1 + σ * μ.1, ν.2 + σ * μ.2)
+      ¬ (2 * σ * (μ.fst * ν.fst + μ.snd * ν.snd) + (μ.fst ^ 2 + μ.snd ^ 2) < 0) := fun σ hσ h => by
+    let ν' : ℤ × ℤ := (ν.fst + σ * μ.fst, ν.snd + σ * μ.snd)
     have hσ2 : σ ^ 2 = 1 := by rcases hσ with rfl | rfl <;> norm_num
-    have hsum' : μ.1 ^ 2 + μ.2 ^ 2 + (ν'.1 ^ 2 + ν'.2 ^ 2) < (n₀ : ℤ) := by
-      have : ν'.1 ^ 2 + ν'.2 ^ 2 = ν.1 ^ 2 + ν.2 ^ 2 + 2 * σ * (μ.1 * ν.1 + μ.2 * ν.2) +
-          σ ^ 2 * (μ.1 ^ 2 + μ.2 ^ 2) := by simp only [ν']; ring
+    have hsum' : μ.fst ^ 2 + μ.snd ^ 2 + (ν'.fst ^ 2 + ν'.snd ^ 2) < (n₀ : ℤ) := by
+      have : ν'.fst ^ 2 + ν'.snd ^ 2 = ν.fst ^ 2 + ν.snd ^ 2 +
+          2 * σ * (μ.fst * ν.fst + μ.snd * ν.snd) + σ ^ 2 * (μ.fst ^ 2 + μ.snd ^ 2) := by
+        simp only [ν']; ring
       rw [hσ2, one_mul] at this; linarith
     exact Nat.find_min hne (by omega) ⟨μ, ν', p, q, r + σ * p, s + σ * q,
       by rwa [show p * (s + σ * q) - q * (r + σ * p) = p * s - q * r by ring], hμ,
@@ -631,36 +636,36 @@ theorem gauss_reduction {N : ℕ} (hN : 0 < N) (u v : ℤ × ℤ)
 private lemma lattice_step_useful1 {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (h390 : N ≠ 390)
     {a b : ℤ} (hab : Int.gcd a b = 1) :
     (∃ z ∈ (minpoly ℚ (fourZeta N a b)).rootSet ℂ, z.im = 0 ∧ 4 * Real.cos (2 * π / 7) < z.re) ∨
-      ∃ μ : ℤ × ℤ, μ ∈ latticeLambda a b N ∧ 0 < μ.1 ^ 2 + μ.2 ^ 2 ∧
-        μ.1 ^ 2 + μ.2 ^ 2 ≤ 26 ∧ 1 < Int.gcd μ.1 μ.2 := by
+      ∃ μ : ℤ × ℤ, μ ∈ latticeLambda a b N ∧ 0 < μ.fst ^ 2 + μ.snd ^ 2 ∧
+        μ.fst ^ 2 + μ.snd ^ 2 ≤ 26 ∧ 1 < Int.gcd μ.fst μ.snd := by
   by_contra hnone; push Not at hnone; rcases hnone with ⟨hno_conj, hno_small⟩
   have hbez := Int.gcd_eq_gcd_ab a b; rw [hab, Nat.cast_one] at hbez
   let s₀ : ℤ := Int.gcdA a b; let t₀ : ℤ := -Int.gcdB a b
   have hst : s₀ * a - t₀ * b = 1 := by simp only [s₀, t₀]; linarith
   let u : ℤ × ℤ := (b, a); let v : ℤ × ℤ := ((N : ℤ) * s₀, (N : ℤ) * t₀)
-  have hdet : |u.1 * v.2 - u.2 * v.1| = (N : ℤ) := by
-    have : u.1 * v.2 - u.2 * v.1 = -(N : ℤ) := by
+  have hdet : |u.fst * v.snd - u.snd * v.fst| = (N : ℤ) := by
+    have : u.fst * v.snd - u.snd * v.fst = -(N : ℤ) := by
       simp only [u, v]; linear_combination -(N : ℤ) * hst
     rw [this, abs_neg, abs_of_nonneg (Nat.cast_nonneg N)]
   obtain ⟨μ, ν, p, q, r, s, hdet1, hμ, hν, hA_pos, hB_le, hAC, hdisc⟩ :=
     gauss_reduction (by omega : 0 < N) u v hdet
-  set A : ℤ := μ.1 ^ 2 + μ.2 ^ 2; set B : ℤ := 2 * (μ.1 * ν.1 + μ.2 * ν.2)
-  set C : ℤ := ν.1 ^ 2 + ν.2 ^ 2; have h3R : 3 * (A : ℝ) ^ 2 ≤ 4 * (N : ℝ) ^ 2 := by
+  set A : ℤ := μ.fst ^ 2 + μ.snd ^ 2; set B : ℤ := 2 * (μ.fst * ν.fst + μ.snd * ν.snd)
+  set C : ℤ := ν.fst ^ 2 + ν.snd ^ 2; have h3R : 3 * (A : ℝ) ^ 2 ≤ 4 * (N : ℝ) ^ 2 := by
     exact_mod_cast (show 3 * A ^ 2 ≤ 4 * (N : ℤ) ^ 2 by
       have : B ^ 2 ≤ A ^ 2 := sq_le_sq.mpr (by rwa [abs_of_pos hA_pos]); nlinarith)
   have hμ_mem : μ ∈ latticeLambda a b N := by
-    change μ.1 * a - μ.2 * b ≡ 0 [ZMOD N]; rw [hμ]; simp only [u, v]
+    dsimp only [latticeLambda, Set.mem_ofPred_eq]; rw [hμ]; simp only [u, v]
     exact Int.modEq_iff_dvd.mpr ⟨-q * (s₀ * a - t₀ * b), by ring⟩
   have hcop_iff : ∀ (c₁ c₂ : ℤ), Int.gcd c₁ N = 1 →
-      IsCoprimeToN a b N (c₁ * u.1 + c₂ * v.1, c₁ * u.2 + c₂ * v.2) := fun c₁ c₂ hc₁ => by
+      IsCoprimeToN a b N (c₁ * u.fst + c₂ * v.fst, c₁ * u.snd + c₂ * v.snd) := fun c₁ c₂ hc₁ => by
     have : NeZero N := ⟨by omega⟩; obtain ⟨uN, huN⟩ := ex_unit (L := N) hc₁
     exact ⟨(uN : ZMod N).val, ZMod.val_coe_unit_coprime uN,
       (Int.modEq_iff_dvd.mpr ⟨-(c₂ * s₀), by simp only [u, v]; ring⟩).trans (huN.symm.mul_right b),
       (Int.modEq_iff_dvd.mpr ⟨-(c₂ * t₀), by simp only [u, v]; ring⟩).trans (huN.symm.mul_right a)⟩
   have hN231R : (231 : ℝ) ≤ (N : ℝ) := by exact_mod_cast (show 231 ≤ N by omega)
   have hp_not_cop : Int.gcd p N ≠ 1 := fun hp1 => by
-    have hμ_lt : (μ.1 : ℝ) ^ 2 + (μ.2 : ℝ) ^ 2 < (2 / 49 : ℝ) * (N : ℝ) ^ 2 := by
-      have : (μ.1 : ℝ) ^ 2 + (μ.2 : ℝ) ^ 2 = (A : ℝ) := by exact_mod_cast rfl
+    have hμ_lt : (μ.fst : ℝ) ^ 2 + (μ.snd : ℝ) ^ 2 < (2 / 49 : ℝ) * (N : ℝ) ^ 2 := by
+      have : (μ.fst : ℝ) ^ 2 + (μ.snd : ℝ) ^ 2 = (A : ℝ) := by exact_mod_cast rfl
       nlinarith [sq_nonneg ((N : ℝ) - 231)]
     obtain ⟨z, hz, him, _, hgt⟩ := lemma_ineq_core (by omega) (hμ ▸ hcop_iff p q hp1) hμ_lt.le
     exact (hno_conj z hz him).not_gt (hgt hμ_lt)
@@ -671,11 +676,11 @@ private lemma lattice_step_useful1 {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (
     have hqN : (q₀ : ℤ) ∣ (N : ℤ) := Int.natCast_dvd_natCast.mpr hq₀_N
     have hdvd_c : ∀ x y : ℤ, (q₀ : ℤ) ∣ p * x + q * ((N : ℤ) * y) := fun x y =>
       dvd_add (dvd_mul_of_dvd_left hq₀_p _) (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left hqN _) _)
-    have h1 : q₀ ∣ Int.gcd μ.1 μ.2 := Int.gcd_eq_natAbs_gcd_natAbs μ.1 μ.2 ▸
+    have h1 : q₀ ∣ Int.gcd μ.fst μ.snd := Int.gcd_eq_natAbs_gcd_natAbs μ.fst μ.snd ▸
       Nat.dvd_gcd (Int.natCast_dvd.mp (by rw [hμ]; exact hdvd_c _ _))
         (Int.natCast_dvd.mp (by rw [hμ]; exact hdvd_c _ _))
-    have hpos : 0 < Int.gcd μ.1 μ.2 := Nat.pos_of_ne_zero fun h0 => by
-      have h0' := Int.gcd_eq_zero_iff.mp h0; simp only [A, h0'.1, h0'.2] at hA_pos; omega
+    have hpos : 0 < Int.gcd μ.fst μ.snd := Nat.pos_of_ne_zero fun h0 => by
+      obtain ⟨h01, h02⟩ := Int.gcd_eq_zero_iff.mp h0; simp only [A, h01, h02] at hA_pos; omega
     have := Nat.le_of_dvd hpos h1; have := hq₀_prime.two_le
     by_contra hlt; exact (hno_small μ hμ_mem hA_pos (by omega)).not_gt (by omega)
   have hdet_dvd_one : ∀ d : ℤ, d ∣ p → d ∣ r → d ∣ 1 := fun d hdp hdr => by
@@ -698,20 +703,20 @@ private lemma lattice_step_useful1 {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (
     · rw [heq] at hdiv; exact hq₀_prime.not_dvd_one (Int.natCast_dvd_natCast.mp
         (hdet_dvd_one q₀ hq₀_p (by simpa using dvd_sub hdiv (dvd_mul_of_dvd_right hq₀_p k))))
     · exact gcd1_iff.mp hk_copM pr hpr (hother pr hpr hprN heq) hdiv
-  let w : ℤ × ℤ := (k * μ.1 + ν.1, k * μ.2 + ν.2)
-  have hw_ge : (2 / 49 : ℝ) * (N : ℝ) ^ 2 ≤ (w.1 : ℝ) ^ 2 + (w.2 : ℝ) ^ 2 := by
-    have hw_eq : w = ((r + k * p) * u.1 + (s + k * q) * v.1,
-        (r + k * p) * u.2 + (s + k * q) * v.2) := by simp only [w, hμ, hν]; ext <;> simp <;> ring
+  let w : ℤ × ℤ := (k * μ.fst + ν.fst, k * μ.snd + ν.snd)
+  have hw_ge : (2 / 49 : ℝ) * (N : ℝ) ^ 2 ≤ (w.fst : ℝ) ^ 2 + (w.snd : ℝ) ^ 2 := by
+    have hw_eq : w = ((r + k * p) * u.fst + (s + k * q) * v.fst,
+        (r + k * p) * u.snd + (s + k * q) * v.snd) := by ext <;> simp only [w, hμ, hν] <;> ring
     by_contra hlt; push Not at hlt; obtain ⟨z, hz, him, _, hgt⟩ :=
       lemma_ineq_core (by omega) (hw_eq ▸ hcop_iff (r + k * p) (s + k * q) hk_copN) hlt.le
     exact (hno_conj z hz him).not_gt (hgt hlt)
   have hA_posR : (0 : ℝ) < (A : ℝ) := by exact_mod_cast hA_pos
-  have hw_val : (w.1 : ℝ) ^ 2 + (w.2 : ℝ) ^ 2 =
+  have hw_val : (w.fst : ℝ) ^ 2 + (w.snd : ℝ) ^ 2 =
       (A : ℝ) * ((k : ℝ) + (B : ℝ) / (2 * (A : ℝ))) ^ 2 + (N : ℝ) ^ 2 / (A : ℝ) := by
     have hdiscR : 4 * (A : ℝ) * (C : ℝ) - (B : ℝ) ^ 2 = 4 * (N : ℝ) ^ 2 := by exact_mod_cast hdisc
-    have hwR : (w.1 : ℝ) ^ 2 + (w.2 : ℝ) ^ 2 =
+    have hwR : (w.fst : ℝ) ^ 2 + (w.snd : ℝ) ^ 2 =
         (A : ℝ) * (k : ℝ) ^ 2 + (B : ℝ) * (k : ℝ) + (C : ℝ) := by
-      exact_mod_cast (show w.1 ^ 2 + w.2 ^ 2 = A * k ^ 2 + B * k + C by
+      exact_mod_cast (show w.fst ^ 2 + w.snd ^ 2 = A * k ^ 2 + B * k + C by
         simp only [w, A, B, C]; ring)
     rw [hwR]; field_simp [hA_posR.ne']; linarith
   have hk_sq : ((k : ℝ) + (B : ℝ) / (2 * (A : ℝ))) ^ 2 ≤ (Nat.jacobsthal M : ℝ) ^ 2 / 4 := by
@@ -752,10 +757,9 @@ private lemma ex_near_half {N c : ℕ} (hN : 1 ≤ N) (a : ℤ)
   · rw [cN, cosN_mod hN hka, show 2 * π * (((g : ℤ) * x₀ : ℤ) : ℝ) / N = δ + π by
       simp only [δ]; rw [← hmulR]; push_cast
       field_simp [(by positivity : (g : ℝ) ≠ 0), hM0.ne']; ring, Real.cos_add_pi]
-  · rw [cN, cosN_mod hN (hka.mul_left 2),
-      show 2 * π * ((2 * ((g : ℤ) * x₀) : ℤ) : ℝ) / N = 2 * δ + 2 * π by
-        simp only [δ]; rw [← hmulR]; push_cast
-        field_simp [(by positivity : (g : ℝ) ≠ 0), hM0.ne']; ring, Real.cos_add_two_pi]
+  · rw [cN, cosN_mod hN (hka.mul_left 2), ← Real.cos_add_two_pi (2 * δ)]
+    congr 1; simp only [δ]; rw [← hmulR]; push_cast
+    field_simp [(by positivity : (g : ℝ) ≠ 0), hM0.ne']; ring
 private lemma gcd_dvd_mul {N d : ℕ} {a b : ℤ} (hab : Int.gcd a b = 1)
     (hdvd : (N : ℤ) ∣ (d : ℤ) * b) : Int.gcd a N ∣ d :=
   (Nat.Coprime.coprime_dvd_left (Int.natCast_dvd.mp (Int.gcd_dvd_left a N)) (by
@@ -838,11 +842,11 @@ private lemma case_0_5 {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (h390 : N ≠
     obtain ⟨q, hq⟩ := Int.ModEq.dvd ((hkm.mul_right a').trans hrm_a')
     refine ⟨_, fourZeta_conj (by omega : 0 < N) a b k hk_lcm, Complex.ofReal_im _, ?_⟩
     simp only [Complex.ofReal_re]
+    have h5N : 2 * π * ((5 : ℤ) : ℝ) / N = 2 * π / m := by
+      have hNR : (N : ℝ) = 5 * (m : ℝ) := by exact_mod_cast hm
+      rw [hNR]; push_cast; field_simp [(by positivity : (m : ℝ) ≠ 0)]
     rw [hkb_mod5 k hk5, cN, cosN_mod (by omega : 0 < N) (Int.modEq_iff_dvd.mpr
-        ⟨q, by rw [ha', ← h5m]; linear_combination 5 * hq⟩ : k * a ≡ 5 [ZMOD N]),
-      show 2 * π * ((5 : ℤ) : ℝ) / N = 2 * π / m by
-        have hNR : (N : ℝ) = 5 * (m : ℝ) := by exact_mod_cast hm
-        rw [hNR]; push_cast; field_simp [(by positivity : (m : ℝ) ≠ 0)]]
+        ⟨q, by rw [ha', ← h5m]; linear_combination 5 * hq⟩ : k * a ≡ 5 [ZMOD N]), h5N]
     have := cos_lb (2 * π / m); have hmR : (47 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm_pos
     have hpi_hi := Real.pi_lt_d4
     have : 2 * π / m < 0.14 := by rw [div_lt_iff₀ (by positivity)]; linarith
@@ -899,44 +903,42 @@ private lemma u1s_pos {β : ℂ} (h : ∃ z ∈ (minpoly ℚ β).rootSet ℂ, z.
     (Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩)
   exact Or.inr ⟨z, hz, him, hgt.trans_le (le_abs_self _),
     Or.inr ((by linarith : 4 * Real.cos (2 * π / 7) < 1 + z.re).trans_le (le_abs_self _))⟩
+private lemma jac_zpow_one {N : ℕ} (d : ℕ) (c : ℤ) (hd : (N : ℤ) ∣ (d : ℤ) * c) (hN : 0 < N) :
+    (zeta N ^ c) ^ d = 1 := by rw [← zpow_natCast, ← zpow_mul, mul_comm, zeta_eq1 hN]; exact hd
+private lemma jac_div_ge {N : ℕ} (c : ℤ) (d : ℕ) (hd : 0 < d) (h : Int.gcd c N ∣ d) :
+    N ≤ d * (N / Int.gcd c N) :=
+  (Nat.mul_div_cancel' (Int.natCast_dvd_natCast.mp (Int.gcd_dvd_right c N))).symm.le.trans
+    (Nat.mul_le_mul_right _ (Nat.le_of_dvd hd h))
+private lemma jac_neg_conj {N : ℕ} (hN : 0 < N) {a b k : ℤ} (hk : Int.gcd k N = 1)
+    (hlt : 2 * cN N (k * a : ℤ) + 2 * cN N (k * b : ℤ) < -(1 + 4 * Real.cos (2 * π / 7))) :
+    U1S (fourZeta N a b) := Or.inr ⟨_, fourZeta_conj hN a b k hk, Complex.ofReal_im _,
+  by simp only [Complex.ofReal_re]; exact lt_of_lt_of_le (by linarith) (neg_le_abs _),
+  Or.inr (by simp only [Complex.ofReal_re]; exact lt_of_lt_of_le (by linarith) (neg_le_abs _))⟩
 private lemma small_vector_reduced {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (h390 : N ≠ 390)
     {a b x y : ℤ} (hab : Int.gcd a b = 1) (hlam : x * a - y * b ≡ 0 [ZMOD N])
     (hx0 : 0 ≤ x) (hxy : x ≤ y) (hpos : 0 < x ^ 2 + y ^ 2) (hle26 : x ^ 2 + y ^ 2 ≤ 26)
     (hgcd : 1 < Int.gcd x y) : U1S (fourZeta N a b) := by
-  have hx_le : x ≤ 3 := by nlinarith
-  have hy_le : y ≤ 5 := by nlinarith
+  have ⟨hx_le, hy_le⟩ : x ≤ 3 ∧ y ≤ 5 := ⟨by nlinarith, by nlinarith⟩
   have hcases : (x = 0 ∧ y = 2) ∨ (x = 0 ∧ y = 3) ∨ (x = 0 ∧ y = 4) ∨ (x = 0 ∧ y = 5) ∨
       (x = 2 ∧ y = 2) ∨ (x = 3 ∧ y = 3) ∨ (x = 2 ∧ y = 4) := by
     interval_cases x <;> interval_cases y <;>
       first | (simp_all; done) | (exfalso; revert hgcd; decide)
   have hlam_d : (N : ℤ) ∣ x * a - y * b := Int.modEq_zero_iff_dvd.mp hlam
   have hz := isRootOfUnity_zeta (by omega : 0 < N)
-  have hzpow_eq1 : ∀ (d : ℕ) (c : ℤ), (N : ℤ) ∣ (d : ℤ) * c → (zeta N ^ c) ^ d = 1 :=
-    fun d c hd => by rw [← zpow_natCast, ← zpow_mul, mul_comm, zeta_eq1 (by omega)]; exact hd
   have hcase_b1 : zeta N ^ b = 1 → U1S (fourZeta N a b) := fun h1 => u1s_pos (by
     rw [show fourZeta N a b = fourZeta N b a by simp only [fourZeta]; ring]
     exact case_linear_pos hN (by rwa [Int.gcd_comm]) 0 (Or.inl rfl)
       (by simpa using (zeta_eq1 (by omega) b).mp h1))
-  have hM_div : ∀ (c : ℤ) (d : ℕ), 0 < d → Int.gcd c N ∣ d → N ≤ d * (N / Int.gcd c N) :=
-    fun c d hd h => by
-      have := Nat.le_of_dvd hd h
-      nlinarith [Nat.mul_div_cancel' (Int.natCast_dvd_natCast.mp (Int.gcd_dvd_right c N))]
-  have hneg_conj : ∀ k : ℤ, Int.gcd k N = 1 →
-      2 * cN N (k * a : ℤ) + 2 * cN N (k * b : ℤ) < -(1 + 4 * Real.cos (2 * π / 7)) →
-      U1S (fourZeta N a b) := fun k hk hlt => Or.inr
-    ⟨_, fourZeta_conj (by omega : 0 < N) a b k hk, Complex.ofReal_im _,
-      by simp only [Complex.ofReal_re]; exact lt_of_lt_of_le (by linarith) (neg_le_abs _),
-      Or.inr (by simp only [Complex.ofReal_re]; exact lt_of_lt_of_le (by linarith) (neg_le_abs _))⟩
   have hcase_0_2 : (N : ℤ) ∣ 2 * b → U1S (fourZeta N a b) := fun h2b => by
-    rcases sq_eq_one_iff.mp (hzpow_eq1 2 b (by simpa using h2b)) with h1 | hm1
+    rcases sq_eq_one_iff.mp (jac_zpow_one 2 b (by simpa using h2b) (by omega)) with h1 | hm1
     · exact hcase_b1 h1
     · have hM_ge : 116 ≤ N / Int.gcd a N := by
-        have := hM_div a 2 (by norm_num) (gcd_dvd_mul hab h2b); omega
+        have := jac_div_ge a 2 (by norm_num) (gcd_dvd_mul hab h2b); omega
       obtain ⟨k, δ, hk_cop, hδ, hcos_a, _⟩ :=
         ex_near_half (by omega : 1 ≤ N) a (Or.inl ⟨rfl, hM_ge⟩)
       have hcos_b := two_cos_zeta (by omega : 0 < N) (x := k * b) (c := -2)
         (by rw [zpow_neg, zeta_mul_neg1 (by omega) hm1 hk_cop]; norm_num)
-      refine hneg_conj k hk_cop ?_; rw [hcos_a, cN, hcos_b]
+      refine jac_neg_conj (by omega) hk_cop ?_; rw [hcos_a, cN, hcos_b]
       have := cos_lb δ; have hpi_hi := Real.pi_lt_d4
       have : δ ^ 2 ≤ (0.29 : ℝ) ^ 2 := sq_of_abs (by norm_num) (hδ.trans (by linarith))
       linarith [cos7_lt]
@@ -947,14 +949,14 @@ private lemma small_vector_reduced {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (
     by_cases h1 : zeta N ^ b = 1
     · exact hcase_b1 h1
     · have hM_ge : 77 ≤ N / Int.gcd a N := by
-        have := hM_div a 3 (by norm_num) (gcd_dvd_mul hab h3b); omega
+        have := jac_div_ge a 3 (by norm_num) (gcd_dvd_mul hab h3b); omega
       obtain ⟨k, δ, hk_cop, hδ, hcos_a, _⟩ :=
         ex_near_half (by omega : 1 ≤ N) a (Or.inr ⟨rfl, hM_ge⟩)
-      obtain ⟨hq0, hinv0⟩ := cube_root_props (hzpow_eq1 3 b (by simpa using h3b)) h1
-      obtain ⟨hqk, hinvk⟩ := cube_root_props (hzpow_eq1 3 (k * b)
-        (by rw [show ((3 : ℕ) : ℤ) * (k * b) = k * (3 * b) by norm_num; ring]
-            exact dvd_mul_of_dvd_right h3b k)) (fun hkb1 => h1 ((zeta_eq1 (by omega) b).mpr
-        (dvd_of_gcd_one_dvd_mul hk_cop ((zeta_eq1 (by omega) _).mp hkb1))))
+      obtain ⟨hq0, hinv0⟩ := cube_root_props (jac_zpow_one 3 b (by simpa using h3b) (by omega)) h1
+      obtain ⟨hqk, hinvk⟩ := cube_root_props (jac_zpow_one 3 (k * b) (by
+        rw [show ((3 : ℕ) : ℤ) * (k * b) = k * (3 * b) by norm_num; ring]
+        exact dvd_mul_of_dvd_right h3b k) (by omega)) (fun hk1 => h1 ((zeta_eq1 (by omega) b).mpr
+        (dvd_of_gcd_one_dvd_mul hk_cop ((zeta_eq1 (by omega) _).mp hk1))))
       have hcos_b := two_cos_zeta (by omega : 0 < N) (x := k * b) (c := -1)
         (by rw [zpow_neg, hinvk]; push_cast; linear_combination hqk)
       refine Or.inr ⟨_, fourZeta_conj (by omega : 0 < N) a b k hk_cop, Complex.ofReal_im _, ?_,
@@ -967,7 +969,8 @@ private lemma small_vector_reduced {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (
           simp only [fourZeta]; rw [zpow_neg (zeta N) b, hinv0]; linear_combination hq0]
         exact numRoots_two_le (hz.zpow a) (hz.zpow (-a))
   · rcases sq_eq_one_iff.mp (show ((zeta N ^ b) ^ 2) ^ 2 = 1 by
-        rw [← pow_mul]; exact hzpow_eq1 4 b (by simpa [dvd_neg] using hlam_d)) with h2 | hm2
+        rw [← pow_mul]; exact jac_zpow_one 4 b (by simpa [dvd_neg] using hlam_d)
+          (by omega)) with h2 | hm2
     · exact hcase_0_2 ((zeta_eq1 (by omega) (2 * b)).mp
         (by rwa [mul_comm, zpow_mul, zpow_two, ← sq]))
     · left; have hinv : zeta N ^ (-b) = -zeta N ^ b := mul_left_cancel₀
@@ -976,8 +979,8 @@ private lemma small_vector_reduced {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (
       rw [show fourZeta N a b = zeta N ^ a + zeta N ^ (-a) by simp only [fourZeta, hinv]; ring]
       exact numRoots_two_le (hz.zpow a) (hz.zpow (-a))
   · exact u1s_pos (case_0_5 hN h330 h390 hab (by simpa [dvd_neg] using hlam_d))
-  · rcases sq_eq_one_iff.mp (hzpow_eq1 2 (a - b) (by
-        simpa [show 2 * a - 2 * b = 2 * (a - b) by ring] using hlam_d)) with h1 | hm1
+  · rcases sq_eq_one_iff.mp (jac_zpow_one 2 (a - b) (by
+        simpa [show 2 * a - 2 * b = 2 * (a - b) by ring] using hlam_d) (by omega)) with h1 | hm1
     · exact u1s_pos (case_linear_pos hN hab 1 (Or.inr (Or.inl rfl))
         (by simpa using (zeta_eq1 (by omega) _).mp h1))
     · left; have ha_eq : zeta N ^ a = -zeta N ^ b := by
@@ -990,8 +993,8 @@ private lemma small_vector_reduced {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (
     · exact u1s_pos (case_linear_pos hN hab 1 (Or.inr (Or.inl rfl))
         (by simpa using (zeta_eq1 (by omega) _).mp h1))
     · left; set w := zeta N ^ (a - b)
-      obtain ⟨hq, hinv⟩ := cube_root_props (hzpow_eq1 3 (a - b) (by
-        simpa [show 3 * a - 3 * b = 3 * (a - b) by ring] using hlam_d)) h1
+      obtain ⟨hq, hinv⟩ := cube_root_props (jac_zpow_one 3 (a - b) (by
+        simpa [show 3 * a - 3 * b = 3 * (a - b) by ring] using hlam_d) (by omega)) h1
       have ha_eq : zeta N ^ a = w * zeta N ^ b := by
         simp only [w, ← zpow_add₀ (zeta_ne_zero N), sub_add_cancel]
       rw [show fourZeta N a b = (-(w ^ 2) * zeta N ^ b) + (-w * zeta N ^ (-b)) by
@@ -999,8 +1002,8 @@ private lemma small_vector_reduced {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (
         linear_combination (zeta N ^ b + zeta N ^ (-b)) * hq]
       exact numRoots_two_le (((hz.zpow (a - b)).pow 2).neg.mul (hz.zpow b))
         ((hz.zpow (a - b)).neg.mul (hz.zpow (-b)))
-  · rcases sq_eq_one_iff.mp (hzpow_eq1 2 (a - 2 * b) (by
-        simpa [show 2 * a - 4 * b = 2 * (a - 2 * b) by ring] using hlam_d)) with h1 | hm1
+  · rcases sq_eq_one_iff.mp (jac_zpow_one 2 (a - 2 * b) (by
+        simpa [show 2 * a - 4 * b = 2 * (a - 2 * b) by ring] using hlam_d) (by omega)) with h1 | hm1
     · exact u1s_pos (case_linear_pos hN hab 2 (Or.inr (Or.inr rfl))
         ((zeta_eq1 (by omega) _).mp h1))
     · have hM_ge : 116 ≤ N / Int.gcd b N := by
@@ -1011,7 +1014,7 @@ private lemma small_vector_reduced {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (
           hp.not_dvd_one (hab ▸ (Int.gcd_eq_natAbs_gcd_natAbs a b ▸ Nat.dvd_gcd
             (Int.natCast_dvd.mp hpa) (Int.natCast_dvd.mp
               ((Int.natCast_dvd_natCast.mpr hp1).trans (Int.gcd_dvd_left b N)))))
-        have := hM_div b 2 (by norm_num) (Int.natCast_dvd_natCast.mp
+        have := jac_div_ge b 2 (by norm_num) (Int.natCast_dvd_natCast.mp
           (dvd_of_gcd_one_dvd_mul hcop (by simpa [mul_comm] using h2a))); omega
       obtain ⟨k, δ, hk_cop, hδ, hcos_b, hcos_2b⟩ :=
         ex_near_half (by omega : 1 ≤ N) b (Or.inl ⟨rfl, hM_ge⟩)
@@ -1023,12 +1026,10 @@ private lemma small_vector_reduced {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (
         two_cos_zeta (by omega : 0 < N) (by
           rw [hka_rel, show zeta N ^ (-(k * a)) = -(zeta N ^ (-(2 * (k * b)))) by
               rw [zpow_neg, hka_rel, inv_neg, ← zpow_neg],
-            show -(zeta N ^ (2 * (k * b))) + -(zeta N ^ (-(2 * (k * b)))) =
-              -(zeta N ^ (2 * (k * b)) + zeta N ^ (-(2 * (k * b)))) by ring,
-            zeta_add_inv_eq_two_cos (by omega : 0 < N),
+            ← neg_add, zeta_add_inv_eq_two_cos (by omega : 0 < N),
             show Real.cos _ = Real.cos (2 * δ) from hcos_2b]
           simp only [Complex.ofReal_neg, Complex.ofReal_mul, Complex.ofReal_ofNat])
-      refine hneg_conj k hk_cop ?_; rw [hcos_a, hcos_b]; have hpi_hi := Real.pi_lt_d4
+      refine jac_neg_conj (by omega) hk_cop ?_; rw [hcos_a, hcos_b]; have hpi_hi := Real.pi_lt_d4
       have : δ ^ 2 ≤ (0.29 : ℝ) ^ 2 := sq_of_abs (by norm_num) (hδ.trans (by linarith))
       linarith [cos_lb δ, cos_lb (2 * δ), cos7_lt]
 /-- Strengthened **Theorem 4.2.6** yielding both 4-term and 5-term (`1 + β`) house bounds. -/
@@ -1037,7 +1038,7 @@ theorem theorem_useful1_strong {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (h390
     let β := zeta N ^ a + zeta N ^ (-a) + zeta N ^ b + zeta N ^ (-b)
     numRoots β ≤ 2 ∨ ∃ z ∈ (minpoly ℚ β).rootSet ℂ, z.im = 0 ∧ 4 * Real.cos (2 * π / 7) < |z.re| ∧
       (numRoots (1 + β) ≤ 2 ∨ 4 * Real.cos (2 * π / 7) < |1 + z.re|) := by
-  change U1S (fourZeta N a b)
+  change U1S (fourZeta N a b) -- fold `U1S` and `fourZeta` abbreviations
   rcases lattice_step_useful1 hN h330 h390 hab with hpos_l | ⟨⟨x, y⟩, hlam, hqpos, hqle, hgcd⟩
   · exact u1s_pos hpos_l
   · let sa : ℤ := if 0 ≤ x then 1 else -1; let sb : ℤ := if 0 ≤ y then 1 else -1
@@ -1100,7 +1101,7 @@ private lemma z60_rels : z60 ^ 30 = -1 ∧
   exact ⟨h30, by linear_combination (z60 ^ 11 + z60 ^ 3) * hphi,
     by linear_combination (z60 ^ 13 - z60 ^ 11 + z60 ^ 9 - z60 ^ 5 + 2 * z60 ^ 3 - z60) * hphi⟩
 private lemma z60_red {n : ℕ} (hn : 30 ≤ n) : z60 ^ n = -z60 ^ (n - 30) := by
-  rw [← neg_one_mul, ← z60_rels.1, ← pow_add, Nat.add_sub_of_le hn]
+  rw [← neg_one_mul, ← z60_rels.left, ← pow_add, Nat.add_sub_of_le hn]
 private lemma eta_z60 : etaVal = z60 ^ 5 + z60 ^ 3 + z60 ^ 51 := by
   simp only [etaVal, z60, zeta_dvd_pow (by norm_num : 0 < 12) (by norm_num : 0 < 60) (by norm_num),
     zeta_dvd_pow (by norm_num : 0 < 20) (by norm_num : 0 < 60) (by norm_num)]; norm_num [← pow_mul]
@@ -1112,7 +1113,7 @@ private lemma eta_inv : etaVal = z60 ^ (-5 : ℤ) + z60 ^ (-3 : ℤ) + z60 ^ (-5
     zeta_zpow_mod (show (-3 : ℤ) ≡ (57 : ℕ) [ZMOD 60] by decide),
     zeta_zpow_mod (show (-51 : ℤ) ≡ (9 : ℕ) [ZMOD 60] by decide), zpow_natCast, zpow_natCast,
     zpow_natCast, z60_red (n := 51) (by omega), z60_red (n := 55) (by omega),
-    z60_red (n := 57) (by omega)]; linear_combination z60_rels.2.1
+    z60_red (n := 57) (by omega)]; linear_combination z60_rels.right.left
 private lemma cycHom_eta {L : ℕ} [NeZero L] (h60 : 60 ∣ L) (u : (ZMod L)ˣ) :
     cycHom L u etaVal = ((c60 ((((u : ZMod L).val : ℤ) * 5 : ℤ) : ℝ) +
       c60 ((((u : ZMod L).val : ℤ) * 3 : ℤ) : ℝ) +
@@ -1139,8 +1140,8 @@ private lemma eta_cos : etaVal = ((c60 5 + c60 3 + c60 51 : ℝ) : ℂ) := by
   rw [hfix, h1] at h; simpa only [Nat.cast_one, one_mul, Int.cast_ofNat] using h
 private lemma eta_re_gt : (239 : ℝ) / 100 < etaVal.re ∧ etaVal.im = 0 := by
   refine ⟨?_, by rw [eta_cos, Complex.ofReal_im]⟩
-  rw [eta_cos, Complex.ofReal_re, c60, c60, c60, show 2 * π * 5 / 60 = π / 6 by ring,
-    show 2 * π * 3 / 60 = π / 10 by ring, show 2 * π * 51 / 60 = 2 * π - (π / 2 - π / 5) by ring,
+  rw [eta_cos, Complex.ofReal_re, c60, c60, c60, show 2 * π * 5 / 60 = π / 6 by ring]
+  rw [show 2 * π * 3 / 60 = π / 10 by ring, show 2 * π * 51 / 60 = 2 * π - (π / 2 - π / 5) by ring,
     Real.cos_two_pi_sub, Real.cos_pi_div_two_sub]
   have hlo := Real.pi_gt_d4; have hhi := Real.pi_lt_d4
   have := cos_lb (π / 6); have := cos_lb (π / 10); have := sin_lb (x := π / 5) (by positivity)
@@ -1179,10 +1180,9 @@ private lemma house_eq_cycHom60 {α β : ℂ} (hα : IsCyclotomicInt α) (u : (Z
 private lemma house_etaVal : house etaVal = ‖etaVal‖ := by
   refine le_antisymm ((house_le_iff eta_int.isAlgebraic).mpr fun z hz => ?_)
     (self_norm_le_house eta_int.isAlgebraic)
-  have hmem : etaVal ∈ Complex.cyclotomicIntermediateField 60 := by
-    rw [eta_z60]; exact add_mem (add_mem (pow_mem zeta_mem_cyclotomicIntermediateField _)
-      (pow_mem zeta_mem_cyclotomicIntermediateField _))
-      (pow_mem zeta_mem_cyclotomicIntermediateField _)
+  have hz60 := zeta_mem_cyclotomicIntermediateField (N := 60)
+  have hmem : etaVal ∈ Complex.cyclotomicIntermediateField 60 :=
+    eta_z60 ▸ add_mem (add_mem (pow_mem hz60 5) (pow_mem hz60 3)) (pow_mem hz60 51)
   obtain ⟨u, rfl⟩ := ex_cycHom hmem eta_int.isAlgebraic hz; set v : ℕ := (u : ZMod 60).val
   have hv_cop : Nat.gcd v 60 = 1 := (ZMod.val_coe_unit_coprime u).gcd_eq_one
   rw [cycHom_eta (L := 60) dvd_rfl u, Complex.norm_real, Real.norm_eq_abs]
@@ -1191,11 +1191,11 @@ private lemma house_etaVal : house etaVal = ‖etaVal‖ := by
     by decide
   have hm := List.all_eq_true.mp hdec v (List.mem_range.mpr (ZMod.val_lt _))
   simp only [hv_cop, bne_self_eq_false, Bool.false_or, Bool.and_eq_true, Bool.or_eq_true] at hm
-  have hm5 : |c60 (v * 5 : ℕ)| = |c60 5| := by simpa using abs_cos60 hm.1
+  have hm5 : |c60 (v * 5 : ℕ)| = |c60 5| := by simpa using abs_cos60 hm.left
   have hm39 : |c60 (v * 3 : ℕ)| + |c60 (v * 51 : ℕ)| = |c60 3| + |c60 51| := by
     have h951 : |c60 (9 : ℕ)| = |c60 51| := by
       simpa using (abs_cos60 (a := 51) (b := 9) (by decide)).symm
-    rcases hm.2 with ⟨h3, h51⟩ | ⟨h3, h51⟩ <;>
+    rcases hm.right with ⟨h3, h51⟩ | ⟨h3, h51⟩ <;>
       rw [abs_cos60 h3, abs_cos60 h51, h951] <;> simp [add_comm]
   have hp : 0 ≤ c60 5 ∧ 0 ≤ c60 3 ∧ 0 ≤ c60 51 :=
     ⟨Real.cos_nonneg_of_mem_Icc ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩,
@@ -1203,13 +1203,14 @@ private lemma house_etaVal : house etaVal = ‖etaVal‖ := by
       rw [c60, show 2 * π * 51 / 60 = 2 * π - 3 * π / 10 by ring, Real.cos_two_pi_sub]
       exact Real.cos_nonneg_of_mem_Icc ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩⟩
   have hnorm : ‖etaVal‖ = c60 5 + c60 3 + c60 51 := by
-    rw [norm_im0 eta_re_gt.2, eta_cos, Complex.ofReal_re, abs_of_nonneg (by linarith)]
+    rw [norm_im0 eta_re_gt.right, eta_cos, Complex.ofReal_re, abs_of_nonneg (by linarith)]
   have htri : |c60 (((v : ℤ) * 5 : ℤ) : ℝ) + c60 (((v : ℤ) * 3 : ℤ) : ℝ) +
       c60 (((v : ℤ) * 51 : ℤ) : ℝ)| ≤
       |c60 (v * 5 : ℕ)| + |c60 (v * 3 : ℕ)| + |c60 (v * 51 : ℕ)| := by
     push_cast; linarith [abs_add_le (c60 ((v : ℝ) * 5) + c60 ((v : ℝ) * 3)) (c60 ((v : ℝ) * 51)),
       abs_add_le (c60 ((v : ℝ) * 5)) (c60 ((v : ℝ) * 3))]
-  rw [hnorm]; linarith [abs_of_nonneg hp.1, abs_of_nonneg hp.2.1, abs_of_nonneg hp.2.2]
+  rw [hnorm]; linarith [abs_of_nonneg hp.left, abs_of_nonneg hp.right.left,
+    abs_of_nonneg hp.right.right]
 private lemma house_z60 : house (z60 + z60 ^ (-1 : ℤ)) = 2 * Real.cos (2 * π / 60) := by
   have hz := isRootOfUnity_zeta (by norm_num : 0 < 60)
   have hint : IsCyclotomicInt (z60 + z60 ^ (-1 : ℤ)) := (cycRoot hz).add (cycRoot (hz.zpow (-1)))
@@ -1347,7 +1348,7 @@ private lemma eta_special_cases {A r : ℕ} (hr_lt : r < A)
       rw [c60, show 2 * π * 5 / 60 = π / 6 by ring, Real.cos_pi_div_six]
       linarith [(Real.sqrt_lt' (by norm_num)).mpr (by norm_num : (3 : ℝ) < 1.74 ^ 2)]
     have hle' := (le_abs_self _).trans hle; push_cast at hle'; rw [mul_one] at hle'
-    linarith [eta_re_gt.1, cos7_lt]
+    linarith [eta_re_gt.left, cos7_lt]
   · right; right; have hle := eta_conj (N := 60) (by norm_num) 23 47 (by decide)
     rw [cosN_mod (by norm_num : 0 < 60) (show (47 * 23 : ℤ) ≡ 1 [ZMOD 60] by decide),
       c60_eq (x := 47 * 5) (y := 5) (Or.inr (by decide)),
@@ -1357,7 +1358,7 @@ private lemma eta_special_cases {A r : ℕ} (hr_lt : r < A)
       rw [c60, show 2 * π * 51 / 60 = 2 * π - (π / 2 - π / 5) by ring, Real.cos_two_pi_sub,
         Real.cos_pi_div_two_sub]; linarith [Real.sin_le (by positivity : (0 : ℝ) ≤ π / 5)]
     have hle' := (le_abs_self _).trans hle; push_cast at hle'; rw [mul_one] at hle'
-    linarith [eta_re_gt.1, cos7_lt]
+    linarith [eta_re_gt.left, cos7_lt]
   · left; refine hconj_z60 13 (by decide) _ ?_
     rw [add_assoc, hz_sum 60 29 31 (by norm_num) dvd_rfl (by decide),
       hz_sum 60 13 47 (by norm_num) dvd_rfl (by decide), eta_z60]; norm_num
@@ -1422,18 +1423,18 @@ theorem lemma_etacase {N : ℕ} (hN : 1 ≤ N) (a : ℤ) (haN : Int.gcd a N = 1)
           div_le_div_iff₀ (by positivity) (by norm_num)]; nlinarith [Real.pi_pos]
       rcases hcs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
       · rw [show c60 (1 * 5 : ℤ) + c60 (1 * 3 : ℤ) + c60 (1 * 51 : ℤ) = etaVal.re by
-            rw [eta_cos, Complex.ofReal_re]; norm_num,
-          show 2 * π * (b : ℝ) / N = π * (2 * (b : ℝ) - ((0 : ℤ) : ℝ) * N) / N by
+            rw [eta_cos, Complex.ofReal_re]; norm_num] at hle
+        rw [show 2 * π * (b : ℝ) / N = π * (2 * (b : ℝ) - ((0 : ℤ) : ℝ) * N) / N by
             push_cast; ring] at hle
-        linarith [eta_re_gt.1, cos7_lt, (le_abs_self _).trans hle]
+        linarith [eta_re_gt.left, cos7_lt, (le_abs_self _).trans hle]
       · rw [c60_neg (x := 29 * 5) (y := 5) (Or.inr (by decide)),
           c60_neg (x := 29 * 3) (y := 3) (Or.inr (by decide)),
-          c60_neg (x := 29 * 51) (y := 51) (Or.inr (by decide)),
+          c60_neg (x := 29 * 51) (y := 51) (Or.inr (by decide)), -- negate etaVal.re
           show -c60 (5 : ℤ) + -c60 (3 : ℤ) + -c60 (51 : ℤ) = -etaVal.re by
-            rw [eta_cos, Complex.ofReal_re]; norm_num; ring,
+            rw [eta_cos, Complex.ofReal_re]; norm_num; ring, -- shift s = 1 angle
           show 2 * π * (b : ℝ) / N = π * (2 * (b : ℝ) - ((1 : ℤ) : ℝ) * N) / N + π by
             push_cast; field_simp [(by positivity : (N : ℝ) ≠ 0)]; ring, Real.cos_add_pi] at hle
-        linarith [eta_re_gt.1, cos7_lt, (neg_le_abs _).trans hle]
+        linarith [eta_re_gt.left, cos7_lt, (neg_le_abs _).trans hle]
   let r : ℕ := (a % (A : ℤ)).toNat
   have hr_mod : (r : ℤ) = a % (A : ℤ) := Int.toNat_of_nonneg (Int.emod_nonneg a (by omega))
   have hr_lt : r < A := by have := Int.emod_lt_of_pos a (by omega : (0 : ℤ) < A); omega

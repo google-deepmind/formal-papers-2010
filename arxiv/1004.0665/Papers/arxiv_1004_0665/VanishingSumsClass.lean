@@ -188,6 +188,7 @@ theorem printed_pooSum8b_not_minimal :
       ![zeta 6, zeta 6 ^ 5, zeta 30 ^ 4, zeta 30 ^ 10, zeta 30 ^ 11, zeta 30 ^ 17,
         zeta 30 ^ 23, zeta 30 ^ 24] i = 0 := by
     rw [Finset.sum_pair (by decide)]
+    -- Evaluate the 8-tuple entries at indices 1 and 3.
     change zeta 6 ^ 5 + zeta 30 ^ 10 = 0
     have h1 : zeta 6 ^ 5 = zeta 30 ^ 25 := by
       simpa using zeta_pow_eq_zeta_mul (d := 6) (k := 5) (a := 5) (by norm_num) (by norm_num)
@@ -215,6 +216,7 @@ theorem printed_pooSum8c_not_minimal :
       ![zeta 6, zeta 6 ^ 5, zeta 30, zeta 30 ^ 2, zeta 30 ^ 12, zeta 30 ^ 13,
         zeta 30 ^ 19, zeta 30 ^ 20] i = 0 := by
     rw [Finset.sum_pair (by decide)]
+    -- Evaluate the 8-tuple entries at indices 0 and 7.
     change zeta 6 + zeta 30 ^ 20 = 0
     have h1 : zeta 6 = zeta 30 ^ 5 :=
       zeta_eq_zeta_mul_pow (d := 6) (k := 5) (by norm_num) (by norm_num)
@@ -576,6 +578,388 @@ private lemma sevenCosetSplit_eq_pooSum10 {n : ℕ} {ξ : Fin n → ℂ} (hn : n
 
 /-! ### 4. Theorem 4.1.2 (`theorem_poo`): even primitive sums of length $\le 10$ -/
 
+private abbrev vscFiber {n : ℕ} (r : Fin n → Fin 7) (a : Fin 7) : Finset (Fin n) :=
+  Finset.univ.filter fun i => r i = a
+
+private lemma vsc_shift_erase_fin7 (a₁ : Fin 7) :
+    ((Finset.univ.erase a₁).val.map fun a : Fin 7 => zeta 7 ^ (-a₁).val * zeta 7 ^ a.val) =
+      (Finset.univ.erase (0 : Fin 7)).val.map fun b : Fin 7 => zeta 7 ^ b.val := by
+  let e : Fin 7 ≃ Fin 7 := Equiv.addLeft (-a₁)
+  have he_apply : ∀ a : Fin 7, e a = -a₁ + a := fun _ => rfl
+  have him : (Finset.univ.erase a₁).image e = Finset.univ.erase (0 : Fin 7) := by
+    ext b; simp only [Finset.mem_image, Finset.mem_erase, Finset.mem_univ, and_true, he_apply]
+    constructor
+    · rintro ⟨a, ha, rfl⟩; intro h0
+      exact ha (by have := congr_arg (a₁ + ·) h0; simpa using this)
+    · intro hb; refine ⟨a₁ + b, ?_, by abel⟩
+      intro h; exact hb (by have := congr_arg (-a₁ + ·) h; simpa using this)
+  rw [← him, Finset.image_val_of_injOn (fun _ _ _ _ h => e.injective h), Multiset.map_map]
+  apply Multiset.map_congr rfl; intro a _
+  dsimp only [Function.comp_def]; rw [he_apply]
+  exact fin_pow_shift a (-a₁)
+
+private lemma vsc_univ_fin7_cons (a₁ : Fin 7) :
+    (Finset.univ : Finset (Fin 7)).val = a₁ ::ₘ (Finset.univ.erase a₁).val := by
+  have h1 : Finset.univ = insert a₁ (Finset.univ.erase a₁) :=
+    (Finset.insert_erase (Finset.mem_univ a₁)).symm
+  conv_lhs => rw [h1]
+  exact Finset.insert_val_of_notMem (Finset.notMem_erase a₁ _)
+
+private lemma vsc_classify_seven_fiber {n : ℕ} {η : Fin n → ℂ} {r : Fin n → Fin 7}
+    {w : Fin n → ℂ} (hη_min : rootsOfUnity.IsMinimalVanishingRootSum η)
+    (hspec : ∀ i, w i ^ 30 = 1 ∧ η i = zeta 7 ^ (r i).val * w i)
+    (hfull : ∀ a : Fin 7, (vscFiber r a).Nonempty)
+    (heq : ∀ a b : Fin 7, ∑ i ∈ vscFiber r a, w i = ∑ i ∈ vscFiber r b, w i)
+    (hcard_le4 : ∀ a : Fin 7, (vscFiber r a).card ≤ 4)
+    {a₀ : Fin 7} {i₀ : Fin n} (hi₀_eq : vscFiber r a₀ = {i₀}) :
+    ∀ a : Fin 7,
+      ((vscFiber r a).card = 1 ∧ (vscFiber r a).val.map (fun i => (w i₀)⁻¹ * w i) = {1}) ∨
+      ((vscFiber r a).card = 2 ∧
+        (vscFiber r a).val.map (fun i => (w i₀)⁻¹ * w i) = {zeta 6, zeta 6 ^ 5}) ∨
+      ((vscFiber r a).card = 4 ∧ (vscFiber r a).val.map (fun i => (w i₀)⁻¹ * w i) =
+        {-(zeta 5), -(zeta 5 ^ 2), -(zeta 5 ^ 3), -(zeta 5 ^ 4)}) := by
+  let α := w i₀
+  have hα_pow : α ^ 30 = 1 := (hspec i₀).left
+  have hα_root : IsRootOfUnity α := isRootOfUnity_iff.mpr ⟨30, by norm_num, hα_pow⟩
+  have hno_van : ∀ (a : Fin 7) (s : Finset (Fin n)), s ⊆ vscFiber r a → s.Nonempty →
+      ∑ i ∈ s, w i ≠ 0 := by
+    intro a s hs hs_ne h0
+    have hη0 : ∑ i ∈ s, η i = 0 := by
+      have : ∑ i ∈ s, η i = zeta 7 ^ a.val * ∑ i ∈ s, w i := by
+        rw [Finset.mul_sum]; apply Finset.sum_congr rfl; intro i hi
+        rw [(hspec i).right, (Finset.mem_filter.mp (hs hi)).right]
+      rw [this, h0, mul_zero]
+    have huniv := hη_min.eq_univ_of_sum_eq_zero hs_ne hη0
+    obtain ⟨b, hba⟩ : ∃ b : Fin 7, b ≠ a := by
+      fin_cases a
+      · exact ⟨1, by decide⟩
+      · exact ⟨0, by decide⟩
+      · exact ⟨0, by decide⟩
+      · exact ⟨0, by decide⟩
+      · exact ⟨0, by decide⟩
+      · exact ⟨0, by decide⟩
+      · exact ⟨0, by decide⟩
+    obtain ⟨j, hj⟩ := hfull b
+    have hjs : j ∈ s := by rw [huniv]; exact Finset.mem_univ j
+    exact hba ((Finset.mem_filter.mp hj).right.symm.trans (Finset.mem_filter.mp (hs hjs)).right)
+  intro a
+  let e : Fin (vscFiber r a).card ≃ { i : Fin n // i ∈ vscFiber r a } :=
+    (vscFiber r a).equivFin.symm
+  let wa : Fin (vscFiber r a).card → ℂ := fun j => α⁻¹ * w (e j).val
+  have hwa_pow : ∀ j, wa j ^ 30 = 1 := fun j => by
+    rw [mul_pow, inv_pow, hα_pow, inv_one, one_mul]; exact (hspec (e j).val).left
+  have hwa_sum : ∑ j, wa j = 1 := by
+    have hα_sum : ∑ i ∈ vscFiber r a, α⁻¹ * w i = 1 := by
+      have heq_a : ∑ i ∈ vscFiber r a, w i = ∑ i ∈ vscFiber r a₀, w i := heq a a₀
+      rw [← Finset.mul_sum, heq_a, hi₀_eq, Finset.sum_singleton]
+      exact inv_mul_cancel₀ hα_root.ne_zero
+    rw [← hα_sum]
+    refine Finset.sum_bij (fun j _ => (e j).val) (fun j _ => (e j).property)
+      (fun j₁ _ j₂ _ h => e.injective (Subtype.ext h))
+      (fun i hi => ⟨e.symm ⟨i, hi⟩, Finset.mem_univ _, by simp⟩) (fun _ _ => rfl)
+  have hwa_novan : ∀ s : Finset (Fin (vscFiber r a).card), s.Nonempty → ∑ j ∈ s, wa j ≠ 0 := by
+    intro s hs h0
+    let s' : Finset (Fin n) := s.image (fun j => (e j).val)
+    have hs'_sub : s' ⊆ vscFiber r a := fun i hi => by
+      rcases Finset.mem_image.mp hi with ⟨j, _, rfl⟩; exact (e j).property
+    have hs'_sum : ∑ i ∈ s', w i = 0 := by
+      have h1 : α⁻¹ * ∑ i ∈ s', w i = 0 := by
+        rw [Finset.mul_sum, Finset.sum_image (fun j₁ _ j₂ _ h => e.injective (Subtype.ext h))]
+        exact h0
+      exact (mul_eq_zero.mp h1).resolve_left (inv_ne_zero hα_root.ne_zero)
+    exact hno_van a s' hs'_sub (hs.image _) hs'_sum
+  have hval_eq : (vscFiber r a).val.map (fun i => α⁻¹ * w i) = Finset.univ.val.map wa := by
+    have he_val : Finset.univ.val.map (fun j => (e j).val) = (vscFiber r a).val := by
+      have h1 : Finset.univ.image (fun j => (e j).val) = vscFiber r a := by
+        ext i; simp only [Finset.mem_image, Finset.mem_univ, true_and]
+        exact ⟨fun ⟨j, hj⟩ => hj ▸ (e j).property, fun hi => ⟨e.symm ⟨i, hi⟩, by simp⟩⟩
+      conv_rhs => rw [← h1]
+      exact (Finset.image_val_of_injOn (fun j₁ _ j₂ _ h => e.injective (Subtype.ext h))).symm
+    rw [← he_val, Multiset.map_map]; rfl
+  rcases sum_pow_thirty_eq_one_cases (hcard_le4 a) hwa_pow hwa_sum hwa_novan with
+    ⟨hc1, h1⟩ | ⟨hc2, h2⟩ | ⟨hc4, h4⟩
+  · left; refine ⟨hc1, ?_⟩
+    rw [hval_eq]
+    have hwa1 : wa = fun _ => 1 := funext h1
+    rw [hwa1]
+    have hcard1 : (Finset.univ : Finset (Fin (vscFiber r a).card)).val.card = 1 := by simp [hc1]
+    obtain ⟨j, hj⟩ := Multiset.card_eq_one.mp hcard1
+    rw [hj, Multiset.map_singleton]
+  · right; left; exact ⟨hc2, hval_eq.trans h2⟩
+  · right; right; exact ⟨hc4, hval_eq.trans h4⟩
+
+private lemma vsc_seven_case_8a {n : ℕ} {η : Fin n → ℂ} {r : Fin n → Fin 7} {w : Fin n → ℂ}
+    {α : ℂ} (hα_root : IsRootOfUnity α)
+    (hpart_η : (Finset.univ : Finset (Fin n)).val.map (fun i => α⁻¹ * η i) =
+      (Finset.univ : Finset (Fin 7)).val.bind (fun a =>
+        ((vscFiber r a).val.map fun i => α⁻¹ * w i).map (fun z => zeta 7 ^ a.val * z)))
+    (hfiber_cls : ∀ a : Fin 7,
+      ((vscFiber r a).card = 1 ∧ (vscFiber r a).val.map (fun i => α⁻¹ * w i) = {1}) ∨
+      ((vscFiber r a).card = 2 ∧
+        (vscFiber r a).val.map (fun i => α⁻¹ * w i) = {zeta 6, zeta 6 ^ 5}) ∨
+      ((vscFiber r a).card = 4 ∧ (vscFiber r a).val.map (fun i => α⁻¹ * w i) =
+        {-(zeta 5), -(zeta 5 ^ 2), -(zeta 5 ^ 3), -(zeta 5 ^ 4)}))
+    (hD4_0 : (Finset.univ.filter fun a : Fin 7 => (vscFiber r a).card = 4).card = 0)
+    (hD2_1 : (Finset.univ.filter fun a : Fin 7 => (vscFiber r a).card = 2).card = 1) :
+    EqUpToRotPerm η pooSum8a := by
+  obtain ⟨a₁, ha₁_eq⟩ := Finset.card_eq_one.mp hD2_1
+  have hfiber_val : ∀ a : Fin 7,
+      ((vscFiber r a).val.map fun i => α⁻¹ * w i).map (fun z => zeta 7 ^ a.val * z) =
+        if a = a₁ then {zeta 7 ^ a.val * zeta 6, zeta 7 ^ a.val * zeta 6 ^ 5}
+        else {zeta 7 ^ a.val} := by
+    intro a
+    by_cases ha : a = a₁
+    · subst ha
+      have hmem2 : a ∈ Finset.univ.filter (fun b : Fin 7 => (vscFiber r b).card = 2) :=
+        ha₁_eq ▸ Finset.mem_singleton_self a
+      have hc2 : (vscFiber r a).card = 2 := (Finset.mem_filter.mp hmem2).right
+      have hcls := (hfiber_cls a).resolve_left (fun h => by omega) |>.resolve_right
+        (fun h => by omega)
+      rw [hcls.right]; simp
+    · have hnot2 : a ∉ Finset.univ.filter (fun b : Fin 7 => (vscFiber r b).card = 2) := by
+        rw [ha₁_eq]; simpa using ha
+      have hnot4 : a ∉ Finset.univ.filter (fun b : Fin 7 => (vscFiber r b).card = 4) := by
+        rw [Finset.card_eq_zero.mp hD4_0]; simp
+      have hc1 := (hfiber_cls a).resolve_right (fun h => by
+        rcases h with ⟨h2, _⟩ | ⟨h4, _⟩
+        · exact hnot2 (Finset.mem_filter.mpr ⟨Finset.mem_univ a, h2⟩)
+        · exact hnot4 (Finset.mem_filter.mpr ⟨Finset.mem_univ a, h4⟩))
+      rw [hc1.right]; simp [ha]
+  rw [Multiset.bind_congr (fun a _ => hfiber_val a), vsc_univ_fin7_cons a₁,
+    Multiset.cons_bind] at hpart_η
+  simp only [↓reduceIte] at hpart_η
+  have herase_bind : (Finset.univ.erase a₁).val.bind (fun a =>
+      if a = a₁ then {zeta 7 ^ a.val * zeta 6, zeta 7 ^ a.val * zeta 6 ^ 5}
+      else {zeta 7 ^ a.val}) = (Finset.univ.erase a₁).val.map (fun a => zeta 7 ^ a.val) := by
+    have hcon : (Finset.univ.erase a₁).val.bind (fun a =>
+        if a = a₁ then {zeta 7 ^ a.val * zeta 6, zeta 7 ^ a.val * zeta 6 ^ 5}
+        else {zeta 7 ^ a.val}) =
+        (Finset.univ.erase a₁).val.bind (fun a => {zeta 7 ^ a.val}) := by
+      apply Multiset.bind_congr; intro a ha
+      have hne : a ≠ a₁ := (Finset.mem_erase.mp (show a ∈ Finset.univ.erase a₁ from ha)).left
+      simp [hne]
+    rw [hcon, Multiset.bind_singleton]
+  rw [herase_bind] at hpart_η
+  have hmul := congr_arg (Multiset.map (fun z : ℂ => zeta 7 ^ (-a₁).val * z)) hpart_η
+  simp only [Multiset.map_add, Multiset.map_map, Function.comp_def,
+    Multiset.insert_eq_cons, Multiset.map_cons, Multiset.map_singleton] at hmul
+  have ha1_zero : zeta 7 ^ (-a₁).val * zeta 7 ^ a₁.val = 1 := by
+    rw [fin_pow_shift, neg_add_cancel, Fin.val_zero, pow_zero]
+  simp only [← mul_assoc, ha1_zero, one_mul, vsc_shift_erase_fin7 a₁] at hmul
+  have herase0 : (Finset.univ.erase (0 : Fin 7)).val =
+      ↑([1, 2, 3, 4, 5, 6] : List (Fin 7)) := by decide
+  have hfin8 : (Finset.univ : Finset (Fin 8)).val =
+      ↑([0, 1, 2, 3, 4, 5, 6, 7] : List (Fin 8)) := by decide
+  refine eqUpToRotPerm_of_multiset
+    ((isRootOfUnity_zeta_pow 7 (by norm_num) (-a₁).val).mul hα_root.inv) ?_
+  have hpair : (zeta 6 ::ₘ {zeta 6 ^ 5} : Multiset ℂ) = ↑([zeta 6, zeta 6 ^ 5] : List ℂ) := rfl
+  rw [hmul, hpair, herase0, hfin8]
+  simp only [Multiset.map_coe, List.map_cons, List.map_nil, Fin.val_one, pow_one, Fin.val_two,
+    pooSum8a, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+  ext z
+  simp only [Multiset.count_add, Multiset.coe_count, List.count_cons, List.count_nil]
+  norm_num; ring
+
+private lemma vsc_seven_case_10a {n : ℕ} {η : Fin n → ℂ} {r : Fin n → Fin 7} {w : Fin n → ℂ}
+    {α : ℂ} (hα_root : IsRootOfUnity α)
+    (hpart_η : (Finset.univ : Finset (Fin n)).val.map (fun i => α⁻¹ * η i) =
+      (Finset.univ : Finset (Fin 7)).val.bind (fun a =>
+        ((vscFiber r a).val.map fun i => α⁻¹ * w i).map (fun z => zeta 7 ^ a.val * z)))
+    (hfiber_cls : ∀ a : Fin 7,
+      ((vscFiber r a).card = 1 ∧ (vscFiber r a).val.map (fun i => α⁻¹ * w i) = {1}) ∨
+      ((vscFiber r a).card = 2 ∧
+        (vscFiber r a).val.map (fun i => α⁻¹ * w i) = {zeta 6, zeta 6 ^ 5}) ∨
+      ((vscFiber r a).card = 4 ∧ (vscFiber r a).val.map (fun i => α⁻¹ * w i) =
+        {-(zeta 5), -(zeta 5 ^ 2), -(zeta 5 ^ 3), -(zeta 5 ^ 4)}))
+    (hD4_1 : (Finset.univ.filter fun a : Fin 7 => (vscFiber r a).card = 4).card = 1)
+    (hD2_0 : (Finset.univ.filter fun a : Fin 7 => (vscFiber r a).card = 2).card = 0) :
+    EqUpToRotPerm η pooSum10a := by
+  obtain ⟨a₁, ha₁_eq⟩ := Finset.card_eq_one.mp hD4_1
+  have hfiber_val : ∀ a : Fin 7,
+      ((vscFiber r a).val.map fun i => α⁻¹ * w i).map (fun z => zeta 7 ^ a.val * z) =
+        if a = a₁ then
+          {zeta 7 ^ a.val * -(zeta 5), zeta 7 ^ a.val * -(zeta 5 ^ 2),
+           zeta 7 ^ a.val * -(zeta 5 ^ 3), zeta 7 ^ a.val * -(zeta 5 ^ 4)}
+        else {zeta 7 ^ a.val} := by
+    intro a
+    by_cases ha : a = a₁
+    · subst ha
+      have hmem4 : a ∈ Finset.univ.filter (fun b : Fin 7 => (vscFiber r b).card = 4) :=
+        ha₁_eq ▸ Finset.mem_singleton_self a
+      have hc4 : (vscFiber r a).card = 4 := (Finset.mem_filter.mp hmem4).right
+      have hcls := (hfiber_cls a).resolve_left (fun h => by omega) |>.resolve_left
+        (fun h => by omega)
+      rw [hcls.right]; simp
+    · have hnot4 : a ∉ Finset.univ.filter (fun b : Fin 7 => (vscFiber r b).card = 4) := by
+        rw [ha₁_eq]; simpa using ha
+      have hnot2 : a ∉ Finset.univ.filter (fun b : Fin 7 => (vscFiber r b).card = 2) := by
+        rw [Finset.card_eq_zero.mp hD2_0]; simp
+      have hc1 := (hfiber_cls a).resolve_right (fun h => by
+        rcases h with ⟨h2, _⟩ | ⟨h4, _⟩
+        · exact hnot2 (Finset.mem_filter.mpr ⟨Finset.mem_univ a, h2⟩)
+        · exact hnot4 (Finset.mem_filter.mpr ⟨Finset.mem_univ a, h4⟩))
+      rw [hc1.right]; simp [ha]
+  rw [Multiset.bind_congr (fun a _ => hfiber_val a), vsc_univ_fin7_cons a₁,
+    Multiset.cons_bind] at hpart_η
+  simp only [↓reduceIte] at hpart_η
+  have herase_bind : (Finset.univ.erase a₁).val.bind (fun a =>
+      if a = a₁ then
+        {zeta 7 ^ a.val * -(zeta 5), zeta 7 ^ a.val * -(zeta 5 ^ 2),
+         zeta 7 ^ a.val * -(zeta 5 ^ 3), zeta 7 ^ a.val * -(zeta 5 ^ 4)}
+      else {zeta 7 ^ a.val}) =
+      (Finset.univ.erase a₁).val.map (fun a => zeta 7 ^ a.val) := by
+    have hcon : (Finset.univ.erase a₁).val.bind (fun a =>
+        if a = a₁ then
+          {zeta 7 ^ a.val * -(zeta 5), zeta 7 ^ a.val * -(zeta 5 ^ 2),
+           zeta 7 ^ a.val * -(zeta 5 ^ 3), zeta 7 ^ a.val * -(zeta 5 ^ 4)}
+        else {zeta 7 ^ a.val}) =
+        (Finset.univ.erase a₁).val.bind (fun a => {zeta 7 ^ a.val}) := by
+      apply Multiset.bind_congr; intro a ha
+      have hne : a ≠ a₁ := (Finset.mem_erase.mp (show a ∈ Finset.univ.erase a₁ from ha)).left
+      simp [hne]
+    rw [hcon, Multiset.bind_singleton]
+  rw [herase_bind] at hpart_η
+  have hmul := congr_arg (Multiset.map (fun z : ℂ => zeta 7 ^ (-a₁).val * z)) hpart_η
+  simp only [Multiset.map_add, Multiset.map_map, Function.comp_def,
+    Multiset.insert_eq_cons, Multiset.map_cons, Multiset.map_singleton] at hmul
+  have ha1_zero : zeta 7 ^ (-a₁).val * zeta 7 ^ a₁.val = 1 := by
+    rw [fin_pow_shift, neg_add_cancel, Fin.val_zero, pow_zero]
+  have hneg_z5 : ∀ k : ℕ, -(zeta 5 ^ k) = zeta 10 ^ ((5 + 2 * k) % 10) := fun k => by
+    have hm1 : (-1 : ℂ) = zeta 10 ^ 5 := neg_one_eq_zeta_even 5 (by norm_num)
+    have hz5 : zeta 5 ^ k = zeta 10 ^ (2 * k) :=
+      zeta_pow_eq_zeta_mul (d := 5) (k := 2) (a := k) (by norm_num) (by norm_num)
+    calc -(zeta 5 ^ k) = (-1 : ℂ) * zeta 5 ^ k := by ring
+      _ = zeta 10 ^ 5 * zeta 10 ^ (2 * k) := by rw [hm1, hz5]
+      _ = zeta 10 ^ ((5 + 2 * k) % 10) := zeta_mul_zeta_pow
+  have hn1 : -(zeta 5) = zeta 10 ^ 7 := by simpa using hneg_z5 1
+  have hn2 : -(zeta 5 ^ 2) = zeta 10 ^ 9 := by simpa using hneg_z5 2
+  have hn3 : -(zeta 5 ^ 3) = zeta 10 := by simpa using hneg_z5 3
+  have hn4 : -(zeta 5 ^ 4) = zeta 10 ^ 3 := by simpa using hneg_z5 4
+  simp only [← mul_assoc, ha1_zero, one_mul, vsc_shift_erase_fin7 a₁, hn1, hn2, hn3, hn4] at hmul
+  have herase0 : (Finset.univ.erase (0 : Fin 7)).val =
+      ↑([1, 2, 3, 4, 5, 6] : List (Fin 7)) := by decide
+  have hfin10 : (Finset.univ : Finset (Fin 10)).val =
+      ↑([0, 1, 2, 3, 4, 5, 6, 7, 8, 9] : List (Fin 10)) := by decide
+  refine eqUpToRotPerm_of_multiset
+    ((isRootOfUnity_zeta_pow 7 (by norm_num) (-a₁).val).mul hα_root.inv) ?_
+  have hquad : (zeta 10 ^ 7 ::ₘ zeta 10 ^ 9 ::ₘ zeta 10 ::ₘ {zeta 10 ^ 3} : Multiset ℂ) =
+      ↑([zeta 10 ^ 7, zeta 10 ^ 9, zeta 10, zeta 10 ^ 3] : List ℂ) := rfl
+  rw [hmul, hquad, herase0, hfin10]
+  simp only [Multiset.map_coe, List.map_cons, List.map_nil, Fin.val_one, pow_one, Fin.val_two,
+    pooSum10a, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+  ext z
+  simp only [Multiset.count_add, Multiset.coe_count, List.count_cons, List.count_nil]
+  norm_num; ring
+
+private lemma vsc_seven_case_split {n : ℕ} {ξ : Fin n → ℂ} {ρ₀ α : ℂ} {r : Fin n → Fin 7}
+    {w : Fin n → ℂ} (hρ₀ : IsRootOfUnity ρ₀) (hα_root : IsRootOfUnity α)
+    (hpart_η : (Finset.univ : Finset (Fin n)).val.map (fun i => α⁻¹ * (ρ₀ * ξ i)) =
+      (Finset.univ : Finset (Fin 7)).val.bind (fun a =>
+        ((vscFiber r a).val.map fun i => α⁻¹ * w i).map (fun z => zeta 7 ^ a.val * z)))
+    (hfiber_cls : ∀ a : Fin 7,
+      ((vscFiber r a).card = 1 ∧ (vscFiber r a).val.map (fun i => α⁻¹ * w i) = {1}) ∨
+      ((vscFiber r a).card = 2 ∧
+        (vscFiber r a).val.map (fun i => α⁻¹ * w i) = {zeta 6, zeta 6 ^ 5}) ∨
+      ((vscFiber r a).card = 4 ∧ (vscFiber r a).val.map (fun i => α⁻¹ * w i) =
+        {-(zeta 5), -(zeta 5 ^ 2), -(zeta 5 ^ 3), -(zeta 5 ^ 4)}))
+    (hD4_0 : (Finset.univ.filter fun a : Fin 7 => (vscFiber r a).card = 4).card = 0) :
+    IsSevenCosetSplit ξ := by
+  let D2 : Finset (Fin 7) := Finset.univ.filter fun a => (vscFiber r a).card = 2
+  refine isSevenCosetSplit_iff.mpr ⟨D2, α⁻¹ * ρ₀, hα_root.inv.mul hρ₀, ?_⟩
+  have hlhs : (Finset.univ.val.map fun i => (α⁻¹ * ρ₀) * ξ i) =
+      (Finset.univ.val.map fun i => α⁻¹ * (ρ₀ * ξ i)) := by
+    apply Multiset.map_congr rfl; intro i _; ring
+  rw [hlhs, hpart_η]
+  have hfiber_val : ∀ a : Fin 7,
+      ((vscFiber r a).val.map fun i => α⁻¹ * w i).map (fun z => zeta 7 ^ a.val * z) =
+        if a ∈ D2 then {zeta 7 ^ a.val * zeta 6, zeta 7 ^ a.val * zeta 6 ^ 5}
+        else {zeta 7 ^ a.val} := by
+    intro a
+    by_cases ha : a ∈ D2
+    · have hc2 : (vscFiber r a).card = 2 := (Finset.mem_filter.mp ha).right
+      have hcls := (hfiber_cls a).resolve_left (fun h => by omega) |>.resolve_right
+        (fun h => by omega)
+      rw [hcls.right]; simp [ha]
+    · have hnot4 : a ∉ Finset.univ.filter (fun b : Fin 7 => (vscFiber r b).card = 4) := by
+        rw [Finset.card_eq_zero.mp hD4_0]; simp
+      have hc1 := (hfiber_cls a).resolve_right (fun h => by
+        rcases h with ⟨h2, _⟩ | ⟨h4, _⟩
+        · exact ha (Finset.mem_filter.mpr ⟨Finset.mem_univ a, h2⟩)
+        · exact hnot4 (Finset.mem_filter.mpr ⟨Finset.mem_univ a, h4⟩))
+      rw [hc1.right]; simp [ha]
+  rw [Multiset.bind_congr (fun a _ => hfiber_val a)]
+  have huniv_split : (Finset.univ : Finset (Fin 7)).val = D2.val + (Finset.univ \ D2).val := by
+    have h1 : D2.disjUnion (Finset.univ \ D2) Finset.disjoint_sdiff = Finset.univ := by ext a; simp
+    conv_lhs => rw [← h1]
+    exact Finset.disjUnion_val _ _ _
+  rw [huniv_split, Multiset.add_bind]
+  have hb1 : D2.val.bind (fun a => if a ∈ D2 then
+          {zeta 7 ^ a.val * zeta 6, zeta 7 ^ a.val * zeta 6 ^ 5}
+        else {zeta 7 ^ a.val}) =
+      (D2.val.map fun a => zeta 7 ^ a.val * zeta 6) +
+      (D2.val.map fun a => zeta 7 ^ a.val * zeta 6 ^ 5) := by
+    have hcon : D2.val.bind (fun a => if a ∈ D2 then
+            {zeta 7 ^ a.val * zeta 6, zeta 7 ^ a.val * zeta 6 ^ 5}
+          else {zeta 7 ^ a.val}) =
+        D2.val.bind (fun a => {zeta 7 ^ a.val * zeta 6} + {zeta 7 ^ a.val * zeta 6 ^ 5}) := by
+      apply Multiset.bind_congr; intro a ha
+      simp only [Finset.mem_def.mpr ha, ↓reduceIte]; rfl
+    rw [hcon, Multiset.bind_add, Multiset.bind_singleton, Multiset.bind_singleton]
+  have hb2 : (Finset.univ \ D2).val.bind (fun a => if a ∈ D2 then
+          {zeta 7 ^ a.val * zeta 6, zeta 7 ^ a.val * zeta 6 ^ 5}
+        else {zeta 7 ^ a.val}) =
+      (Finset.univ \ D2).val.map fun a => zeta 7 ^ a.val := by
+    have hcon : (Finset.univ \ D2).val.bind (fun a => if a ∈ D2 then
+            {zeta 7 ^ a.val * zeta 6, zeta 7 ^ a.val * zeta 6 ^ 5}
+          else {zeta 7 ^ a.val}) =
+        (Finset.univ \ D2).val.bind (fun a => {zeta 7 ^ a.val}) := by
+      apply Multiset.bind_congr; intro a ha
+      simp only [(Finset.mem_sdiff.mp (show a ∈ Finset.univ \ D2 from ha)).right, ↓reduceIte]
+    rw [hcon, Multiset.bind_singleton]
+  rw [hb1, hb2]
+
+private lemma vsc_single_seven_coset {n : ℕ} {ξ : Fin n → ℂ} {ρ₀ : ℂ} {r : Fin n → Fin 7}
+    {w : Fin n → ℂ} (hρ₀ : IsRootOfUnity ρ₀)
+    (hη_min : rootsOfUnity.IsMinimalVanishingRootSum (fun i => ρ₀ * ξ i))
+    (hn0 : 0 < n) (hn10 : n ≤ 10) (heven : Even n)
+    (hspec : ∀ i, w i ^ 30 = 1 ∧ ρ₀ * ξ i = zeta 7 ^ (r i).val * w i)
+    (hsingle : ∀ i j, r i = r j) :
+    (n = 2 ∧ EqUpToRotPerm ξ pooSum2) ∨
+    (n = 6 ∧ EqUpToRotPerm ξ pooSum6) ∨
+    (n = 8 ∧ (EqUpToRotPerm ξ pooSum8a ∨ IsFiveCosetSplit ξ)) ∨
+    (n = 10 ∧ (EqUpToRotPerm ξ pooSum10a ∨ IsSevenCosetSplit ξ)) := by
+  let r₀ := r ⟨0, hn0⟩
+  let ρ₁ : ℂ := (zeta 7 ^ r₀.val)⁻¹
+  have hρ₁ : IsRootOfUnity ρ₁ := (isRootOfUnity_zeta_pow 7 (by norm_num) _).inv
+  have hmin30 : rootsOfUnity.IsMinimalVanishingRootSum (fun i => ρ₁ * (ρ₀ * ξ i)) :=
+    hη_min.mul_left (isRootOfUnity_iff_isOfFinOrder.mp hρ₁)
+  have hpow30 : ∀ i, (ρ₁ * (ρ₀ * ξ i)) ^ 30 = 1 := fun i => by
+    have hr : r i = r₀ := hsingle i ⟨0, hn0⟩
+    have h1 : ρ₁ * (ρ₀ * ξ i) = w i := by
+      rw [(hspec i).right, hr, ← mul_assoc,
+        inv_mul_cancel₀ (pow_ne_zero _ (zeta_ne_zero 7)), one_mul]
+    rw [h1]; exact (hspec i).left
+  have hback' : ∀ {m : ℕ} {τ : Fin m → ℂ},
+      EqUpToRotPerm (fun i => ρ₁ * (ρ₀ * ξ i)) τ → EqUpToRotPerm ξ τ := by
+    intro m τ h
+    rcases eqUpToRotPerm_iff.mp h with ⟨ρ₂, σ, hρ₂, hσ⟩
+    exact eqUpToRotPerm_iff.mpr ⟨ρ₂ * (ρ₁ * ρ₀), σ, hρ₂.mul (hρ₁.mul hρ₀),
+      fun i => by rw [mul_assoc, mul_assoc]; exact hσ i⟩
+  rcases minimalVanishing_pow_thirty_cases hmin30 hpow30 hn0 hn10 with
+    ⟨hn2, h2⟩ | ⟨hn3, _⟩ | ⟨hn5, hn9, hsplit5⟩
+  · exact Or.inl ⟨hn2, hback' h2⟩
+  · rcases heven with ⟨k, hk⟩; omega
+  · have hsplit5_ξ : IsFiveCosetSplit ξ := by
+      rcases isFiveCosetSplit_iff.mp hsplit5 with ⟨D, ρ₂, hρ₂, hm⟩
+      refine isFiveCosetSplit_iff.mpr ⟨D, ρ₂ * (ρ₁ * ρ₀), hρ₂.mul (hρ₁.mul hρ₀), ?_⟩
+      convert hm using 1
+      apply Multiset.map_congr rfl; intro i _; ring
+    rcases heven with ⟨k, hk⟩
+    have h68 : n = 6 ∨ n = 8 := by omega
+    rcases h68 with hn6 | hn8
+    · exact Or.inr (Or.inl ⟨hn6, fiveCosetSplit_eq_pooSum6 hn6 hsplit5_ξ⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨hn8, Or.inr hsplit5_ξ⟩))
+
 /-- Structural form of Theorem 4.1.2 (`theorem_poo`) returning `IsFiveCosetSplit` (for $n = 8$)
 and `IsSevenCosetSplit` (for $n = 10$) directly for downstream pairing arguments in Lemma 4.1.3. -/
 theorem theorem_poo_coset {n : ℕ} {ξ : Fin n → ℂ}
@@ -585,7 +969,7 @@ theorem theorem_poo_coset {n : ℕ} {ξ : Fin n → ℂ}
     (n = 6 ∧ EqUpToRotPerm ξ pooSum6) ∨
     (n = 8 ∧ (EqUpToRotPerm ξ pooSum8a ∨ IsFiveCosetSplit ξ)) ∨
     (n = 10 ∧ (EqUpToRotPerm ξ pooSum10a ∨ IsSevenCosetSplit ξ)) := by
-  -- Step 1: Rotate by Mann's theorem so all entries are `primorial n`-th roots, hence 210th roots!
+  -- Step 1: Rotate by Mann's theorem so all entries are `primorial n`-th roots, hence 210th roots.
   obtain ⟨ρ₀, hρ₀_fin, _, hpow_prim⟩ := rootsOfUnity.exists_rotation_pow_primorial_eq_one hmin
   have hρ₀ : IsRootOfUnity ρ₀ := isRootOfUnity_iff_isOfFinOrder.mpr hρ₀_fin
   have hdiv210 : primorial n ∣ 210 := by
@@ -594,8 +978,7 @@ theorem theorem_poo_coset {n : ℕ} {ξ : Fin n → ℂ}
     rwa [h10] at hle
   let η : Fin n → ℂ := fun i => ρ₀ * ξ i
   have hη_min : rootsOfUnity.IsMinimalVanishingRootSum η := hmin.mul_left hρ₀_fin
-  have hη_210 : ∀ i, η i ^ 210 = 1 := by
-    intro i
+  have hη_210 : ∀ i, η i ^ 210 = 1 := fun i => by
     rcases hdiv210 with ⟨q, hq⟩
     rw [hq, pow_mul, hpow_prim i, one_pow]
   have hback : ∀ {m : ℕ} {τ : Fin m → ℂ}, EqUpToRotPerm η τ → EqUpToRotPerm ξ τ := by
@@ -606,428 +989,82 @@ theorem theorem_poo_coset {n : ℕ} {ξ : Fin n → ℂ}
   obtain ⟨r, w, hspec, hsingle | ⟨hfull, heq⟩⟩ :=
     minimalVanishing_prime_coset_descent (p := 7) (M := 30) (by decide) (by norm_num) (by decide)
       hη_min (by simpa using hη_210)
-  · -- Single 7-coset: rotate to 30th roots and apply `minimalVanishing_pow_thirty_cases`!
-    let r₀ := r ⟨0, hn0⟩
-    let ρ₁ : ℂ := (zeta 7 ^ r₀.val)⁻¹
-    have hρ₁ : IsRootOfUnity ρ₁ := (isRootOfUnity_zeta_pow 7 (by norm_num) _).inv
-    have hmin30 : rootsOfUnity.IsMinimalVanishingRootSum (fun i => ρ₁ * η i) :=
-      hη_min.mul_left (isRootOfUnity_iff_isOfFinOrder.mp hρ₁)
-    have hpow30 : ∀ i, (ρ₁ * η i) ^ 30 = 1 := by
-      intro i
-      have hr : r i = r₀ := hsingle i ⟨0, hn0⟩
-      have h1 : ρ₁ * η i = w i := by
-        rw [(hspec i).2, hr, ← mul_assoc, inv_mul_cancel₀ (pow_ne_zero _ (zeta_ne_zero 7)), one_mul]
-      rw [h1]; exact (hspec i).1
-    have hback' : ∀ {m : ℕ} {τ : Fin m → ℂ},
-        EqUpToRotPerm (fun i => ρ₁ * η i) τ → EqUpToRotPerm ξ τ := by
-      intro m τ h
-      rcases eqUpToRotPerm_iff.mp h with ⟨ρ₂, σ, hρ₂, hσ⟩
-      exact hback (eqUpToRotPerm_iff.mpr ⟨ρ₂ * ρ₁, σ, hρ₂.mul hρ₁,
-        fun i => by rw [mul_assoc]; exact hσ i⟩)
-    rcases minimalVanishing_pow_thirty_cases hmin30 hpow30 hn0 hn10 with
-      ⟨hn2, h2⟩ | ⟨hn3, _⟩ | ⟨hn5, hn9, hsplit5⟩
-    · exact Or.inl ⟨hn2, hback' h2⟩
-    · rcases heven with ⟨k, hk⟩; omega
-    · -- `5 ≤ n ≤ 9` and `Even n`, so `n = 6` or `n = 8`!
-      have hsplit5_ξ : IsFiveCosetSplit ξ := by
-        rcases isFiveCosetSplit_iff.mp hsplit5 with ⟨D, ρ₂, hρ₂, hm⟩
-        refine isFiveCosetSplit_iff.mpr ⟨D, ρ₂ * (ρ₁ * ρ₀), hρ₂.mul (hρ₁.mul hρ₀), ?_⟩
-        convert hm using 1
-        apply Multiset.map_congr rfl; intro i _; ring
-      rcases heven with ⟨k, hk⟩
-      have h68 : n = 6 ∨ n = 8 := by omega
-      rcases h68 with hn6 | hn8
-      · exact Or.inr (Or.inl ⟨hn6, fiveCosetSplit_eq_pooSum6 hn6 hsplit5_ξ⟩)
-      · exact Or.inr (Or.inr (Or.inl ⟨hn8, Or.inr hsplit5_ξ⟩))
-  · -- All 7 fibers nonempty and have equal nonzero sum!
-    let F : Fin 7 → Finset (Fin n) := fun a => Finset.univ.filter fun i => r i = a
-    have hcard_sum : ∑ a : Fin 7, (F a).card = n := by
+  · exact vsc_single_seven_coset hρ₀ hη_min hn0 hn10 heven hspec hsingle
+  · -- All 7 fibers nonempty and have equal nonzero sum.
+    have hcard_sum : ∑ a : Fin 7, (vscFiber r a).card = n := by
       have h1 := Finset.card_eq_sum_card_fiberwise (f := r) (s := Finset.univ) (t := Finset.univ)
         (fun _ _ => Finset.mem_univ _)
-      simpa [F] using h1.symm
-    have hcard_pos : ∀ a : Fin 7, 1 ≤ (F a).card := fun a => Finset.one_le_card.mpr (hfull a)
+      simpa [vscFiber] using h1.symm
+    have hcard_pos : ∀ a : Fin 7, 1 ≤ (vscFiber r a).card := fun a =>
+      Finset.one_le_card.mpr (hfull a)
     have hn7 : 7 ≤ n := by
       calc 7 = ∑ _a : Fin 7, 1 := by simp
-        _ ≤ ∑ a : Fin 7, (F a).card := Finset.sum_le_sum fun a _ => hcard_pos a
+        _ ≤ ∑ a : Fin 7, (vscFiber r a).card := Finset.sum_le_sum fun a _ => hcard_pos a
         _ = n := hcard_sum
-    have hcard_le4 : ∀ a : Fin 7, (F a).card ≤ 4 := by
-      intro a
-      have hrest : 6 ≤ ∑ b ∈ Finset.univ.erase a, (F b).card := by
+    have hcard_le4 : ∀ a : Fin 7, (vscFiber r a).card ≤ 4 := fun a => by
+      have hrest : 6 ≤ ∑ b ∈ Finset.univ.erase a, (vscFiber r b).card := by
         calc 6 = ∑ _b ∈ Finset.univ.erase a, 1 := by simp
-          _ ≤ ∑ b ∈ Finset.univ.erase a, (F b).card := Finset.sum_le_sum fun b _ => hcard_pos b
-      have htot := Finset.add_sum_erase Finset.univ (fun b => (F b).card) (Finset.mem_univ a)
+          _ ≤ ∑ b ∈ Finset.univ.erase a, (vscFiber r b).card :=
+              Finset.sum_le_sum fun b _ => hcard_pos b
+      have htot := Finset.add_sum_erase Finset.univ (fun b => (vscFiber r b).card)
+        (Finset.mem_univ a)
       omega
-    -- Some fiber has card 1 (since `7 * 2 = 14 > 10 ≥ n`)!
-    have hex1 : ∃ a₀ : Fin 7, (F a₀).card = 1 := by
-      by_contra hno
-      push Not at hno
-      have hge2 : ∀ a : Fin 7, 2 ≤ (F a).card := fun a => by
+    have hex1 : ∃ a₀ : Fin 7, (vscFiber r a₀).card = 1 := by
+      by_contra hno; push Not at hno
+      have hge2 : ∀ a : Fin 7, 2 ≤ (vscFiber r a).card := fun a => by
         have := hcard_pos a; have := hno a; omega
-      have h14 : 14 ≤ ∑ a : Fin 7, (F a).card := by
+      have h14 : 14 ≤ ∑ a : Fin 7, (vscFiber r a).card := by
         calc 14 = ∑ _a : Fin 7, 2 := by simp
-          _ ≤ ∑ a : Fin 7, (F a).card := Finset.sum_le_sum fun a _ => hge2 a
+          _ ≤ ∑ a : Fin 7, (vscFiber r a).card := Finset.sum_le_sum fun a _ => hge2 a
       omega
     rcases hex1 with ⟨a₀, ha₀⟩
     obtain ⟨i₀, hi₀_eq⟩ := Finset.card_eq_one.mp ha₀
     let α := w i₀
-    have hα_pow : α ^ 30 = 1 := (hspec i₀).1
-    have hα_root : IsRootOfUnity α := isRootOfUnity_iff.mpr ⟨30, by norm_num, hα_pow⟩
-    have hno_van : ∀ (a : Fin 7) (s : Finset (Fin n)), s ⊆ F a → s.Nonempty →
-        ∑ i ∈ s, w i ≠ 0 := by
-      intro a s hs hs_ne h0
-      have hη0 : ∑ i ∈ s, η i = 0 := by
-        have : ∑ i ∈ s, η i = zeta 7 ^ a.val * ∑ i ∈ s, w i := by
-          rw [Finset.mul_sum]; apply Finset.sum_congr rfl; intro i hi
-          rw [(hspec i).2, (Finset.mem_filter.mp (hs hi)).2]
-        rw [this, h0, mul_zero]
-      have huniv := hη_min.eq_univ_of_sum_eq_zero hs_ne hη0
-      obtain ⟨b, hba⟩ : ∃ b : Fin 7, b ≠ a := by
-        fin_cases a
-        · exact ⟨1, by decide⟩
-        · exact ⟨0, by decide⟩
-        · exact ⟨0, by decide⟩
-        · exact ⟨0, by decide⟩
-        · exact ⟨0, by decide⟩
-        · exact ⟨0, by decide⟩
-        · exact ⟨0, by decide⟩
-      obtain ⟨j, hj⟩ := hfull b
-      have hjs : j ∈ s := by rw [huniv]; exact Finset.mem_univ j
-      exact hba ((Finset.mem_filter.mp hj).2.symm.trans (Finset.mem_filter.mp (hs hjs)).2)
-    -- Classify every fiber `F a` using `sum_pow_thirty_eq_one_cases`!
-    have hfiber_cls : ∀ a : Fin 7,
-        ((F a).card = 1 ∧ (F a).val.map (fun i => α⁻¹ * w i) = {1}) ∨
-        ((F a).card = 2 ∧ (F a).val.map (fun i => α⁻¹ * w i) = {zeta 6, zeta 6 ^ 5}) ∨
-        ((F a).card = 4 ∧ (F a).val.map (fun i => α⁻¹ * w i) =
-          {-(zeta 5), -(zeta 5 ^ 2), -(zeta 5 ^ 3), -(zeta 5 ^ 4)}) := by
-      intro a
-      let e : Fin (F a).card ≃ { i : Fin n // i ∈ F a } := (F a).equivFin.symm
-      let wa : Fin (F a).card → ℂ := fun j => α⁻¹ * w (e j).1
-      have hwa_pow : ∀ j, wa j ^ 30 = 1 := fun j => by
-        rw [mul_pow, inv_pow, hα_pow, inv_one, one_mul]; exact (hspec (e j).1).1
-      have hwa_sum : ∑ j, wa j = 1 := by
-        have hα_sum : ∑ i ∈ F a, α⁻¹ * w i = 1 := by
-          have heq_a : ∑ i ∈ F a, w i = ∑ i ∈ F a₀, w i := heq a a₀
-          rw [← Finset.mul_sum, heq_a, hi₀_eq, Finset.sum_singleton]
-          exact inv_mul_cancel₀ hα_root.ne_zero
-        rw [← hα_sum]
-        refine Finset.sum_bij (fun j _ => (e j).1) (fun j _ => (e j).2)
-          (fun j₁ _ j₂ _ h => e.injective (Subtype.ext h))
-          (fun i hi => ⟨e.symm ⟨i, hi⟩, Finset.mem_univ _, by simp⟩) (fun _ _ => rfl)
-      have hwa_novan : ∀ s : Finset (Fin (F a).card), s.Nonempty → ∑ j ∈ s, wa j ≠ 0 := by
-        intro s hs h0
-        let s' : Finset (Fin n) := s.image (fun j => (e j).1)
-        have hs'_sub : s' ⊆ F a := fun i hi => by
-          rcases Finset.mem_image.mp hi with ⟨j, _, rfl⟩; exact (e j).2
-        have hs'_sum : ∑ i ∈ s', w i = 0 := by
-          have h1 : α⁻¹ * ∑ i ∈ s', w i = 0 := by
-            rw [Finset.mul_sum, Finset.sum_image (fun j₁ _ j₂ _ h => e.injective (Subtype.ext h))]
-            exact h0
-          exact (mul_eq_zero.mp h1).resolve_left (inv_ne_zero hα_root.ne_zero)
-        exact hno_van a s' hs'_sub (hs.image _) hs'_sum
-      have hval_eq : (F a).val.map (fun i => α⁻¹ * w i) = Finset.univ.val.map wa := by
-        have he_val : Finset.univ.val.map (fun j => (e j).1) = (F a).val := by
-          have h1 : Finset.univ.image (fun j => (e j).1) = F a := by
-            ext i; simp only [Finset.mem_image, Finset.mem_univ, true_and]
-            exact ⟨fun ⟨j, hj⟩ => hj ▸ (e j).2, fun hi => ⟨e.symm ⟨i, hi⟩, by simp⟩⟩
-          conv_rhs => rw [← h1]
-          exact (Finset.image_val_of_injOn (fun j₁ _ j₂ _ h => e.injective (Subtype.ext h))).symm
-        rw [← he_val, Multiset.map_map]; rfl
-      rcases sum_pow_thirty_eq_one_cases (hcard_le4 a) hwa_pow hwa_sum hwa_novan with
-        ⟨hc1, h1⟩ | ⟨hc2, h2⟩ | ⟨hc4, h4⟩
-      · left; refine ⟨hc1, ?_⟩
-        rw [hval_eq]
-        have hwa1 : wa = fun _ => 1 := funext h1
-        rw [hwa1]
-        have hcard1 : (Finset.univ : Finset (Fin (F a).card)).val.card = 1 := by
-          simp [hc1]
-        obtain ⟨j, hj⟩ := Multiset.card_eq_one.mp hcard1
-        rw [hj, Multiset.map_singleton]
-      · right; left; exact ⟨hc2, hval_eq.trans h2⟩
-      · right; right; exact ⟨hc4, hval_eq.trans h4⟩
-    -- Count fibers of sizes 2 and 4: `n = 7 + D2.card + 3 * D4.card`!
-    let D2 : Finset (Fin 7) := Finset.univ.filter fun a => (F a).card = 2
-    let D4 : Finset (Fin 7) := Finset.univ.filter fun a => (F a).card = 4
-    have hdisj24 : Disjoint D2 D4 := by
-      rw [Finset.disjoint_left]; intro a ha2 ha4
-      have h2 := (Finset.mem_filter.mp ha2).2
-      have h4 := (Finset.mem_filter.mp ha4).2
-      omega
+    have hα_root : IsRootOfUnity α := isRootOfUnity_iff.mpr ⟨30, by norm_num, (hspec i₀).left⟩
+    have hfiber_cls := vsc_classify_seven_fiber hη_min hspec hfull heq hcard_le4 hi₀_eq
+    set D2 : Finset (Fin 7) := Finset.univ.filter fun a => (vscFiber r a).card = 2
+    set D4 : Finset (Fin 7) := Finset.univ.filter fun a => (vscFiber r a).card = 4
     have hcard_eq : n = 7 + D2.card + 3 * D4.card := by
       rw [← hcard_sum]
-      have hterm : ∀ a : Fin 7, (F a).card =
-          1 + (if a ∈ D2 then 1 else 0) + (if a ∈ D4 then 3 else 0) := by
-        intro a
+      have hterm : ∀ a : Fin 7, (vscFiber r a).card =
+          1 + (if a ∈ D2 then 1 else 0) + (if a ∈ D4 then 3 else 0) := fun a => by
         rcases hfiber_cls a with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ <;> simp [D2, D4, h]
-      calc ∑ a : Fin 7, (F a).card
+      calc ∑ a : Fin 7, (vscFiber r a).card
           = ∑ a : Fin 7, (1 + (if a ∈ D2 then 1 else 0) + (if a ∈ D4 then 3 else 0)) :=
               Finset.sum_congr rfl fun a _ => hterm a
-        _ = 7 + D2.card + 3 * D4.card := by
-              simp [Finset.sum_add_distrib, mul_comm]
-    -- Partition `univ : Finset (Fin n)` by fibers `F a`:
+        _ = 7 + D2.card + 3 * D4.card := by simp [Finset.sum_add_distrib, mul_comm]
     have hpart_η : (Finset.univ : Finset (Fin n)).val.map (fun i => α⁻¹ * η i) =
         (Finset.univ : Finset (Fin 7)).val.bind (fun a =>
-          ((F a).val.map fun i => α⁻¹ * w i).map (fun z => zeta 7 ^ a.val * z)) := by
+          ((vscFiber r a).val.map fun i => α⁻¹ * w i).map (fun z => zeta 7 ^ a.val * z)) := by
       have hpart : (Finset.univ : Finset (Fin n)).val =
-          (Finset.univ : Finset (Fin 7)).val.bind (fun a => (F a).val) := by
-        have hbi : (Finset.univ : Finset (Fin n)) = Finset.univ.disjiUnion F (fun a _ b _ hab => by
-            change Disjoint (F a) (F b)
-            rw [Finset.disjoint_left]
-            intro i hia hib
-            exact hab ((Finset.mem_filter.mp hia).2.symm.trans (Finset.mem_filter.mp hib).2)) := by
-          ext i; simp [F]
+          (Finset.univ : Finset (Fin 7)).val.bind (fun a => (vscFiber r a).val) := by
+        have hbi : (Finset.univ : Finset (Fin n)) =
+            Finset.univ.disjiUnion (vscFiber r) (fun a _ b _ hab => by
+              -- Unfold `PairwiseDisjoint` into `Disjoint` on fibers.
+              change Disjoint (vscFiber r a) (vscFiber r b)
+              rw [Finset.disjoint_left]; intro i hia hib
+              exact hab ((Finset.mem_filter.mp hia).right.symm.trans
+                (Finset.mem_filter.mp hib).right)) := by
+          ext i; simp
         rw [hbi]; exact Finset.disjiUnion_val _ _ _
       rw [hpart, Multiset.map_bind]
-      apply Multiset.bind_congr; intro a _
-      rw [Multiset.map_map]
+      apply Multiset.bind_congr; intro a _; rw [Multiset.map_map]
       apply Multiset.map_congr rfl; intro i hi
-      have hria : r i = a := (Finset.mem_filter.mp (show i ∈ F a from hi)).2
-      dsimp only [Function.comp_def]
-      rw [(hspec i).2, hria]; ring
-    -- Since `7 ≤ n ≤ 10` and `Even n`, `n = 8` or `n = 10`!
+      have hria : r i = a := (Finset.mem_filter.mp (show i ∈ vscFiber r a from hi)).right
+      dsimp only [Function.comp_def]; rw [(hspec i).right, hria]; ring
     rcases heven with ⟨k, hk⟩
     have h810 : n = 8 ∨ n = 10 := by omega
     rcases h810 with hn8 | hn10'
-    · -- `n = 8` ⇒ `D4 = ∅`, `D2.card = 1`, giving `pooSum8a`!
-      have hD4_0 : D4.card = 0 := by omega
+    · have hD4_0 : D4.card = 0 := by omega
       have hD2_1 : D2.card = 1 := by omega
-      obtain ⟨a₁, ha₁_eq⟩ := Finset.card_eq_one.mp hD2_1
-      have hfiber_val : ∀ a : Fin 7,
-          ((F a).val.map fun i => α⁻¹ * w i).map (fun z => zeta 7 ^ a.val * z) =
-            if a = a₁ then {zeta 7 ^ a.val * zeta 6, zeta 7 ^ a.val * zeta 6 ^ 5}
-            else {zeta 7 ^ a.val} := by
-        intro a
-        by_cases ha : a = a₁
-        · subst ha
-          have hmem2 : a ∈ D2 := ha₁_eq ▸ Finset.mem_singleton_self a
-          have hc2 : (F a).card = 2 := (Finset.mem_filter.mp hmem2).2
-          have hcls := (hfiber_cls a).resolve_left (fun h => by omega) |>.resolve_right
-            (fun h => by omega)
-          rw [hcls.2]; simp
-        · have hnot2 : a ∉ D2 := by rw [ha₁_eq]; simpa using ha
-          have hnot4 : a ∉ D4 := by rw [Finset.card_eq_zero.mp hD4_0]; simp
-          have hc1 := (hfiber_cls a).resolve_right (fun h => by
-            rcases h with ⟨h2, _⟩ | ⟨h4, _⟩
-            · exact hnot2 (Finset.mem_filter.mpr ⟨Finset.mem_univ a, h2⟩)
-            · exact hnot4 (Finset.mem_filter.mpr ⟨Finset.mem_univ a, h4⟩))
-          rw [hc1.2]; simp [ha]
-      rw [Multiset.bind_congr (fun a _ => hfiber_val a)] at hpart_η
-      -- Rotate by `ζ_7^(-a₁)` to move the doubled fiber to `0`!
-      have huniv7 : (Finset.univ : Finset (Fin 7)).val =
-          a₁ ::ₘ (Finset.univ.erase a₁).val := by
-        have h1 : Finset.univ = insert a₁ (Finset.univ.erase a₁) :=
-          (Finset.insert_erase (Finset.mem_univ a₁)).symm
-        conv_lhs => rw [h1]
-        exact Finset.insert_val_of_notMem (Finset.notMem_erase a₁ _)
-      rw [huniv7, Multiset.cons_bind] at hpart_η
-      simp only [↓reduceIte] at hpart_η
-      have herase_bind : (Finset.univ.erase a₁).val.bind (fun a =>
-          if a = a₁ then {zeta 7 ^ a.val * zeta 6, zeta 7 ^ a.val * zeta 6 ^ 5}
-          else {zeta 7 ^ a.val}) = (Finset.univ.erase a₁).val.map (fun a => zeta 7 ^ a.val) := by
-        have hcon : (Finset.univ.erase a₁).val.bind (fun a =>
-            if a = a₁ then {zeta 7 ^ a.val * zeta 6, zeta 7 ^ a.val * zeta 6 ^ 5}
-            else {zeta 7 ^ a.val}) =
-            (Finset.univ.erase a₁).val.bind (fun a => {zeta 7 ^ a.val}) := by
-          apply Multiset.bind_congr; intro a ha
-          have hne : a ≠ a₁ := (Finset.mem_erase.mp (show a ∈ Finset.univ.erase a₁ from ha)).1
-          simp [hne]
-        rw [hcon, Multiset.bind_singleton]
-      rw [herase_bind] at hpart_η
-      have hmul := congr_arg (Multiset.map (fun z : ℂ => zeta 7 ^ (-a₁).val * z)) hpart_η
-      simp only [Multiset.map_add, Multiset.map_map, Function.comp_def,
-        Multiset.insert_eq_cons, Multiset.map_cons, Multiset.map_singleton] at hmul
-      have hshift7 : ((Finset.univ.erase a₁).val.map fun a : Fin 7 =>
-            zeta 7 ^ (-a₁).val * zeta 7 ^ a.val) =
-          (Finset.univ.erase (0 : Fin 7)).val.map fun b : Fin 7 => zeta 7 ^ b.val := by
-        let e : Fin 7 ≃ Fin 7 := Equiv.addLeft (-a₁)
-        have he_apply : ∀ a : Fin 7, e a = -a₁ + a := fun _ => rfl
-        have him : (Finset.univ.erase a₁).image e = Finset.univ.erase (0 : Fin 7) := by
-          ext b; simp only [Finset.mem_image, Finset.mem_erase, Finset.mem_univ, and_true, he_apply]
-          constructor
-          · rintro ⟨a, ha, rfl⟩; intro h0
-            exact ha (by have := congr_arg (a₁ + ·) h0; simpa using this)
-          · intro hb; refine ⟨a₁ + b, ?_, by abel⟩
-            intro h; exact hb (by have := congr_arg (-a₁ + ·) h; simpa using this)
-        rw [← him, Finset.image_val_of_injOn (fun _ _ _ _ h => e.injective h), Multiset.map_map]
-        apply Multiset.map_congr rfl; intro a _
-        dsimp only [Function.comp_def]; rw [he_apply]
-        exact fin_pow_shift a (-a₁)
-      have ha1_zero : zeta 7 ^ (-a₁).val * zeta 7 ^ a₁.val = 1 := by
-        rw [fin_pow_shift, neg_add_cancel, Fin.val_zero, pow_zero]
-      simp only [← mul_assoc, ha1_zero, one_mul, hshift7] at hmul
-      have herase0 : (Finset.univ.erase (0 : Fin 7)).val =
-          ↑([1, 2, 3, 4, 5, 6] : List (Fin 7)) := by decide
-      have hfin8 : (Finset.univ : Finset (Fin 8)).val =
-          ↑([0, 1, 2, 3, 4, 5, 6, 7] : List (Fin 8)) := by decide
-      right; right; left
-      refine ⟨hn8, Or.inl (hback (eqUpToRotPerm_of_multiset
-        ((isRootOfUnity_zeta_pow 7 (by norm_num) (-a₁).val).mul hα_root.inv) ?_))⟩
-      have hpair : (zeta 6 ::ₘ {zeta 6 ^ 5} : Multiset ℂ) = ↑([zeta 6, zeta 6 ^ 5] : List ℂ) := rfl
-      rw [hmul, hpair, herase0, hfin8]
-      simp only [Multiset.map_coe, List.map_cons, List.map_nil, Fin.val_one, pow_one, Fin.val_two,
-        pooSum8a, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-      ext z
-      simp only [Multiset.count_add, Multiset.coe_count, List.count_cons, List.count_nil]
-      norm_num; ring
-    · -- `n = 10`: either `(D4.card = 1, D2.card = 0)` (`10a`) or `(D4.card = 0, D2.card = 3)`.
-      have hsplit10 : (D4.card = 1 ∧ D2.card = 0) ∨ (D4.card = 0 ∧ D2.card = 3) := by omega
-      rcases hsplit10 with ⟨hD4_1, hD2_0⟩ | ⟨hD4_0, hD2_3⟩
-      · -- `pooSum10a`!
-        obtain ⟨a₁, ha₁_eq⟩ := Finset.card_eq_one.mp hD4_1
-        have hfiber_val : ∀ a : Fin 7,
-            ((F a).val.map fun i => α⁻¹ * w i).map (fun z => zeta 7 ^ a.val * z) =
-              if a = a₁ then
-                {zeta 7 ^ a.val * -(zeta 5), zeta 7 ^ a.val * -(zeta 5 ^ 2),
-                 zeta 7 ^ a.val * -(zeta 5 ^ 3), zeta 7 ^ a.val * -(zeta 5 ^ 4)}
-              else {zeta 7 ^ a.val} := by
-          intro a
-          by_cases ha : a = a₁
-          · subst ha
-            have hmem4 : a ∈ D4 := ha₁_eq ▸ Finset.mem_singleton_self a
-            have hc4 : (F a).card = 4 := (Finset.mem_filter.mp hmem4).2
-            have hcls := (hfiber_cls a).resolve_left (fun h => by omega) |>.resolve_left
-              (fun h => by omega)
-            rw [hcls.2]; simp
-          · have hnot4 : a ∉ D4 := by rw [ha₁_eq]; simpa using ha
-            have hnot2 : a ∉ D2 := by rw [Finset.card_eq_zero.mp hD2_0]; simp
-            have hc1 := (hfiber_cls a).resolve_right (fun h => by
-              rcases h with ⟨h2, _⟩ | ⟨h4, _⟩
-              · exact hnot2 (Finset.mem_filter.mpr ⟨Finset.mem_univ a, h2⟩)
-              · exact hnot4 (Finset.mem_filter.mpr ⟨Finset.mem_univ a, h4⟩))
-            rw [hc1.2]; simp [ha]
-        rw [Multiset.bind_congr (fun a _ => hfiber_val a)] at hpart_η
-        have huniv7 : (Finset.univ : Finset (Fin 7)).val =
-            a₁ ::ₘ (Finset.univ.erase a₁).val := by
-          have h1 : Finset.univ = insert a₁ (Finset.univ.erase a₁) :=
-            (Finset.insert_erase (Finset.mem_univ a₁)).symm
-          conv_lhs => rw [h1]
-          exact Finset.insert_val_of_notMem (Finset.notMem_erase a₁ _)
-        rw [huniv7, Multiset.cons_bind] at hpart_η
-        simp only [↓reduceIte] at hpart_η
-        have herase_bind : (Finset.univ.erase a₁).val.bind (fun a =>
-            if a = a₁ then
-              {zeta 7 ^ a.val * -(zeta 5), zeta 7 ^ a.val * -(zeta 5 ^ 2),
-               zeta 7 ^ a.val * -(zeta 5 ^ 3), zeta 7 ^ a.val * -(zeta 5 ^ 4)}
-            else {zeta 7 ^ a.val}) =
-            (Finset.univ.erase a₁).val.map (fun a => zeta 7 ^ a.val) := by
-          have hcon : (Finset.univ.erase a₁).val.bind (fun a =>
-              if a = a₁ then
-                {zeta 7 ^ a.val * -(zeta 5), zeta 7 ^ a.val * -(zeta 5 ^ 2),
-                 zeta 7 ^ a.val * -(zeta 5 ^ 3), zeta 7 ^ a.val * -(zeta 5 ^ 4)}
-              else {zeta 7 ^ a.val}) =
-              (Finset.univ.erase a₁).val.bind (fun a => {zeta 7 ^ a.val}) := by
-            apply Multiset.bind_congr; intro a ha
-            have hne : a ≠ a₁ := (Finset.mem_erase.mp (show a ∈ Finset.univ.erase a₁ from ha)).1
-            simp [hne]
-          rw [hcon, Multiset.bind_singleton]
-        rw [herase_bind] at hpart_η
-        have hmul := congr_arg (Multiset.map (fun z : ℂ => zeta 7 ^ (-a₁).val * z)) hpart_η
-        simp only [Multiset.map_add, Multiset.map_map, Function.comp_def,
-          Multiset.insert_eq_cons, Multiset.map_cons, Multiset.map_singleton] at hmul
-        have hshift7 : ((Finset.univ.erase a₁).val.map fun a : Fin 7 =>
-              zeta 7 ^ (-a₁).val * zeta 7 ^ a.val) =
-            (Finset.univ.erase (0 : Fin 7)).val.map fun b : Fin 7 => zeta 7 ^ b.val := by
-          let e : Fin 7 ≃ Fin 7 := Equiv.addLeft (-a₁)
-          have he_apply : ∀ a : Fin 7, e a = -a₁ + a := fun _ => rfl
-          have him : (Finset.univ.erase a₁).image e = Finset.univ.erase (0 : Fin 7) := by
-            ext b; simp only [Finset.mem_image, Finset.mem_erase, Finset.mem_univ, and_true,
-              he_apply]
-            constructor
-            · rintro ⟨a, ha, rfl⟩; intro h0
-              exact ha (by have := congr_arg (a₁ + ·) h0; simpa using this)
-            · intro hb; refine ⟨a₁ + b, ?_, by abel⟩
-              intro h; exact hb (by have := congr_arg (-a₁ + ·) h; simpa using this)
-          rw [← him, Finset.image_val_of_injOn (fun _ _ _ _ h => e.injective h), Multiset.map_map]
-          apply Multiset.map_congr rfl; intro a _
-          dsimp only [Function.comp_def]; rw [he_apply]
-          exact fin_pow_shift a (-a₁)
-        have ha1_zero : zeta 7 ^ (-a₁).val * zeta 7 ^ a₁.val = 1 := by
-          rw [fin_pow_shift, neg_add_cancel, Fin.val_zero, pow_zero]
-        have hneg_z5 : ∀ k : ℕ, -(zeta 5 ^ k) = zeta 10 ^ ((5 + 2 * k) % 10) := by
-          intro k
-          have hm1 : (-1 : ℂ) = zeta 10 ^ 5 := neg_one_eq_zeta_even 5 (by norm_num)
-          have hz5 : zeta 5 ^ k = zeta 10 ^ (2 * k) :=
-            zeta_pow_eq_zeta_mul (d := 5) (k := 2) (a := k) (by norm_num) (by norm_num)
-          calc -(zeta 5 ^ k) = (-1 : ℂ) * zeta 5 ^ k := by ring
-            _ = zeta 10 ^ 5 * zeta 10 ^ (2 * k) := by rw [hm1, hz5]
-            _ = zeta 10 ^ ((5 + 2 * k) % 10) := zeta_mul_zeta_pow
-        have hn1 : -(zeta 5) = zeta 10 ^ 7 := by simpa using hneg_z5 1
-        have hn2 : -(zeta 5 ^ 2) = zeta 10 ^ 9 := by simpa using hneg_z5 2
-        have hn3 : -(zeta 5 ^ 3) = zeta 10 := by simpa using hneg_z5 3
-        have hn4 : -(zeta 5 ^ 4) = zeta 10 ^ 3 := by simpa using hneg_z5 4
-        simp only [← mul_assoc, ha1_zero, one_mul, hshift7, hn1, hn2, hn3, hn4] at hmul
-        have herase0 : (Finset.univ.erase (0 : Fin 7)).val =
-            ↑([1, 2, 3, 4, 5, 6] : List (Fin 7)) := by decide
-        have hfin10 : (Finset.univ : Finset (Fin 10)).val =
-            ↑([0, 1, 2, 3, 4, 5, 6, 7, 8, 9] : List (Fin 10)) := by decide
-        right; right; right
-        refine ⟨hn10', Or.inl (hback (eqUpToRotPerm_of_multiset
-          ((isRootOfUnity_zeta_pow 7 (by norm_num) (-a₁).val).mul hα_root.inv) ?_))⟩
-        have hquad : (zeta 10 ^ 7 ::ₘ zeta 10 ^ 9 ::ₘ zeta 10 ::ₘ {zeta 10 ^ 3} : Multiset ℂ) =
-            ↑([zeta 10 ^ 7, zeta 10 ^ 9, zeta 10, zeta 10 ^ 3] : List ℂ) := rfl
-        rw [hmul, hquad, herase0, hfin10]
-        simp only [Multiset.map_coe, List.map_cons, List.map_nil, Fin.val_one, pow_one, Fin.val_two,
-          pooSum10a, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-        ext z
-        simp only [Multiset.count_add, Multiset.coe_count, List.count_cons, List.count_nil]
-        norm_num; ring
-      · -- `D4 = ∅`, `D2.card = 3` ⇒ `IsSevenCosetSplit ξ` ⇒ `pooSum10b..10f`!
-        have hsplit7 : IsSevenCosetSplit ξ := by
-          refine isSevenCosetSplit_iff.mpr ⟨D2, α⁻¹ * ρ₀, hα_root.inv.mul hρ₀, ?_⟩
-          have hlhs : (Finset.univ.val.map fun i => (α⁻¹ * ρ₀) * ξ i) =
-              (Finset.univ.val.map fun i => α⁻¹ * η i) := by
-            apply Multiset.map_congr rfl; intro i _; ring
-          rw [hlhs, hpart_η]
-          have hfiber_val : ∀ a : Fin 7,
-              ((F a).val.map fun i => α⁻¹ * w i).map (fun z => zeta 7 ^ a.val * z) =
-                if a ∈ D2 then {zeta 7 ^ a.val * zeta 6, zeta 7 ^ a.val * zeta 6 ^ 5}
-                else {zeta 7 ^ a.val} := by
-            intro a
-            by_cases ha : a ∈ D2
-            · have hc2 : (F a).card = 2 := (Finset.mem_filter.mp ha).2
-              have hcls := (hfiber_cls a).resolve_left (fun h => by omega) |>.resolve_right
-                (fun h => by omega)
-              rw [hcls.2]; simp [ha]
-            · have hnot4 : a ∉ D4 := by rw [Finset.card_eq_zero.mp hD4_0]; simp
-              have hc1 := (hfiber_cls a).resolve_right (fun h => by
-                rcases h with ⟨h2, _⟩ | ⟨h4, _⟩
-                · exact ha (Finset.mem_filter.mpr ⟨Finset.mem_univ a, h2⟩)
-                · exact hnot4 (Finset.mem_filter.mpr ⟨Finset.mem_univ a, h4⟩))
-              rw [hc1.2]; simp [ha]
-          rw [Multiset.bind_congr (fun a _ => hfiber_val a)]
-          have huniv_split : (Finset.univ : Finset (Fin 7)).val =
-              D2.val + (Finset.univ \ D2).val := by
-            have h1 : D2.disjUnion (Finset.univ \ D2) Finset.disjoint_sdiff = Finset.univ := by
-              ext a; simp
-            conv_lhs => rw [← h1]
-            exact Finset.disjUnion_val _ _ _
-          rw [huniv_split, Multiset.add_bind]
-          have hb1 : D2.val.bind (fun a => if a ∈ D2 then
-                  {zeta 7 ^ a.val * zeta 6, zeta 7 ^ a.val * zeta 6 ^ 5}
-                else {zeta 7 ^ a.val}) =
-              (D2.val.map fun a => zeta 7 ^ a.val * zeta 6) +
-              (D2.val.map fun a => zeta 7 ^ a.val * zeta 6 ^ 5) := by
-            have hcon : D2.val.bind (fun a => if a ∈ D2 then
-                    {zeta 7 ^ a.val * zeta 6, zeta 7 ^ a.val * zeta 6 ^ 5}
-                  else {zeta 7 ^ a.val}) =
-                D2.val.bind (fun a =>
-                  {zeta 7 ^ a.val * zeta 6} + {zeta 7 ^ a.val * zeta 6 ^ 5}) := by
-              apply Multiset.bind_congr; intro a ha
-              simp only [Finset.mem_def.mpr ha, ↓reduceIte]; rfl
-            rw [hcon, Multiset.bind_add, Multiset.bind_singleton, Multiset.bind_singleton]
-          have hb2 : (Finset.univ \ D2).val.bind (fun a => if a ∈ D2 then
-                  {zeta 7 ^ a.val * zeta 6, zeta 7 ^ a.val * zeta 6 ^ 5}
-                else {zeta 7 ^ a.val}) =
-              (Finset.univ \ D2).val.map fun a => zeta 7 ^ a.val := by
-            have hcon : (Finset.univ \ D2).val.bind (fun a => if a ∈ D2 then
-                    {zeta 7 ^ a.val * zeta 6, zeta 7 ^ a.val * zeta 6 ^ 5}
-                  else {zeta 7 ^ a.val}) =
-                (Finset.univ \ D2).val.bind (fun a => {zeta 7 ^ a.val}) := by
-              apply Multiset.bind_congr; intro a ha
-              simp only [(Finset.mem_sdiff.mp (show a ∈ Finset.univ \ D2 from ha)).2, ↓reduceIte]
-            rw [hcon, Multiset.bind_singleton]
-          rw [hb1, hb2]
-        right; right; right
-        exact ⟨hn10', Or.inr hsplit7⟩
+      exact Or.inr (Or.inr (Or.inl ⟨hn8, Or.inl (hback (vsc_seven_case_8a hα_root hpart_η
+        hfiber_cls hD4_0 hD2_1))⟩))
+    · have hsplit10 : (D4.card = 1 ∧ D2.card = 0) ∨ (D4.card = 0 ∧ D2.card = 3) := by omega
+      rcases hsplit10 with ⟨hD4_1, hD2_0⟩ | ⟨hD4_0, _⟩
+      · exact Or.inr (Or.inr (Or.inr ⟨hn10', Or.inl (hback (vsc_seven_case_10a hα_root hpart_η
+          hfiber_cls hD4_1 hD2_0))⟩))
+      · exact Or.inr (Or.inr (Or.inr ⟨hn10', Or.inr (vsc_seven_case_split hρ₀ hα_root hpart_η
+          hfiber_cls hD4_0)⟩))
 
 /-- **Theorem 4.1.2** (Conway–Jones, Poonen–Rubinstein):
 Every primitive vanishing sum of roots of unity of even length $0 < n \le 10$ is equivalent

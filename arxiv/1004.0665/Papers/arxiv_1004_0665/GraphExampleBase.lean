@@ -286,7 +286,7 @@ private lemma gamma1_deletedCharpoly :
     deletedCharpoly gamma1 0 = Polynomial.X ^ 6 - 4 * Polynomial.X ^ 4 + 4 * Polynomial.X ^ 2 := by
   -- `gamma1 \ {0} ≃g pathGraph 3 ⊕g pathGraph 3`.
   let toSum : {u : Fin 7 | u ≠ 0} → Fin 3 ⊕ Fin 3 := fun u =>
-    match u.1.val with
+    match u.val.val with
     | 1 => Sum.inl 0 | 2 => Sum.inl 1 | 3 => Sum.inl 2
     | 4 => Sum.inr 0 | 5 => Sum.inr 1 | _ => Sum.inr 2
   let fromSum : Fin 3 ⊕ Fin 3 → {u : Fin 7 | u ≠ 0}
@@ -295,12 +295,12 @@ private lemma gamma1_deletedCharpoly :
   let e : (gamma1.induce {u : Fin 7 | u ≠ 0}) ≃g SimpleGraph.sum (pathGraph 3) (pathGraph 3) :=
     { toFun := toSum, invFun := fromSum
       left_inv := fun ⟨u, hu⟩ => by
-        change u ≠ 0 at hu
+        change u ≠ 0 at hu -- unfold set membership predicate
         fin_cases u <;> first | exact absurd rfl hu | simp [toSum, fromSum]
       right_inv := fun x => by rcases x with i | i <;> fin_cases i <;> rfl
       map_rel_iff' := fun {x y} => by
         rcases x with ⟨u, hu⟩; rcases y with ⟨v, hv⟩
-        change u ≠ 0 at hu; change v ≠ 0 at hv
+        change u ≠ 0 at hu; change v ≠ 0 at hv -- unfold set membership predicates
         fin_cases u <;> fin_cases v <;>
           first | exact absurd rfl hu | exact absurd rfl hv |
             simp [toSum, SimpleGraph.sum_adj, gamma1, pathGraph_adj] }
@@ -401,19 +401,19 @@ private lemma gamma2_charpoly_0 :
 private lemma gamma2_deletedCharpoly :
     deletedCharpoly gamma2 0 = Polynomial.X ^ 5 - 4 * Polynomial.X ^ 3 + 3 * Polynomial.X := by
   let toP : {u : Fin 6 | u ≠ 0} → Fin 5 := fun u =>
-    match u.1.val with | 1 => 0 | 2 => 1 | 3 => 2 | 5 => 3 | _ => 4
+    match u.val.val with | 1 => 0 | 2 => 1 | 3 => 2 | 5 => 3 | _ => 4
   let fromP : Fin 5 → {u : Fin 6 | u ≠ 0}
     | 0 => ⟨1, by decide⟩ | 1 => ⟨2, by decide⟩ | 2 => ⟨3, by decide⟩
     | 3 => ⟨5, by decide⟩ | 4 => ⟨4, by decide⟩
   let e : (gamma2.induce {u : Fin 6 | u ≠ 0}) ≃g pathGraph 5 :=
     { toFun := toP, invFun := fromP
       left_inv := fun ⟨u, hu⟩ => by
-        change u ≠ 0 at hu
+        change u ≠ 0 at hu -- unfold set membership predicate
         fin_cases u <;> first | exact absurd rfl hu | simp [toP, fromP]
       right_inv := fun i => by fin_cases i <;> rfl
       map_rel_iff' := fun {x y} => by
         rcases x with ⟨u, hu⟩; rcases y with ⟨v, hv⟩
-        change u ≠ 0 at hu; change v ≠ 0 at hv
+        change u ≠ 0 at hu; change v ≠ 0 at hv -- unfold set membership predicates
         fin_cases u <;> fin_cases v <;>
           first | exact absurd rfl hu | exact absurd rfl hv |
             simp [toP, gamma2, pathGraph_adj] }
@@ -479,7 +479,7 @@ private lemma gamma3_deletedCharpoly :
       Polynomial.X ^ 7 - 6 * Polynomial.X ^ 5 + 9 * Polynomial.X ^ 3 - 4 * Polynomial.X := by
   -- `gamma3 \ {0} ≃g extendGraph (pathGraph 5) ⟨2, _⟩ 2`!
   let toExt : {u : Fin 8 | u ≠ 0} → Fin 5 ⊕ Fin 2 := fun u =>
-    match u.1.val with
+    match u.val.val with
     | 1 => Sum.inl 0 | 2 => Sum.inl 1 | 3 => Sum.inl 2
     | 5 => Sum.inl 3 | 4 => Sum.inl 4 | 6 => Sum.inr 0 | _ => Sum.inr 1
   let fromExt : Fin 5 ⊕ Fin 2 → {u : Fin 8 | u ≠ 0}
@@ -489,19 +489,19 @@ private lemma gamma3_deletedCharpoly :
   let e : (gamma3.induce {u : Fin 8 | u ≠ 0}) ≃g extendGraph (pathGraph 5) 2 2 :=
     { toFun := toExt, invFun := fromExt
       left_inv := fun ⟨u, hu⟩ => by
-        change u ≠ 0 at hu
+        change u ≠ 0 at hu -- unfold set membership predicate
         fin_cases u <;> first | exact absurd rfl hu | simp [toExt, fromExt]
       right_inv := fun x => by rcases x with u | u <;> fin_cases u <;> rfl
       map_rel_iff' := fun {x y} => by
         rcases x with ⟨u, hu⟩; rcases y with ⟨v, hv⟩
-        change u ≠ 0 at hu; change v ≠ 0 at hv
+        change u ≠ 0 at hu; change v ≠ 0 at hv -- unfold set membership predicates
         fin_cases u <;> fin_cases v <;>
           first | exact absurd rfl hu | exact absurd rfl hv |
             simp [toExt, gamma3, pathGraph_adj, extendGraph_adj] }
   have hp5_del : deletedCharpoly (pathGraph 5) 2 =
       Polynomial.X ^ 4 - 2 * Polynomial.X ^ 2 + 1 := by
     let toS : {u : Fin 5 | u ≠ 2} → Fin 2 ⊕ Fin 2 := fun u =>
-      match u.1.val with | 0 => Sum.inl 0 | 1 => Sum.inl 1 | 3 => Sum.inr 0 | _ => Sum.inr 1
+      match u.val.val with | 0 => Sum.inl 0 | 1 => Sum.inl 1 | 3 => Sum.inr 0 | _ => Sum.inr 1
     let fromS : Fin 2 ⊕ Fin 2 → {u : Fin 5 | u ≠ 2}
       | .inl 0 => ⟨0, by decide⟩ | .inl 1 => ⟨1, by decide⟩
       | .inr 0 => ⟨3, by decide⟩ | .inr 1 => ⟨4, by decide⟩
@@ -509,12 +509,12 @@ private lemma gamma3_deletedCharpoly :
         SimpleGraph.sum (pathGraph 2) (pathGraph 2) :=
       { toFun := toS, invFun := fromS
         left_inv := fun ⟨u, hu⟩ => by
-          change u ≠ 2 at hu
+          change u ≠ 2 at hu -- unfold set membership predicate
           fin_cases u <;> first | exact absurd rfl hu | simp [toS, fromS]
         right_inv := fun x => by rcases x with i | i <;> fin_cases i <;> rfl
         map_rel_iff' := fun {x y} => by
           rcases x with ⟨u, hu⟩; rcases y with ⟨v, hv⟩
-          change u ≠ 2 at hu; change v ≠ 2 at hv
+          change u ≠ 2 at hu; change v ≠ 2 at hv -- unfold set membership predicates
           fin_cases u <;> fin_cases v <;>
             first | exact absurd rfl hu | exact absurd rfl hv |
               simp [toS, pathGraph_adj, SimpleGraph.sum_adj] }
@@ -555,6 +555,7 @@ theorem gamma3_del_spectralRadius_le_two :
 /-- Unfolding equations for `listToPoly` (derived without exposing `listToPoly`). -/
 theorem listToPoly_nil : listToPoly [] = 0 := by
   have h := listToPoly_polyAddList [] []
+  -- Unfold `polyAddList [] [] = []`.
   change listToPoly [] = listToPoly [] + listToPoly [] at h
   have hsub := congrArg (fun p => p - listToPoly []) h
   simpa using hsub.symm
@@ -566,13 +567,14 @@ theorem listToPoly_cons (a : ℤ) (as : List ℤ) :
   rw [eval_listToPoly_cons]
   simp
 
-private lemma polyL1Norm_eq_sum_range {D : ℕ} {A : ℤ[X]} (hdeg : A.natDegree ≤ D) :
-    polyL1Norm A = ∑ j ∈ Finset.range (D + 1), (A.coeff j).natAbs := by
-  rw [polyL1Norm_def]
-  refine Finset.sum_subset (fun j hj => Finset.mem_range.mpr
-    (Nat.lt_succ_of_le ((Polynomial.le_natDegree_of_mem_supp j hj).trans hdeg))) ?_
-  intro j _ hj
-  simp [Polynomial.notMem_support_iff.mp hj]
+private lemma graphExBase_listToPoly_comp_nil (p : ℤ[X]) :
+    (listToPoly []).comp p = 0 := by
+  rw [listToPoly_nil, Polynomial.zero_comp]
+
+private lemma graphExBase_listToPoly_comp_cons (a : ℤ) (as : List ℤ) (p : ℤ[X]) :
+    (listToPoly (a :: as)).comp p = Polynomial.C a + p * (listToPoly as).comp p := by
+  rw [listToPoly_cons, Polynomial.add_comp, Polynomial.C_comp, Polynomial.mul_comp,
+    Polynomial.X_comp]
 
 /-- Exact $Q_{i, 0..3}$ polynomial identifications for `checkHenselQBatch_sound`. -/
 theorem gamma1_Q_inits :
@@ -601,13 +603,21 @@ theorem gamma1_Q_inits :
     rw [extendCharpoly_recurrence, h2, h1]; ring
   refine ⟨?_, ?_, ?_, ?_⟩
   · rw [gamma1_charpoly_0]
-    simp [q10Coeffs, listToPoly_nil, listToPoly_cons]; ring
+    simp only [q10Coeffs, Fintype.card_fin, graphExBase_listToPoly_comp_cons,
+      graphExBase_listToPoly_comp_nil, map_one, map_neg, map_ofNat]
+    ring
   · rw [h1]
-    simp [q11Coeffs, listToPoly_nil, listToPoly_cons]; ring
+    simp only [q11Coeffs, Fintype.card_fin, graphExBase_listToPoly_comp_cons,
+      graphExBase_listToPoly_comp_nil, map_zero, map_one, map_neg, map_ofNat]
+    ring
   · rw [h2]
-    simp [q12Coeffs, listToPoly_nil, listToPoly_cons]; ring
+    simp only [q12Coeffs, Fintype.card_fin, graphExBase_listToPoly_comp_cons,
+      graphExBase_listToPoly_comp_nil, map_one, map_neg, map_ofNat]
+    ring
   · rw [h3]
-    simp [q13Coeffs, listToPoly_nil, listToPoly_cons]; ring
+    simp only [q13Coeffs, Fintype.card_fin, graphExBase_listToPoly_comp_cons,
+      graphExBase_listToPoly_comp_nil, map_zero, map_one, map_neg, map_ofNat]
+    ring
 
 theorem gamma2_Q_inits :
     (extendCharpoly gamma2 0 0 =
@@ -628,13 +638,21 @@ theorem gamma2_Q_inits :
     rw [extendCharpoly_recurrence, gamma2_charpoly_2, gamma2_charpoly_1]; ring
   refine ⟨?_, ?_, ?_, ?_⟩
   · rw [gamma2_charpoly_0]
-    simp [q20Coeffs, listToPoly_nil, listToPoly_cons]; ring
+    simp only [q20Coeffs, Fintype.card_fin, graphExBase_listToPoly_comp_cons,
+      graphExBase_listToPoly_comp_nil, map_one, map_neg, map_ofNat]
+    ring
   · rw [gamma2_charpoly_1]
-    simp [q21Coeffs, listToPoly_nil, listToPoly_cons]; ring
+    simp only [q21Coeffs, Fintype.card_fin, graphExBase_listToPoly_comp_cons,
+      graphExBase_listToPoly_comp_nil, map_one, map_neg, map_ofNat]
+    ring
   · rw [gamma2_charpoly_2]
-    simp [q22Coeffs, listToPoly_nil, listToPoly_cons]; ring
+    simp only [q22Coeffs, Fintype.card_fin, graphExBase_listToPoly_comp_cons,
+      graphExBase_listToPoly_comp_nil, map_one, map_neg, map_ofNat]
+    ring
   · rw [h3]
-    simp [q23Coeffs, listToPoly_nil, listToPoly_cons]; ring
+    simp only [q23Coeffs, Fintype.card_fin, graphExBase_listToPoly_comp_cons,
+      graphExBase_listToPoly_comp_nil, map_one, map_neg, map_ofNat]
+    ring
 
 theorem gamma3_Q_inits :
     (extendCharpoly gamma3 0 0 =
@@ -663,13 +681,21 @@ theorem gamma3_Q_inits :
     rw [extendCharpoly_recurrence, h2, h1]; ring
   refine ⟨?_, ?_, ?_, ?_⟩
   · rw [gamma3_charpoly_0]
-    simp [q30Coeffs, listToPoly_nil, listToPoly_cons]; ring
+    simp only [q30Coeffs, Fintype.card_fin, graphExBase_listToPoly_comp_cons,
+      graphExBase_listToPoly_comp_nil, map_one, map_neg, map_ofNat]
+    ring
   · rw [h1]
-    simp [q31Coeffs, listToPoly_nil, listToPoly_cons]; ring
+    simp only [q31Coeffs, Fintype.card_fin, graphExBase_listToPoly_comp_cons,
+      graphExBase_listToPoly_comp_nil, map_one, map_neg, map_ofNat]
+    ring
   · rw [h2]
-    simp [q32Coeffs, listToPoly_nil, listToPoly_cons]; ring
+    simp only [q32Coeffs, Fintype.card_fin, graphExBase_listToPoly_comp_cons,
+      graphExBase_listToPoly_comp_nil, map_one, map_neg, map_ofNat]
+    ring
   · rw [h3]
-    simp [q33Coeffs, listToPoly_nil, listToPoly_cons]; ring
+    simp only [q33Coeffs, Fintype.card_fin, graphExBase_listToPoly_comp_cons,
+      graphExBase_listToPoly_comp_nil, map_one, map_neg, map_ofNat]
+    ring
 
 /-- Exact polynomials $A_1(t)$, $A_2(t)$, $A_3(t)$ from Example 10.1.9. -/
 theorem graphPolyA_gamma1 :
@@ -945,7 +971,7 @@ theorem c1_allowed_orders {k : ℕ} {u : ℂ} (hu : IsRootOfUnity u)
     orderOf u ∈ ([1, 2, 3, 4, 8] : List ℕ) := by
   set C := listToPoly c1Coeffs
   have hC_eq : C = Polynomial.X ^ 3 - Polynomial.X ^ 2 - Polynomial.X - 1 := by
-    simp [C, c1Coeffs, listToPoly_nil, listToPoly_cons]; ring
+    simp only [C, c1Coeffs, listToPoly_nil, listToPoly_cons, map_neg, map_one]; ring
   have hCrev : polyRev 3 C = listToPoly c1RevCoeffs := by
     apply intPoly_eq_of_aeval_rat_eq; intro t ht
     rw [aeval_polyRev (by rw [hC_eq]; compute_degree!) ht, hC_eq]
@@ -976,7 +1002,8 @@ theorem c1_allowed_orders {k : ℕ} {u : ℂ} (hu : IsRootOfUnity u)
   rw [hL1, show 2 * 4 = 8 by norm_num, primorial_8_eq] at hmann
   -- Show `orderOf u ∈ [1, 2, 3, 4, 8]` or has a cert in `orderCerts1` (which gives `False`)!
   set N := orderOf u
-  have hcov : ([1, 2, 3, 4, 8].contains N) = true ∨ (orderCerts1.any fun c => c.1 == N) = true := by
+  have hcov : ([1, 2, 3, 4, 8].contains N) = true ∨
+      (orderCerts1.any fun c => c.fst == N) = true := by
     rcases hmann with ⟨d, hd1, hd3, hpow⟩ | ⟨d, hd1, hd6, hpow⟩
     · have hN_dvd : N ∣ d * 210 := orderOf_dvd_of_pow_eq_one hpow
       obtain ⟨d1, hd1_mem, d2, hd2_mem, hN_eq⟩ := dvd_mul_210_decomp hd1 hd3 hord_pos hN_dvd
@@ -1030,7 +1057,9 @@ theorem c2_allowed_orders {k : ℕ} {u : ℂ} (hu : IsRootOfUnity u)
     orderOf u ∈ ([1, 2, 3, 4, 6] : List ℕ) := by
   set C := listToPoly c2Coeffs
   have hC_eq : C = Polynomial.X ^ 3 - 2 * Polynomial.X ^ 2 - 1 := by
-    simp [C, c2Coeffs, listToPoly_nil, listToPoly_cons]; ring
+    simp only [C, c2Coeffs, listToPoly_nil, listToPoly_cons, map_zero, map_neg, map_one,
+      map_ofNat]
+    ring
   have hCrev : polyRev 3 C = listToPoly c2RevCoeffs := by
     apply intPoly_eq_of_aeval_rat_eq; intro t ht
     rw [aeval_polyRev (by rw [hC_eq]; compute_degree!) ht, hC_eq]
@@ -1060,7 +1089,8 @@ theorem c2_allowed_orders {k : ℕ} {u : ℂ} (hu : IsRootOfUnity u)
     hnotrec hu (by rwa [hCrev])
   rw [hL1, show 2 * 4 = 8 by norm_num, primorial_8_eq] at hmann
   set N := orderOf u
-  have hcov : ([1, 2, 3, 4, 6].contains N) = true ∨ (orderCerts2.any fun c => c.1 == N) = true := by
+  have hcov : ([1, 2, 3, 4, 6].contains N) = true ∨
+      (orderCerts2.any fun c => c.fst == N) = true := by
     rcases hmann with ⟨d, hd1, hd3, hpow⟩ | ⟨d, hd1, hd6, hpow⟩
     · have hN_dvd : N ∣ d * 210 := orderOf_dvd_of_pow_eq_one hpow
       obtain ⟨d1, hd1_mem, d2, hd2_mem, hN_eq⟩ := dvd_mul_210_decomp hd1 hd3 hord_pos hN_dvd
@@ -1115,7 +1145,9 @@ theorem c3_allowed_orders {k : ℕ} {u : ℂ} (hu : IsRootOfUnity u)
   set C := listToPoly c3Coeffs
   have hC_eq : C = Polynomial.X ^ 5 - 2 * Polynomial.X ^ 4 - Polynomial.X ^ 3 -
       Polynomial.X ^ 2 - 1 := by
-    simp [C, c3Coeffs, listToPoly_nil, listToPoly_cons]; ring
+    simp only [C, c3Coeffs, listToPoly_nil, listToPoly_cons, map_zero, map_neg, map_one,
+      map_ofNat]
+    ring
   have hCrev : polyRev 5 C = listToPoly c3RevCoeffs := by
     apply intPoly_eq_of_aeval_rat_eq; intro t ht
     rw [aeval_polyRev (by rw [hC_eq]; compute_degree!) ht, hC_eq]
@@ -1146,7 +1178,7 @@ theorem c3_allowed_orders {k : ℕ} {u : ℂ} (hu : IsRootOfUnity u)
   rw [hL1, show 2 * 6 = 12 by norm_num, primorial_12_eq] at hmann
   set N := orderOf u
   have hcov : ([1, 2, 3, 4, 6, 8].contains N) = true ∨
-      (orderCerts3.any fun c => c.1 == N) = true := by
+      (orderCerts3.any fun c => c.fst == N) = true := by
     rcases hmann with ⟨d, hd1, hd5, hpow⟩ | ⟨d, hd1, hd10, hpow⟩
     · have hN_dvd : N ∣ d * 2310 := orderOf_dvd_of_pow_eq_one hpow
       obtain ⟨d1, hd1_mem, d2, hd2_mem, hN_eq⟩ := dvd_mul_2310_decomp hd1 hd5 hord_pos hN_dvd

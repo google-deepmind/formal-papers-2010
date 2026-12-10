@@ -162,6 +162,7 @@ def pathGraphEmbExtendGraph {V : Type*} (Γ : SimpleGraph V) (v : V) (m : ℕ) :
   toFun := Sum.inr
   inj' := Sum.inr_injective
   map_rel_iff' {i j} := by
+    -- Unfold `extendGraph.Adj` on `Sum.inr` vertices before rewriting by `pathGraph_adj`.
     change (i.val + 1 = j.val ∨ j.val + 1 = i.val) ↔ (pathGraph m).Adj i j
     rw [pathGraph_adj]
 
@@ -299,6 +300,27 @@ private lemma charpoly_reindex_iso {V W : Type*} [Fintype V] [DecidableEq V]
   rw [hmat]
   exact Matrix.charpoly_reindex e.toEquiv.symm (H.adjMatrix ℤ)
 
+private def graphExt_addLeafVertexEquiv {W : Type*} [DecidableEq W] (w₀ : W) {n : ℕ}
+    (eS : Fin n ≃ {w : W | w ≠ w₀}) : Fin (n + 1) ≃ W where
+  toFun := Fin.cases w₀ (fun i => (eS i).val)
+  invFun w := if hw : w = w₀ then 0 else (eS.symm ⟨w, hw⟩).succ
+  left_inv k := by
+    refine Fin.cases ?_ (fun i => ?_) k
+    · simp
+    · have hne : (eS i).val ≠ w₀ := (eS i).property
+      simp [hne]
+  right_inv w := by
+    by_cases hw : w = w₀ <;> simp [hw]
+
+private def graphExt_addLeafOptionEquiv {W : Type*} {n : ℕ} (eW : Fin (n + 1) ≃ W) :
+    Fin (n + 2) ≃ Option W where
+  toFun := Fin.cases none (fun i => some (eW i))
+  invFun := Option.elim' 0 (fun w => (eW.symm w).succ)
+  left_inv k := by
+    refine Fin.cases ?_ (fun i => ?_) k <;> simp
+  right_inv x := by
+    cases x <;> simp
+
 private lemma charpoly_addLeafGraph {W : Type*} [Fintype W] [DecidableEq W]
     (G : SimpleGraph W) [DecidableRel G.Adj] (w₀ : W) :
     ((addLeafGraph G w₀).adjMatrix ℤ).charpoly =
@@ -307,28 +329,8 @@ private lemma charpoly_addLeafGraph {W : Type*} [Fintype W] [DecidableEq W]
   let S := {w : W | w ≠ w₀}
   let n := Fintype.card S
   let eS : Fin n ≃ S := (Fintype.equivFin S).symm
-  -- Build equivalence `Fin (n + 1) ≃ W` sending `0 ↦ w₀` and `i.succ ↦ (eS i).1`
-  let eW : Fin (n + 1) ≃ W :=
-    { toFun := Fin.cases w₀ (fun i => (eS i).1)
-      invFun := fun w =>
-        if hw : w = w₀ then 0 else (eS.symm ⟨w, hw⟩).succ
-      left_inv := fun k => by
-        refine Fin.cases ?_ (fun i => ?_) k
-        · simp
-        · have hne : (eS i).1 ≠ w₀ := (eS i).2
-          simp [hne]
-      right_inv := fun w => by
-        by_cases hw : w = w₀
-        · simp [hw]
-        · simp [hw] }
-  -- Build equivalence `Fin (n + 2) ≃ Option W` sending `0 ↦ none`, `i.succ ↦ some (eW i)`
-  let eOpt : Fin (n + 2) ≃ Option W :=
-    { toFun := Fin.cases none (fun i => some (eW i))
-      invFun := Option.elim' 0 (fun w => (eW.symm w).succ)
-      left_inv := fun k => by
-        refine Fin.cases ?_ (fun i => ?_) k <;> simp
-      right_inv := fun x => by
-        cases x <;> simp }
+  let eW : Fin (n + 1) ≃ W := graphExt_addLeafVertexEquiv w₀ eS
+  let eOpt : Fin (n + 2) ≃ Option W := graphExt_addLeafOptionEquiv eW
   -- Reindex `charmatrix` along `eOpt`
   let M : Matrix (Fin (n + 2)) (Fin (n + 2)) ℤ[X] :=
     (((addLeafGraph G w₀).adjMatrix ℤ).submatrix eOpt eOpt).charmatrix
@@ -343,33 +345,32 @@ private lemma charpoly_addLeafGraph {W : Type*} [Fintype W] [DecidableEq W]
     simp only [M, Matrix.charmatrix, Matrix.sub_apply, Matrix.scalar_apply, Matrix.diagonal_apply]
     rfl
   have hM00 : M 0 0 = Polynomial.X := by
-    rw [hM_apply]; simp [eOpt, addLeafGraph]
+    rw [hM_apply]; simp [eOpt, graphExt_addLeafOptionEquiv, addLeafGraph]
+  have he1 : eOpt (Fin.succ 0) = some w₀ := by
+    -- Unfold `eOpt` at `Fin.succ 0` using `Fin.cases_succ`.
+    change Fin.cases none (fun i => some (eW i)) (Fin.succ 0) = some w₀
+    rw [Fin.cases_succ]; rfl
+  have he0 : eOpt 0 = none := rfl
   have hM01 : M 0 (Fin.succ 0) = -1 := by
-    rw [hM_apply]
-    have he1 : eOpt (Fin.succ 0) = some w₀ := by
-      change Fin.cases none (fun i => some (eW i)) (Fin.succ 0) = some w₀
-      rw [Fin.cases_succ]; rfl
-    have he0 : eOpt 0 = none := rfl
-    rw [he0, he1]; simp [addLeafGraph]
+    rw [hM_apply, he0, he1]; simp [addLeafGraph]
   have hM0_gt : ∀ j : Fin (n + 1), j ≠ 0 → M 0 j.succ = 0 := by
     intro j hj
     obtain ⟨k, rfl⟩ := Fin.exists_succ_eq.mpr hj
-    have hne : (eS k).1 ≠ w₀ := (eS k).2
+    have hne : (eS k).val ≠ w₀ := (eS k).property
     have hne0 : (0 : Fin (n + 2)) ≠ k.succ.succ := (Fin.succ_ne_zero _).symm
-    rw [hM_apply]; simp [hne0, eOpt, eW, addLeafGraph, hne]
-  have hM10 : M (Fin.succ 0) 0 = -1 := by
     rw [hM_apply]
-    have he1 : eOpt (Fin.succ 0) = some w₀ := by
-      change Fin.cases none (fun i => some (eW i)) (Fin.succ 0) = some w₀
-      rw [Fin.cases_succ]; rfl
-    have he0 : eOpt 0 = none := rfl
-    rw [he0, he1]; simp [addLeafGraph]
+    simp [hne0, eOpt, eW, graphExt_addLeafOptionEquiv, graphExt_addLeafVertexEquiv,
+      addLeafGraph, hne]
+  have hM10 : M (Fin.succ 0) 0 = -1 := by
+    rw [hM_apply, he0, he1]; simp [addLeafGraph]
   have hM_gt0 : ∀ i : Fin (n + 1), i ≠ 0 → M i.succ 0 = 0 := by
     intro i hi
     obtain ⟨k, rfl⟩ := Fin.exists_succ_eq.mpr hi
-    have hne : (eS k).1 ≠ w₀ := (eS k).2
+    have hne : (eS k).val ≠ w₀ := (eS k).property
     have hne0 : k.succ.succ ≠ (0 : Fin (n + 2)) := Fin.succ_ne_zero _
-    rw [hM_apply]; simp [hne0, eOpt, eW, addLeafGraph, hne]
+    rw [hM_apply]
+    simp [hne0, eOpt, eW, graphExt_addLeafOptionEquiv, graphExt_addLeafVertexEquiv,
+      addLeafGraph, hne]
   -- Expand det M along row 0
   rw [hchar_lhs, Matrix.det_succ_row_zero, Fin.sum_univ_succ]
   have hsum_rest :
@@ -391,7 +392,7 @@ private lemma charpoly_addLeafGraph {W : Type*} [Fintype W] [DecidableEq W]
     ext i j
     rw [Matrix.submatrix_apply, Fin.succAbove_zero, hM_apply]
     simp only [Matrix.charmatrix, Matrix.sub_apply, Matrix.scalar_apply, Matrix.diagonal_apply,
-      eOpt, Fin.succ_inj]
+      eOpt, graphExt_addLeafOptionEquiv, Fin.succ_inj]
     rfl
   -- Expand second minor along column 0
   let N : Matrix (Fin (n + 1)) (Fin (n + 1)) ℤ[X] :=
@@ -420,10 +421,11 @@ private lemma charpoly_addLeafGraph {W : Type*} [Fintype W] [DecidableEq W]
       dsimp only [N]
       rw [Matrix.submatrix_apply, hsucc1, hM_apply]
       simp only [Matrix.charmatrix, Matrix.sub_apply, Matrix.scalar_apply, Matrix.diagonal_apply,
-        eOpt, eW, Fin.succ_inj]
+        eOpt, eW, graphExt_addLeafOptionEquiv, graphExt_addLeafVertexEquiv, Fin.succ_inj]
       rfl
     rw [hminor2]; simp
   rw [hminor1]
+  -- Simplify `(-1)^0` and expose `N.det` so `rw [hdetN]` applies.
   change (1 : ℤ[X]) * Polynomial.X * (G.adjMatrix ℤ).charpoly +
       (-1 : ℤ[X]) ^ 1 * (-1 : ℤ[X]) * N.det = _
   rw [hdetN]; ring
@@ -496,6 +498,7 @@ theorem extendCharpoly_recurrence {V : Type*} [Fintype V] [DecidableEq V] (Γ : 
           cases y with
           | inl w => rfl
           | inr j =>
+            -- Unfold `eAdd.toFun` on `.inl u` and `.inr j` to expose the `if` branch.
             change (addLeafGraph (extendGraph Γ v (m + 1)) last).Adj (some (.inl u))
               (if hj : j.val < m + 1 then some (.inr ⟨j.val, hj⟩) else none) ↔ _
             split_ifs with hj
@@ -505,6 +508,7 @@ theorem extendCharpoly_recurrence {V : Type*} [Fintype V] [DecidableEq V] (Γ : 
         | inr i =>
           cases y with
           | inl w =>
+            -- Unfold `eAdd.toFun` on `.inr i` and `.inl w` to expose the `if` branch.
             change (addLeafGraph (extendGraph Γ v (m + 1)) last).Adj
               (if hi : i.val < m + 1 then some (.inr ⟨i.val, hi⟩) else none) (some (.inl w)) ↔ _
             split_ifs with hi
@@ -512,6 +516,7 @@ theorem extendCharpoly_recurrence {V : Type*} [Fintype V] [DecidableEq V] (Γ : 
             · simp only [extendGraph, addLeafGraph, last, reduceCtorEq, false_iff]
               rintro ⟨_, hi0⟩; omega
           | inr j =>
+            -- Unfold `eAdd.toFun` on `.inr i` and `.inr j` to expose both `if` branches.
             change (addLeafGraph (extendGraph Γ v (m + 1)) last).Adj
               (if hi : i.val < m + 1 then some (.inr ⟨i.val, hi⟩) else none)
               (if hj : j.val < m + 1 then some (.inr ⟨j.val, hj⟩) else none) ↔ _
@@ -525,18 +530,21 @@ theorem extendCharpoly_recurrence {V : Type*} [Fintype V] [DecidableEq V] (Γ : 
               have := i.isLt; have := j.isLt; omega }
   let eDel : (extendGraph Γ v (m + 1)).induce {x | x ≠ last} ≃g extendGraph Γ v m :=
     { toFun := fun x =>
-        match hx : x.1 with
+        match hx : x.val with
         | .inl u => .inl u
         | .inr i =>
           .inr ⟨i.val, by
-            have hne : x.1 ≠ last := x.2
+            have hne : x.val ≠ last := x.property
             rw [hx] at hne
             have : i.val ≠ m := fun h => hne (by simp [last, Fin.ext_iff, h])
             omega⟩
       invFun := fun y =>
         match y with
         | .inl u => ⟨.inl u, by simp [last]⟩
-        | .inr i => ⟨.inr i.castSucc, by simp [last, Fin.ext_iff]; omega⟩
+        | .inr i =>
+          ⟨.inr i.castSucc, by
+            simp only [Set.mem_ofPred_eq, ne_eq, last, Sum.inr.injEq, Fin.ext_iff,
+              Fin.val_castSucc]; omega⟩
       left_inv := fun x => by
         rcases x with ⟨x, hx⟩
         cases x with
@@ -806,7 +814,7 @@ theorem extendGraph_interlacing {V : Type*} [Fintype V] [DecidableEq V] (Γ : Si
   have hge := (extendGraphEmb Γ v m).le_adjEigenvalues i
   refine ⟨?_, ?_⟩
   · convert hge using 2
-    ext; simp [Fintype.card_sum]; omega
+    ext; simp only [Fin.val_cast, Fin.val_addNat, Fintype.card_sum, Fintype.card_fin]; omega
   · convert hle using 2
     ext; rfl
 
@@ -862,22 +870,24 @@ theorem card_eigenvalues_abs_gt_two_le {V : Type*} [Fintype V] [DecidableEq V]
       let j : Fin (Fintype.card (Fin m)) := ⟨i.val - d, by rw [Fintype.card_fin]; omega⟩
       have hge := (pathGraphEmbExtendGraph Γ v m).le_adjEigenvalues j
       have hlt : (pathGraph m).adjEigenvalues j < 2 :=
-        (abs_lt.mp (abs_adjEigenvalues_pathGraph_lt_two m j)).2
+        (abs_lt.mp (abs_adjEigenvalues_pathGraph_lt_two m j)).right
       have hge' : (extendGraph Γ v m).adjEigenvalues i ≤ (pathGraph m).adjEigenvalues j := by
         convert hge using 2
-        ext; simp [j, N, d, Fintype.card_sum]; omega
+        ext
+        simp only [j, Fin.val_cast, Fin.val_addNat, Fintype.card_sum, Fintype.card_fin]
+        omega
       linarith
     -- Lower bound: i.val < m, so -2 < μ_{i.val} ≤ λ_i
     have hlower : -2 < (extendGraph Γ v m).adjEigenvalues i := by
       let j : Fin (Fintype.card (Fin m)) := ⟨i.val, by rw [Fintype.card_fin]; omega⟩
       have hle := (pathGraphEmbExtendGraph Γ v m).adjEigenvalues_le j
       have hgt : -2 < (pathGraph m).adjEigenvalues j :=
-        (abs_lt.mp (abs_adjEigenvalues_pathGraph_lt_two m j)).1
+        (abs_lt.mp (abs_adjEigenvalues_pathGraph_lt_two m j)).left
       have hle' : (pathGraph m).adjEigenvalues j ≤ (extendGraph Γ v m).adjEigenvalues i := by
         convert hle using 2
         ext; rfl
       linarith
-    exact not_lt_of_ge (abs_le.mpr ⟨hlower.le, hupper.le⟩) hi.2
+    exact not_lt_of_ge (abs_le.mpr ⟨hlower.le, hupper.le⟩) hi.right
   calc
     (Finset.univ.filter (fun i : Fin N => 2 < |(extendGraph Γ v m).adjEigenvalues i|)).card
         ≤ (Finset.univ.filter (fun i : Fin N => i.val < d ∨ m ≤ i.val)).card :=
@@ -894,20 +904,20 @@ theorem card_eigenvalues_abs_gt_two_le {V : Type*} [Fintype V] [DecidableEq V]
           _ ≤ (Finset.range d).card := Finset.card_le_card (by
               intro x hx
               rcases Finset.mem_image.mp hx with ⟨i, hi, rfl⟩
-              exact Finset.mem_range.mpr (Finset.mem_filter.mp hi).2)
+              exact Finset.mem_range.mpr (Finset.mem_filter.mp hi).right)
           _ = d := Finset.card_range d
       have hc2 : (Finset.univ.filter (fun i : Fin N => m ≤ i.val)).card ≤ d := by
         calc (Finset.univ.filter (fun i : Fin N => m ≤ i.val)).card
             = ((Finset.univ.filter (fun i : Fin N => m ≤ i.val)).image
                 (fun i : Fin N => i.val - m)).card :=
               (Finset.card_image_of_injOn (fun a ha b hb hab => by
-                have ha' := (Finset.mem_filter.mp ha).2
-                have hb' := (Finset.mem_filter.mp hb).2
+                have ha' := (Finset.mem_filter.mp ha).right
+                have hb' := (Finset.mem_filter.mp hb).right
                 ext; omega)).symm
           _ ≤ (Finset.range d).card := Finset.card_le_card (by
               intro x hx
               rcases Finset.mem_image.mp hx with ⟨i, hi, rfl⟩
-              have hi' := (Finset.mem_filter.mp hi).2
+              have hi' := (Finset.mem_filter.mp hi).right
               exact Finset.mem_range.mpr (by omega))
           _ = d := Finset.card_range d
       exact Nat.add_le_add hc1 hc2
@@ -995,6 +1005,7 @@ theorem adjSpectralRadius_extendGraph_le {V : Type*} [Fintype V] [DecidableEq V]
           _ ≤ 1 + 1 + 1 := by split_ifs <;> simp
           _ = 3 := by norm_num
       have hv_pos : 1 ≤ Fintype.card V := Fintype.card_pos_iff.mpr ⟨v⟩
+      -- Unfold `SimpleGraph.degree` as the cardinality of `neighborFinset`.
       change ((extendGraph Γ v m).neighborFinset (.inr i)).card ≤ Fintype.card V + 2
       omega
   -- Spectral radius is at most max degree (standard Rayleigh / Gershgorin bound)

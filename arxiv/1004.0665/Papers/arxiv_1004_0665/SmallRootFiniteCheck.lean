@@ -28,8 +28,8 @@ This module proves the exact symmetry reduction for pairs of roots of unity
 $(\omega_1, \omega_2) \mapsto (N, d, b)$ with $d \mid N$, $d^2 \le N$, $b \le N/2$,
 $d \le \gcd(b, N)$, $\gcd(d, b) = 1$, and verifies via pure kernel `decide` (standard Lean axioms
 only) that every non-collapsing pair with $N \le 230$ or $N \in \{330, 390\}$ either satisfies an
-explicit integer cosine-circle bound forcing $\ho{\beta} \ge 4\cos(2\pi/7)$ or lies in a tiny list
-of 25 (4-term) / 13 (5-term) survivor triples.
+explicit integer cosine-circle bound forcing $\mathrm{house}(\beta) \ge 4\cos(2\pi/7)$ or lies in a
+tiny list of 25 (4-term) / 13 (5-term) survivor triples.
 -/
 
 public section
@@ -174,7 +174,7 @@ lemma anyUnitTree_sound {N : ℕ} {p : ℕ → Bool} {lo depth : ℕ}
   | zero =>
     unfold anyUnitTree at h
     rw [Bool.and_eq_true, beq_iff_eq] at h
-    exact ⟨lo, h.1, Nat.coprime_iff_gcd_eq_one.mpr h.2⟩
+    exact ⟨lo, h.left, Nat.coprime_iff_gcd_eq_one.mpr h.right⟩
   | succ depth ih =>
     unfold anyUnitTree at h
     split_ifs at h with hgt
@@ -200,8 +200,8 @@ lemma checkBTree_sound {N d : ℕ} {f : ℕ → ℕ → ℕ → Bool} {lo depth 
     have hnot : ¬ (N / 2 < lo) := by omega
     simp only [hnot, ↓reduceIte, Bool.and_eq_true] at h
     by_cases hlt : b < lo + 2 ^ depth
-    · exact ih h.1 hlo hlt
-    · exact ih h.2 (by omega) (by rw [pow_succ'] at hhi; omega)
+    · exact ih h.left hlo hlt
+    · exact ih h.right (by omega) (by rw [pow_succ'] at hhi; omega)
 
 lemma checkD_sound {N : ℕ} {f : ℕ → ℕ → ℕ → Bool} {hi d b : ℕ}
     (h : checkD N f hi = true) (hd_pos : 0 < d) (hd_hi : d ≤ hi)
@@ -215,11 +215,11 @@ lemma checkD_sound {N : ℕ} {f : ℕ → ℕ → ℕ → Bool} {hi d b : ℕ}
     rw [Bool.and_eq_true] at h
     by_cases hdeq : d = hi + 1
     · subst hdeq
-      have h1 := h.1
+      have h1 := h.left
       have hmod : N % (hi + 1) = 0 := Nat.mod_eq_zero_of_dvd hdvd
       simp only [hdsq, decide_true, hmod, beq_self_eq_true, Bool.and_self, ↓reduceIte] at h1
       exact checkBTree_sound h1 (Nat.zero_le b) (by simpa using hb256) hb hdg hcop
-    · exact ih h.2 (by omega)
+    · exact ih h.right (by omega)
 
 lemma checkRange_sound {f : ℕ → Bool} {lo len N : ℕ}
     (h : checkRange f lo len = true) (hlo : lo ≤ N) (hhi : N < lo + len) :
@@ -230,8 +230,8 @@ lemma checkRange_sound {f : ℕ → Bool} {lo len N : ℕ}
     unfold checkRange at h
     rw [Bool.and_eq_true] at h
     by_cases hN : N = lo + len
-    · rw [hN]; exact h.1
-    · exact ih h.2 (by omega)
+    · rw [hN]; exact h.left
+    · exact ih h.right (by omega)
 
 /-! ### 3. Analytic Soundness of `circleHit4`, `circleHit5`, `isCollapse4`, `isCollapse5` -/
 
@@ -507,152 +507,120 @@ private lemma add_inv_eq_one_of_pow6 {ω : ℂ} (h6 : ω ^ 6 = 1) (h2 : ω ^ 2 �
       _ = 1 := by rw [h3m]; norm_num)).symm
   rw [hinv]; linear_combination -h0
 
+private lemma smallRoot_numRoots_le_three_of_pair_eq {u v c : ℂ} (hv : IsRootOfUnity v)
+    (hc_r : IsRootOfUnity c ∨ c = 0) (heq : u + u⁻¹ = c) :
+    numRoots (u + u⁻¹ + v + v⁻¹) ≤ 3 := by
+  rw [heq]
+  rcases hc_r with hr | rfl
+  · exact numRoots_le_of_sum ![c, v, v⁻¹]
+      (fun i => by fin_cases i <;> [exact hr; exact hv; exact hv.inv])
+      (by
+        simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val])
+  · exact (numRoots_le_of_sum ![v, v⁻¹]
+      (fun i => by fin_cases i <;> [exact hv; exact hv.inv])
+      (by simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, zero_add])).trans
+        (by norm_num)
+
+private lemma smallRoot_pair_sum_eq_zero {u v : ℂ} (hv : IsRootOfUnity v)
+    (hsq : (u * v⁻¹) ^ 2 = 1) (hne : u * v⁻¹ ≠ 1) : u + u⁻¹ + v + v⁻¹ = 0 := by
+  have h1 : u * v⁻¹ = -1 := (sq_eq_one_iff.mp hsq).resolve_left hne
+  have huv : u = -v := by
+    have := congr_arg (· * v) h1
+    simpa [mul_assoc, inv_mul_cancel₀ hv.ne_zero] using this
+  rw [huv, inv_neg]; ring
+
+private lemma smallRoot_pair_numRoots_le_two {u v : ℂ} (hu : IsRootOfUnity u)
+    (hv : IsRootOfUnity v) (h3 : (u * v⁻¹) ^ 3 = 1) (hne : u * v⁻¹ ≠ 1) :
+    numRoots (u + u⁻¹ + v + v⁻¹) ≤ 2 := by
+  let w := u * v⁻¹
+  have hw_add : w + 1 = -(w ^ 2) := by
+    have hfac : (w - 1) * (w ^ 2 + w + 1) = w ^ 3 - 1 := by ring
+    rw [h3, sub_self] at hfac
+    linear_combination (mul_eq_zero.mp hfac).resolve_left (sub_ne_zero.mpr hne)
+  have huv : u + v = -(w ^ 2 * v) := by
+    have hu_eq : u = w * v := by simp [w, mul_assoc, inv_mul_cancel₀ hv.ne_zero]
+    rw [hu_eq]; linear_combination v * hw_add
+  have huv_inv : u⁻¹ + v⁻¹ = -(w ^ 2 * v)⁻¹ := by
+    have hu_eq : u = w * v := by simp [w, mul_assoc, inv_mul_cancel₀ hv.ne_zero]
+    have hw_inv : w⁻¹ = w ^ 2 := (eq_inv_of_mul_eq_one_right (by rw [← pow_succ', h3])).symm
+    have h1 : (w * v)⁻¹ = w⁻¹ * v⁻¹ := mul_inv w v
+    have h2 : (w ^ 2 * v)⁻¹ = (w ^ 2)⁻¹ * v⁻¹ := mul_inv (w ^ 2) v
+    have h3' : (w ^ 2)⁻¹ = w := by
+      rw [← inv_pow, hw_inv, ← pow_mul, show (2 : ℕ) * 2 = 3 + 1 by rfl, pow_succ, h3, one_mul]
+    rw [hu_eq, h1, h2, hw_inv, h3']
+    linear_combination v⁻¹ * hw_add
+  have hr : IsRootOfUnity (-(w ^ 2 * v)) := (((hu.mul hv.inv).pow 2).mul hv).neg
+  have hsum : u + u⁻¹ + v + v⁻¹ = -(w ^ 2 * v) + (-(w ^ 2 * v))⁻¹ := by
+    rw [inv_neg]; linear_combination huv + huv_inv
+  rw [hsum]
+  exact numRoots_le_of_sum ![-(w ^ 2 * v), (-(w ^ 2 * v))⁻¹]
+    (fun i => by fin_cases i <;> [exact hr; exact hr.inv])
+    (by rw [Fin.sum_univ_two]; rfl)
+
+private lemma smallRoot_zeta_mul_inv_eq {N a b : ℕ} (hN : 0 < N) :
+    zeta N ^ a * (zeta N ^ b)⁻¹ = zeta N ^ ((a + N - b % N) % N) := by
+  have hbm : b % N ≤ N := le_of_lt (Nat.mod_lt b hN)
+  have hinv : (zeta N ^ b)⁻¹ = zeta N ^ (N - b % N) := by
+    rw [zeta_pow_mod (N := N) (k := b)]
+    exact (eq_inv_of_mul_eq_one_right (by
+      rw [← pow_add, Nat.add_sub_cancel' hbm, zeta_pow_self])).symm
+  rw [hinv, zeta_mul_zeta_pow, show a + (N - b % N) = a + N - b % N by omega]
+
 lemma numRoots_le_three_of_isCollapse4 {N a b : ℕ} (hN : 0 < N)
     (hc : isCollapse4 N a b = true) :
     numRoots (zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) ≤ 3 := by
   have ha_r : IsRootOfUnity (zeta N ^ a) := isRootOfUnity_zeta_pow N hN a
   have hb_r : IsRootOfUnity (zeta N ^ b) := isRootOfUnity_zeta_pow N hN b
-  have hle3_a : ∀ (c : ℂ), IsRootOfUnity c ∨ c = 0 →
-      zeta N ^ a + (zeta N ^ a)⁻¹ = c →
-      numRoots (zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) ≤ 3 := by
-    intro c hc_r heq
-    rw [heq]
-    rcases hc_r with hr | rfl
-    · exact numRoots_le_of_sum ![c, zeta N ^ b, (zeta N ^ b)⁻¹]
-        (fun i => by fin_cases i <;> [exact hr; exact hb_r; exact hb_r.inv])
-        (by
-          simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
-            Matrix.cons_val])
-    · exact (numRoots_le_of_sum ![zeta N ^ b, (zeta N ^ b)⁻¹]
-        (fun i => by fin_cases i <;> [exact hb_r; exact hb_r.inv])
-        (by
-          simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, zero_add])).trans
-          (by norm_num)
-  have hle3_b : ∀ (c : ℂ), IsRootOfUnity c ∨ c = 0 →
-      zeta N ^ b + (zeta N ^ b)⁻¹ = c →
-      numRoots (zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) ≤ 3 := by
-    intro c hc_r heq
-    have hcomm : zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹ =
-        c + zeta N ^ a + (zeta N ^ a)⁻¹ := by linear_combination heq
-    rw [hcomm]
-    rcases hc_r with hr | rfl
-    · exact numRoots_le_of_sum ![c, zeta N ^ a, (zeta N ^ a)⁻¹]
-        (fun i => by fin_cases i <;> [exact hr; exact ha_r; exact ha_r.inv])
-        (by
-          simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
-            Matrix.cons_val])
-    · exact (numRoots_le_of_sum ![zeta N ^ a, (zeta N ^ a)⁻¹]
-        (fun i => by fin_cases i <;> [exact ha_r; exact ha_r.inv])
-        (by
-          simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, zero_add])).trans
-          (by norm_num)
+  have hswap : zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹ =
+      zeta N ^ b + (zeta N ^ b)⁻¹ + zeta N ^ a + (zeta N ^ a)⁻¹ := by ring
+  have hflip : zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹ =
+      zeta N ^ a + (zeta N ^ a)⁻¹ + (zeta N ^ b)⁻¹ + ((zeta N ^ b)⁻¹)⁻¹ := by
+    rw [inv_inv]; ring
   have hpow : ∀ (x m : ℕ), (zeta N ^ x) ^ m = 1 ↔ (m * x) % N = 0 := fun x m => by
     rw [← pow_mul, mul_comm x m, zeta_pow_eq_one_iff hN, Nat.dvd_iff_mod_eq_zero]
-  have hpair_zero : ∀ {u v : ℂ}, IsRootOfUnity u → IsRootOfUnity v →
-      (u * v⁻¹) ^ 2 = 1 → u * v⁻¹ ≠ 1 → u + u⁻¹ + v + v⁻¹ = 0 := by
-    intro u v hu hv hsq hne
-    have h1 : u * v⁻¹ = -1 := (sq_eq_one_iff.mp hsq).resolve_left hne
-    have huv : u = -v := by
-      have := congr_arg (· * v) h1
-      simpa [mul_assoc, inv_mul_cancel₀ hv.ne_zero] using this
-    rw [huv, inv_neg]; ring
-  have hpair_cube : ∀ {u v : ℂ}, IsRootOfUnity u → IsRootOfUnity v →
-      (u * v⁻¹) ^ 3 = 1 → u * v⁻¹ ≠ 1 →
-      numRoots (u + u⁻¹ + v + v⁻¹) ≤ 2 := by
-    intro u v hu hv h3 hne
-    let w := u * v⁻¹
-    have hw_add : w + 1 = -(w ^ 2) := by
-      have hfac : (w - 1) * (w ^ 2 + w + 1) = w ^ 3 - 1 := by ring
-      rw [h3, sub_self] at hfac
-      linear_combination (mul_eq_zero.mp hfac).resolve_left (sub_ne_zero.mpr hne)
-    have huv : u + v = -(w ^ 2 * v) := by
-      have hu_eq : u = w * v := by simp [w, mul_assoc, inv_mul_cancel₀ hv.ne_zero]
-      rw [hu_eq]; linear_combination v * hw_add
-    have huv_inv : u⁻¹ + v⁻¹ = -(w ^ 2 * v)⁻¹ := by
-      have hu_eq : u = w * v := by simp [w, mul_assoc, inv_mul_cancel₀ hv.ne_zero]
-      have hw_inv : w⁻¹ = w ^ 2 := (eq_inv_of_mul_eq_one_right (by rw [← pow_succ', h3])).symm
-      have h1 : (w * v)⁻¹ = w⁻¹ * v⁻¹ := mul_inv w v
-      have h2 : (w ^ 2 * v)⁻¹ = (w ^ 2)⁻¹ * v⁻¹ := mul_inv (w ^ 2) v
-      have h3' : (w ^ 2)⁻¹ = w := by
-        rw [← inv_pow, hw_inv, ← pow_mul, show (2 : ℕ) * 2 = 3 + 1 by rfl, pow_succ, h3, one_mul]
-      rw [hu_eq, h1, h2, hw_inv, h3']
-      linear_combination v⁻¹ * hw_add
-    have hr : IsRootOfUnity (-(w ^ 2 * v)) := (((hu.mul hv.inv).pow 2).mul hv).neg
-    have hsum : u + u⁻¹ + v + v⁻¹ = -(w ^ 2 * v) + (-(w ^ 2 * v))⁻¹ := by
-      rw [inv_neg]; linear_combination huv + huv_inv
-    rw [hsum]
-    exact numRoots_le_of_sum ![-(w ^ 2 * v), (-(w ^ 2 * v))⁻¹]
-      (fun i => by fin_cases i <;> [exact hr; exact hr.inv])
-      (by rw [Fin.sum_univ_two]; rfl)
-  -- Unpack the 10 disjunctions in `isCollapse4`:
+  have hne_of_mod : ∀ {k : ℕ}, k % N ≠ 0 → zeta N ^ (k % N) ≠ 1 := fun {k} hk h =>
+    hk (by simpa [Nat.mod_mod] using Nat.mod_eq_zero_of_dvd ((zeta_pow_eq_one_iff hN _).mp h))
   unfold isCollapse4 at hc
   simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq] at hc
   rcases hc with (((((((((h1 | h2) | h3) | h4) | h5) | h6) | h7) | h8) | h9) | h10)
-  · exact hle3_a 0 (Or.inr rfl)
-      (add_inv_eq_zero_of_pow4 ((hpow a 4).mpr h1.1) (fun h => h1.2 ((hpow a 2).mp h)))
-  · exact hle3_b 0 (Or.inr rfl)
-      (add_inv_eq_zero_of_pow4 ((hpow b 4).mpr h2.1) (fun h => h2.2 ((hpow b 2).mp h)))
-  · exact hle3_a (-1) (Or.inl isRootOfUnity_neg_one)
-      (add_inv_eq_neg_one_of_pow3 ((hpow a 3).mpr h3.1)
-        (fun h => h3.2 (by simpa using (hpow a 1).mp (by simpa using h))))
-  · exact hle3_b (-1) (Or.inl isRootOfUnity_neg_one)
-      (add_inv_eq_neg_one_of_pow3 ((hpow b 3).mpr h4.1)
-        (fun h => h4.2 (by simpa using (hpow b 1).mp (by simpa using h))))
-  · exact hle3_a 1 (Or.inl isRootOfUnity_one)
-      (add_inv_eq_one_of_pow6 ((hpow a 6).mpr h5.1.1) (fun h => h5.1.2 ((hpow a 2).mp h))
-        (fun h => h5.2 ((hpow a 3).mp h)))
-  · exact hle3_b 1 (Or.inl isRootOfUnity_one)
-      (add_inv_eq_one_of_pow6 ((hpow b 6).mpr h6.1.1) (fun h => h6.1.2 ((hpow b 2).mp h))
-        (fun h => h6.2 ((hpow b 3).mp h)))
-  · have hq : zeta N ^ a * (zeta N ^ b)⁻¹ = zeta N ^ ((a + N - b % N) % N) := by
-      have hbm : b % N ≤ N := le_of_lt (Nat.mod_lt b hN)
-      have hinv : (zeta N ^ b)⁻¹ = zeta N ^ (N - b % N) := by
-        rw [zeta_pow_mod (N := N) (k := b)]
-        exact (eq_inv_of_mul_eq_one_right (by
-          rw [← pow_add, Nat.add_sub_cancel' hbm, zeta_pow_self])).symm
-      rw [hinv, zeta_mul_zeta_pow, show a + (N - b % N) = a + N - b % N by omega]
-    have h0 := hpair_zero ha_r hb_r (by rw [hq]; exact (hpow _ 2).mpr h7.1)
-      (by
-        rw [hq]; intro h
-        exact h7.2 (by
-          simpa [Nat.mod_mod] using Nat.mod_eq_zero_of_dvd ((zeta_pow_eq_one_iff hN _).mp h)))
+  · exact smallRoot_numRoots_le_three_of_pair_eq hb_r (Or.inr rfl)
+      (add_inv_eq_zero_of_pow4 ((hpow a 4).mpr h1.left) (fun h => h1.right ((hpow a 2).mp h)))
+  · rw [hswap]
+    exact smallRoot_numRoots_le_three_of_pair_eq ha_r (Or.inr rfl)
+      (add_inv_eq_zero_of_pow4 ((hpow b 4).mpr h2.left) (fun h => h2.right ((hpow b 2).mp h)))
+  · exact smallRoot_numRoots_le_three_of_pair_eq hb_r (Or.inl isRootOfUnity_neg_one)
+      (add_inv_eq_neg_one_of_pow3 ((hpow a 3).mpr h3.left)
+        (fun h => h3.right (by simpa using (hpow a 1).mp (by simpa using h))))
+  · rw [hswap]
+    exact smallRoot_numRoots_le_three_of_pair_eq ha_r (Or.inl isRootOfUnity_neg_one)
+      (add_inv_eq_neg_one_of_pow3 ((hpow b 3).mpr h4.left)
+        (fun h => h4.right (by simpa using (hpow b 1).mp (by simpa using h))))
+  · exact smallRoot_numRoots_le_three_of_pair_eq hb_r (Or.inl isRootOfUnity_one)
+      (add_inv_eq_one_of_pow6 ((hpow a 6).mpr h5.left.left)
+        (fun h => h5.left.right ((hpow a 2).mp h)) (fun h => h5.right ((hpow a 3).mp h)))
+  · rw [hswap]
+    exact smallRoot_numRoots_le_three_of_pair_eq ha_r (Or.inl isRootOfUnity_one)
+      (add_inv_eq_one_of_pow6 ((hpow b 6).mpr h6.left.left)
+        (fun h => h6.left.right ((hpow b 2).mp h)) (fun h => h6.right ((hpow b 3).mp h)))
+  · have hq := smallRoot_zeta_mul_inv_eq (a := a) (b := b) hN
+    have h0 := smallRoot_pair_sum_eq_zero hb_r
+      (by rw [hq]; exact (hpow _ 2).mpr h7.left) (by rw [hq]; exact hne_of_mod h7.right)
     rw [h0, numRoots_zero]; omega
   · have hq : zeta N ^ a * ((zeta N ^ b)⁻¹)⁻¹ = zeta N ^ ((a + b) % N) := by
       rw [inv_inv, zeta_mul_zeta_pow]
-    have h0 := hpair_zero ha_r hb_r.inv (by rw [hq]; exact (hpow _ 2).mpr h8.1)
-      (by
-        rw [hq]; intro h
-        exact h8.2 (by
-          simpa [Nat.mod_mod] using Nat.mod_eq_zero_of_dvd ((zeta_pow_eq_one_iff hN _).mp h)))
-    have heq : zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹ =
-        zeta N ^ a + (zeta N ^ a)⁻¹ + (zeta N ^ b)⁻¹ + ((zeta N ^ b)⁻¹)⁻¹ := by
-      rw [inv_inv]; ring
-    rw [heq, h0, numRoots_zero]; omega
-  · have hq : zeta N ^ a * (zeta N ^ b)⁻¹ = zeta N ^ ((a + N - b % N) % N) := by
-      have hbm : b % N ≤ N := le_of_lt (Nat.mod_lt b hN)
-      have hinv : (zeta N ^ b)⁻¹ = zeta N ^ (N - b % N) := by
-        rw [zeta_pow_mod (N := N) (k := b)]
-        exact (eq_inv_of_mul_eq_one_right (by
-          rw [← pow_add, Nat.add_sub_cancel' hbm, zeta_pow_self])).symm
-      rw [hinv, zeta_mul_zeta_pow, show a + (N - b % N) = a + N - b % N by omega]
-    exact (hpair_cube ha_r hb_r (by rw [hq]; exact (hpow _ 3).mpr h9.1)
-      (by
-        rw [hq]; intro h
-        exact h9.2 (by
-          simpa [Nat.mod_mod] using Nat.mod_eq_zero_of_dvd
-            ((zeta_pow_eq_one_iff hN _).mp h)))).trans (by norm_num)
+    have h0 := smallRoot_pair_sum_eq_zero hb_r.inv
+      (by rw [hq]; exact (hpow _ 2).mpr h8.left) (by rw [hq]; exact hne_of_mod h8.right)
+    rw [hflip, h0, numRoots_zero]; omega
+  · have hq := smallRoot_zeta_mul_inv_eq (a := a) (b := b) hN
+    exact (smallRoot_pair_numRoots_le_two ha_r hb_r
+      (by rw [hq]; exact (hpow _ 3).mpr h9.left) (by rw [hq]; exact hne_of_mod h9.right)).trans
+        (by norm_num)
   · have hq : zeta N ^ a * ((zeta N ^ b)⁻¹)⁻¹ = zeta N ^ ((a + b) % N) := by
       rw [inv_inv, zeta_mul_zeta_pow]
-    have heq : zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹ =
-        zeta N ^ a + (zeta N ^ a)⁻¹ + (zeta N ^ b)⁻¹ + ((zeta N ^ b)⁻¹)⁻¹ := by
-      rw [inv_inv]; ring
-    rw [heq]
-    exact (hpair_cube ha_r hb_r.inv (by rw [hq]; exact (hpow _ 3).mpr h10.1)
-      (by
-        rw [hq]; intro h
-        exact h10.2 (by
-          simpa [Nat.mod_mod] using Nat.mod_eq_zero_of_dvd
-            ((zeta_pow_eq_one_iff hN _).mp h)))).trans (by norm_num)
+    rw [hflip]
+    exact (smallRoot_pair_numRoots_le_two ha_r hb_r.inv
+      (by rw [hq]; exact (hpow _ 3).mpr h10.left) (by rw [hq]; exact hne_of_mod h10.right)).trans
+        (by norm_num)
 
 lemma numRoots_le_four_of_isCollapse5 {N a b : ℕ} (hN : 0 < N)
     (hc : isCollapse5 N a b = true) :
@@ -673,9 +641,9 @@ lemma numRoots_le_four_of_isCollapse5 {N a b : ℕ} (hN : 0 < N)
         1 + (zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹) := by ring
     rw [heq]; omega
   · have hsq : (zeta N ^ a) ^ 2 = 1 := by
-      rw [← pow_mul, mul_comm a 2, zeta_pow_eq_one_iff hN, Nat.dvd_iff_mod_eq_zero]; exact h2a.1
+      rw [← pow_mul, mul_comm a 2, zeta_pow_eq_one_iff hN, Nat.dvd_iff_mod_eq_zero]; exact h2a.left
     have hne : zeta N ^ a ≠ 1 := by
-      intro h; exact h2a.2 (Nat.mod_eq_zero_of_dvd ((zeta_pow_eq_one_iff hN a).mp h))
+      intro h; exact h2a.right (Nat.mod_eq_zero_of_dvd ((zeta_pow_eq_one_iff hN a).mp h))
     have hm1 : zeta N ^ a = -1 := (sq_eq_one_iff.mp hsq).resolve_left hne
     have heq : 1 + zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹ =
         (-1 : ℂ) + zeta N ^ b + (zeta N ^ b)⁻¹ := by rw [hm1]; norm_num
@@ -685,9 +653,9 @@ lemma numRoots_le_four_of_isCollapse5 {N a b : ℕ} (hN : 0 < N)
       (by simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val])).trans (by norm_num)
   · have hsq : (zeta N ^ b) ^ 2 = 1 := by
-      rw [← pow_mul, mul_comm b 2, zeta_pow_eq_one_iff hN, Nat.dvd_iff_mod_eq_zero]; exact h2b.1
+      rw [← pow_mul, mul_comm b 2, zeta_pow_eq_one_iff hN, Nat.dvd_iff_mod_eq_zero]; exact h2b.left
     have hne : zeta N ^ b ≠ 1 := by
-      intro h; exact h2b.2 (Nat.mod_eq_zero_of_dvd ((zeta_pow_eq_one_iff hN b).mp h))
+      intro h; exact h2b.right (Nat.mod_eq_zero_of_dvd ((zeta_pow_eq_one_iff hN b).mp h))
     have hm1 : zeta N ^ b = -1 := (sq_eq_one_iff.mp hsq).resolve_left hne
     have heq : 1 + zeta N ^ a + (zeta N ^ a)⁻¹ + zeta N ^ b + (zeta N ^ b)⁻¹ =
         (-1 : ℂ) + zeta N ^ a + (zeta N ^ a)⁻¹ := by rw [hm1]; norm_num; ring
