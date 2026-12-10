@@ -18,7 +18,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 # Hardy Subspace Splitting `L²(ℝ) = H²₊ ⊕ H²₋` and Irreducibility under `Aff`
 
 This module formalizes the Hardy subspace decomposition and irreducibility results from
-Example 7 (`ex:ax+b`, lines 285–288) of Vladimir V. Kisil, *Covariant Transform*
+Example 7 (`covariant-transfrom.tex:285-288`) of Vladimir V. Kisil, *Covariant Transform*
 (`arXiv:1011.3947v2`):
 
 * Orthogonal Fourier projections `P₊` (`(0, ∞)`) and `P₋` (`(-∞, 0)`) on `L²(ℝ)` and their
@@ -51,7 +51,7 @@ Example 7 (`ex:ax+b`, lines 285–288) of Vladimir V. Kisil, *Covariant Transfor
   `Aff`-invariance, and irreducibility on `H²₊` and `H²₋`.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.arxiv_1011_3947
 
@@ -70,11 +70,11 @@ noncomputable def hardyMinusSymbolFun : ℝ → ℂ := (Set.Iio (0 : ℝ)).indic
 
 @[simp, grind =]
 theorem hardyPlusSymbolFun_apply (ξ : ℝ) :
-    hardyPlusSymbolFun ξ = if 0 < ξ then 1 else 0 := rfl
+    hardyPlusSymbolFun ξ = if 0 < ξ then 1 else 0 := by rfl
 
 @[simp, grind =]
 theorem hardyMinusSymbolFun_apply (ξ : ℝ) :
-    hardyMinusSymbolFun ξ = if ξ < 0 then 1 else 0 := rfl
+    hardyMinusSymbolFun ξ = if ξ < 0 then 1 else 0 := by rfl
 
 theorem memLp_hardyPlusSymbolFun :
     MemLp hardyPlusSymbolFun ∞ (volume : Measure ℝ) :=
@@ -93,14 +93,14 @@ noncomputable def hardyPlusSymbol : Lp ℂ ∞ (volume : Measure ℝ) :=
   memLp_hardyPlusSymbolFun.toLp hardyPlusSymbolFun
 
 theorem hardyPlusSymbol_def :
-    hardyPlusSymbol = memLp_hardyPlusSymbolFun.toLp hardyPlusSymbolFun := rfl
+    hardyPlusSymbol = memLp_hardyPlusSymbolFun.toLp hardyPlusSymbolFun := by rfl
 
 /-- The `L^∞` symbol corresponding to `hardyMinusSymbolFun`. -/
 noncomputable def hardyMinusSymbol : Lp ℂ ∞ (volume : Measure ℝ) :=
   memLp_hardyMinusSymbolFun.toLp hardyMinusSymbolFun
 
 theorem hardyMinusSymbol_def :
-    hardyMinusSymbol = memLp_hardyMinusSymbolFun.toLp hardyMinusSymbolFun := rfl
+    hardyMinusSymbol = memLp_hardyMinusSymbolFun.toLp hardyMinusSymbolFun := by rfl
 
 /-- Orthogonal projection `P₊ : L²(ℝ) → H²₊` onto positive frequencies `(0, ∞)`. -/
 noncomputable def hardyPlusProj :
@@ -112,8 +112,8 @@ noncomputable def hardyMinusProj :
     Lp ℂ 2 (volume : Measure ℝ) →L[ℂ] Lp ℂ 2 (volume : Measure ℝ) :=
   Lp.fourierMultiplierCLM ℂ hardyMinusSymbol
 
-theorem hardyPlusProj_def : hardyPlusProj = Lp.fourierMultiplierCLM ℂ hardyPlusSymbol := rfl
-theorem hardyMinusProj_def : hardyMinusProj = Lp.fourierMultiplierCLM ℂ hardyMinusSymbol := rfl
+theorem hardyPlusProj_def : hardyPlusProj = Lp.fourierMultiplierCLM ℂ hardyPlusSymbol := by rfl
+theorem hardyMinusProj_def : hardyMinusProj = Lp.fourierMultiplierCLM ℂ hardyMinusSymbol := by rfl
 
 /-- `P₊² = P₊`. -/
 theorem hardyPlusProj_idemp (f : Lp ℂ 2 (volume : Measure ℝ)) :
@@ -398,7 +398,7 @@ private lemma hardyHalfLine_irreducible (s : Set ℝ) (hs_meas : MeasurableSet s
         refine integral_congr_ae ?_
         filter_upwards [fourier_affineLpRep (Aff.mkPair a b ha) w] with ξ hξ
         rw [hξ, Aff.a_mkPair, Aff.b_mkPair, RCLike.inner_apply, RCLike.inner_apply, smul_eq_mul]
-        have hstℝ : (starRingEnd ℝ) ξ = ξ := rfl
+        have hstℝ : (starRingEnd ℝ) ξ = ξ := by rfl
         rw [hstℝ]
         have hexp : cexp (-2 * ↑Real.pi * I * ↑b * ↑ξ) =
             cexp (↑(-2 * Real.pi * (b * ξ)) * I) := by

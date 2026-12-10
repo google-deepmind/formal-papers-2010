@@ -33,7 +33,7 @@ Vladimir V. Kisil's paper *"Covariant Transform"* (`arXiv:1011.3947v2`).
   left-`Aff` equivariance, and the global Iwasawa bijection.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -56,19 +56,19 @@ theorem so2Mat_def (θ : ℝ) :
     (so2Mat θ : Matrix (Fin 2) (Fin 2) ℝ) =
       Matrix.of fun i j ↦
         if i = 0 then (if j = 0 then Real.cos θ else Real.sin θ)
-        else (if j = 0 then -Real.sin θ else Real.cos θ) := rfl
+        else (if j = 0 then -Real.sin θ else Real.cos θ) := by rfl
 
 @[simp, grind =]
-theorem so2Mat_00 (θ : ℝ) : (so2Mat θ : SL(2, ℝ)) 0 0 = Real.cos θ := rfl
+theorem so2Mat_00 (θ : ℝ) : (so2Mat θ : SL(2, ℝ)) 0 0 = Real.cos θ := by rfl
 
 @[simp, grind =]
-theorem so2Mat_01 (θ : ℝ) : (so2Mat θ : SL(2, ℝ)) 0 1 = Real.sin θ := rfl
+theorem so2Mat_01 (θ : ℝ) : (so2Mat θ : SL(2, ℝ)) 0 1 = Real.sin θ := by rfl
 
 @[simp, grind =]
-theorem so2Mat_10 (θ : ℝ) : (so2Mat θ : SL(2, ℝ)) 1 0 = -Real.sin θ := rfl
+theorem so2Mat_10 (θ : ℝ) : (so2Mat θ : SL(2, ℝ)) 1 0 = -Real.sin θ := by rfl
 
 @[simp, grind =]
-theorem so2Mat_11 (θ : ℝ) : (so2Mat θ : SL(2, ℝ)) 1 1 = Real.cos θ := rfl
+theorem so2Mat_11 (θ : ℝ) : (so2Mat θ : SL(2, ℝ)) 1 1 = Real.cos θ := by rfl
 
 @[simp]
 theorem so2Mat_zero : so2Mat 0 = 1 := by
@@ -140,7 +140,7 @@ noncomputable def circleToSO2 : Circle →* SL(2, ℝ) where
 theorem circleToSO2_apply (z : Circle) (i j : Fin 2) :
     circleToSO2 z i j =
       if i = 0 then (if j = 0 then (z : ℂ).re else (z : ℂ).im)
-      else (if j = 0 then -(z : ℂ).im else (z : ℂ).re) := rfl
+      else (if j = 0 then -(z : ℂ).im else (z : ℂ).re) := by rfl
 
 @[simp]
 theorem circleToSO2_exp (θ : ℝ) : circleToSO2 (Circle.exp θ) = so2Mat θ := by
@@ -229,7 +229,7 @@ theorem mem_SO2Subgroup_iff_smul_I {g : SL(2, ℝ)} :
     exact mem_SO2Subgroup_iff.mpr ⟨by linarith, by linarith⟩
 
 theorem isCompact_SO2Subgroup : IsCompact (SO2Subgroup : Set SL(2, ℝ)) := by
-  have hrange : (SO2Subgroup : Set SL(2, ℝ)) = Set.range circleToSO2 := rfl
+  have hrange : (SO2Subgroup : Set SL(2, ℝ)) = Set.range circleToSO2 := by rfl
   rw [hrange]
   exact isCompact_range continuous_circleToSO2
 
@@ -285,11 +285,11 @@ noncomputable def so2SubgroupEquivCircle : SO2Subgroup ≃* Circle where
 
 @[simp, grind =]
 theorem so2SubgroupEquivCircle_coe (g : SO2Subgroup) :
-    (so2SubgroupEquivCircle g : ℂ) = (g.1 0 0 : ℂ) + (g.1 0 1 : ℂ) * Complex.I := rfl
+    (so2SubgroupEquivCircle g : ℂ) = (g.1 0 0 : ℂ) + (g.1 0 1 : ℂ) * Complex.I := by rfl
 
 @[simp, grind =]
 theorem so2SubgroupEquivCircle_symm_coe (z : Circle) :
-    (so2SubgroupEquivCircle.symm z : SL(2, ℝ)) = circleToSO2 z := rfl
+    (so2SubgroupEquivCircle.symm z : SL(2, ℝ)) = circleToSO2 z := by rfl
 
 @[simp, grind =]
 theorem so2SubgroupEquivCircle_so2Mat (θ : ℝ) :
@@ -332,23 +332,23 @@ theorem sl2UpperTriangular_def (a b : ℝ) (ha : 0 < a) :
     (sl2UpperTriangular a b ha : Matrix (Fin 2) (Fin 2) ℝ) =
       Matrix.of fun i j ↦
         if i = 0 then (if j = 0 then Real.sqrt a else b / Real.sqrt a)
-        else (if j = 0 then 0 else (Real.sqrt a)⁻¹) := rfl
+        else (if j = 0 then 0 else (Real.sqrt a)⁻¹) := by rfl
 
 @[simp, grind =]
 theorem sl2UpperTriangular_00 (a b : ℝ) (ha : 0 < a) :
-    sl2UpperTriangular a b ha 0 0 = Real.sqrt a := rfl
+    sl2UpperTriangular a b ha 0 0 = Real.sqrt a := by rfl
 
 @[simp, grind =]
 theorem sl2UpperTriangular_01 (a b : ℝ) (ha : 0 < a) :
-    sl2UpperTriangular a b ha 0 1 = b / Real.sqrt a := rfl
+    sl2UpperTriangular a b ha 0 1 = b / Real.sqrt a := by rfl
 
 @[simp, grind =]
 theorem sl2UpperTriangular_10 (a b : ℝ) (ha : 0 < a) :
-    sl2UpperTriangular a b ha 1 0 = 0 := rfl
+    sl2UpperTriangular a b ha 1 0 = 0 := by rfl
 
 @[simp, grind =]
 theorem sl2UpperTriangular_11 (a b : ℝ) (ha : 0 < a) :
-    sl2UpperTriangular a b ha 1 1 = (Real.sqrt a)⁻¹ := rfl
+    sl2UpperTriangular a b ha 1 1 = (Real.sqrt a)⁻¹ := by rfl
 
 @[simp]
 theorem sl2UpperTriangular_one : sl2UpperTriangular 1 0 zero_lt_one = 1 := by
@@ -410,11 +410,11 @@ def sl2Iwasawa (a b θ : ℝ) (ha : 0 < a) : SL(2, ℝ) :=
   sl2UpperTriangular a b ha * so2Mat θ
 
 theorem sl2Iwasawa_def (a b θ : ℝ) (ha : 0 < a) :
-    sl2Iwasawa a b θ ha = sl2UpperTriangular a b ha * so2Mat θ := rfl
+    sl2Iwasawa a b θ ha = sl2UpperTriangular a b ha * so2Mat θ := by rfl
 
 @[simp, grind =]
 theorem sl2Iwasawa_apply (a b θ : ℝ) (ha : 0 < a) :
-    sl2Iwasawa a b θ ha = sl2UpperTriangular a b ha * so2Mat θ := rfl
+    sl2Iwasawa a b θ ha = sl2UpperTriangular a b ha * so2Mat θ := by rfl
 
 theorem sl2Iwasawa_smul_I (a b θ : ℝ) (ha : 0 < a) :
     sl2Iwasawa a b θ ha • UpperHalfPlane.I =
@@ -422,16 +422,16 @@ theorem sl2Iwasawa_smul_I (a b θ : ℝ) (ha : 0 < a) :
   rw [sl2Iwasawa_apply, mul_smul, so2Mat_smul_I, sl2UpperTriangular_smul_I]
 
 /-- Group homomorphism embedding `Aff` into `SL(2, ℝ)` as upper-triangular `ax + b` matrices. -/
-noncomputable def affToSL2 : Aff →* SL(2, ℝ) where
+@[expose] noncomputable def affToSL2 : Aff →* SL(2, ℝ) where
   toFun g := sl2UpperTriangular g.a g.b g.a_pos
   map_one' := sl2UpperTriangular_one
   map_mul' g₁ g₂ := (sl2UpperTriangular_mul g₁.b g₂.b g₁.a_pos g₂.a_pos).symm
 
 theorem affToSL2_def :
-    (affToSL2 : Aff → SL(2, ℝ)) = fun g ↦ sl2UpperTriangular g.a g.b g.a_pos := rfl
+    (affToSL2 : Aff → SL(2, ℝ)) = fun g ↦ sl2UpperTriangular g.a g.b g.a_pos := by rfl
 
 @[simp, grind =]
-theorem affToSL2_apply (g : Aff) : affToSL2 g = sl2UpperTriangular g.a g.b g.a_pos := rfl
+theorem affToSL2_apply (g : Aff) : affToSL2 g = sl2UpperTriangular g.a g.b g.a_pos := by rfl
 
 /-- `affToSL2` is injective. -/
 theorem affToSL2_injective : Function.Injective affToSL2 := by
@@ -486,11 +486,11 @@ noncomputable def sl2ModSO2EquivAff : SL(2, ℝ) ⧸ SO2Subgroup ≃ Aff where
 theorem sl2ModSO2EquivAff_apply_mk (g : SL(2, ℝ)) :
     sl2ModSO2EquivAff (QuotientGroup.mk g) =
       Aff.mkPair (g • UpperHalfPlane.I).im (g • UpperHalfPlane.I).re
-        (g • UpperHalfPlane.I).im_pos := rfl
+        (g • UpperHalfPlane.I).im_pos := by rfl
 
 @[simp, grind =]
 theorem sl2ModSO2EquivAff_symm_apply (q : Aff) :
-    sl2ModSO2EquivAff.symm q = QuotientGroup.mk (sl2UpperTriangular q.a q.b q.a_pos) := rfl
+    sl2ModSO2EquivAff.symm q = QuotientGroup.mk (sl2UpperTriangular q.a q.b q.a_pos) := by rfl
 
 /-- Evaluating `sl2ModSO2EquivAff` on the upper-triangular coset of `q : Aff` recovers `q`. -/
 theorem sl2ModSO2EquivAff_sl2UpperTriangular (q : Aff) :
@@ -521,7 +521,7 @@ theorem sl2ModSO2EquivAff_sl2UpperTriangular_smul (a₀ b₀ : ℝ) (ha₀ : 0 <
       Aff.mkPair a₀ b₀ ha₀ * sl2ModSO2EquivAff q := by
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
   have hsmul : sl2UpperTriangular a₀ b₀ ha₀ • (QuotientGroup.mk g : SL(2, ℝ) ⧸ SO2Subgroup) =
-      QuotientGroup.mk (sl2UpperTriangular a₀ b₀ ha₀ * g) := rfl
+      QuotientGroup.mk (sl2UpperTriangular a₀ b₀ ha₀ * g) := by rfl
   have hz : (sl2UpperTriangular a₀ b₀ ha₀ * g) • UpperHalfPlane.I =
       Aff.mkPair a₀ b₀ ha₀ • (g • UpperHalfPlane.I) := by
     rw [mul_smul, ← affToSL2_smul_upperHalfPlane]
@@ -592,7 +592,7 @@ noncomputable def sl2IwasawaEquiv :
 @[simp, grind =]
 theorem sl2IwasawaEquiv_apply
     (p : { p : ℝ × ℝ × ℝ // 0 < p.1 ∧ p.2.2 ∈ Set.Ioc (-Real.pi) Real.pi }) :
-    sl2IwasawaEquiv p = sl2Iwasawa p.1.1 p.1.2.1 p.1.2.2 p.2.1 := rfl
+    sl2IwasawaEquiv p = sl2Iwasawa p.1.1 p.1.2.1 p.1.2.2 p.2.1 := by rfl
 
 /-- Every matrix in `SL(2, ℝ)` admits an Iwasawa decomposition `sl2Iwasawa a b θ ha` with `a > 0`
 and `θ ∈ (-π, π]`. -/

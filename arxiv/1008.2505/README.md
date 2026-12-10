@@ -35,7 +35,7 @@ repaired proof:
      $B^{-1}(a) \otimes B^{-1}(b) \otimes B^{-1}(c)$ equals
      $(4n^2)^{-1} \mathrm{tr}([a, X][c, b])$
      (`LieAlgebra.SpecialLinear.tripleTracePair_lTensor_slCobracket`).
-   - **Compiling counterexamples (`Papers/arxiv-1008.2505/ErrataWitness.lean`)**:
+   - **Compiling counterexamples (`Papers/arxiv_1008_2505/ErrataWitness.lean`)**:
      - **Non-type-$A$ simple Lie algebras (matching lines 313–314, *"rather than of type $A$"*)**:
        For *any* finite-dimensional complex simple Lie algebra $L$ with $\dim_{\mathbb{C}} L \ge 4$
        (hence every non-type-$A$ complex simple Lie algebra), its irreducible adjoint representation
@@ -59,7 +59,7 @@ repaired proof:
        lie in $M = \rho(\mathfrak{sl}_2(\mathbb{C}))^\perp$, and pairing
        $(1 \otimes \delta)(\delta(\rho(H)))$ against $(a, b, c)$ yields $8 / 64 = 1 / 8 \ne 0$
        (`LieAlgebra.SpecialLinear.not_lTensor_slCobracket_mem_step3Subspace_sl2Sym3`).
-   - **Resolution (`Papers/arxiv-1008.2505/CoSplitting.lean`)**: Lemma 6.1 itself holds
+   - **Resolution (`Papers/arxiv_1008_2505/CoSplitting.lean`)**: Lemma 6.1 itself holds
      unconditionally because $1 \otimes \delta_{\mathrm{res}}$ kills the $M \otimes M$ summand of
      $\delta(\rho(x))$ before the second application of $\delta$ (equivalently,
      $\delta_{\mathrm{res}} = (2nc)^{-1} \delta_\kappa$ is a scalar multiple of the intrinsic

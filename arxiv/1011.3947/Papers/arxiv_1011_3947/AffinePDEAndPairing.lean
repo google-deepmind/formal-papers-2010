@@ -25,13 +25,14 @@ This module formalizes the remaining affine-group applications from Vladimir V. 
 *Covariant Transform* (`arXiv:1011.3947v2`):
 
 * Non-admissibility of the Cauchy mother wavelets `(x ± i)⁻¹`, `(2π i (x + i))⁻¹`, and the
-  Gaussian `e^{-x²}` (and `(√π)⁻¹ e^{-x²}`) in `L²(ℝ)` (`ex:ax+b` lines 265–270, 288–289 and
-  Example 31 lines 896–898), together with the explicit Fourier-support identification
-  `cauchyMinusWavelet ∈ H²₊` and `cauchyPlusWavelet ∈ H²₋`.
-* Example 25 (Part 2, lines 643–648): the Cauchy–Riemann equation
+  Gaussian `e^{-x²}` (and `(√π)⁻¹ e^{-x²}`) in `L²(ℝ)` (Example 7,
+  `covariant-transfrom.tex:265-270`, `288-289`, and Example 31, `covariant-transfrom.tex:896-898`),
+  together with the explicit Fourier-support identification `cauchyMinusWavelet ∈ H²₊` and
+  `cauchyPlusWavelet ∈ H²₋`.
+* Example 25 (Part 2, `covariant-transfrom.tex:643-648`): the Cauchy–Riemann equation
   `(L_A - i L_N)(a⁻¹ 𝒲₁(F_+) f) = 0` on `UpperHalfPlane` (and the raw `p = 1` eigenvalue law
   `(L_A - i L_N)(𝒲₁(F_+) f) = 𝒲₁(F_+) f`, plus the lower half-plane companion for `F_-`).
-* Example 31 (`eq:hardy-pairing`, lines 865–900): the `Aff` Hardy boundary pairing
+* Example 31 (Eq. (15), `covariant-transfrom.tex:865-900`): the `Aff` Hardy boundary pairing
   `lim_{a→0⁺} ∫_ℝ f₁(a, b) star(f₂(a, b)) db`, its left-translation invariance, exact
   `a₀`-dilation scaling, full `Aff`-invariance under `a^{-1/2}` normalization (equivalently
   `affWeightedHardyPairing`), genuine single-mother-wavelet Hardy resolutions of the identity for
@@ -40,38 +41,21 @@ This module formalizes the remaining affine-group applications from Vladimir V. 
 
 ## Main declarations
 
-* `Papers.«arxiv-1011.3947».IsAffAdmissible`, `Papers.«arxiv-1011.3947».cauchyMinusWavelet`,
-  `Papers.«arxiv-1011.3947».cauchyPlusWavelet`, `Papers.«arxiv-1011.3947».cauchyMotherWavelet`,
-  `Papers.«arxiv-1011.3947».gaussianWavelet`,
-  `Papers.«arxiv-1011.3947».normalizedGaussianWavelet`: `L²` admissibility and mother wavelets.
-* `Papers.«arxiv-1011.3947».not_isAffAdmissible_cauchyMinusWavelet`,
-  `Papers.«arxiv-1011.3947».not_isAffAdmissible_cauchyPlusWavelet`,
-  `Papers.«arxiv-1011.3947».not_isAffAdmissible_cauchyMotherWavelet`,
-  `Papers.«arxiv-1011.3947».not_isAffAdmissible_gaussianWavelet`,
-  `Papers.«arxiv-1011.3947».not_isAffAdmissible_normalizedGaussianWavelet`: non-admissibility.
-* `Papers.«arxiv-1011.3947».cauchyMinusWavelet_mem_hardyPlusSubspace`,
-  `Papers.«arxiv-1011.3947».cauchyPlusWavelet_mem_hardyMinusSubspace`: Hardy subspace membership.
-* `Papers.«arxiv-1011.3947».hasDerivAt_cauchyIntegral`,
-  `Papers.«arxiv-1011.3947».cauchyRiemann_covariantTransformRep_cauchyPlus_one`,
-  `Papers.«arxiv-1011.3947».eigenEquation_covariantTransformRep_cauchyPlus_one`,
-  `Papers.«arxiv-1011.3947».cauchyRiemann_covariantTransformRep_cauchyMinus_one`: Cauchy–Riemann
-  PDE on `UpperHalfPlane` for `F_+` and lower half-plane companion for `F_-`.
-* `Papers.«arxiv-1011.3947».affHardySliceFn`, `Papers.«arxiv-1011.3947».HasAffHardyPairing`,
-  `Papers.«arxiv-1011.3947».affHardyPairing`, `Papers.«arxiv-1011.3947».affWeightedHardyPairing`,
-  `Papers.«arxiv-1011.3947».isLeftInvariantPairing_affWeightedHardyPairing`,
-  `Papers.«arxiv-1011.3947».hasAffHardyPairing_gaussianMotherWavelet`,
-  `Papers.«arxiv-1011.3947».gaussianMotherWavelet_hardyResolution`,
-  `Papers.«arxiv-1011.3947».hasAffHardyPairing_cauchyMotherWavelet`,
-  `Papers.«arxiv-1011.3947».hasAffHardyPairing_cauchyMotherWavelet_hardyPlus`,
-  `Papers.«arxiv-1011.3947».affHardyWeakInverse`,
-  `Papers.«arxiv-1011.3947».affHardyWeakInverse_intertwines`,
-  `Papers.«arxiv-1011.3947».affHardyWeakInverse_normalizedGaussianWavelet`,
-  `Papers.«arxiv-1011.3947».affHardyWeakInverse_cauchyMotherWavelet`: `Aff` Hardy boundary
-  pairing, equivariance, genuine Gaussian and Cauchy single-mother-wavelet resolutions, and weak
-  inverse.
+* `IsAffAdmissible`, `cauchyMinusWavelet`, `cauchyPlusWavelet`, `cauchyMotherWavelet`,
+  `gaussianWavelet`, `normalizedGaussianWavelet`, `not_isAffAdmissible_*`,
+  `cauchyMinusWavelet_mem_hardyPlusSubspace`, `cauchyPlusWavelet_mem_hardyMinusSubspace`.
+* `hasDerivAt_cauchyIntegral`, `cauchyRiemann_covariantTransformRep_cauchyPlus_one`,
+  `eigenEquation_covariantTransformRep_cauchyPlus_one`,
+  `cauchyRiemann_covariantTransformRep_cauchyMinus_one`: Cauchy–Riemann PDE on `UpperHalfPlane`.
+* `affHardySliceFn`, `HasAffHardyPairing`, `affHardyPairing`, `affWeightedHardyPairing`,
+  `affHardyL2Domain`, `isLeftInvariantPairing_affWeightedHardyPairing`,
+  `hasAffHardyPairing_gaussianMotherWavelet`, `gaussianMotherWavelet_hardyResolution`,
+  `hasAffHardyPairing_cauchyMotherWavelet`, `hasAffHardyPairing_cauchyMotherWavelet_hardyPlus`,
+  `HasAffHardyWeakInverse`, `affHardyWeakInverse`, `affHardyWeakInverse_intertwines`,
+  `affHardyWeakInverse_normalizedGaussianWavelet`, `affHardyWeakInverse_cauchyMotherWavelet`.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.arxiv_1011_3947
 
@@ -137,7 +121,7 @@ noncomputable def cauchyMinusWavelet : Lp ℂ 2 (volume : Measure ℝ) :=
 theorem cauchyMinusWavelet_def :
     cauchyMinusWavelet =
       (memLp_cauchyKernel (by norm_num : (1 : ℝ≥0∞) < 2) (z := -I) (by simp)).toLp
-        (cauchyKernel (-I)) := rfl
+        (cauchyKernel (-I)) := by rfl
 
 /-- The Cauchy mother wavelet `cauchyPlusWavelet(x) = (x - i)⁻¹` in `L²(ℝ)`. -/
 noncomputable def cauchyPlusWavelet : Lp ℂ 2 (volume : Measure ℝ) :=
@@ -146,7 +130,7 @@ noncomputable def cauchyPlusWavelet : Lp ℂ 2 (volume : Measure ℝ) :=
 theorem cauchyPlusWavelet_def :
     cauchyPlusWavelet =
       (memLp_cauchyKernel (by norm_num : (1 : ℝ≥0∞) < 2) (z := I) (by simp)).toLp
-        (cauchyKernel I) := rfl
+        (cauchyKernel I) := by rfl
 
 private lemma memLp_two_of_integrable_norm_sq {g : ℝ → ℂ}
     (hgm : AEStronglyMeasurable g (volume : Measure ℝ))
@@ -176,7 +160,7 @@ noncomputable def gaussianWavelet : Lp ℂ 2 (volume : Measure ℝ) :=
   memLp_gaussianFun.toLp (fun x : ℝ ↦ cexp (-(x : ℂ) ^ 2))
 
 theorem gaussianWavelet_def :
-    gaussianWavelet = memLp_gaussianFun.toLp (fun x : ℝ ↦ cexp (-(x : ℂ) ^ 2)) := rfl
+    gaussianWavelet = memLp_gaussianFun.toLp (fun x : ℝ ↦ cexp (-(x : ℂ) ^ 2)) := by rfl
 
 /-- Frequency profile of `(x + i)⁻¹`: `-2π i e^{-2π ξ}` on `(0, ∞)`. -/
 noncomputable def cauchyMinusSpec (ξ : ℝ) : ℂ :=
@@ -186,7 +170,7 @@ noncomputable def cauchyMinusSpec (ξ : ℝ) : ℂ :=
 theorem cauchyMinusSpec_apply (ξ : ℝ) :
     cauchyMinusSpec ξ =
       (Set.Ioi (0 : ℝ)).indicator (fun t : ℝ ↦ (-2 * Real.pi * I) * cexp (-2 * Real.pi * t)) ξ :=
-  rfl
+  by rfl
 
 /-- Frequency profile of `(x - i)⁻¹`: `2π i e^{2π ξ}` on `(-∞, 0)`. -/
 noncomputable def cauchyPlusSpec (ξ : ℝ) : ℂ :=
@@ -271,9 +255,8 @@ theorem fourier_cauchyMinusWavelet :
   have heq : 𝓕⁻ (memLp_cauchyMinusSpec.toLp cauchyMinusSpec) = cauchyMinusWavelet := by
     apply Lp.ext
     filter_upwards [coeFn_fourierInv_toLp_of_integrable integrable_cauchyMinusSpec
-        memLp_cauchyMinusSpec,
-      (memLp_cauchyKernel (by norm_num : (1 : ℝ≥0∞) < 2) (z := -I) (by simp)).coeFn_toLp]
-      with x hx₁ hx₂
+        memLp_cauchyMinusSpec, (memLp_cauchyKernel (by norm_num : (1 : ℝ≥0∞) < 2) (z := -I)
+        (by simp)).coeFn_toLp] with x hx₁ hx₂
     rw [hx₁, fourierInv_cauchyMinusSpec, ← hx₂, cauchyMinusWavelet]
   exact (by rw [← heq, FourierInvPair.fourier_fourierInv_eq] :
     𝓕 cauchyMinusWavelet = memLp_cauchyMinusSpec.toLp cauchyMinusSpec) ▸
@@ -286,9 +269,8 @@ theorem fourier_cauchyPlusWavelet :
   have heq : 𝓕⁻ (memLp_cauchyPlusSpec.toLp cauchyPlusSpec) = cauchyPlusWavelet := by
     apply Lp.ext
     filter_upwards [coeFn_fourierInv_toLp_of_integrable integrable_cauchyPlusSpec
-        memLp_cauchyPlusSpec,
-      (memLp_cauchyKernel (by norm_num : (1 : ℝ≥0∞) < 2) (z := I) (by simp)).coeFn_toLp]
-      with x hx₁ hx₂
+        memLp_cauchyPlusSpec, (memLp_cauchyKernel (by norm_num : (1 : ℝ≥0∞) < 2) (z := I)
+        (by simp)).coeFn_toLp] with x hx₁ hx₂
     rw [hx₁, fourierInv_cauchyPlusSpec, ← hx₂, cauchyPlusWavelet]
   exact (by rw [← heq, FourierInvPair.fourier_fourierInv_eq] :
     𝓕 cauchyPlusWavelet = memLp_cauchyPlusSpec.toLp cauchyPlusSpec) ▸
@@ -296,29 +278,23 @@ theorem fourier_cauchyPlusWavelet :
 
 /-- `cauchyMinusWavelet` (`(x + i)⁻¹`) belongs to the positive Hardy subspace `H²₊`. -/
 theorem cauchyMinusWavelet_mem_hardyPlusSubspace : cauchyMinusWavelet ∈ hardyPlusSubspace := by
-  rw [mem_hardyPlusSubspace_iff]
-  apply (Lp.fourierTransformₗᵢ ℝ ℂ).injective
+  rw [mem_hardyPlusSubspace_iff]; apply (Lp.fourierTransformₗᵢ ℝ ℂ).injective
   change 𝓕 (hardyPlusProj cauchyMinusWavelet) = 𝓕 cauchyMinusWavelet
-  rw [hardyPlusProj_def, Lp.fourier_fourierMultiplierCLM]
-  apply Lp.ext
+  rw [hardyPlusProj_def, Lp.fourier_fourierMultiplierCLM]; apply Lp.ext
   filter_upwards [Lp.coeFn_lpSMul (r := 2) hardyPlusSymbol (𝓕 cauchyMinusWavelet),
     memLp_hardyPlusSymbolFun.coeFn_toLp, fourier_cauchyMinusWavelet] with ξ h1 h2 h3
   rw [h1, Pi.smul_apply', smul_eq_mul, hardyPlusSymbol_def, h2, h3, hardyPlusSymbolFun_apply,
-    cauchyMinusSpec]
-  by_cases hξ : 0 < ξ <;> simp [hξ]
+    cauchyMinusSpec]; by_cases hξ : 0 < ξ <;> simp [hξ]
 
 /-- `cauchyPlusWavelet` (`(x - i)⁻¹`) belongs to the negative Hardy subspace `H²₋`. -/
 theorem cauchyPlusWavelet_mem_hardyMinusSubspace : cauchyPlusWavelet ∈ hardyMinusSubspace := by
-  rw [mem_hardyMinusSubspace_iff]
-  apply (Lp.fourierTransformₗᵢ ℝ ℂ).injective
+  rw [mem_hardyMinusSubspace_iff]; apply (Lp.fourierTransformₗᵢ ℝ ℂ).injective
   change 𝓕 (hardyMinusProj cauchyPlusWavelet) = 𝓕 cauchyPlusWavelet
-  rw [hardyMinusProj_def, Lp.fourier_fourierMultiplierCLM]
-  apply Lp.ext
+  rw [hardyMinusProj_def, Lp.fourier_fourierMultiplierCLM]; apply Lp.ext
   filter_upwards [Lp.coeFn_lpSMul (r := 2) hardyMinusSymbol (𝓕 cauchyPlusWavelet),
     memLp_hardyMinusSymbolFun.coeFn_toLp, fourier_cauchyPlusWavelet] with ξ h1 h2 h3
   rw [h1, Pi.smul_apply', smul_eq_mul, hardyMinusSymbol_def, h2, h3, hardyMinusSymbolFun_apply,
-    cauchyPlusSpec]
-  by_cases hξ : ξ < 0 <;> simp [hξ]
+    cauchyPlusSpec]; by_cases hξ : ξ < 0 <;> simp [hξ]
 
 /-- **Example 7 & Example 31**: `(x + i)⁻¹` fails the `L²` affine admissibility condition. -/
 theorem not_isAffAdmissible_cauchyMinusWavelet : ¬ IsAffAdmissible cauchyMinusWavelet := by
@@ -443,7 +419,7 @@ noncomputable def normalizedGaussianWavelet : Lp ℂ 2 (volume : Measure ℝ) :=
   ((Real.sqrt Real.pi)⁻¹ : ℝ) • gaussianWavelet
 
 theorem normalizedGaussianWavelet_def :
-    normalizedGaussianWavelet = ((Real.sqrt Real.pi)⁻¹ : ℝ) • gaussianWavelet := rfl
+    normalizedGaussianWavelet = ((Real.sqrt Real.pi)⁻¹ : ℝ) • gaussianWavelet := by rfl
 
 /-- `normalizedGaussianWavelet` is nonzero in `L²(ℝ)`. -/
 theorem normalizedGaussianWavelet_ne_zero : normalizedGaussianWavelet ≠ 0 := by
@@ -462,7 +438,7 @@ noncomputable def cauchyMotherWavelet : Lp ℂ 2 (volume : Measure ℝ) :=
   ((2 * Real.pi * I)⁻¹ : ℂ) • cauchyMinusWavelet
 
 theorem cauchyMotherWavelet_def :
-    cauchyMotherWavelet = ((2 * Real.pi * I)⁻¹ : ℂ) • cauchyMinusWavelet := rfl
+    cauchyMotherWavelet = ((2 * Real.pi * I)⁻¹ : ℂ) • cauchyMinusWavelet := by rfl
 
 /-- `cauchyMotherWavelet` is nonzero in `L²(ℝ)`. -/
 theorem cauchyMotherWavelet_ne_zero : cauchyMotherWavelet ≠ 0 :=
@@ -640,7 +616,7 @@ noncomputable def affHardySliceFn (f₁ f₂ : Aff → ℂ) (a : ℝ) : ℂ :=
 theorem affHardySliceFn_def (f₁ f₂ : Aff → ℂ) (a : ℝ) :
     affHardySliceFn f₁ f₂ a =
       if ha : 0 < a then ∫ b : ℝ, f₁ (Aff.mkPair a b ha) * star (f₂ (Aff.mkPair a b ha)) else 0 :=
-  rfl
+  by rfl
 
 @[simp, grind =]
 theorem affHardySliceFn_pos (f₁ f₂ : Aff → ℂ) {a : ℝ} (ha : 0 < a) :
@@ -648,31 +624,80 @@ theorem affHardySliceFn_pos (f₁ f₂ : Aff → ℂ) {a : ℝ} (ha : 0 < a) :
       ∫ b : ℝ, f₁ (Aff.mkPair a b ha) * star (f₂ (Aff.mkPair a b ha)) := by
   rw [affHardySliceFn_def]; split_ifs; rfl
 
-/-- Predicate asserting that the `Aff` Hardy boundary pairing
-`lim_{a→0⁺} ∫_ℝ f₁(a, b) star(f₂(a, b)) db` converges to `L`. -/
+/-- Predicate asserting that the `Aff` Hardy boundary pairing (Example 31, Eq. (15),
+`covariant-transfrom.tex:865-900`) `lim_{a→0⁺} ∫_ℝ f₁(a, b) star(f₂(a, b)) db` has eventually
+Bochner-integrable horizontal `b`-slices and converges to `L`. -/
 def HasAffHardyPairing (f₁ f₂ : Aff → ℂ) (L : ℂ) : Prop :=
+  (∀ᶠ a in 𝓝[>] (0 : ℝ), ∀ ha : 0 < a,
+    Integrable (fun b : ℝ ↦ f₁ (Aff.mkPair a b ha) * star (f₂ (Aff.mkPair a b ha)))
+      (volume : Measure ℝ)) ∧
   Tendsto (affHardySliceFn f₁ f₂) (𝓝[>] 0) (𝓝 L)
 
 theorem hasAffHardyPairing_def (f₁ f₂ : Aff → ℂ) (L : ℂ) :
-    HasAffHardyPairing f₁ f₂ L ↔ Tendsto (affHardySliceFn f₁ f₂) (𝓝[>] 0) (𝓝 L) := Iff.rfl
+    HasAffHardyPairing f₁ f₂ L ↔
+      (∀ᶠ a in 𝓝[>] (0 : ℝ), ∀ ha : 0 < a,
+        Integrable (fun b : ℝ ↦ f₁ (Aff.mkPair a b ha) * star (f₂ (Aff.mkPair a b ha)))
+          (volume : Measure ℝ)) ∧
+      Tendsto (affHardySliceFn f₁ f₂) (𝓝[>] 0) (𝓝 L) := Iff.rfl
 
-/-- The unweighted `Aff` Hardy boundary pairing `lim_{a→0⁺} ∫_ℝ f₁(a, b) star(f₂(a, b)) db`.
-When `HasAffHardyPairing f₁ f₂ L` holds, `affHardyPairing f₁ f₂ = L`. -/
+/-- The unweighted `Aff` Hardy boundary pairing (Example 31, Eq. (15),
+`covariant-transfrom.tex:865-900`) `lim_{a→0⁺} ∫_ℝ f₁(a, b) star(f₂(a, b)) db`. When
+`HasAffHardyPairing f₁ f₂ L` holds, `affHardyPairing f₁ f₂ = L`. -/
 noncomputable def affHardyPairing (f₁ f₂ : Aff → ℂ) : ℂ :=
   limUnder (𝓝[>] (0 : ℝ)) (affHardySliceFn f₁ f₂)
 
 theorem HasAffHardyPairing.affHardyPairing_eq {f₁ f₂ : Aff → ℂ} {L : ℂ}
-    (h : HasAffHardyPairing f₁ f₂ L) : affHardyPairing f₁ f₂ = L := h.limUnder_eq
+    (h : HasAffHardyPairing f₁ f₂ L) : affHardyPairing f₁ f₂ = L := h.2.limUnder_eq
+
+theorem HasAffHardyPairing.unique {f₁ f₂ : Aff → ℂ} {L₁ L₂ : ℂ}
+    (h₁ : HasAffHardyPairing f₁ f₂ L₁) (h₂ : HasAffHardyPairing f₁ f₂ L₂) : L₁ = L₂ :=
+  tendsto_nhds_unique h₁.2 h₂.2
+
+private lemma hasAffHardyPairing_of_tendsto_L2 {f₁ f₂ : Aff → ℂ}
+    {g₁ g₂ : Lp ℂ 2 (volume : Measure ℝ)} {u₁ u₂ : ℝ → Lp ℂ 2 (volume : Measure ℝ)}
+    (hae₁ : ∀ᶠ a in 𝓝[>] (0 : ℝ), ∀ ha : 0 < a,
+      (u₁ a : ℝ → ℂ) =ᵐ[volume] fun b : ℝ ↦ f₁ (Aff.mkPair a b ha))
+    (hae₂ : ∀ᶠ a in 𝓝[>] (0 : ℝ), ∀ ha : 0 < a,
+      (u₂ a : ℝ → ℂ) =ᵐ[volume] fun b : ℝ ↦ f₂ (Aff.mkPair a b ha))
+    (hlim₁ : Tendsto u₁ (𝓝[>] 0) (𝓝 g₁)) (hlim₂ : Tendsto u₂ (𝓝[>] 0) (𝓝 g₂)) :
+    HasAffHardyPairing f₁ f₂ ⟪g₂, g₁⟫_ℂ := by
+  refine ⟨?_, (hlim₂.inner hlim₁).congr' ?_⟩
+  · filter_upwards [hae₁, hae₂] with a h1 h2 ha
+    refine ((Lp.memLp (u₁ a)).integrable_mul (Lp.memLp (u₂ a)).star).congr ?_
+    filter_upwards [h1 ha, h2 ha] with b hb1 hb2
+    simp only [Pi.mul_apply, Pi.star_apply, hb1, hb2]
+  · filter_upwards [self_mem_nhdsWithin, hae₁, hae₂] with a (ha : 0 < a) h1 h2
+    rw [affHardySliceFn_pos _ _ ha, L2.inner_def]
+    refine integral_congr_ae ?_
+    filter_upwards [h1 ha, h2 ha] with b hb1 hb2
+    rw [hb1, hb2, RCLike.inner_apply, Complex.star_def, mul_comm]
 
 private lemma tendsto_div_nhdsGT_zero {a₀ : ℝ} (ha₀ : 0 < a₀) :
-    Tendsto (fun a : ℝ ↦ a / a₀) (𝓝[>] 0) (𝓝[>] 0) := by
-  refine tendsto_nhdsWithin_iff.mpr
-    ⟨?_, eventually_nhdsWithin_of_forall fun a ha ↦ div_pos ha ha₀⟩
-  have hlim : Tendsto (fun a : ℝ ↦ a / a₀) (𝓝 (0 : ℝ)) (𝓝 (0 / a₀)) :=
-    (continuousAt_id.div_const a₀).tendsto
-  rw [zero_div] at hlim; exact hlim.mono_left nhdsWithin_le_nhds
+    Tendsto (fun a : ℝ ↦ a / a₀) (𝓝[>] 0) (𝓝[>] 0) :=
+  tendsto_nhdsWithin_iff.mpr ⟨by
+    simpa [zero_div] using ((continuousAt_id (x := (0 : ℝ))).div_const a₀).tendsto.mono_left
+      nhdsWithin_le_nhds,
+    eventually_nhdsWithin_of_forall fun a ha ↦ div_pos ha ha₀⟩
 
 private lemma star_ofReal_eq (r : ℝ) : star (r : ℂ) = (r : ℂ) := Complex.conj_ofReal r
+
+private lemma affHardy_integrand_normalized_eq (g₀ : Aff) (T₁ T₂ : Aff → ℂ) {a : ℝ} (ha : 0 < a)
+    (b : ℝ) :
+    (((g₀.a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) * leftRegularAction g₀ T₁ (Aff.mkPair a b ha)) *
+      star (((g₀.a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) * leftRegularAction g₀ T₂ (Aff.mkPair a b ha)) =
+    ((g₀.a⁻¹ : ℝ) : ℂ) *
+      (T₁ (Aff.mkPair (a / g₀.a) (g₀.a⁻¹ * (b - g₀.b)) (div_pos ha g₀.a_pos)) *
+        star (T₂ (Aff.mkPair (a / g₀.a) (g₀.a⁻¹ * (b - g₀.b)) (div_pos ha g₀.a_pos)))) := by
+  have hc : ((g₀.a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) *
+      star ((g₀.a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) = ((g₀.a⁻¹ : ℝ) : ℂ) := by
+    rw [star_ofReal_eq, ← ofReal_mul, ← Real.rpow_add g₀.a_pos, ← Real.rpow_neg_one g₀.a]
+    congr 2; norm_num
+  have hmul : g₀⁻¹ * Aff.mkPair a b ha =
+      Aff.mkPair (a / g₀.a) (g₀.a⁻¹ * (b - g₀.b)) (div_pos ha g₀.a_pos) :=
+    Aff.ext_ab (by simp [div_eq_inv_mul]) (by simp; ring)
+  rw [leftRegularAction_apply, leftRegularAction_apply, hmul, star_mul]
+  linear_combination (T₁ (Aff.mkPair (a / g₀.a) (g₀.a⁻¹ * (b - g₀.b)) (div_pos ha g₀.a_pos)) *
+    star (T₂ (Aff.mkPair (a / g₀.a) (g₀.a⁻¹ * (b - g₀.b)) (div_pos ha g₀.a_pos)))) * hc
 
 /-- When a covariant transform on `L²(ℝ)` is normalized by `a^{-1/2}`, the `a₀⁻¹` factor from
 `|a₀^{-1/2}|²` cancels the `a₀` Jacobian of `db`, making the unweighted `Aff` Hardy pairing
@@ -684,25 +709,7 @@ theorem affHardySliceFn_normalized_invariant (g₀ : Aff) (T₁ T₂ : Aff → �
   by_cases ha : 0 < a
   · have ha' : 0 < a / g₀.a := div_pos ha g₀.a_pos
     rw [affHardySliceFn_pos _ _ ha, affHardySliceFn_pos _ _ ha']
-    have hc : ((g₀.a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) *
-        star ((g₀.a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) = ((g₀.a⁻¹ : ℝ) : ℂ) := by
-      have hr : (g₀.a ^ (-(1 / 2 : ℝ)) : ℝ) * g₀.a ^ (-(1 / 2 : ℝ)) = g₀.a⁻¹ := by
-        rw [← Real.rpow_add g₀.a_pos, ← Real.rpow_neg_one g₀.a]; congr 1; norm_num
-      rw [star_ofReal_eq, ← ofReal_mul, hr]
-    have hin : ∀ b : ℝ,
-        (((g₀.a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) * leftRegularAction g₀ T₁ (Aff.mkPair a b ha)) *
-          star (((g₀.a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) *
-            leftRegularAction g₀ T₂ (Aff.mkPair a b ha)) =
-        ((g₀.a⁻¹ : ℝ) : ℂ) *
-          (T₁ (Aff.mkPair (a / g₀.a) (g₀.a⁻¹ * (b - g₀.b)) ha') *
-            star (T₂ (Aff.mkPair (a / g₀.a) (g₀.a⁻¹ * (b - g₀.b)) ha'))) := fun b ↦ by
-      have hmul : g₀⁻¹ * Aff.mkPair a b ha =
-          Aff.mkPair (a / g₀.a) (g₀.a⁻¹ * (b - g₀.b)) ha' := by
-        apply Aff.ext_ab <;> [simp [div_eq_inv_mul]; (simp; ring)]
-      rw [leftRegularAction_apply, leftRegularAction_apply, hmul, star_mul]
-      linear_combination (T₁ (Aff.mkPair (a / g₀.a) (g₀.a⁻¹ * (b - g₀.b)) ha') *
-        star (T₂ (Aff.mkPair (a / g₀.a) (g₀.a⁻¹ * (b - g₀.b)) ha'))) * hc
-    simp_rw [hin]
+    simp_rw [affHardy_integrand_normalized_eq g₀ T₁ T₂ ha]
     rw [integral_const_mul, integral_sub_right_eq_self (μ := (volume : Measure ℝ))
       (fun t : ℝ ↦ T₁ (Aff.mkPair (a / g₀.a) (g₀.a⁻¹ * t) ha') *
         star (T₂ (Aff.mkPair (a / g₀.a) (g₀.a⁻¹ * t) ha'))) g₀.b]
@@ -715,12 +722,23 @@ theorem affHardySliceFn_normalized_invariant (g₀ : Aff) (T₁ T₂ : Aff → �
       ha (by linarith [div_nonpos_of_nonpos_of_nonneg (le_of_not_gt ha) g₀.a_pos.le])
     simp [affHardySliceFn_def, ha, ha']
 
+private lemma hasAffHardyPairing_normalized_invariant (g₀ : Aff) {T₁ T₂ : Aff → ℂ} {L : ℂ}
+    (h : HasAffHardyPairing T₁ T₂ L) :
+    HasAffHardyPairing
+      (fun h ↦ ((g₀.a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) * leftRegularAction g₀ T₁ h)
+      (fun h ↦ ((g₀.a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) * leftRegularAction g₀ T₂ h) L := by
+  refine ⟨?_, by simpa only [Function.comp_def, ← affHardySliceFn_normalized_invariant g₀ T₁ T₂]
+      using h.2.comp (tendsto_div_nhdsGT_zero g₀.a_pos)⟩
+  filter_upwards [(tendsto_div_nhdsGT_zero g₀.a_pos).eventually h.1] with a hint ha
+  simp_rw [affHardy_integrand_normalized_eq g₀ T₁ T₂ ha]
+  exact (((hint (div_pos ha g₀.a_pos)).comp_mul_left' (inv_ne_zero g₀.a_ne_zero)).comp_sub_right
+    g₀.b).const_mul ((g₀.a⁻¹ : ℝ) : ℂ)
+
 /-- Every `a`-slice of `affHardySliceFn` is strictly invariant under left translation
 `leftRegularAction (Aff.mkPair 1 b₀ one_pos)`. -/
 theorem affHardySliceFn_leftTranslate (b₀ : ℝ) (f₁ f₂ : Aff → ℂ) (a : ℝ) :
     affHardySliceFn (leftRegularAction (Aff.mkPair 1 b₀ one_pos) f₁)
-      (leftRegularAction (Aff.mkPair 1 b₀ one_pos) f₂) a =
-      affHardySliceFn f₁ f₂ a := by
+      (leftRegularAction (Aff.mkPair 1 b₀ one_pos) f₂) a = affHardySliceFn f₁ f₂ a := by
   simpa only [Aff.a_mkPair, Real.one_rpow, ofReal_one, one_mul, div_one] using
     affHardySliceFn_normalized_invariant (Aff.mkPair 1 b₀ one_pos) f₁ f₂ a
 
@@ -729,7 +747,25 @@ theorem hasAffHardyPairing_leftTranslate (b₀ : ℝ) {f₁ f₂ : Aff → ℂ} 
     (h : HasAffHardyPairing f₁ f₂ L) :
     HasAffHardyPairing (leftRegularAction (Aff.mkPair 1 b₀ one_pos) f₁)
       (leftRegularAction (Aff.mkPair 1 b₀ one_pos) f₂) L := by
-  rwa [hasAffHardyPairing_def, funext (affHardySliceFn_leftTranslate b₀ f₁ f₂)]
+  simpa only [Aff.a_mkPair, Real.one_rpow, ofReal_one, one_mul] using
+    hasAffHardyPairing_normalized_invariant (Aff.mkPair 1 b₀ one_pos) h
+
+private lemma affHardy_dilate_integrand_eq {a₀ : ℝ} (ha₀ : 0 < a₀) (f₁ f₂ : Aff → ℂ)
+    {a : ℝ} (ha : 0 < a) (b : ℝ) :
+    leftRegularAction (Aff.mkPair a₀ 0 ha₀) f₁ (Aff.mkPair a b ha) *
+      star (leftRegularAction (Aff.mkPair a₀ 0 ha₀) f₂ (Aff.mkPair a b ha)) =
+    (a₀ : ℂ) * ((((Aff.mkPair a₀ 0 ha₀).a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) *
+        leftRegularAction (Aff.mkPair a₀ 0 ha₀) f₁ (Aff.mkPair a b ha) *
+      star ((((Aff.mkPair a₀ 0 ha₀).a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) *
+        leftRegularAction (Aff.mkPair a₀ 0 ha₀) f₂ (Aff.mkPair a b ha))) := by
+  have hr : (a₀ : ℂ) * (((a₀ ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) * ((a₀ ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ)) = 1 := by
+    rw [← ofReal_mul, ← ofReal_mul, ← Real.rpow_add ha₀]
+    rw [show a₀ * a₀ ^ (-(1 / 2 : ℝ) + -(1 / 2 : ℝ)) = 1 by
+      conv_lhs => lhs; rw [← Real.rpow_one a₀]
+      rw [← Real.rpow_add ha₀]; norm_num, ofReal_one]
+  rw [Aff.a_mkPair, star_mul, star_ofReal_eq]
+  linear_combination (leftRegularAction (Aff.mkPair a₀ 0 ha₀) f₁ (Aff.mkPair a b ha) *
+    star (leftRegularAction (Aff.mkPair a₀ 0 ha₀) f₂ (Aff.mkPair a b ha))) * hr.symm
 
 /-- Exact `a₀`-dilation scaling of each `a`-slice under `leftRegularAction (Aff.mkPair a₀ 0 ha₀)`:
 the unweighted `db` integral scales by `a₀`. -/
@@ -741,15 +777,7 @@ theorem affHardySliceFn_leftDilate {a₀ : ℝ} (ha₀ : 0 < a₀) (f₁ f₂ : 
   rw [Aff.a_mkPair] at h; rw [← h]
   by_cases ha : 0 < a
   · rw [affHardySliceFn_pos _ _ ha, affHardySliceFn_pos _ _ ha, ← integral_const_mul]
-    congr 1; ext b; rw [star_mul, star_ofReal_eq]
-    have hr : (a₀ : ℂ) * (((a₀ ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) *
-        ((a₀ ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ)) = 1 := by
-      have hr' : a₀ * (a₀ ^ (-(1 / 2 : ℝ)) * a₀ ^ (-(1 / 2 : ℝ))) = 1 := by
-        rw [← Real.rpow_add ha₀]; conv_lhs => lhs; rw [← Real.rpow_one a₀]
-        rw [← Real.rpow_add ha₀]; norm_num
-      rw [← ofReal_mul, ← ofReal_mul, hr', ofReal_one]
-    linear_combination (leftRegularAction (Aff.mkPair a₀ 0 ha₀) f₁ (Aff.mkPair a b ha) *
-      star (leftRegularAction (Aff.mkPair a₀ 0 ha₀) f₂ (Aff.mkPair a b ha))) * hr.symm
+    congr 1; ext b; exact affHardy_dilate_integrand_eq ha₀ f₁ f₂ ha b
   · simp [affHardySliceFn_def, ha]
 
 /-- Under left dilation `(a₀, 0)`, the unweighted Hardy boundary pairing scales by `a₀`
@@ -757,35 +785,22 @@ theorem affHardySliceFn_leftDilate {a₀ : ℝ} (ha₀ : 0 < a₀) (f₁ f₂ : 
 theorem hasAffHardyPairing_leftDilate {a₀ : ℝ} (ha₀ : 0 < a₀) {f₁ f₂ : Aff → ℂ} {L : ℂ}
     (h : HasAffHardyPairing f₁ f₂ L) :
     HasAffHardyPairing (leftRegularAction (Aff.mkPair a₀ 0 ha₀) f₁)
-      (leftRegularAction (Aff.mkPair a₀ 0 ha₀) f₂) ((a₀ : ℂ) * L) := by
-  rw [hasAffHardyPairing_def] at h ⊢
-  simpa only [Function.comp_def, ← affHardySliceFn_leftDilate ha₀] using
-    (tendsto_const_nhds (x := (a₀ : ℂ))).mul (h.comp (tendsto_div_nhdsGT_zero ha₀))
+      (leftRegularAction (Aff.mkPair a₀ 0 ha₀) f₂) ((a₀ : ℂ) * L) :=
+  ⟨(hasAffHardyPairing_normalized_invariant (Aff.mkPair a₀ 0 ha₀) h).1.mono fun _ hint ha ↦ by
+      simp_rw [affHardy_dilate_integrand_eq ha₀ f₁ f₂ ha]; exact (hint ha).const_mul (a₀ : ℂ),
+   by simpa only [Function.comp_def, ← affHardySliceFn_leftDilate ha₀] using
+      (tendsto_const_nhds (x := (a₀ : ℂ))).mul (h.2.comp (tendsto_div_nhdsGT_zero ha₀))⟩
 
 /-- For every `f₁, f₂ ∈ L²(ℝ)`, the Hardy boundary pairing of their Poisson integrals
 `a^{-1/2} 𝒲₂(F_+ - F_-) fᵢ` equals the `L²` inner pairing `⟪f₂, f₁⟫_ℂ`. -/
 theorem hasAffHardyPairing_poissonIntegral (f₁ f₂ : Lp ℂ 2 (volume : Measure ℝ)) :
     HasAffHardyPairing
       (fun g : Aff ↦ poissonIntegral (f₁ : ℝ → ℂ) g.a g.b)
-      (fun g : Aff ↦ poissonIntegral (f₂ : ℝ → ℂ) g.a g.b)
-      ⟪f₂, f₁⟫_ℂ := by
-  rw [hasAffHardyPairing_def]
-  have hcongr : ∀ᶠ a in 𝓝[>] (0 : ℝ),
-      affHardySliceFn
-        (fun g : Aff ↦ poissonIntegral (f₁ : ℝ → ℂ) g.a g.b)
-        (fun g : Aff ↦ poissonIntegral (f₂ : ℝ → ℂ) g.a g.b) a =
-        ⟪poissonOp a f₂, poissonOp a f₁⟫_ℂ := by
-    refine eventually_nhdsWithin_of_forall fun a ha ↦ ?_
-    have ha0 : 0 < a := ha
-    rw [affHardySliceFn_pos _ _ ha0, L2.inner_def]
-    refine integral_congr_ae ?_
-    filter_upwards [poissonOp_coeFn ha0 f₁, poissonOp_coeFn ha0 f₂] with b hb₁ hb₂
-    change poissonIntegral (f₁ : ℝ → ℂ) (Aff.mkPair a b ha0).a (Aff.mkPair a b ha0).b *
-        star (poissonIntegral (f₂ : ℝ → ℂ) (Aff.mkPair a b ha0).a (Aff.mkPair a b ha0).b) =
-      ⟪(poissonOp a f₂ : ℝ → ℂ) b, (poissonOp a f₁ : ℝ → ℂ) b⟫_ℂ
-    rw [Aff.a_mkPair, Aff.b_mkPair, ← hb₁, ← hb₂, RCLike.inner_apply, Complex.star_def, mul_comm]
-  exact ((tendsto_poissonOp_nhdsGT f₂).inner (tendsto_poissonOp_nhdsGT f₁)).congr'
-    (hcongr.mono fun _ h ↦ h.symm)
+      (fun g : Aff ↦ poissonIntegral (f₂ : ℝ → ℂ) g.a g.b) ⟪f₂, f₁⟫_ℂ :=
+  hasAffHardyPairing_of_tendsto_L2
+    (eventually_nhdsWithin_of_forall fun _ _ ha ↦ poissonOp_coeFn ha f₁)
+    (eventually_nhdsWithin_of_forall fun _ _ ha ↦ poissonOp_coeFn ha f₂)
+    (tendsto_poissonOp_nhdsGT f₁) (tendsto_poissonOp_nhdsGT f₂)
 
 /-- The `a^{-1/2}`-normalized Cauchy jump transforms `a^{-1/2} 𝒲₂(F_+ - F_-) fᵢ` satisfy
 `HasAffHardyPairing` with limit `⟪f₂, f₁⟫_ℂ`. -/
@@ -830,11 +845,8 @@ theorem cauchyPlusFunctional_eq_inner_cauchyMinusWavelet (f : Lp ℂ 2 (volume :
   refine integral_congr_ae ?_
   filter_upwards [(memLp_cauchyKernel (by norm_num : (1 : ℝ≥0∞) < 2) (z := -I)
     (by simp)).coeFn_toLp] with x hx
-  have hcm : (cauchyMinusWavelet : ℝ → ℂ) x = ((x : ℂ) + I)⁻¹ := by
-    change ((memLp_cauchyKernel (by norm_num : (1 : ℝ≥0∞) < 2) (z := -I)
-      (by simp)).toLp (cauchyKernel (-I)) : ℝ → ℂ) x = _
-    rw [hx, cauchyKernel_apply, sub_neg_eq_add]
-  rw [hcm, RCLike.inner_apply, map_inv₀, map_add, conj_ofReal, conj_I, ← sub_eq_add_neg, mul_comm]
+  rw [cauchyMinusWavelet_def, hx, cauchyKernel_apply, sub_neg_eq_add, RCLike.inner_apply, map_inv₀,
+    map_add, conj_ofReal, conj_I, ← sub_eq_add_neg, mul_comm]
 
 /-- In `L²(ℝ)`, `cauchyMinusFunctional` is proportional to pairing with `cauchyPlusWavelet`:
 `F_-(f) = (2π i)⁻¹ ⟪(t - i)⁻¹, f⟫_ℂ`. -/
@@ -845,11 +857,8 @@ theorem cauchyMinusFunctional_eq_inner_cauchyPlusWavelet (f : Lp ℂ 2 (volume :
   refine integral_congr_ae ?_
   filter_upwards [(memLp_cauchyKernel (by norm_num : (1 : ℝ≥0∞) < 2) (z := I)
     (by simp)).coeFn_toLp] with x hx
-  have hcp : (cauchyPlusWavelet : ℝ → ℂ) x = ((x : ℂ) - I)⁻¹ := by
-    change ((memLp_cauchyKernel (by norm_num : (1 : ℝ≥0∞) < 2) (z := I)
-      (by simp)).toLp (cauchyKernel I) : ℝ → ℂ) x = _
-    rw [hx, cauchyKernel_apply]
-  rw [hcp, RCLike.inner_apply, map_inv₀, map_sub, conj_ofReal, conj_I, sub_neg_eq_add, mul_comm]
+  rw [cauchyPlusWavelet_def, hx, cauchyKernel_apply, RCLike.inner_apply, map_inv₀, map_sub,
+    conj_ofReal, conj_I, sub_neg_eq_add, mul_comm]
 
 /-- `cauchyPlusFunctional` vanishes identically on the negative Hardy subspace `H²₋`. -/
 theorem cauchyPlusFunctional_hardyMinusProj (f : Lp ℂ 2 (volume : Measure ℝ)) :
@@ -909,26 +918,18 @@ private lemma complex_inner_eq (z w : ℂ) : ⟪z, w⟫_ℂ = star z * w := by
 private lemma mul_star_self_eq_norm_sq (z : ℂ) : z * star z = ((‖z‖ ^ 2 : ℝ) : ℂ) := by
   rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
 
-private lemma affHardySliceFn_waveletFiducialLeft_eq (ψ f₁ f₂ : Lp ℂ 2 (volume : Measure ℝ))
-    (a : ℝ) :
-    affHardySliceFn
-        (normAffSlice (covariantTransformRep (affineLpRep 2) (waveletFiducialLeft ψ) f₁))
-        (normAffSlice (covariantTransformRep (affineLpRep 2) (waveletFiducialLeft ψ) f₂)) a =
-      affHardySliceFn
-        (normAffSlice (covariantTransformRep (affineLpRep 2) (waveletFiducial ψ) f₂))
-        (normAffSlice (covariantTransformRep (affineLpRep 2) (waveletFiducial ψ) f₁)) a := by
-  by_cases ha : 0 < a
-  · rw [affHardySliceFn_pos _ _ ha, affHardySliceFn_pos _ _ ha]
-    congr 1; ext b; dsimp only [normAffSlice]
-    have hst (f : Lp ℂ 2 (volume : Measure ℝ)) :
-        covariantTransformRep (affineLpRep 2) (waveletFiducialLeft ψ) f (Aff.mkPair a b ha) =
-          star (covariantTransformRep (affineLpRep 2) (waveletFiducial ψ) f
-            (Aff.mkPair a b ha)) := by
-      rw [covariantTransformRep_waveletFiducialLeft isUnitaryRep_affineLpRep,
-        covariantTransformRep_waveletFiducial isUnitaryRep_affineLpRep,
-        Complex.star_def, inner_conj_symm]
-    rw [hst f₁, hst f₂, star_mul, star_star, star_mul, star_ofReal_eq]; ring
-  · simp [affHardySliceFn_def, ha]
+private lemma hasAffHardyPairing_of_integrand_const_mul {f₁ f₂ g₁ g₂ : Aff → ℂ} {c L : ℂ}
+    (hint : ∀ {a : ℝ} (ha : 0 < a) (b : ℝ),
+      f₁ (Aff.mkPair a b ha) * star (f₂ (Aff.mkPair a b ha)) =
+        c * (g₁ (Aff.mkPair a b ha) * star (g₂ (Aff.mkPair a b ha))))
+    (h : HasAffHardyPairing g₁ g₂ L) : HasAffHardyPairing f₁ f₂ (c * L) := by
+  refine ⟨h.1.mono fun _ hI ha ↦ by simp_rw [hint ha]; exact (hI ha).const_mul c, ?_⟩
+  have hslice (a : ℝ) : affHardySliceFn f₁ f₂ a = c * affHardySliceFn g₁ g₂ a := by
+    by_cases ha : 0 < a
+    · rw [affHardySliceFn_pos _ _ ha, affHardySliceFn_pos _ _ ha, ← integral_const_mul]
+      congr 1; ext b; exact hint ha b
+    · simp [affHardySliceFn_def, ha]
+  simpa only [funext hslice] using h.2.const_mul c
 
 /-- Conjugation duality between `waveletFiducialLeft ψ` (`f ↦ ⟪ψ, f⟫_ℂ`) and `waveletFiducial ψ`
 (`f ↦ ⟪f, ψ⟫_ℂ`) under `HasAffHardyPairing`. -/
@@ -943,10 +944,30 @@ theorem hasAffHardyPairing_waveletFiducialLeft_iff (ψ f₁ f₂ : Lp ℂ 2 (vol
       (fun g ↦ ((g.a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) *
         covariantTransformRep (affineLpRep 2) (waveletFiducial ψ) f₂ g)
       (fun g ↦ ((g.a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) *
-        covariantTransformRep (affineLpRep 2) (waveletFiducial ψ) f₁ g) L :=
-  (hasAffHardyPairing_def _ _ L).trans <|
-    funext (affHardySliceFn_waveletFiducialLeft_eq ψ f₁ f₂) ▸
-      (hasAffHardyPairing_def _ _ L).symm
+        covariantTransformRep (affineLpRep 2) (waveletFiducial ψ) f₁ g) L := by
+  have hint {a : ℝ} (ha : 0 < a) (b : ℝ) :
+      normAffSlice (covariantTransformRep (affineLpRep 2) (waveletFiducialLeft ψ) f₁)
+          (Aff.mkPair a b ha) *
+        star (normAffSlice (covariantTransformRep (affineLpRep 2) (waveletFiducialLeft ψ) f₂)
+          (Aff.mkPair a b ha)) =
+      normAffSlice (covariantTransformRep (affineLpRep 2) (waveletFiducial ψ) f₂)
+          (Aff.mkPair a b ha) *
+        star (normAffSlice (covariantTransformRep (affineLpRep 2) (waveletFiducial ψ) f₁)
+          (Aff.mkPair a b ha)) := by
+    have hst (f : Lp ℂ 2 (volume : Measure ℝ)) :
+        covariantTransformRep (affineLpRep 2) (waveletFiducialLeft ψ) f (Aff.mkPair a b ha) =
+          star (covariantTransformRep (affineLpRep 2) (waveletFiducial ψ) f
+            (Aff.mkPair a b ha)) := by
+      rw [covariantTransformRep_waveletFiducialLeft isUnitaryRep_affineLpRep,
+        covariantTransformRep_waveletFiducial isUnitaryRep_affineLpRep,
+        Complex.star_def, inner_conj_symm]
+    dsimp only [normAffSlice]; rw [hst f₁, hst f₂, star_mul, star_star, star_mul, star_ofReal_eq]
+    ring
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · simpa only [one_mul] using
+      hasAffHardyPairing_of_integrand_const_mul (c := 1) (fun ha b ↦ by rw [one_mul, hint ha b]) h
+  · simpa only [one_mul] using
+      hasAffHardyPairing_of_integrand_const_mul (c := 1) (fun ha b ↦ by rw [one_mul, ← hint ha b]) h
 
 private lemma hasAffHardyPairing_waveletFiducial_smul {ψ f₁ f₂ : Lp ℂ 2 (volume : Measure ℝ)}
     {L : ℂ} (c : ℂ)
@@ -956,26 +977,15 @@ private lemma hasAffHardyPairing_waveletFiducial_smul {ψ f₁ f₂ : Lp ℂ 2 (
     HasAffHardyPairing (normAffSlice (covariantTransformRep (affineLpRep 2)
         (waveletFiducial (c • ψ)) f₁))
       (normAffSlice (covariantTransformRep (affineLpRep 2) (waveletFiducial (c • ψ)) f₂))
-      (((‖c‖ ^ 2 : ℝ) : ℂ) * L) := by
-  rw [hasAffHardyPairing_def] at h ⊢
-  have hslice (a : ℝ) :
-      affHardySliceFn (normAffSlice (covariantTransformRep (affineLpRep 2)
-          (waveletFiducial (c • ψ)) f₁))
-        (normAffSlice (covariantTransformRep (affineLpRep 2) (waveletFiducial (c • ψ)) f₂)) a =
-      ((‖c‖ ^ 2 : ℝ) : ℂ) * affHardySliceFn (normAffSlice (covariantTransformRep (affineLpRep 2)
-          (waveletFiducial ψ) f₁))
-        (normAffSlice (covariantTransformRep (affineLpRep 2) (waveletFiducial ψ) f₂)) a := by
-    by_cases ha : 0 < a
-    · rw [affHardySliceFn_pos _ _ ha, affHardySliceFn_pos _ _ ha, ← integral_const_mul]
-      congr 1; ext b; dsimp only [normAffSlice]
-      simp only [covariantTransformRep_apply, waveletFiducial_apply, inner_smul_right, star_mul]
-      linear_combination ((((Aff.mkPair a b ha).a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) *
-        ⟪affineLpRep 2 (Aff.mkPair a b ha)⁻¹ f₁, ψ⟫_ℂ *
-        (star ⟪affineLpRep 2 (Aff.mkPair a b ha)⁻¹ f₂, ψ⟫_ℂ *
-          star ((((Aff.mkPair a b ha).a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ)))) *
-        mul_star_self_eq_norm_sq c
-    · simp [affHardySliceFn_def, ha]
-  simpa only [funext hslice] using h.const_mul ((‖c‖ ^ 2 : ℝ) : ℂ)
+      (((‖c‖ ^ 2 : ℝ) : ℂ) * L) :=
+  hasAffHardyPairing_of_integrand_const_mul (fun ha b ↦ by
+    dsimp only [normAffSlice]
+    simp only [covariantTransformRep_apply, waveletFiducial_apply, inner_smul_right, star_mul]
+    linear_combination ((((Aff.mkPair _ b ha).a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) *
+      ⟪affineLpRep 2 (Aff.mkPair _ b ha)⁻¹ f₁, ψ⟫_ℂ *
+      (star ⟪affineLpRep 2 (Aff.mkPair _ b ha)⁻¹ f₂, ψ⟫_ℂ *
+        star ((((Aff.mkPair _ b ha).a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ)))) *
+      mul_star_self_eq_norm_sq c) h
 
 private noncomputable def gaussSpec (ξ : ℝ) : ℂ :=
   ((Real.pi ^ (1 / 2 : ℝ) : ℝ) : ℂ) * cexp (-Real.pi ^ 2 * ξ ^ 2)
@@ -1105,44 +1115,47 @@ theorem hasAffHardyPairing_gaussianMotherWavelet (f₁ f₂ : Lp ℂ 2 (volume :
       ((g.a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) *
         covariantTransformRep (affineLpRep 2) (waveletFiducial gaussianWavelet) f g
     HasAffHardyPairing (G_norm f₁) (G_norm f₂) ((Real.pi : ℂ) * ⟪f₁, f₂⟫_ℂ) := by
-  intro G_norm; rw [hasAffHardyPairing_def]
-  let F (a ξ : ℝ) : ℂ := ⟪((𝓕 f₁ : Lp ℂ 2 volume) : ℝ → ℂ) ξ,
-    ((𝓕 f₂ : Lp ℂ 2 volume) : ℝ → ℂ) ξ⟫_ℂ *
-    ((Real.pi * Real.exp (-2 * Real.pi ^ 2 * (a * ξ) ^ 2) : ℝ) : ℂ)
-  let F₀ (ξ : ℝ) : ℂ := ⟪((𝓕 f₁ : Lp ℂ 2 volume) : ℝ → ℂ) ξ,
-    ((𝓕 f₂ : Lp ℂ 2 volume) : ℝ → ℂ) ξ⟫_ℂ * (Real.pi : ℂ)
-  let bound (ξ : ℝ) : ℝ := Real.pi * (‖((𝓕 f₁ : Lp ℂ 2 volume) : ℝ → ℂ) ξ‖ *
-    ‖((𝓕 f₂ : Lp ℂ 2 volume) : ℝ → ℂ) ξ‖)
-  have hmeas : ∀ᶠ a in 𝓝[>] (0 : ℝ), AEStronglyMeasurable (F a) volume :=
-    Eventually.of_forall fun a ↦
-      ((show AEStronglyMeasurable (fun ξ ↦ ⟪((𝓕 f₁ : Lp ℂ 2 volume) : ℝ → ℂ) ξ,
-          ((𝓕 f₂ : Lp ℂ 2 volume) : ℝ → ℂ) ξ⟫_ℂ) volume by
+  intro G_norm; refine ⟨eventually_nhdsWithin_of_forall fun a _ ha ↦ ?_, ?_⟩
+  · refine ((Lp.memLp (𝓕 ((memLp_gaussFreqProd f₁ a).toLp _))).integrable_mul
+        (Lp.memLp (𝓕 ((memLp_gaussFreqProd f₂ a).toLp _))).star).congr ?_
+    filter_upwards [coeFn_fourier_toLp_of_integrable (integrable_gaussFreqProd f₁ ha)
+        (memLp_gaussFreqProd f₁ a),
+      coeFn_fourier_toLp_of_integrable (integrable_gaussFreqProd f₂ ha)
+        (memLp_gaussFreqProd f₂ a)] with b hb₁ hb₂
+    simp only [Pi.mul_apply, Pi.star_apply, hb₁, hb₂,
+      ← normalized_gaussianWavelet_slice_eq_fourier f₁ ha b,
+      ← normalized_gaussianWavelet_slice_eq_fourier f₂ ha b]; rfl
+  · let F (a ξ : ℝ) : ℂ := ⟪((𝓕 f₁ : Lp ℂ 2 volume) : ℝ → ℂ) ξ,
+      ((𝓕 f₂ : Lp ℂ 2 volume) : ℝ → ℂ) ξ⟫_ℂ *
+      ((Real.pi * Real.exp (-2 * Real.pi ^ 2 * (a * ξ) ^ 2) : ℝ) : ℂ)
+    let F₀ (ξ : ℝ) : ℂ := ⟪((𝓕 f₁ : Lp ℂ 2 volume) : ℝ → ℂ) ξ,
+      ((𝓕 f₂ : Lp ℂ 2 volume) : ℝ → ℂ) ξ⟫_ℂ * (Real.pi : ℂ)
+    let bound (ξ : ℝ) : ℝ := Real.pi * (‖((𝓕 f₁ : Lp ℂ 2 volume) : ℝ → ℂ) ξ‖ *
+      ‖((𝓕 f₂ : Lp ℂ 2 volume) : ℝ → ℂ) ξ‖)
+    have hdom := tendsto_integral_filter_of_dominated_convergence (l := 𝓝[>] (0 : ℝ))
+      (F := F) (f := F₀) bound
+      (Eventually.of_forall fun a ↦ AEStronglyMeasurable.mul (by
         simp_rw [complex_inner_eq]
-        exact (Lp.aestronglyMeasurable (𝓕 f₁)).star.mul (Lp.aestronglyMeasurable (𝓕 f₂)))).mul
-      (by fun_prop : Continuous fun ξ : ℝ ↦
-        ((Real.pi * Real.exp (-2 * Real.pi ^ 2 * (a * ξ) ^ 2) : ℝ) : ℂ)).aestronglyMeasurable
-  have hbound : ∀ᶠ a in 𝓝[>] (0 : ℝ), ∀ᵐ ξ ∂volume, ‖F a ξ‖ ≤ bound ξ := by
-    refine Eventually.of_forall fun a ↦ Eventually.of_forall fun ξ ↦ ?_
-    dsimp only [F, bound]
-    rw [norm_mul, complex_inner_eq, norm_mul, norm_star, Complex.norm_real,
-      Real.norm_of_nonneg (mul_nonneg Real.pi_pos.le (Real.exp_nonneg _)),
-      mul_comm _ (Real.pi * _), mul_assoc]
-    exact mul_le_mul_of_nonneg_left (mul_le_of_le_one_left
-      (mul_nonneg (norm_nonneg _) (norm_nonneg _))
-      (Real.exp_le_one_iff.mpr (by nlinarith [sq_nonneg (Real.pi * (a * ξ))]))) Real.pi_pos.le
-  have hint_bound : Integrable bound volume :=
-    ((Lp.memLp (𝓕 f₁)).norm.integrable_mul (Lp.memLp (𝓕 f₂)).norm).const_mul Real.pi
-  have hpt : ∀ᵐ ξ ∂volume, Tendsto (fun a : ℝ ↦ F a ξ) (𝓝[>] 0) (𝓝 (F₀ ξ)) :=
-    Eventually.of_forall fun ξ ↦ ((show F 0 ξ = F₀ ξ by simp [F, F₀]) ▸
-      (by fun_prop : Continuous fun a : ℝ ↦ F a ξ).continuousAt.tendsto).mono_left
-      nhdsWithin_le_nhds
-  have hdom := tendsto_integral_filter_of_dominated_convergence bound hmeas hbound hint_bound hpt
-  have hint_eq : ∫ ξ : ℝ, F₀ ξ = (Real.pi : ℂ) * ⟪f₁, f₂⟫_ℂ := by
-    dsimp only [F₀]; simp_rw [mul_comm _ (Real.pi : ℂ)]
-    rw [integral_const_mul, ← L2.inner_def, Lp.inner_fourier_eq]
-  rw [hint_eq] at hdom
-  exact hdom.congr' (eventually_nhdsWithin_of_forall fun a ha ↦
-    (affHardySliceFn_gaussianMotherWavelet_pos f₁ f₂ ha).symm)
+        exact (Lp.aestronglyMeasurable (𝓕 f₁)).star.mul (Lp.aestronglyMeasurable (𝓕 f₂)))
+        (by fun_prop : Continuous fun ξ : ℝ ↦
+          ((Real.pi * Real.exp (-2 * Real.pi ^ 2 * (a * ξ) ^ 2) : ℝ) : ℂ)).aestronglyMeasurable)
+      (Eventually.of_forall fun a ↦ Eventually.of_forall fun ξ ↦ by
+        dsimp only [F, bound]
+        rw [norm_mul, complex_inner_eq, norm_mul, norm_star, Complex.norm_real,
+          Real.norm_of_nonneg (mul_nonneg Real.pi_pos.le (Real.exp_nonneg _)),
+          mul_comm _ (Real.pi * _), mul_assoc]
+        exact mul_le_mul_of_nonneg_left (mul_le_of_le_one_left
+          (mul_nonneg (norm_nonneg _) (norm_nonneg _))
+          (Real.exp_le_one_iff.mpr (by nlinarith [sq_nonneg (Real.pi * (a * ξ))]))) Real.pi_pos.le)
+      (((Lp.memLp (𝓕 f₁)).norm.integrable_mul (Lp.memLp (𝓕 f₂)).norm).const_mul Real.pi)
+      (Eventually.of_forall fun ξ ↦ ((show F 0 ξ = F₀ ξ by simp [F, F₀]) ▸
+        (by fun_prop : Continuous fun a : ℝ ↦ F a ξ).continuousAt.tendsto).mono_left
+        nhdsWithin_le_nhds)
+    rw [show ∫ ξ : ℝ, F₀ ξ = (Real.pi : ℂ) * ⟪f₁, f₂⟫_ℂ by
+      dsimp only [F₀]; simp_rw [mul_comm _ (Real.pi : ℂ)]
+      rw [integral_const_mul, ← L2.inner_def, Lp.inner_fourier_eq]] at hdom
+    exact hdom.congr' (eventually_nhdsWithin_of_forall fun a ha ↦
+      (affHardySliceFn_gaussianMotherWavelet_pos f₁ f₂ ha).symm)
 
 /-- `ℂ`-linear mother-wavelet companion (`waveletFiducialLeft gaussianWavelet`) of
 `hasAffHardyPairing_gaussianMotherWavelet`, converging to `π * ⟪f₂, f₁⟫_ℂ`. -/
@@ -1209,33 +1222,24 @@ theorem hasAffHardyPairing_cauchyMotherWavelet (f₁ f₂ : Lp ℂ 2 (volume : M
   intro C_norm
   let Fdiff : StrongDual ℂ (Lp ℂ 2 (volume : Measure ℝ)) :=
     cauchyPlusFunctional 2 ENNReal.ofNat_ne_top - cauchyMinusFunctional 2 ENNReal.ofNat_ne_top
-  let W : Lp ℂ 2 (volume : Measure ℝ) → Aff → ℂ := fun f g ↦
-    normAffSlice (covariantTransformRep (affineLpRep 2) Fdiff f) g
-  have hC (f : Lp ℂ 2 (volume : Measure ℝ)) (g : Aff) : C_norm f g = -W (hardyPlusProj f) g := by
-    dsimp only [C_norm, W, normAffSlice]
+  have hC (f : Lp ℂ 2 (volume : Measure ℝ)) (g : Aff) : C_norm f g =
+      -normAffSlice (covariantTransformRep (affineLpRep 2) Fdiff (hardyPlusProj f)) g := by
+    dsimp only [C_norm, normAffSlice]
     have hsub : covariantTransformRep (affineLpRep 2) Fdiff (hardyPlusProj f) g =
         covariantTransformRep (affineLpRep 2)
           (cauchyPlusFunctional 2 ENNReal.ofNat_ne_top) f g := by
-      rw [covariantTransformRep_apply]
-      change (cauchyPlusFunctional 2 ENNReal.ofNat_ne_top -
-          cauchyMinusFunctional 2 ENNReal.ofNat_ne_top)
-        (affineLpRep 2 g⁻¹ (hardyPlusProj f)) = _
-      rw [sub_apply, affineLpRep_comm_hardyPlusProj,
-        cauchyPlusFunctional_hardyPlusProj, cauchyMinusFunctional_hardyPlusProj, sub_zero]
-      rfl
+      simp only [covariantTransformRep_apply, Fdiff, sub_apply,
+        affineLpRep_comm_hardyPlusProj, cauchyPlusFunctional_hardyPlusProj,
+        cauchyMinusFunctional_hardyPlusProj, sub_zero]
     rw [covariantTransformRep_waveletFiducialLeft_cauchyMotherWavelet, ← hsub, mul_neg]
-  have hslice : affHardySliceFn (C_norm f₁) (C_norm f₂) =
-      affHardySliceFn (W (hardyPlusProj f₁)) (W (hardyPlusProj f₂)) := by
-    ext a; by_cases ha : 0 < a
-    · rw [affHardySliceFn_pos _ _ ha, affHardySliceFn_pos _ _ ha]
-      congr 1; ext b; rw [hC f₁ _, hC f₂ _, star_neg, neg_mul_neg]
-    · simp [affHardySliceFn_def, ha]
-  rw [hasAffHardyPairing_def, hslice, ← hasAffHardyPairing_def]
-  exact hasAffHardyPairing_cauchySub (hardyPlusProj f₁) (hardyPlusProj f₂)
+  simpa only [one_mul] using hasAffHardyPairing_of_integrand_const_mul (c := 1)
+    (fun ha b ↦ by rw [one_mul, hC f₁ _, hC f₂ _, star_neg, neg_mul_neg])
+    (hasAffHardyPairing_cauchySub (hardyPlusProj f₁) (hardyPlusProj f₂))
 
 /-- Single Cauchy mother-wavelet (`w₀(x) = (2π i (x + i))⁻¹`) Hardy resolution of the identity on
-`H²₊(ℝ)`: for all `f₁, f₂ ∈ hardyPlusSubspace`, the `a^{-1/2}`-normalized covariant transforms
-satisfy `HasAffHardyPairing` with limit `⟪f₂, f₁⟫_ℂ`. -/
+`H²₊(ℝ)` (Example 31, Eq. (15), `covariant-transfrom.tex:865-900`): for all
+`f₁, f₂ ∈ hardyPlusSubspace`, the `a^{-1/2}`-normalized covariant transforms satisfy
+`HasAffHardyPairing` with limit `⟪f₂, f₁⟫_ℂ`. -/
 theorem hasAffHardyPairing_cauchyMotherWavelet_hardyPlus
     {f₁ f₂ : Lp ℂ 2 (volume : Measure ℝ)}
     (hf₁ : f₁ ∈ hardyPlusSubspace) (hf₂ : f₂ ∈ hardyPlusSubspace) :
@@ -1268,9 +1272,10 @@ theorem hasAffHardyPairing_cauchyMinusWavelet_hardyPlus
       Real.norm_of_nonneg Real.pi_pos.le, norm_I, mul_one]; ring
   rwa [hc, hnorm] at hsmul
 
-/-- The `a⁻¹`-weighted `Aff` Hardy boundary pairing
-`lim_{a → 0⁺} a⁻¹ ∫_ℝ F₁(a, b) star(F₂(a, b)) db`, expressed via `a^{-1/2}` slice normalization so
-it is strictly invariant under the full left regular action of `Aff`. -/
+/-- The `a⁻¹`-weighted `Aff` Hardy boundary pairing (Example 31, Eq. (15),
+`covariant-transfrom.tex:865-900`) `lim_{a → 0⁺} a⁻¹ ∫_ℝ F₁(a, b) star(F₂(a, b)) db`, expressed
+via `a^{-1/2}` slice normalization so it is strictly invariant under left translation and dilation.
+-/
 noncomputable def affWeightedHardyPairing (F₁ F₂ : Aff → ℂ) : ℂ :=
   affHardyPairing (fun g ↦ ((g.a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) * F₁ g)
     (fun g ↦ ((g.a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) * F₂ g)
@@ -1278,100 +1283,134 @@ noncomputable def affWeightedHardyPairing (F₁ F₂ : Aff → ℂ) : ℂ :=
 theorem affWeightedHardyPairing_def (F₁ F₂ : Aff → ℂ) :
     affWeightedHardyPairing F₁ F₂ =
       affHardyPairing (fun g ↦ ((g.a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) * F₁ g)
-        (fun g ↦ ((g.a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) * F₂ g) := rfl
+        (fun g ↦ ((g.a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) * F₂ g) := by rfl
 
 theorem HasAffHardyPairing.affWeightedHardyPairing_eq {F₁ F₂ : Aff → ℂ} {L : ℂ}
     (h : HasAffHardyPairing (fun g ↦ ((g.a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) * F₁ g)
       (fun g ↦ ((g.a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) * F₂ g) L) :
     affWeightedHardyPairing F₁ F₂ = L := h.affHardyPairing_eq
 
-private lemma limUnder_nhdsGT_comp_div (φ : ℝ → ℂ) {a₀ : ℝ} (ha₀ : 0 < a₀) :
-    limUnder (𝓝[>] (0 : ℝ)) (fun a : ℝ ↦ φ (a / a₀)) = limUnder (𝓝[>] (0 : ℝ)) φ := by
-  by_cases hex : ∃ x : ℂ, Tendsto φ (𝓝[>] 0) (𝓝 x)
-  · rcases hex with ⟨x, hx⟩
-    change limUnder (𝓝[>] (0 : ℝ)) (φ ∘ fun a : ℝ ↦ a / a₀) = limUnder (𝓝[>] (0 : ℝ)) φ
-    rw [(hx.comp (tendsto_div_nhdsGT_zero ha₀)).limUnder_eq, hx.limUnder_eq]
-  · have hex' : ¬ ∃ x : ℂ, Tendsto (fun a : ℝ ↦ φ (a / a₀)) (𝓝[>] 0) (𝓝 x) := by
-      rintro ⟨x, hx'⟩
-      refine hex ⟨x, (hx'.comp (tendsto_div_nhdsGT_zero (inv_pos.mpr ha₀))).congr fun a ↦ ?_⟩
-      dsimp only [Function.comp_def]; rw [div_inv_eq_mul, mul_div_cancel_right₀ a ha₀.ne']
-    rw [limUnder_of_not_tendsto hex', limUnder_of_not_tendsto hex]
-
-/-- Full `Aff`-left-invariance of `affWeightedHardyPairing` on `(Aff → ℂ) × (Aff → ℂ)`. -/
-theorem isLeftInvariantPairing_affWeightedHardyPairing :
-    IsLeftInvariantPairing Set.univ Set.univ affWeightedHardyPairing := by
-  refine ⟨fun _ _ _ ↦ trivial, fun _ _ _ ↦ trivial, fun g₀ F₁ _ F₂ _ ↦ ?_⟩
-  have hS (F : Aff → ℂ) : normAffSlice (leftRegularAction g₀ F) =
+private lemma normAffSlice_leftRegularAction (g₀ : Aff) (F : Aff → ℂ) :
+    normAffSlice (leftRegularAction g₀ F) =
       fun h ↦ ((g₀.a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) * leftRegularAction g₀ (normAffSlice F) h := by
-    ext h; dsimp only [normAffSlice, leftRegularAction_apply]
-    have hmul : h.a = g₀.a * (g₀⁻¹ * h).a := by
-      simp [← mul_assoc, mul_inv_cancel₀ g₀.a_ne_zero]
-    have hrpow :
-        h.a ^ (-(1 / 2 : ℝ)) = g₀.a ^ (-(1 / 2 : ℝ)) * (g₀⁻¹ * h).a ^ (-(1 / 2 : ℝ)) := by
-      conv_lhs => rw [hmul]
-      exact Real.mul_rpow g₀.a_pos.le (g₀⁻¹ * h).a_pos.le
-    rw [hrpow, ofReal_mul, mul_assoc]
-  rw [affWeightedHardyPairing_def, affWeightedHardyPairing_def]
-  have hslice : affHardySliceFn (normAffSlice (leftRegularAction g₀ F₁))
-      (normAffSlice (leftRegularAction g₀ F₂)) =
-      fun a : ℝ ↦ affHardySliceFn (normAffSlice F₁) (normAffSlice F₂) (a / g₀.a) := by
-    ext a; rw [hS F₁, hS F₂, affHardySliceFn_normalized_invariant]
-  change limUnder (𝓝[>] (0 : ℝ)) (affHardySliceFn (normAffSlice (leftRegularAction g₀ F₁))
-      (normAffSlice (leftRegularAction g₀ F₂))) = _
-  rw [hslice]; exact limUnder_nhdsGT_comp_div _ g₀.a_pos
+  ext h; dsimp only [normAffSlice]; rw [leftRegularAction_apply, leftRegularAction_apply]
+  dsimp only [normAffSlice]
+  have hmul : h.a = g₀.a * (g₀⁻¹ * h).a := by simp [← mul_assoc, mul_inv_cancel₀ g₀.a_ne_zero]
+  rw [show h.a ^ (-(1 / 2 : ℝ)) = g₀.a ^ (-(1 / 2 : ℝ)) * (g₀⁻¹ * h).a ^ (-(1 / 2 : ℝ)) by
+    conv_lhs => rw [hmul]; exact Real.mul_rpow g₀.a_pos.le (g₀⁻¹ * h).a_pos.le,
+    ofReal_mul, mul_assoc]
 
-/-- Weak-sense inverse covariant transform relation for `affWeightedHardyPairing` and mother
-wavelet `v₀ ∈ L²(ℝ)`. -/
+private lemma hasAffHardyPairing_normAffSlice_leftRegular (g₀ : Aff) {F₁ F₂ : Aff → ℂ} {L : ℂ}
+    (h : HasAffHardyPairing (normAffSlice F₁) (normAffSlice F₂) L) :
+    HasAffHardyPairing (normAffSlice (leftRegularAction g₀ F₁))
+      (normAffSlice (leftRegularAction g₀ F₂)) L := by
+  rw [normAffSlice_leftRegularAction, normAffSlice_leftRegularAction]
+  exact hasAffHardyPairing_normalized_invariant g₀ h
+
+/-- Left-invariant space of functions `F : Aff → ℂ` whose `a^{-1/2}`-normalized horizontal slices
+eventually represent `L²(ℝ)` elements converging in `L²(ℝ)` as `a → 0⁺`. -/
+def affHardyL2Domain : Set (Aff → ℂ) :=
+  { F : Aff → ℂ | ∃ (f : Lp ℂ 2 (volume : Measure ℝ)) (u : ℝ → Lp ℂ 2 (volume : Measure ℝ)),
+    (∀ᶠ a in 𝓝[>] (0 : ℝ), ∀ ha : 0 < a,
+      (u a : ℝ → ℂ) =ᵐ[volume] fun b : ℝ ↦
+        ((a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) * F (Aff.mkPair a b ha)) ∧
+    Tendsto u (𝓝[>] 0) (𝓝 f) }
+
+/-- Every `L²(ℝ)` Cauchy-jump covariant transform belongs to `affHardyL2Domain`. -/
+theorem covariantTransformRep_cauchySub_mem_affHardyL2Domain (f : Lp ℂ 2 (volume : Measure ℝ)) :
+    covariantTransformRep (affineLpRep 2)
+      (cauchyPlusFunctional 2 ENNReal.ofNat_ne_top - cauchyMinusFunctional 2 ENNReal.ofNat_ne_top)
+      f ∈ affHardyL2Domain :=
+  ⟨f, fun a ↦ poissonOp a f, eventually_nhdsWithin_of_forall fun _ _ ha ↦
+    (poissonOp_coeFn ha f).mono fun b hb ↦ by
+      dsimp only at hb ⊢
+      rw [hb, covariantTransformRep_cauchySub_eq_poisson, ENNReal.toReal_ofNat, Aff.a_mkPair,
+        Aff.b_mkPair, ← mul_assoc, ← ofReal_mul, ← Real.rpow_add ha]; norm_num,
+    tendsto_poissonOp_nhdsGT f⟩
+
+/-- Full `Aff`-left-invariance of `affWeightedHardyPairing` on the genuine `L²`-slice convergent
+domain `affHardyL2Domain × affHardyL2Domain`. -/
+theorem isLeftInvariantPairing_affWeightedHardyPairing :
+    IsLeftInvariantPairing affHardyL2Domain affHardyL2Domain affWeightedHardyPairing := by
+  have hinv : IsLeftInvariantSubset affHardyL2Domain := by
+    rintro g₀ F ⟨f, u, hae, hlim⟩
+    refine ⟨affineLpRep 2 g₀ f, fun a ↦ affineLpRep 2 g₀ (u (a / g₀.a)), ?_,
+      ((affineLpCLM 2 g₀).continuous.tendsto f).comp (hlim.comp (tendsto_div_nhdsGT_zero g₀.a_pos))⟩
+    filter_upwards [(tendsto_div_nhdsGT_zero g₀.a_pos).eventually hae] with a hu ha
+    have ha' : 0 < a / g₀.a := div_pos ha g₀.a_pos
+    have hqmp : QuasiMeasurePreserving (fun b : ℝ ↦ g₀⁻¹.a * b + g₀⁻¹.b) volume volume :=
+      ⟨((measurable_const_mul _).add measurable_const).aemeasurable,
+        by rw [map_affine_real_volume g₀]; exact Measure.smul_absolutelyContinuous⟩
+    filter_upwards [affineLpRep_coeFn 2 g₀ (u (a / g₀.a)), hqmp.ae_eq_comp (hu ha')] with b hb1 hb2
+    dsimp only [Function.comp_def] at hb2
+    rw [hb1, affineActionFn_apply, hb2, Aff.a_inv, Aff.b_inv, ENNReal.toReal_ofNat, one_div,
+      leftRegularAction_apply,
+      show g₀⁻¹ * Aff.mkPair a b ha = Aff.mkPair (a / g₀.a) (g₀.a⁻¹ * b + -g₀.b * g₀.a⁻¹) ha' from
+        Aff.ext_ab (by simp [div_eq_inv_mul]) (by simp),
+      ← mul_assoc, ← ofReal_mul, Real.inv_rpow g₀.a_pos.le, ← Real.rpow_neg g₀.a_pos.le,
+      ← Real.mul_rpow g₀.a_pos.le ha'.le, mul_div_cancel₀ _ g₀.a_ne_zero]
+  refine ⟨hinv, hinv, fun g₀ F₁ ⟨_, _, hae₁, hlim₁⟩ F₂ ⟨_, _, hae₂, hlim₂⟩ ↦ ?_⟩
+  have hpair : HasAffHardyPairing (normAffSlice F₁) (normAffSlice F₂) _ :=
+    hasAffHardyPairing_of_tendsto_L2 hae₁ hae₂ hlim₁ hlim₂
+  rw [(hasAffHardyPairing_normAffSlice_leftRegular g₀ hpair).affWeightedHardyPairing_eq,
+    hpair.affWeightedHardyPairing_eq]
+
+/-- Weak-sense inverse covariant transform relation for the `Aff` Hardy boundary pairing
+(Example 31, Eq. (15), `covariant-transfrom.tex:865-900`) and mother wavelet `v₀ ∈ L²(ℝ)`,
+requiring genuine eventual `b`-slice integrability and convergence `HasAffHardyPairing`. -/
 def HasAffHardyWeakInverse (v₀ : Lp ℂ 2 (volume : Measure ℝ)) (F : Aff → ℂ)
     (w : Lp ℂ 2 (volume : Measure ℝ)) : Prop :=
   ∀ u : Lp ℂ 2 (volume : Measure ℝ),
-    ⟪u, w⟫_ℂ = affWeightedHardyPairing F (fun h ↦ ⟪affineLpRep 2 h v₀, u⟫_ℂ)
+    HasAffHardyPairing (fun h : Aff ↦ ((h.a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) * F h)
+      (fun h : Aff ↦ ((h.a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) * ⟪affineLpRep 2 h v₀, u⟫_ℂ) ⟪u, w⟫_ℂ
 
 theorem hasAffHardyWeakInverse_def (v₀ : Lp ℂ 2 (volume : Measure ℝ)) (F : Aff → ℂ)
     (w : Lp ℂ 2 (volume : Measure ℝ)) :
-    HasAffHardyWeakInverse v₀ F w ↔
-      ∀ u : Lp ℂ 2 (volume : Measure ℝ),
-        ⟪u, w⟫_ℂ = affWeightedHardyPairing F (fun h ↦ ⟪affineLpRep 2 h v₀, u⟫_ℂ) := Iff.rfl
+    HasAffHardyWeakInverse v₀ F w ↔ ∀ u : Lp ℂ 2 (volume : Measure ℝ),
+      HasAffHardyPairing (fun h : Aff ↦ ((h.a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) * F h)
+        (fun h : Aff ↦ ((h.a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) * ⟪affineLpRep 2 h v₀, u⟫_ℂ) ⟪u, w⟫_ℂ :=
+  Iff.rfl
 
 theorem HasAffHardyWeakInverse.unique {v₀ : Lp ℂ 2 (volume : Measure ℝ)} {F : Aff → ℂ}
     {w₁ w₂ : Lp ℂ 2 (volume : Measure ℝ)} (h₁ : HasAffHardyWeakInverse v₀ F w₁)
     (h₂ : HasAffHardyWeakInverse v₀ F w₂) : w₁ = w₂ :=
-  ext_inner_left ℂ fun u ↦ (h₁ u).trans (h₂ u).symm
+  ext_inner_left ℂ fun u ↦ (h₁ u).unique (h₂ u)
 
 /-- Domain of functions `F : Aff → ℂ` admitting a Riesz weak-inverse vector in `L²(ℝ)` under
-`affWeightedHardyPairing` with mother wavelet `v₀`. -/
+`HasAffHardyPairing` with mother wavelet `v₀`. -/
 def affHardyReconstructibleSet (v₀ : Lp ℂ 2 (volume : Measure ℝ)) : Set (Aff → ℂ) :=
   {F | ∃ w, HasAffHardyWeakInverse v₀ F w}
 
 /-- The `Aff` Hardy weak-inverse covariant transform `ℳ_{v₀} : (Aff → ℂ) → L²(ℝ)` characterized by
-`⟪u, ℳ_{v₀} F⟫_ℂ = affWeightedHardyPairing F (h ↦ ⟪ρ h v₀, u⟫_ℂ)` on
+`HasAffHardyPairing (normAffSlice F) (normAffSlice (h ↦ ⟪ρ h v₀, u⟫_ℂ)) ⟪u, ℳ_{v₀} F⟫_ℂ` on
 `affHardyReconstructibleSet v₀` (and `0` outside). -/
 noncomputable def affHardyWeakInverse (v₀ : Lp ℂ 2 (volume : Measure ℝ)) (F : Aff → ℂ) :
     Lp ℂ 2 (volume : Measure ℝ) := by
-  classical
-  exact if h : F ∈ affHardyReconstructibleSet v₀ then h.choose else 0
+  classical exact if h : F ∈ affHardyReconstructibleSet v₀ then h.choose else 0
 
 theorem HasAffHardyWeakInverse.affHardyWeakInverse_eq {v₀ : Lp ℂ 2 (volume : Measure ℝ)}
     {F : Aff → ℂ} {w : Lp ℂ 2 (volume : Measure ℝ)} (hw : HasAffHardyWeakInverse v₀ F w) :
     affHardyWeakInverse v₀ F = w := by
   classical
   have hmem : F ∈ affHardyReconstructibleSet v₀ := ⟨w, hw⟩
-  have hch : HasAffHardyWeakInverse v₀ F (affHardyWeakInverse v₀ F) := by
-    simpa [affHardyWeakInverse, hmem] using hmem.choose_spec
-  exact hch.unique hw
+  exact (show HasAffHardyWeakInverse v₀ F (affHardyWeakInverse v₀ F) by
+    simpa [affHardyWeakInverse, hmem] using hmem.choose_spec).unique hw
+
+private lemma hasAffHardyWeakInverse_leftRegular {v₀ : Lp ℂ 2 (volume : Measure ℝ)} {F : Aff → ℂ}
+    {w : Lp ℂ 2 (volume : Measure ℝ)} (g : Aff) (hw : HasAffHardyWeakInverse v₀ F w) :
+    HasAffHardyWeakInverse v₀ (leftRegularAction g F) (affineLpRep 2 g w) := fun u ↦ by
+  have horb (h : Aff) : ⟪affineLpRep 2 h v₀, u⟫_ℂ =
+      leftRegularAction g (fun h' : Aff ↦ ⟪affineLpRep 2 h' v₀, affineLpRep 2 g⁻¹ u⟫_ℂ) h := by
+    rw [leftRegularAction_apply]
+    rw [show affineLpRep 2 (g⁻¹ * h) v₀ = affineLpRep 2 g⁻¹ (affineLpRep 2 h v₀) by simp,
+      affineLpRep_inner]
+  rw [← isUnitaryRep_affineLpRep.inner_inv_left g u w]
+  simpa only [horb] using hasAffHardyPairing_normAffSlice_leftRegular g (hw (affineLpRep 2 g⁻¹ u))
 
 /-- Left-invariance of `affHardyReconstructibleSet v₀` under `leftRegularAction`. -/
 theorem isLeftInvariantSubset_affHardyReconstructibleSet (v₀ : Lp ℂ 2 (volume : Measure ℝ)) :
-    IsLeftInvariantSubset (affHardyReconstructibleSet v₀) := by
-  rintro g F ⟨w, hw⟩
-  refine ⟨affineLpRep 2 g w, fun u ↦ ?_⟩
-  have horb : (fun h : Aff ↦ ⟪affineLpRep 2 h v₀, u⟫_ℂ) =
-      leftRegularAction g (fun h : Aff ↦ ⟪affineLpRep 2 h v₀, affineLpRep 2 g⁻¹ u⟫_ℂ) := by
-    ext h; dsimp only [leftRegularAction_apply]
-    rw [show affineLpRep 2 (g⁻¹ * h) v₀ = affineLpRep 2 g⁻¹ (affineLpRep 2 h v₀) by simp,
-      affineLpRep_inner]
-  rw [← isUnitaryRep_affineLpRep.inner_inv_left g u w, hw (affineLpRep 2 g⁻¹ u),
-    ← isLeftInvariantPairing_affWeightedHardyPairing.2.2 g F trivial _ trivial, ← horb]
+    IsLeftInvariantSubset (affHardyReconstructibleSet v₀) :=
+  fun g _ ⟨w, hw⟩ ↦ ⟨affineLpRep 2 g w, hasAffHardyWeakInverse_leftRegular g hw⟩
 
 /-- Weak-inverse covariant transform intertwining for `affHardyWeakInverse`:
 `ℳ_{v₀}(Λ(g) F) = ρ₂(g)(ℳ_{v₀} F)` for all `g : Aff` and `F ∈ affHardyReconstructibleSet v₀`. -/
@@ -1379,17 +1418,8 @@ theorem affHardyWeakInverse_intertwines (v₀ : Lp ℂ 2 (volume : Measure ℝ))
     {F : Aff → ℂ} (hF : F ∈ affHardyReconstructibleSet v₀) :
     affHardyWeakInverse v₀ (leftRegularAction g F) =
       affineLpRep 2 g (affHardyWeakInverse v₀ F) := by
-  have hP : IsLeftInvariantPairing (affHardyReconstructibleSet v₀) Set.univ
-      affWeightedHardyPairing :=
-    ⟨isLeftInvariantSubset_affHardyReconstructibleSet v₀, fun _ _ _ ↦ trivial,
-      fun g' f₁ _ f₂ _ ↦
-        isLeftInvariantPairing_affWeightedHardyPairing.2.2 g' f₁ trivial f₂ trivial⟩
-  have hM : ∀ f ∈ affHardyReconstructibleSet v₀, ∀ u : Lp ℂ 2 (volume : Measure ℝ),
-      ⟪u, affHardyWeakInverse v₀ f⟫_ℂ =
-        affWeightedHardyPairing f (fun h ↦ ⟪affineLpRep 2 h v₀, u⟫_ℂ) := by
-    rintro f ⟨w, hw⟩ u; rw [hw.affHardyWeakInverse_eq]; exact hw u
-  exact weakInverseCovariantTransform_intertwines_inner_right hP
-    (ρ := repToPermHom (affineLpRep 2)) isUnitaryRep_affineLpRep (fun _ ↦ trivial) hM g hF
+  rcases hF with ⟨w, hw⟩
+  rw [(hasAffHardyWeakInverse_leftRegular g hw).affHardyWeakInverse_eq, hw.affHardyWeakInverse_eq]
 
 private lemma affHardyWeakInverse_waveletFiducialLeft_eq (v₀ f w : Lp ℂ 2 (volume : Measure ℝ))
     (hp : ∀ u : Lp ℂ 2 (volume : Measure ℝ),
@@ -1400,10 +1430,10 @@ private lemma affHardyWeakInverse_waveletFiducialLeft_eq (v₀ f w : Lp ℂ 2 (v
     affHardyWeakInverse v₀
       (covariantTransformRep (affineLpRep 2) (waveletFiducialLeft v₀) f) = w := by
   refine HasAffHardyWeakInverse.affHardyWeakInverse_eq fun u ↦ ?_
-  have horb : (fun h : Aff ↦ ⟪affineLpRep 2 h v₀, u⟫_ℂ) =
-      covariantTransformRep (affineLpRep 2) (waveletFiducialLeft v₀) u := funext fun h ↦
+  have horb (h : Aff) : ⟪affineLpRep 2 h v₀, u⟫_ℂ =
+      covariantTransformRep (affineLpRep 2) (waveletFiducialLeft v₀) u h :=
     (covariantTransformRep_waveletFiducialLeft isUnitaryRep_affineLpRep v₀ u h).symm
-  rw [horb, (hp u).affWeightedHardyPairing_eq]
+  simpa only [horb] using hp u
 
 /-- Weak-inverse reconstruction for the unnormalized Gaussian mother wavelet `gaussianWavelet`
 (`e^{-x²}`): `affHardyWeakInverse` recovers `π • f` for every `f ∈ L²(ℝ)`. -/

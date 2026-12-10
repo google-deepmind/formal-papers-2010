@@ -29,11 +29,11 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 # `SL(2, ℝ)` Principal Series and Weight-1 Representation on `L²(ℝ)`
 
 This module formalizes the unitary Möbius principal-series representations of `SL(2, ℝ)` on
-`L²(ℝ)` from Example 8 (`ex:sl2`), their non-square-integrability over `SL(2, ℝ)` with respect to
-the Iwasawa Haar measure `a⁻² da db dθ` (Introduction & Example 8), and the weight-1
-representation with `SO(2)`-covariant Cauchy functionals `F_±` and exact reduction to the `Aff`
-Cauchy covariant transform from Example 21 of Vladimir V. Kisil's paper *"Covariant Transform"*
-(`arXiv:1011.3947v2`).
+`L²(ℝ)` from Example 8 (Eq. (8), `covariant-transfrom.tex:291-326`), their non-square-integrability
+over `SL(2, ℝ)` with respect to the Iwasawa Haar measure `a⁻² da db dθ` (Introduction & Example 8),
+and the weight-1 representation with `SO(2)`-covariant Cauchy functionals `F_±` and exact reduction
+to the `Aff` Cauchy covariant transform from Example 21 (`covariant-transfrom.tex:555-579`) of
+Vladimir V. Kisil's paper *"Covariant Transform"* (`arXiv:1011.3947v2`).
 
 ## Main declarations
 
@@ -67,7 +67,7 @@ Cauchy covariant transform from Example 21 of Vladimir V. Kisil's paper *"Covari
   weight-1 representation `sl2WeightOneRep` on the Hardy-space Cauchy vector `(x + i)⁻¹`.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -84,7 +84,7 @@ def sl2RealMoebius (g : SL(2, ℝ)) (x : ℝ) : ℝ := (g 0 0 * x + g 0 1) / (g 
 
 @[simp, grind =]
 theorem sl2RealDenom_apply (g : SL(2, ℝ)) (x : ℝ) :
-    sl2RealDenom g x = g 1 0 * x + g 1 1 := rfl
+    sl2RealDenom g x = g 1 0 * x + g 1 1 := by rfl
 
 @[fun_prop]
 theorem continuous_sl2RealDenom (g : SL(2, ℝ)) : Continuous (sl2RealDenom g) := by
@@ -94,7 +94,7 @@ theorem continuous_sl2RealDenom (g : SL(2, ℝ)) : Continuous (sl2RealDenom g) :
 
 @[simp, grind =]
 theorem sl2RealMoebius_apply (g : SL(2, ℝ)) (x : ℝ) :
-    sl2RealMoebius g x = (g 0 0 * x + g 0 1) / (g 1 0 * x + g 1 1) := rfl
+    sl2RealMoebius g x = (g 0 0 * x + g 0 1) / (g 1 0 * x + g 1 1) := by rfl
 
 theorem sl2RealDenom_one (x : ℝ) : sl2RealDenom 1 x = 1 := by simp
 
@@ -265,7 +265,7 @@ theorem sl2PrincipalSeriesFactor_def (odd : Bool) (ν : ℝ) (g : SL(2, ℝ)) (x
     sl2PrincipalSeriesFactor odd ν g x =
       (if odd then (Real.sign (sl2RealDenom g x) : ℂ) else 1) *
         ((|sl2RealDenom g x|⁻¹ : ℝ) : ℂ) *
-        Complex.exp (Complex.I * (ν : ℂ) * (Real.log |sl2RealDenom g x| : ℂ)) := rfl
+        Complex.exp (Complex.I * (ν : ℂ) * (Real.log |sl2RealDenom g x| : ℂ)) := by rfl
 
 @[simp, grind =]
 theorem sl2PrincipalSeriesFactor_one (odd : Bool) (ν : ℝ) (x : ℝ) :
@@ -278,13 +278,13 @@ def sl2PrincipalSeriesAction (odd : Bool) (ν : ℝ) (g : SL(2, ℝ)) (f : ℝ �
 
 theorem sl2PrincipalSeriesAction_def (odd : Bool) (ν : ℝ) (g : SL(2, ℝ)) (f : ℝ → ℂ) (x : ℝ) :
     sl2PrincipalSeriesAction odd ν g f x =
-      sl2PrincipalSeriesFactor odd ν g⁻¹ x * f (sl2RealMoebius g⁻¹ x) := rfl
+      sl2PrincipalSeriesFactor odd ν g⁻¹ x * f (sl2RealMoebius g⁻¹ x) := by rfl
 
 @[simp, grind =]
 theorem sl2PrincipalSeriesAction_apply (odd : Bool) (ν : ℝ) (g : SL(2, ℝ)) (f : ℝ → ℂ)
     (x : ℝ) :
     sl2PrincipalSeriesAction odd ν g f x =
-      sl2PrincipalSeriesFactor odd ν g⁻¹ x * f (sl2RealMoebius g⁻¹ x) := rfl
+      sl2PrincipalSeriesFactor odd ν g⁻¹ x * f (sl2RealMoebius g⁻¹ x) := by rfl
 
 @[simp]
 theorem sl2PrincipalSeriesAction_one (odd : Bool) (ν : ℝ) (f : ℝ → ℂ) :
@@ -440,7 +440,8 @@ theorem sl2PrincipalSeriesLinearIsometry_ae (odd : Bool) (ν : ℝ) (g : SL(2, �
       sl2PrincipalSeriesAction odd ν g f :=
   MemLp.coeFn_toLp (memLp_sl2PrincipalSeriesAction odd ν g f)
 
-/-- Unitary Möbius principal-series representation of `SL(2, ℝ)` on `L²(ℝ)`. -/
+/-- **Example 8 (Eq. (8), `covariant-transfrom.tex:291-326`)**: unitary Möbius principal-series
+representation of `SL(2, ℝ)` on `L²(ℝ)`. -/
 def sl2PrincipalSeriesRep (odd : Bool) (ν : ℝ) :
     Representation ℂ SL(2, ℝ) (MeasureTheory.Lp ℂ 2 (volume : Measure ℝ)) where
   toFun g := (sl2PrincipalSeriesLinearIsometry odd ν g).toLinearMap
@@ -468,7 +469,7 @@ def sl2PrincipalSeriesRep (odd : Bool) (ν : ℝ) :
 @[simp, grind =]
 theorem sl2PrincipalSeriesRep_apply (odd : Bool) (ν : ℝ) (g : SL(2, ℝ))
     (f : MeasureTheory.Lp ℂ 2 (volume : Measure ℝ)) :
-    sl2PrincipalSeriesRep odd ν g f = sl2PrincipalSeriesLinearIsometry odd ν g f := rfl
+    sl2PrincipalSeriesRep odd ν g f = sl2PrincipalSeriesLinearIsometry odd ν g f := by rfl
 
 theorem sl2PrincipalSeriesRep_ae (odd : Bool) (ν : ℝ) (g : SL(2, ℝ))
     (f : MeasureTheory.Lp ℂ 2 (volume : Measure ℝ)) :
@@ -506,7 +507,8 @@ theorem sl2WeightOneAction_eq_principalSeries (g : SL(2, ℝ)) (f : ℝ → ℂ)
       · rw [Real.sign_of_pos hgt, abs_of_pos hgt, one_mul]
     rw [← Complex.ofReal_inv, ← Complex.ofReal_mul, hsign, Complex.ofReal_inv]
 
-/-- Unitary weight-1 representation of `SL(2, ℝ)` on `L²(ℝ)`. -/
+/-- **Example 21 (`covariant-transfrom.tex:555-579`)** & **Example 8 (Eq. (8),
+`covariant-transfrom.tex:291-326`)**: unitary weight-1 representation of `SL(2, ℝ)` on `L²(ℝ)`. -/
 abbrev sl2WeightOneRep :
     Representation ℂ SL(2, ℝ) (MeasureTheory.Lp ℂ 2 (volume : Measure ℝ)) :=
   sl2PrincipalSeriesRep true 0
@@ -532,11 +534,11 @@ def sl2CauchyMinusFunctional : StrongDual ℂ (MeasureTheory.Lp ℂ 2 (volume : 
 
 @[simp, grind =]
 theorem sl2CauchyPlusFunctional_eq_cauchyPlusFunctional :
-    sl2CauchyPlusFunctional = cauchyPlusFunctional 2 (by norm_num) := rfl
+    sl2CauchyPlusFunctional = cauchyPlusFunctional 2 (by norm_num) := by rfl
 
 @[simp, grind =]
 theorem sl2CauchyMinusFunctional_eq_cauchyMinusFunctional :
-    sl2CauchyMinusFunctional = cauchyMinusFunctional 2 (by norm_num) := rfl
+    sl2CauchyMinusFunctional = cauchyMinusFunctional 2 (by norm_num) := by rfl
 
 theorem sl2CauchyPlusFunctional_apply (f : MeasureTheory.Lp ℂ 2 (volume : Measure ℝ)) :
     sl2CauchyPlusFunctional f =
@@ -1088,6 +1090,7 @@ theorem norm_inner_sl2PrincipalSeriesRep_indicatorVec_ge (odd : Bool) (ν : ℝ)
       sl2PrincipalIndicatorVec
       (sl2PrincipalSeriesRep odd ν (sl2Iwasawa a b θ ha) sl2PrincipalIndicatorVec)
     rw [sl2Iwasawa_apply, ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel_left] at hu
+    rw [sl2Iwasawa_apply]
     exact hu.symm
   have hae_left : (sl2PrincipalSeriesRep odd ν (sl2UpperTriangular a b ha)⁻¹
       sl2PrincipalIndicatorVec : ℝ → ℂ) =ᵐ[volume]

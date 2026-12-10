@@ -42,7 +42,7 @@ quotient transforms, Haar pairings, and quasi-invariant homogeneous pairings) li
 
 ## Main declarations
 
-* **Example 6 (`ex:wavelet`, eq. `(3)` / `eq:wavelet-transf`)**:
+* **Example 6 (Eq. (3), `covariant-transfrom.tex:201-234`)**:
   `Papers.«arxiv-1011.3947».IsTopologicallyIrreducibleRep`,
   `Papers.«arxiv-1011.3947».IsUnitaryRep`,
   `Papers.«arxiv-1011.3947».waveletFiducial`,
@@ -54,7 +54,7 @@ quotient transforms, Haar pairings, and quasi-invariant homogeneous pairings) li
   `Papers.«arxiv-1011.3947».IsAdmissibleWavelet.isometric_scaling_of_irreducible`,
   `Papers.«arxiv-1011.3947».waveletLinearIsometry`, and the concrete irreducible
   `S₃` standard-representation witness `Papers.«arxiv-1011.3947».s3Wavelet_isometric`.
-* **Examples 9–10 (Example 9 `it:direct-funct`, Example 10)**:
+* **Examples 9–10 (`covariant-transfrom.tex:327-344`)**:
   `Papers.«arxiv-1011.3947».IsIsometricRep` and
   `Papers.«arxiv-1011.3947».banachCovariantTransformBCF` mapping into bounded
   continuous functions `G →ᵇ U`, specialized to `StrongDual ℂ V` and `Fin n → ℂ`.
@@ -66,7 +66,7 @@ quotient transforms, Haar pairings, and quasi-invariant homogeneous pairings) li
   `Papers.«arxiv-1011.3947».radonLineFiducial`, and
   `Papers.«arxiv-1011.3947».covariantTransformRep_se2_eq_planarRadonTransform`
   bridging directly to `MeasureTheory.planarRadonTransform`.
-* **Examples 14–16 (operator calculus `eq:oper-repres`, Berezin transform, numerical range)**:
+* **Examples 14–16 (operator calculus, Eq. (10), Berezin transform, numerical range)**:
   `Papers.«arxiv-1011.3947».opCLMRep`,
   `Papers.«arxiv-1011.3947».berezinPairingRep`,
   `Papers.«arxiv-1011.3947».berezinHilbertRep`,
@@ -76,23 +76,24 @@ quotient transforms, Haar pairings, and quasi-invariant homogeneous pairings) li
 
 ## Source correspondence
 
-* Section 2, Example 6 (lines 201–234, `ex:wavelet`, eq. `(3)` / `eq:wavelet-transf`):
+* Section 2, Example 6 (Eq. (3), `covariant-transfrom.tex:201-234`):
   `IsTopologicallyIrreducibleRep`, `IsUnitaryRep`, `waveletFiducial`, `IsAdmissibleWavelet`,
   `IsAdmissibleWavelet.coherentOrbit`, `IsAdmissibleWavelet.isometric_scaling`,
   `IsAdmissibleWavelet.exists_isometric_scaling`,
   `IsAdmissibleWavelet.isometric_scaling_of_irreducible`, `waveletLinearIsometry`, `s3WaveletVec`.
-* Section 2, Example 9 (lines 327–334, `it:direct-funct`) and Example 10 (lines 335–344):
+* Section 2, Example 9 (`covariant-transfrom.tex:327-334`) and Example 10
+  (`covariant-transfrom.tex:335-344`):
   `IsIsometricRep`, `banachCovariantTransformBCF`, `banachCoordFiducial`.
 * Section 2, Example 13 (lines 388–400): `se2RealAct`, `se2FunRep`, `se2CompactContSubrep`,
   `se2CompactBoundedSubrep`, `radonLineFiducial`,
   `covariantTransformRep_se2_eq_planarRadonTransform`.
-* Section 2, Example 14 (lines 401–420, eq. `(10)` / `eq:oper-repres`), Example 15
+* Section 2, Example 14 (Eq. (10), `covariant-transfrom.tex:401-420`), Example 15
   (lines 421–431), and Example 16 (lines 432–442): `opCLMRep`, `berezinPairingRep`,
   `berezinHilbertRep`, `covariantTransformRep_berezin_mem_numericalRange`,
   `nilpotentShift_berezin_numericalRange_witness`.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.arxiv_1011_3947
 
@@ -104,7 +105,7 @@ section WaveletExample
 
 /-- A `ℂ`-linear representation `ρ` on a topological module `V` is topologically irreducible if
 `V` is nontrivial and the only closed `ρ`-invariant `ℂ`-submodules of `V` are `⊥` and `⊤`. -/
-def IsTopologicallyIrreducibleRep {G V : Type*} [Group G] [TopologicalSpace V]
+@[expose] def IsTopologicallyIrreducibleRep {G V : Type*} [Group G] [TopologicalSpace V]
     [AddCommMonoid V] [Module ℂ V] (ρ : Representation ℂ G V) : Prop :=
   Nontrivial V ∧
     ∀ W : Submodule ℂ V, IsClosed (W : Set V) → (∀ g : G, ∀ v ∈ W, ρ g v ∈ W) → W = ⊥ ∨ W = ⊤
@@ -114,7 +115,7 @@ theorem isTopologicallyIrreducibleRep_def {G V : Type*} [Group G] [TopologicalSp
     IsTopologicallyIrreducibleRep ρ =
       (Nontrivial V ∧
         ∀ W : Submodule ℂ V, IsClosed (W : Set V) →
-          (∀ g : G, ∀ v ∈ W, ρ g v ∈ W) → W = ⊥ ∨ W = ⊤) := rfl
+          (∀ g : G, ∀ v ∈ W, ρ g v ∈ W) → W = ⊥ ∨ W = ⊤) := by rfl
 
 @[simp, grind =]
 theorem isTopologicallyIrreducibleRep_iff {G V : Type*} [Group G] [TopologicalSpace V]
@@ -127,11 +128,11 @@ theorem isTopologicallyIrreducibleRep_iff {G V : Type*} [Group G] [TopologicalSp
 variable {G V : Type*} [Group G] [NormedAddCommGroup V] [InnerProductSpace ℂ V]
 
 /-- A representation `ρ : Representation ℂ G V` is unitary if `ρ g` preserves `⟪·, ·⟫_ℂ`. -/
-def IsUnitaryRep (ρ : Representation ℂ G V) : Prop :=
+@[expose] def IsUnitaryRep (ρ : Representation ℂ G V) : Prop :=
   ∀ (g : G) (x y : V), ⟪ρ g x, ρ g y⟫_ℂ = ⟪x, y⟫_ℂ
 
 theorem isUnitaryRep_def (ρ : Representation ℂ G V) :
-    IsUnitaryRep ρ = ∀ (g : G) (x y : V), ⟪ρ g x, ρ g y⟫_ℂ = ⟪x, y⟫_ℂ := rfl
+    IsUnitaryRep ρ = ∀ (g : G) (x y : V), ⟪ρ g x, ρ g y⟫_ℂ = ⟪x, y⟫_ℂ := by rfl
 
 @[simp, grind =]
 theorem isUnitaryRep_iff {ρ : Representation ℂ G V} :
@@ -155,19 +156,19 @@ theorem IsUnitaryRep.inner_inv_right {ρ : Representation ℂ G V} (hρ : IsUnit
   rwa [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self, eq_comm] at h
 
 /-- Mother-wavelet fiducial functional `v ↦ ⟪v, v₀⟫_ℂ` (`ℂ`-antilinear in `v`). -/
-def waveletFiducial (v₀ v : V) : ℂ := ⟪v, v₀⟫_ℂ
+@[expose] def waveletFiducial (v₀ v : V) : ℂ := ⟪v, v₀⟫_ℂ
 
-theorem waveletFiducial_def (v₀ : V) : waveletFiducial v₀ = fun v ↦ ⟪v, v₀⟫_ℂ := rfl
+theorem waveletFiducial_def (v₀ : V) : waveletFiducial v₀ = fun v ↦ ⟪v, v₀⟫_ℂ := by rfl
 
 @[simp, grind =]
-theorem waveletFiducial_apply (v₀ v : V) : waveletFiducial v₀ v = ⟪v, v₀⟫_ℂ := rfl
+theorem waveletFiducial_apply (v₀ v : V) : waveletFiducial v₀ v = ⟪v, v₀⟫_ℂ := by rfl
 
 /-- `ℂ`-linear mother-wavelet fiducial functional `v ↦ ⟪v₀, v⟫_ℂ` in `StrongDual ℂ V`. -/
-noncomputable def waveletFiducialLeft (v₀ : V) : StrongDual ℂ V :=
+@[expose] noncomputable def waveletFiducialLeft (v₀ : V) : StrongDual ℂ V :=
   InnerProductSpace.toDualMap ℂ V v₀
 
 @[simp, grind =]
-theorem waveletFiducialLeft_apply (v₀ v : V) : waveletFiducialLeft v₀ v = ⟪v₀, v⟫_ℂ := rfl
+theorem waveletFiducialLeft_apply (v₀ v : V) : waveletFiducialLeft v₀ v = ⟪v₀, v⟫_ℂ := by rfl
 
 /-- Wavelet transform formula `[𝒲 v](g) = ⟪v, ρ g v₀⟫_ℂ` for a unitary representation. -/
 theorem covariantTransformRep_waveletFiducial {ρ : Representation ℂ G V} (hρ : IsUnitaryRep ρ)
@@ -297,10 +298,10 @@ noncomputable def waveletEnergy (μ : MeasureTheory.Measure G) (ρ : Representat
 
 theorem waveletEnergy_def (μ : MeasureTheory.Measure G) (ρ : Representation ℂ G V) (v₀ v : V) :
     waveletEnergy μ ρ v₀ v =
-      ∫ g : G, ‖covariantTransformRep ρ (waveletFiducial v₀) v g‖ ^ 2 ∂μ := rfl
+      ∫ g : G, ‖covariantTransformRep ρ (waveletFiducial v₀) v g‖ ^ 2 ∂μ := by rfl
 
 /-- Admissibility of a mother wavelet `v₀`: nonzero, `𝒲 v₀ ∈ L²(G, μ)`, and positive energy. -/
-def IsAdmissibleWavelet (μ : MeasureTheory.Measure G) (ρ : Representation ℂ G V)
+@[expose] def IsAdmissibleWavelet (μ : MeasureTheory.Measure G) (ρ : Representation ℂ G V)
     (v₀ : V) : Prop :=
   v₀ ≠ 0 ∧
     MeasureTheory.MemLp (covariantTransformRep ρ (waveletFiducial v₀) v₀) 2 μ ∧
@@ -310,7 +311,7 @@ theorem isAdmissibleWavelet_def (μ : MeasureTheory.Measure G) (ρ : Representat
     (v₀ : V) :
     IsAdmissibleWavelet μ ρ v₀ =
       (v₀ ≠ 0 ∧ MeasureTheory.MemLp (covariantTransformRep ρ (waveletFiducial v₀) v₀) 2 μ ∧
-        0 < waveletEnergy μ ρ v₀ v₀) := rfl
+        0 < waveletEnergy μ ρ v₀ v₀) := by rfl
 
 @[simp, grind =]
 theorem isAdmissibleWavelet_iff {μ : MeasureTheory.Measure G} {ρ : Representation ℂ G V} {v₀ : V} :
@@ -398,7 +399,7 @@ theorem IsAdmissibleWavelet.coherentOrbit [TopologicalSpace G] [BorelSpace G] [I
             ∂(MeasureTheory.Measure.map φ μ))
           = (MeasureTheory.mulEquivHaarChar φ •
               ∫ y : G, ‖covariantTransformRep ρ (waveletFiducial v₀) v₀ y‖ ^ 2
-                ∂(MeasureTheory.Measure.map φ μ)) := rfl
+                ∂(MeasureTheory.Measure.map φ μ)) := by rfl
         _ = ∫ y : G, ‖covariantTransformRep ρ (waveletFiducial v₀) v₀ y‖ ^ 2
               ∂(MeasureTheory.mulEquivHaarChar φ • MeasureTheory.Measure.map φ μ) := by
             rw [MeasureTheory.integral_smul_nnreal_measure]
@@ -464,7 +465,7 @@ theorem memLp_waveletFiducialLeft_of_waveletFiducial
   exact h.star
 
 /-- Linear wavelet analysis map `V →ₗ[ℂ] Lp ℂ 2 μ` sending `u ↦ 𝒲_L u`. -/
-noncomputable def waveletAnalysisLinearMap (μ : MeasureTheory.Measure G)
+@[expose] noncomputable def waveletAnalysisLinearMap (μ : MeasureTheory.Measure G)
     (ρ : Representation ℂ G V) (v₀ : V)
     (hmemL : ∀ u : V,
       MeasureTheory.MemLp (covariantTransformRep ρ (waveletFiducialLeft v₀) u) 2 μ) :
@@ -547,8 +548,8 @@ theorem IsAdmissibleWavelet.exists_isometric_scaling [CompleteSpace V] [Measurab
       ∫ x : G, ⟪⟪ρ x v₀, u⟫_ℂ, ⟪ρ x v₀, v⟫_ℂ⟫_ℂ ∂μ := fun u v ↦ by
     rw [MeasureTheory.L2.inner_def]; refine MeasureTheory.integral_congr_ae ?_
     filter_upwards [(hmemL u).coeFn_toLp, (hmemL v).coeFn_toLp] with x hxu hxv
-    have hu_eq : (W_clm u : G → ℂ) x = ((hmemL u).toLp _) x := rfl
-    have hv_eq : (W_clm v : G → ℂ) x = ((hmemL v).toLp _) x := rfl
+    have hu_eq : (W_clm u : G → ℂ) x = ((hmemL u).toLp _) x := by rfl
+    have hv_eq : (W_clm v : G → ℂ) x = ((hmemL v).toLp _) x := by rfl
     rw [hu_eq, hv_eq, hxu, hxv, covariantTransformRep_waveletFiducialLeft hρ,
       covariantTransformRep_waveletFiducialLeft hρ]
   have hP_comm : ∀ (g : G) (u : V), P (ρ g u) = ρ g (P u) := fun g u ↦ by
@@ -586,7 +587,7 @@ theorem IsAdmissibleWavelet.exists_isometric_scaling [CompleteSpace V] [Measurab
   have hc_pos : 0 < c := by
     rw [hc_eq]; exact div_pos hpos (sq_pos_of_pos (norm_pos_iff.mpr hv₀))
   refine ⟨c, hc_pos, hc_eq, htight, fun v ↦ ?_⟩
-  have hsc : (((Real.sqrt c)⁻¹ : ℝ) • v₀) = (((Real.sqrt c)⁻¹ : ℝ) : ℂ) • v₀ := rfl
+  have hsc : (((Real.sqrt c)⁻¹ : ℝ) • v₀) = (((Real.sqrt c)⁻¹ : ℝ) : ℂ) • v₀ := by rfl
   rw [hsc, waveletEnergy_smul_left, Complex.norm_real, Real.norm_eq_abs,
     abs_of_nonneg (inv_nonneg.mpr (Real.sqrt_nonneg c)), inv_pow, Real.sq_sqrt hc_pos.le, htight v]
   field_simp [hc_pos.ne']
@@ -835,7 +836,7 @@ def IsIsometricRep (ρ : Representation ℂ G V) : Prop :=
   ∀ (g : G) (v : V), ‖ρ g v‖ = ‖v‖
 
 theorem isIsometricRep_def (ρ : Representation ℂ G V) :
-    IsIsometricRep ρ = ∀ (g : G) (v : V), ‖ρ g v‖ = ‖v‖ := rfl
+    IsIsometricRep ρ = ∀ (g : G) (v : V), ‖ρ g v‖ = ‖v‖ := by rfl
 
 @[simp, grind =]
 theorem isIsometricRep_iff {ρ : Representation ℂ G V} :
@@ -881,7 +882,7 @@ theorem banachCovariantTransformBCF_apply [TopologicalSpace G] (ρ : ContReprese
     (hiso : IsIsometricRep ρ.toRepresentation)
     (horb : ∀ v : V, Continuous fun g : G ↦ ρ g⁻¹ v) (F : V →L[ℂ] U) (v : V) (g : G) :
     (banachCovariantTransformBCF ρ hiso horb F v) g =
-      covariantTransformRep ρ.toRepresentation F v g := rfl
+      covariantTransformRep ρ.toRepresentation F v g := by rfl
 
 theorem norm_banachCovariantTransformBCF_le [TopologicalSpace G] (ρ : ContRepresentation ℂ G V)
     (hiso : IsIsometricRep ρ.toRepresentation)
@@ -907,7 +908,7 @@ noncomputable def banachCoordFiducial {n : ℕ} (F : V →L[ℂ] (Fin n → ℂ)
 theorem covariantTransformRep_fin_apply {n : ℕ} (ρ : ContRepresentation ℂ G V)
     (F : V →L[ℂ] (Fin n → ℂ)) (v : V) (g : G) (i : Fin n) :
     covariantTransformRep ρ.toRepresentation F v g i =
-      covariantTransformRep ρ.toRepresentation (banachCoordFiducial F i) v g := rfl
+      covariantTransformRep ρ.toRepresentation (banachCoordFiducial F i) v g := by rfl
 
 theorem covariantTransformLinear_vec_intertwines {n : ℕ} (ρ : ContRepresentation ℂ G V)
     (F : V →L[ℂ] (Fin n → ℂ)) (g : G) (v : V) :
@@ -928,7 +929,7 @@ noncomputable def se2RealAct (g : TauCeti.EuclideanMotion2D) (z : ℝ × ℝ) : 
   Complex.equivRealProd (g • Complex.equivRealProd.symm z)
 
 theorem se2RealAct_def (g : TauCeti.EuclideanMotion2D) (z : ℝ × ℝ) :
-    se2RealAct g z = Complex.equivRealProd (g • Complex.equivRealProd.symm z) := rfl
+    se2RealAct g z = Complex.equivRealProd (g • Complex.equivRealProd.symm z) := by rfl
 
 @[simp, grind =]
 theorem se2RealAct_one (z : ℝ × ℝ) : se2RealAct 1 z = z := by
@@ -970,15 +971,15 @@ noncomputable def se2FunRep (R M : Type*) [Semiring R] [AddCommMonoid M] [Module
     Representation R TauCeti.EuclideanMotion2D ((ℝ × ℝ) → M) where
   toFun g :=
     { toFun f z := f (se2RealAct g⁻¹ z)
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
+      map_add' _ _ := by rfl
+      map_smul' _ _ := by rfl }
   map_one' := by ext f z; simp
   map_mul' g₁ g₂ := by ext f z; simp [se2RealAct_mul]
 
 @[simp, grind =]
 theorem se2FunRep_apply (R M : Type*) [Semiring R] [AddCommMonoid M] [Module R M]
     (g : TauCeti.EuclideanMotion2D) (f : (ℝ × ℝ) → M) (z : ℝ × ℝ) :
-    (se2FunRep R M g f) z = f (se2RealAct g⁻¹ z) := rfl
+    (se2FunRep R M g f) z = f (se2RealAct g⁻¹ z) := by rfl
 
 /-- Submodule of continuous compactly supported functions `ℝ × ℝ → ℂ`. -/
 def se2CompactContSubmodule : Submodule ℂ ((ℝ × ℝ) → ℂ) where
@@ -999,7 +1000,7 @@ noncomputable def radonLineFiducial (f : (ℝ × ℝ) → ℂ) : ℂ :=
   ∫ x : ℝ, f (x, 0)
 
 theorem radonLineFiducial_def (f : (ℝ × ℝ) → ℂ) :
-    radonLineFiducial f = ∫ x : ℝ, f (x, 0) := rfl
+    radonLineFiducial f = ∫ x : ℝ, f (x, 0) := by rfl
 
 private lemma isClosedEmbedding_prodMkLeft_zero :
     Topology.IsClosedEmbedding (fun x : ℝ ↦ (x, (0 : ℝ))) :=
@@ -1125,7 +1126,7 @@ def opCLMRep {G X Y : Type*} [Group G] [NormedAddCommGroup X] [NormedSpace ℂ X
 theorem opCLMRep_apply {G X Y : Type*} [Group G] [NormedAddCommGroup X] [NormedSpace ℂ X]
     [NormedAddCommGroup Y] [NormedSpace ℂ Y] (ρ : ContRepresentation ℂ G X)
     (g : G) (A : X →L[ℂ] Y) :
-    opCLMRep (Y := Y) ρ g A = A.comp (ρ g⁻¹) := rfl
+    opCLMRep (Y := Y) ρ g A = A.comp (ρ g⁻¹) := by rfl
 
 /-- Fiducial pairing `A ↦ ℓ (A x)` in `StrongDual ℂ (X →L[ℂ] Y)`. -/
 noncomputable def opPairingFiducial {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
@@ -1143,7 +1144,7 @@ theorem covariantTransformRep_opCLMRep {G X Y : Type*} [Group G] [NormedAddCommG
 theorem opPairingFiducial_opCLMRep {G X Y : Type*} [Group G] [NormedAddCommGroup X]
     [NormedSpace ℂ X] [NormedAddCommGroup Y] [NormedSpace ℂ Y]
     (ρ : ContRepresentation ℂ G X) (x : X) (ℓ : StrongDual ℂ Y) (A : X →L[ℂ] Y) (g : G) :
-    opPairingFiducial x ℓ (opCLMRep ρ g A) = ℓ (A (ρ g⁻¹ x)) := rfl
+    opPairingFiducial x ℓ (opCLMRep ρ g A) = ℓ (A (ρ g⁻¹ x)) := by rfl
 
 theorem covariantTransformIntertwining_opCLM {G X Y : Type*} [Group G] [NormedAddCommGroup X]
     [NormedSpace ℂ X] [NormedAddCommGroup Y] [NormedSpace ℂ Y]

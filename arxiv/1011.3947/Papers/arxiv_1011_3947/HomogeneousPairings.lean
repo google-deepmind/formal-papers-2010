@@ -34,7 +34,7 @@ subgroup-extended pairing constructions from Vladimir V. Kisil, *Covariant Trans
 * Section 3, Example 20 (lines 519–540): `charOfJointEigenvector`, `circleCharOfJointEigenvector`,
   `isInducedFiducialChar_waveletFiducial`, `reducedWaveletModulus`, `reducedWaveletTransform`,
   `IsSquareIntegrableModH`, `IsSquareIntegrableModH.orbit`.
-* Section 4, Examples 29–30 (`ex:hs-pairing`, lines 821–842): `haarPairing`, `haarWeakInverseOp`,
+* Section 4, Examples 29–30 (`covariant-transfrom.tex:821-842`): `haarPairing`, `haarWeakInverseOp`,
   `haarWeakInverseOp_haarAnalysisOp_eq_smul`, `haarWeakInverseOp_haarAnalysisOp_normalized`,
   `haarWeakInverseCLM_of_irreducible`, `IsQuasiInvariantCocycle`, `homogWeightedPairing`,
   `homogWeakInverseOp`, `homogWeakInverseOp_intertwines`, `homogWeakInverseOp_analysis_eq_smul`,
@@ -357,7 +357,7 @@ theorem haarWeakInverseOp_inner [NormedAddCommGroup V] [InnerProductSpace ℂ V]
   refine MeasureTheory.integral_congr_ae ?_
   filter_upwards [(hmem u).coeFn_toLp] with g hg
   have ha : ((haarAnalysisOp μ ρ v₀ C hC hmem hbound u : MeasureTheory.Lp ℂ 2 μ) : G → ℂ) g =
-      ((hmem u).toLp _) g := rfl
+      ((hmem u).toLp _) g := by rfl
   rw [RCLike.inner_apply, ha, hg, covariantTransformRep_waveletFiducialLeft hρ, mul_comm,
     Complex.star_def]
 
@@ -682,7 +682,7 @@ theorem s3Homog_quasiInvariant_witness :
     have h2 : Equiv.swap (0 : Fin 3) 1 •
         ((1 : Equiv.Perm (Fin 3)) : Equiv.Perm (Fin 3) ⧸ s3StabilizerZero) =
         ((Equiv.swap (0 : Fin 3) 1 : Equiv.Perm (Fin 3)) :
-          Equiv.Perm (Fin 3) ⧸ s3StabilizerZero) := rfl
+          Equiv.Perm (Fin 3) ⧸ s3StabilizerZero) := by rfl
     rw [s3HomogCocycle, h2, s3HomogDensity, s3HomogDensity, s3OrbitPos_mk, s3OrbitPos_mk]; norm_num
   have hqi : IsQuasiInvariantCocycle ν s3HomogCocycle := by
     refine ⟨fun g x ↦ div_pos (hpos x) (hpos _), fun _ ↦ Measurable.of_discrete, fun g ↦ ?_⟩
@@ -764,7 +764,7 @@ theorem homogWeakInverseOp_inner {G V : Type*} [Group G] {H : Subgroup G}
     (fun x ↦ (Real.sqrt (m x) : ℂ) • waveletFiducialLeft (ρ (s x) v₀)) hmem u] with x hx
   have ha : (homogAnalysisOp ν m ρ v₀ s hmem u : (G ⧸ H) → ℂ) x =
       (lpAnalysisCLM ν (fun x ↦ (Real.sqrt (m x) : ℂ) • waveletFiducialLeft (ρ (s x) v₀)) hmem u :
-        (G ⧸ H) → ℂ) x := rfl
+        (G ⧸ H) → ℂ) x := by rfl
   rw [RCLike.inner_apply, ha, hx]
   simp only [smul_apply, waveletFiducialLeft_apply, smul_eq_mul, map_mul, Complex.conj_ofReal,
     RCLike.star_def]

@@ -24,9 +24,9 @@ import Mathlib.MeasureTheory.Integral.Prod
 # `SL(2, ℝ)` Complementary Series (`0 < s < 1`) and Riesz Invariant Inner Product
 
 This module formalizes the complementary-series representations of `SL(2, ℝ)` (`0 < s < 1`)
-from Example 8 (`ex:sl2`) of Vladimir V. Kisil's paper *"Covariant Transform"*
-(`arXiv:1011.3947v2`), acting on the weighted subspace of `L¹(ℝ)` dominated by
-`(1 + x^2)^{-(1 + s) / 2}` and equipped with the `SL(2, ℝ)`-invariant Riesz kernel
+from Example 8 (Eq. (8), `covariant-transfrom.tex:291-326`) of Vladimir V. Kisil's paper
+*"Covariant Transform"* (`arXiv:1011.3947v2`), acting on the weighted subspace of `L¹(ℝ)`
+dominated by `(1 + x^2)^{-(1 + s) / 2}` and equipped with the `SL(2, ℝ)`-invariant Riesz kernel
 sesquilinear pairing `⟪f₁, f₂⟫_s = ∫ x, ∫ y, |x - y|^{s - 1} f₁(x) \overline{f₂(y)} dy dx`.
 
 ## Main declarations
@@ -50,7 +50,7 @@ sesquilinear pairing `⟪f₁, f₂⟫_s = ∫ x, ∫ y, |x - y|^{s - 1} f₁(x)
   `0 < s < 1`.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -64,7 +64,7 @@ def sl2ComplementaryFactor (s : ℝ) (g : SL(2, ℝ)) (x : ℝ) : ℂ :=
   ((|sl2RealDenom g x| ^ (-(1 + s)) : ℝ) : ℂ)
 
 theorem sl2ComplementaryFactor_def (s : ℝ) (g : SL(2, ℝ)) (x : ℝ) :
-    sl2ComplementaryFactor s g x = ((|sl2RealDenom g x| ^ (-(1 + s)) : ℝ) : ℂ) := rfl
+    sl2ComplementaryFactor s g x = ((|sl2RealDenom g x| ^ (-(1 + s)) : ℝ) : ℂ) := by rfl
 
 @[simp, grind =]
 theorem sl2ComplementaryFactor_one (s x : ℝ) : sl2ComplementaryFactor s 1 x = 1 := by
@@ -76,12 +76,12 @@ def sl2ComplementaryAction (s : ℝ) (g : SL(2, ℝ)) (f : ℝ → ℂ) (x : ℝ
 
 theorem sl2ComplementaryAction_def (s : ℝ) (g : SL(2, ℝ)) (f : ℝ → ℂ) (x : ℝ) :
     sl2ComplementaryAction s g f x =
-      sl2ComplementaryFactor s g⁻¹ x * f (sl2RealMoebius g⁻¹ x) := rfl
+      sl2ComplementaryFactor s g⁻¹ x * f (sl2RealMoebius g⁻¹ x) := by rfl
 
 @[simp, grind =]
 theorem sl2ComplementaryAction_apply (s : ℝ) (g : SL(2, ℝ)) (f : ℝ → ℂ) (x : ℝ) :
     sl2ComplementaryAction s g f x =
-      sl2ComplementaryFactor s g⁻¹ x * f (sl2RealMoebius g⁻¹ x) := rfl
+      sl2ComplementaryFactor s g⁻¹ x * f (sl2RealMoebius g⁻¹ x) := by rfl
 
 @[simp]
 theorem sl2ComplementaryAction_one (s : ℝ) (f : ℝ → ℂ) :
@@ -195,7 +195,8 @@ private lemma norm_sl2ComplementaryAction_le {s C : ℝ} (hs : 0 < s) (hC : 0 �
   have hmoeb_sq : 1 + (sl2RealMoebius g⁻¹ x) ^ 2 =
       ((g⁻¹ 0 0 * x + g⁻¹ 0 1) ^ 2 + (g⁻¹ 1 0 * x + g⁻¹ 1 1) ^ 2) /
         (sl2RealDenom g⁻¹ x) ^ 2 := by
-    have hden2 : (g⁻¹ 1 0 * x + g⁻¹ 1 1) ^ 2 ≠ 0 := pow_ne_zero 2 hden
+    have hden2 : (g⁻¹ 1 0 * x + g⁻¹ 1 1) ^ 2 ≠ 0 :=
+      pow_ne_zero 2 (by simpa [sl2RealDenom_apply] using hden)
     rw [sl2RealMoebius_apply, sl2RealDenom_apply, div_pow, one_add_div hden2]
     congr 1
     ring
@@ -330,8 +331,8 @@ theorem sl2ComplementaryLinearMap_ae (s : ℝ) (hs : 0 < s) (g : SL(2, ℝ))
       =ᵐ[volume] sl2ComplementaryAction s g f.1 :=
   MemLp.coeFn_toLp (memLp_sl2ComplementaryAction hs g f.2)
 
-/-- Complementary-series representation of `SL(2, ℝ)` on `sl2ComplementarySubmodule s hs`
-(`0 < s < 1`). -/
+/-- **Example 8 (Eq. (8), `covariant-transfrom.tex:291-326`)**: complementary-series
+representation of `SL(2, ℝ)` on `sl2ComplementarySubmodule s hs` (`0 < s < 1`). -/
 def sl2ComplementaryRep (s : ℝ) (hs : 0 < s) :
     Representation ℂ SL(2, ℝ) (sl2ComplementarySubmodule s hs) where
   toFun := sl2ComplementaryLinearMap s hs
@@ -365,7 +366,7 @@ def sl2ComplementaryRep (s : ℝ) (hs : 0 < s) :
 @[simp, grind =]
 theorem sl2ComplementaryRep_apply (s : ℝ) (hs : 0 < s) (g : SL(2, ℝ))
     (f : sl2ComplementarySubmodule s hs) :
-    sl2ComplementaryRep s hs g f = sl2ComplementaryLinearMap s hs g f := rfl
+    sl2ComplementaryRep s hs g f = sl2ComplementaryLinearMap s hs g f := by rfl
 
 theorem sl2ComplementaryRep_ae (s : ℝ) (hs : 0 < s) (g : SL(2, ℝ))
     (f : sl2ComplementarySubmodule s hs) :
@@ -384,7 +385,7 @@ theorem sl2ComplementaryInner_def (s : ℝ) (hs : 0 < s)
     (f₁ f₂ : sl2ComplementarySubmodule s hs) :
     sl2ComplementaryInner s hs f₁ f₂ =
       ∫ x : ℝ, ∫ y : ℝ,
-        ((|x - y| ^ (s - 1) : ℝ) : ℂ) * ((f₁.1 : ℝ → ℂ) x * star ((f₂.1 : ℝ → ℂ) y)) := rfl
+        ((|x - y| ^ (s - 1) : ℝ) : ℂ) * ((f₁.1 : ℝ → ℂ) x * star ((f₂.1 : ℝ → ℂ) y)) := by rfl
 
 private lemma integrable_rpow_abs_sub_Ioo {s : ℝ} (hs : 0 < s) (x : ℝ) :
     IntegrableOn (fun y : ℝ ↦ |x - y| ^ (s - 1)) (Set.Ioo (x - 1) (x + 1)) volume := by
@@ -566,8 +567,8 @@ private lemma abs_sl2RealMoebius_sub (g : SL(2, ℝ)) {x y : ℝ}
   have hsub : sl2RealMoebius g x - sl2RealMoebius g y =
       (x - y) / (sl2RealDenom g x * sl2RealDenom g y) := by
     rw [sl2RealMoebius_apply, sl2RealMoebius_apply, sl2RealDenom_apply, sl2RealDenom_apply]
-    have hx' : g 1 0 * x + g 1 1 ≠ 0 := hx
-    have hy' : g 1 0 * y + g 1 1 ≠ 0 := hy
+    have hx' : g 1 0 * x + g 1 1 ≠ 0 := by simpa [sl2RealDenom_apply] using hx
+    have hy' : g 1 0 * y + g 1 1 ≠ 0 := by simpa [sl2RealDenom_apply] using hy
     rw [div_sub_div _ _ hx' hy']
     congr 1
     linear_combination (x - y) * hdet
@@ -876,12 +877,12 @@ def sl2ComplementaryFiducial (s : ℝ) (hs0 : 0 < s)
 theorem sl2ComplementaryFiducial_def (s : ℝ) (hs0 : 0 < s)
     (w : sl2ComplementarySubmodule s hs0) :
     (sl2ComplementaryFiducial s hs0 w : sl2ComplementarySubmodule s hs0 → ℂ) =
-      fun f ↦ sl2ComplementaryInner s hs0 f w := rfl
+      fun f ↦ sl2ComplementaryInner s hs0 f w := by rfl
 
 @[simp, grind =]
 theorem sl2ComplementaryFiducial_apply (s : ℝ) (hs0 : 0 < s)
     (w f : sl2ComplementarySubmodule s hs0) :
-    sl2ComplementaryFiducial s hs0 w f = sl2ComplementaryInner s hs0 f w := rfl
+    sl2ComplementaryFiducial s hs0 w f = sl2ComplementaryInner s hs0 f w := by rfl
 
 /-- Matrix-coefficient formula for `covariantTransformRep` of `sl2ComplementaryRep` with fiducial
 `sl2ComplementaryFiducial s hs0 w`: `[𝒲_w v](g) = ⟪v, ρ_s(g) w⟫_s`. -/
@@ -927,7 +928,8 @@ def sl2ComplementaryCovariantIntertwining (s : ℝ) (hs0 : 0 < s)
 theorem sl2ComplementaryCovariantIntertwining_apply (s : ℝ) (hs0 : 0 < s)
     (w v : sl2ComplementarySubmodule s hs0) :
     sl2ComplementaryCovariantIntertwining s hs0 w v =
-      covariantTransformRep (sl2ComplementaryRep s hs0) (sl2ComplementaryFiducial s hs0 w) v := rfl
+      covariantTransformRep (sl2ComplementaryRep s hs0) (sl2ComplementaryFiducial s hs0 w) v := by
+        rfl
 
 /-- Non-vanishing of the complementary-series covariant transform on
 `v = w = sl2ComplementaryTestVec s hs0` at `g = 1` for `0 < s < 1`. -/
@@ -972,7 +974,7 @@ theorem sl2ComplementaryRep_so2Mat_testVec {s : ℝ} (hs0 : 0 < s) (θ : ℝ) :
       have hcs := Real.cos_sq_add_sin_sq (-θ)
       simp only [k, so2Mat_inv, so2Mat_00, so2Mat_01, so2Mat_10, so2Mat_11]
       linear_combination (1 + x ^ 2) * hcs
-    have hden_eq : d = k⁻¹ 1 0 * x + k⁻¹ 1 1 := rfl
+    have hden_eq : d = k⁻¹ 1 0 * x + k⁻¹ 1 1 := sl2RealDenom_apply k⁻¹ x
     rw [sl2RealMoebius_apply, ← hden_eq, div_pow, one_add_div (pow_ne_zero 2 hden)]
     congr 1
     rw [hden_eq]; linear_combination hnum

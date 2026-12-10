@@ -9,31 +9,24 @@ Original paper copyright (c) 2010 Vladimir V. Kisil, licensed under CC BY 3.0
 statements and proofs translated and formalized in Lean 4; no endorsement by the original author
 is implied. See README.md. -/
 
+public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import Papers.arxiv_1011_3947.AffinePDEAndPairing
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Papers.arxiv_1011_3947.Core
-public import Papers.arxiv_1011_3947.SL2DiscreteSeries
-public import Papers.arxiv_1011_3947.SL2Geometry
-public import Papers.arxiv_1011_3947.SL2PrincipalSeries
 public import TauCeti.Geometry.Lie.IntegralCurve
 
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import Mathlib.MeasureTheory.Function.L2Space
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
-import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 
 /-!
-# Lie-Group Covariant Transforms, Integral Annihilation, and `SL(2, ℝ)` Hardy Pairing
+# Lie-Group Covariant Transforms and Distributional Annihilation
 
-This module completes the Lie-group and `SL(2, ℝ)` formalization from Vladimir V. Kisil's paper
-*"Covariant Transform"* (`arXiv:1011.3947v2`), re-exporting `SL2Geometry`, `SL2DiscreteSeries`,
-and `SL2PrincipalSeries` alongside infinitesimal Lie-derivative intertwining (Corollary 24),
-integral annihilation by right regular shifts (Corollary 26), and the `SL(2, ℝ)` Hardy boundary
-pairing, conformal-invariant resolution of the identity, and weak inverse covariant transform
-(Example 32).
+This module formalizes the Lie-group and distributional covariant transform criteria from
+Vladimir V. Kisil's paper *"Covariant Transform"* (`arXiv:1011.3947v2`): infinitesimal
+Lie-derivative intertwining (Corollary 24, `covariant-transfrom.tex:608-627`), and distributional
+and integro-differential annihilation by right regular shifts (Corollary 26,
+`covariant-transfrom.tex:652-668`). (The `SL(2, ℝ)` Hardy boundary pairing from Example 32 lives
+in `SL2HardyPairing.lean`.)
 
 ## Main declarations
 
@@ -41,37 +34,34 @@ pairing, conformal-invariant resolution of the identity, and weak inverse covari
   `derivedOperatorRep`, `derivedVectorRep`, `leftInvariantLieDeriv_covariantTransform`,
   `leftInvariantLieDeriv_sum_eq_zero_of_derivedOperatorRep`,
   `leftInvariantLieDeriv_sum_star_eq_zero_of_derivedVectorRep`,
-  `cauchy_riemann_units_complex_witness`, `circle_sesquilinear_star_witness`: infinitesimal
-  Lie-derivative intertwining, null-solution theorems, and Lie-group witnesses (Corollary 24).
-* `waveletTransformLeft`, `integral_star_mul_rightRegularAction_eq_zero`,
-  `integral_mul_rightRegularAction_inner_right_eq_zero`: integral annihilation by right regular
-  actions on arbitrary measured groups (Corollary 26).
-* `sl2HardyInnerIntegral`, `sl2HardySliceIntegral`, `sl2HardyPairing`,
-  `sl2HardyPairing_rightRegular_so2`, `sl2HardyPairing_leftRegular_translation`,
-  `sl2HardyPairing_leftRegular_dilation`, `sl2HardyPairing_dilation_witness`: unweighted
-  `SL(2, ℝ)` Hardy boundary pairing in Iwasawa coordinates (Example 32, eq (16)).
-* `HasSL2NormalizedHardyPairing`, `sl2NormalizedHardyPairing`,
-  `hasSL2NormalizedHardyPairing_cauchyPlus`, `hasSL2NormalizedHardyPairing_cauchyMinus`,
-  `hasSL2NormalizedHardyPairing_cauchySub`, `hasSL2NormalizedHardyPairing_cauchyAdd`,
-  `hasSL2NormalizedHardyPairing_leftRegular_conformal`,
-  `isLeftInvariantPairing_sl2NormalizedHardyPairing`, `sl2WeakInverse_eq_iff`,
-  `sl2WeakInverseCovariantTransform`, `sl2WeakInverseCovariantTransform_covariantTransform`,
-  `sl2WeakInverseCovariantTransform_intertwines`: `(2π a)⁻¹`-normalized `SL(2, ℝ)` Hardy pairing,
-  conformal `SL(2, ℝ)`-invariant resolution of the identity on `L²(ℝ)`, and weak inverse
-  covariant transform reconstruction (Example 32).
+  `cauchy_riemann_units_complex_witness`, `circle_sesquilinear_star_witness`: Corollary 24
+  (`covariant-transfrom.tex:608-627`).
+* `conjSubmodule`, `conjDistribution`, `addDistribution`, `dualWaveletTransform`,
+  `distributional_conj_rightRegularAction_eq_zero_of_dual`,
+  `distributional_rightRegularAction_eq_zero_of_dual`, `waveletTransformLeft`,
+  `distributional_conj_rightRegularAction_eq_zero`,
+  `distributional_rightRegularAction_inner_right_eq_zero`, `diffTestSubmodule`,
+  `lieDerivDistribution`, `leftInvariantLieDeriv_sum_star_eq_zero_of_distributional`,
+  `bochnerTestSubmodule`, `bochnerDistribution`, `integral_star_mul_rightRegularAction_eq_zero`,
+  `integral_mul_rightRegularAction_inner_right_eq_zero`, `circle_integroDifferential_witness`,
+  `dirac_dual_motherWavelet_witness`: distributional / integro-differential Corollary 26
+  (`covariant-transfrom.tex:652-668`), specializations recovering Corollary 24 and
+  Bochner-integrable weights, and witnesses.
 
 ## Formalization notes
 
-* Corollary 24: linear fiducial operators `∑ j, a_j • dρ_B^{X_j} F = 0`
-  give `∑ j, a_j • L_{X_j} (𝒲 v) = 0`; `\bar{a}_j` arises for `F(v) = ⟪w, v⟫_ℂ`.
-* Corollary 26: formalized for Bochner-integrable `a : G → ℂ` and Hilbert-space vectors `w, f : V`
-  over any measured group `(G, μ)`: `∫ g, star (a g) * R(g) F h ∂μ = 0` holds for
-  `F(g) = ⟪ρ g w, f⟫_ℂ`, whereas `F(g) = ⟪f, ρ g w⟫_ℂ` carries `a g` unconjugated.
-* Example 32 (Eq. (16)): unweighted slices scale by `a₀` under left dilation `(a₀, 0, 0)`;
-  weighting by `(2π a)⁻¹` restores left `Aff`-invariance and conformal `SL(2, ℝ)`-invariance.
+* Corollary 24 (`covariant-transfrom.tex:608-627`): linear fiducial operators
+  `∑ j, a_j • dρ_B^{X_j} F = 0` give `∑ j, a_j • L_{X_j} (𝒲 v) = 0`; `\bar{a}_j` arises for
+  `F(v) = ⟪w, v⟫_ℂ`.
+* Corollary 26 (`covariant-transfrom.tex:652-668`): formalized at full distributional /
+  integro-differential generality for arbitrary `ℂ`-linear functionals `a : T →ₗ[ℂ] ℂ` on a test
+  submodule `T ≤ (G → ℂ)` and both dual/distributional mother wavelets `w : V → ℂ` and unitary
+  Hilbert-space vectors `w : V`, deriving Corollary 24 (`lieDerivDistribution`) and Bochner
+  integrals (`bochnerDistribution`) as specializations, plus mixed integro-differential and
+  singular Dirac witnesses.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -94,11 +84,11 @@ def lieOneParamCurve (X : GroupLieAlgebra I G) (t : ℝ) : G :=
   mulInvariantIntegralCurve (I := I) (G := G) X 1 t
 
 theorem lieOneParamCurve_def (X : GroupLieAlgebra I G) (t : ℝ) :
-    lieOneParamCurve I X t = mulInvariantIntegralCurve (I := I) (G := G) X 1 t := rfl
+    lieOneParamCurve I X t = mulInvariantIntegralCurve (I := I) (G := G) X 1 t := by rfl
 
 @[simp, grind =]
 theorem lieOneParamCurve_apply (X : GroupLieAlgebra I G) (t : ℝ) :
-    lieOneParamCurve I X t = mulInvariantIntegralCurve (I := I) (G := G) X 1 t := rfl
+    lieOneParamCurve I X t = mulInvariantIntegralCurve (I := I) (G := G) X 1 t := by rfl
 
 theorem lieOneParamCurve_zero (X : GroupLieAlgebra I G) : lieOneParamCurve I X 0 = 1 :=
   mulInvariantIntegralCurve_zero X 1
@@ -119,12 +109,12 @@ def leftInvariantLieDeriv {U : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U]
 
 theorem leftInvariantLieDeriv_def {U : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U]
     (X : GroupLieAlgebra I G) (Φ : G → U) (g : G) :
-    leftInvariantLieDeriv I X Φ g = deriv (fun t : ℝ ↦ Φ (g * lieOneParamCurve I X t)) 0 := rfl
+    leftInvariantLieDeriv I X Φ g = deriv (fun t : ℝ ↦ Φ (g * lieOneParamCurve I X t)) 0 := by rfl
 
 @[simp, grind =]
 theorem leftInvariantLieDeriv_apply {U : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U]
     (X : GroupLieAlgebra I G) (Φ : G → U) (g : G) :
-    leftInvariantLieDeriv I X Φ g = deriv (fun t : ℝ ↦ Φ (g * lieOneParamCurve I X t)) 0 := rfl
+    leftInvariantLieDeriv I X Φ g = deriv (fun t : ℝ ↦ Φ (g * lieOneParamCurve I X t)) 0 := by rfl
 
 /-- When `Φ : G → U` is manifold-differentiable at `g`, `leftInvariantLieDeriv I X Φ g` equals
 the manifold differential applied to the left-invariant vector field `mulInvariantVectorField X g`.
@@ -150,7 +140,8 @@ def derivedOperatorRep {V U : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U]
 
 theorem derivedOperatorRep_def {V U : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U]
     (ρ : G →* Equiv.Perm V) (X : GroupLieAlgebra I G) (F : V → U) (v : V) :
-    derivedOperatorRep I ρ X F v = deriv (fun t : ℝ ↦ F (ρ (lieOneParamCurve I X t)⁻¹ v)) 0 := rfl
+    derivedOperatorRep I ρ X F v = deriv (fun t : ℝ ↦ F (ρ (lieOneParamCurve I X t)⁻¹ v)) 0 := by
+      rfl
 
 /-- Derived representation on vectors `w : V`: `dρ^X w = d/dt|_{t=0} ρ(exp(t X)) w`. -/
 def derivedVectorRep {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
@@ -159,7 +150,7 @@ def derivedVectorRep {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 theorem derivedVectorRep_def {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     (ρ : G →* Equiv.Perm V) (X : GroupLieAlgebra I G) (w : V) :
-    derivedVectorRep I ρ X w = deriv (fun t : ℝ ↦ ρ (lieOneParamCurve I X t) w) 0 := rfl
+    derivedVectorRep I ρ X w = deriv (fun t : ℝ ↦ ρ (lieOneParamCurve I X t) w) 0 := by rfl
 
 /-- Exact intertwining between left-invariant Lie derivatives of the covariant transform and the
 derived operator representation on `F`: `L_X (𝒲 v) g = (dρ_B^X F)(ρ g⁻¹ v)`. -/
@@ -171,8 +162,9 @@ theorem leftInvariantLieDeriv_covariantTransform {V U : Type*} [NormedAddCommGro
   rw [leftInvariantLieDeriv_apply, derivedOperatorRep_def]; congr 1; ext t
   rw [covariantTransform_apply, mul_inv_rev, map_mul, Equiv.Perm.mul_apply]
 
-/-- Linear null-solution theorem (Corollary 24, linear form): if `∑ j ∈ s, a j • dρ_B^{X_j} F = 0`,
-then `∑ j ∈ s, a j • L_{X_j} (𝒲 v) g = 0` with the same scalars `a j`. -/
+/-- Linear null-solution theorem (Corollary 24, `covariant-transfrom.tex:608-627`, linear form): if
+`∑ j ∈ s, a j • dρ_B^{X_j} F = 0`, then `∑ j ∈ s, a j • L_{X_j} (𝒲 v) g = 0` with the same
+scalars `a j`. -/
 theorem leftInvariantLieDeriv_sum_eq_zero_of_derivedOperatorRep {𝕜 V U ι : Type*}
     [NormedAddCommGroup U] [NormedSpace ℝ U] [Semiring 𝕜] [Module 𝕜 U]
     (ρ : G →* Equiv.Perm V) (F : V → U) (s : Finset ι) (a : ι → 𝕜) (X : ι → GroupLieAlgebra I G)
@@ -204,9 +196,10 @@ theorem derivedOperatorRep_inner_left {V : Type*} [NormedAddCommGroup V]
       fun t : ℝ ↦ ⟪ρ (lieOneParamCurve I X t) w, u⟫_ℂ := funext fun _ ↦ hL _
   rw [hfn] at hcomp; simpa [hL, repToPermHom_apply] using hcomp
 
-/-- Sesquilinear null-solution theorem (Corollary 24, `a_j ↦ \bar{a}_j` form): when
-`F(u) = ⟪w, u⟫_ℂ` and the mother wavelet `w` satisfies `∑ j ∈ s, a_j • dρ^{X_j} w = 0`,
-the covariant transform `𝒲 v` satisfies `∑ j ∈ s, star (a_j) * L_{X_j} (𝒲 v) g = 0`. -/
+/-- Sesquilinear null-solution theorem (Corollary 24, `covariant-transfrom.tex:608-627`,
+`a_j ↦ \bar{a}_j` form): when `F(u) = ⟪w, u⟫_ℂ` and the mother wavelet `w` satisfies
+`∑ j ∈ s, a_j • dρ^{X_j} w = 0`, the covariant transform `𝒲 v` satisfies
+`∑ j ∈ s, star (a_j) * L_{X_j} (𝒲 v) g = 0`. -/
 theorem leftInvariantLieDeriv_sum_star_eq_zero_of_derivedVectorRep {V ι : Type*}
     [NormedAddCommGroup V] [InnerProductSpace ℂ V] (ρ : Representation ℂ G V)
     (hunit : ∀ (g : G) (x y : V), ⟪ρ g x, ρ g y⟫_ℂ = ⟪x, y⟫_ℂ)
@@ -335,9 +328,145 @@ theorem circle_sesquilinear_star_witness (v : ℂ) (g : Circle) :
 
 end LieDerivativeWitnesses
 
-/-! ### Corollary 26: Integral Annihilation by Right Regular Actions -/
+/-! ### Corollary 26: Distributional & Integro-Differential Annihilation by Right Regular Actions -/
 
 section IntegralAnnihilation
+
+/-- Conjugate test-function submodule `{φ : G → ℂ | star ∘ φ ∈ T}` associated to `T ≤ (G → ℂ)`. -/
+@[expose] def conjSubmodule {G : Type*} (T : Submodule ℂ (G → ℂ)) : Submodule ℂ (G → ℂ) where
+  carrier := {φ : G → ℂ | (fun g ↦ star (φ g)) ∈ T}
+  zero_mem' := by
+    change (fun g : G ↦ star ((0 : G → ℂ) g)) ∈ T
+    simp only [Pi.zero_apply, star_zero]
+    exact T.zero_mem
+  add_mem' {φ ψ} hφ hψ := by
+    have h : (fun g ↦ star ((φ + ψ) g)) = (fun g ↦ star (φ g)) + fun g ↦ star (ψ g) := by
+      ext g; simp
+    change (fun g ↦ star ((φ + ψ) g)) ∈ T
+    rw [h]; exact T.add_mem hφ hψ
+  smul_mem' c {φ} hφ := by
+    have h : (fun g ↦ star ((c • φ) g)) = star c • fun g ↦ star (φ g) := by
+      ext g; simp [star_mul']
+    change (fun g ↦ star ((c • φ) g)) ∈ T
+    rw [h]; exact T.smul_mem (star c) hφ
+
+@[simp]
+theorem mem_conjSubmodule {G : Type*} {T : Submodule ℂ (G → ℂ)} {φ : G → ℂ} :
+    φ ∈ conjSubmodule T ↔ (fun g ↦ star (φ g)) ∈ T := Iff.rfl
+
+/-- Complex-conjugate distribution `ā : conjSubmodule T →ₗ[ℂ] ℂ` defined by
+`ā(φ) = star (a (star ∘ φ))`, extending scalar-weight conjugation `a ↦ ā` to arbitrary
+differential, singular, or integral distributions on `G`. -/
+def conjDistribution {G : Type*} {T : Submodule ℂ (G → ℂ)} (a : T →ₗ[ℂ] ℂ) :
+    conjSubmodule T →ₗ[ℂ] ℂ where
+  toFun φ := star (a ⟨fun g ↦ star (φ.1 g), mem_conjSubmodule.mp φ.2⟩)
+  map_add' φ ψ := by
+    have h : (⟨fun g ↦ star ((φ + ψ).1 g), mem_conjSubmodule.mp (φ + ψ).2⟩ : T) =
+        ⟨fun g ↦ star (φ.1 g), mem_conjSubmodule.mp φ.2⟩ +
+          ⟨fun g ↦ star (ψ.1 g), mem_conjSubmodule.mp ψ.2⟩ := by ext g; simp
+    rw [h, map_add, star_add]
+  map_smul' c φ := by
+    have h : (⟨fun g ↦ star ((c • φ).1 g), mem_conjSubmodule.mp (c • φ).2⟩ : T) =
+        star c • ⟨fun g ↦ star (φ.1 g), mem_conjSubmodule.mp φ.2⟩ := by ext g; simp [star_mul']
+    rw [h, map_smul, smul_eq_mul, star_mul', star_star]; rfl
+
+@[simp]
+theorem conjDistribution_apply {G : Type*} {T : Submodule ℂ (G → ℂ)} (a : T →ₗ[ℂ] ℂ)
+    (φ : conjSubmodule T) :
+    conjDistribution a φ = star (a ⟨fun g ↦ star (φ.1 g), mem_conjSubmodule.mp φ.2⟩) := by rfl
+
+/-- Sum of two distributions `a₁ : T₁ →ₗ[ℂ] ℂ` and `a₂ : T₂ →ₗ[ℂ] ℂ` on their common test
+submodule `T₁ ⊓ T₂`, supporting mixed integro-differential operators. -/
+def addDistribution {G : Type*} {T₁ T₂ : Submodule ℂ (G → ℂ)}
+    (a₁ : T₁ →ₗ[ℂ] ℂ) (a₂ : T₂ →ₗ[ℂ] ℂ) : ↥(T₁ ⊓ T₂) →ₗ[ℂ] ℂ where
+  toFun φ := a₁ ⟨φ.1, φ.2.1⟩ + a₂ ⟨φ.1, φ.2.2⟩
+  map_add' φ ψ := by
+    change a₁ (⟨φ.1, φ.2.1⟩ + ⟨ψ.1, ψ.2.1⟩) + a₂ (⟨φ.1, φ.2.2⟩ + ⟨ψ.1, ψ.2.2⟩) = _
+    rw [map_add, map_add]; ring
+  map_smul' c φ := by
+    change a₁ (c • ⟨φ.1, φ.2.1⟩) + a₂ (c • ⟨φ.1, φ.2.2⟩) = _
+    rw [map_smul, map_smul]; simp [mul_add]
+
+@[simp]
+theorem addDistribution_apply {G : Type*} {T₁ T₂ : Submodule ℂ (G → ℂ)}
+    (a₁ : T₁ →ₗ[ℂ] ℂ) (a₂ : T₂ →ₗ[ℂ] ℂ) (φ : ↥(T₁ ⊓ T₂)) :
+    addDistribution a₁ a₂ φ = a₁ ⟨φ.1, φ.2.1⟩ + a₂ ⟨φ.1, φ.2.2⟩ := by rfl
+
+theorem conjDistribution_addDistribution {G : Type*} {T₁ T₂ : Submodule ℂ (G → ℂ)}
+    (a₁ : T₁ →ₗ[ℂ] ℂ) (a₂ : T₂ →ₗ[ℂ] ℂ) (φ : conjSubmodule (T₁ ⊓ T₂)) :
+    conjDistribution (addDistribution a₁ a₂) φ =
+      conjDistribution a₁ ⟨φ.1, (mem_conjSubmodule.mp φ.2).1⟩ +
+        conjDistribution a₂ ⟨φ.1, (mem_conjSubmodule.mp φ.2).2⟩ := by
+  simp [conjDistribution_apply, addDistribution_apply]
+
+/-- Conjugate wavelet transform `F(g) = star (w (ρ g⁻¹ f))` associated to a general dual /
+distributional mother wavelet `w : V → ℂ` (specializing to `⟪ρ g w₀, f⟫_ℂ` when
+`w u = ⟪u, w₀⟫_ℂ` for a unitary representation `ρ`). -/
+def dualWaveletTransform {G V : Type*} [Group G] (ρ : G →* Equiv.Perm V) (w : V → ℂ)
+    (f : V) (g : G) : ℂ := star (w (ρ g⁻¹ f))
+
+@[simp, grind =]
+theorem dualWaveletTransform_apply {G V : Type*} [Group G] (ρ : G →* Equiv.Perm V) (w : V → ℂ)
+    (f : V) (g : G) : dualWaveletTransform ρ w f g = star (w (ρ g⁻¹ f)) := by rfl
+
+theorem rightRegularAction_dualWaveletTransform {G V : Type*} [Group G] (ρ : G →* Equiv.Perm V)
+    (w : V → ℂ) (f : V) (g h : G) :
+    rightRegularAction g (dualWaveletTransform ρ w f) h = star (w (ρ g⁻¹ (ρ h⁻¹ f))) := by
+  rw [rightRegularAction_apply, dualWaveletTransform_apply, mul_inv_rev, map_mul,
+    Equiv.Perm.mul_apply]
+
+theorem rightRegularAction_dualWaveletTransform_mem_conjSubmodule {G V : Type*} [Group G]
+    {T : Submodule ℂ (G → ℂ)} (ρ : G →* Equiv.Perm V) (w : V → ℂ)
+    (hmem : ∀ u : V, (fun g : G ↦ w (ρ g⁻¹ u)) ∈ T) (f : V) (h : G) :
+    (fun g : G ↦ rightRegularAction g (dualWaveletTransform ρ w f) h) ∈ conjSubmodule T := by
+  simpa [mem_conjSubmodule, rightRegularAction_dualWaveletTransform] using hmem (ρ h⁻¹ f)
+
+/-- **Corollary 26 (`covariant-transfrom.tex:652-668`, general distributional / dual-wavelet
+form)**: if a distribution `a : T →ₗ[ℂ] ℂ` weakly annihilates the dual orbit `g ↦ ρ*(g) w` of a
+dual / distributional mother wavelet `w : V → ℂ` (i.e. `a (g ↦ w (ρ g⁻¹ u)) = 0` for all `u : V`),
+then the conjugate distribution `ā = conjDistribution a` annihilates every right-shifted wavelet
+transform `g ↦ R(g) (dualWaveletTransform ρ w f) h`. -/
+theorem distributional_conj_rightRegularAction_eq_zero_of_dual {G V : Type*} [Group G]
+    {T : Submodule ℂ (G → ℂ)} (a : T →ₗ[ℂ] ℂ) (ρ : G →* Equiv.Perm V) (w : V → ℂ)
+    (hmem : ∀ u : V, (fun g : G ↦ w (ρ g⁻¹ u)) ∈ T)
+    (hnull : ∀ u : V, a ⟨fun g : G ↦ w (ρ g⁻¹ u), hmem u⟩ = 0) (f : V) (h : G) :
+    conjDistribution a
+      ⟨fun g : G ↦ rightRegularAction g (dualWaveletTransform ρ w f) h,
+        rightRegularAction_dualWaveletTransform_mem_conjSubmodule ρ w hmem f h⟩ = 0 := by
+  rw [conjDistribution_apply]
+  have hsub : (⟨fun g : G ↦ star (rightRegularAction g (dualWaveletTransform ρ w f) h),
+      mem_conjSubmodule.mp
+        (rightRegularAction_dualWaveletTransform_mem_conjSubmodule ρ w hmem f h)⟩ : T) =
+      ⟨fun g : G ↦ w (ρ g⁻¹ (ρ h⁻¹ f)), hmem (ρ h⁻¹ f)⟩ := by
+    ext g; simp [mul_inv_rev, map_mul]
+  rw [hsub, hnull (ρ h⁻¹ f), star_zero]
+
+theorem rightRegularAction_covariantTransform_mem {G V : Type*} [Group G]
+    {T : Submodule ℂ (G → ℂ)} (ρ : G →* Equiv.Perm V) (w : V → ℂ)
+    (hmem : ∀ u : V, (fun g : G ↦ w (ρ g⁻¹ u)) ∈ T) (f : V) (h : G) :
+    (fun g : G ↦ rightRegularAction g (covariantTransform ρ w f) h) ∈ T := by
+  have heq : (fun g : G ↦ rightRegularAction g (covariantTransform ρ w f) h) =
+      fun g : G ↦ w (ρ g⁻¹ (ρ h⁻¹ f)) := funext fun g ↦ by
+    rw [rightRegularAction_apply, covariantTransform_apply, mul_inv_rev, map_mul,
+      Equiv.Perm.mul_apply]
+  rw [heq]; exact hmem (ρ h⁻¹ f)
+
+/-- Unconjugated dual-wavelet companion of Corollary 26 (`covariant-transfrom.tex:652-668`):
+under the same weak annihilation `a (g ↦ w (ρ g⁻¹ u)) = 0`, `a` directly annihilates
+`g ↦ R(g) (covariantTransform ρ w f) h`. -/
+theorem distributional_rightRegularAction_eq_zero_of_dual {G V : Type*} [Group G]
+    {T : Submodule ℂ (G → ℂ)} (a : T →ₗ[ℂ] ℂ) (ρ : G →* Equiv.Perm V) (w : V → ℂ)
+    (hmem : ∀ u : V, (fun g : G ↦ w (ρ g⁻¹ u)) ∈ T)
+    (hnull : ∀ u : V, a ⟨fun g : G ↦ w (ρ g⁻¹ u), hmem u⟩ = 0) (f : V) (h : G) :
+    a ⟨fun g : G ↦ rightRegularAction g (covariantTransform ρ w f) h,
+        rightRegularAction_covariantTransform_mem ρ w hmem f h⟩ = 0 := by
+  have hsub : (⟨fun g : G ↦ rightRegularAction g (covariantTransform ρ w f) h,
+      rightRegularAction_covariantTransform_mem ρ w hmem f h⟩ : T) =
+      ⟨fun g : G ↦ w (ρ g⁻¹ (ρ h⁻¹ f)), hmem (ρ h⁻¹ f)⟩ := by
+    ext g
+    simp [rightRegularAction_apply, covariantTransform_apply, mul_inv_rev, map_mul,
+      Equiv.Perm.mul_apply]
+  rw [hsub, hnull (ρ h⁻¹ f)]
 
 variable {G V : Type*} [Group G] [NormedAddCommGroup V] [InnerProductSpace ℂ V]
 
@@ -345,11 +474,11 @@ variable {G V : Type*} [Group G] [NormedAddCommGroup V] [InnerProductSpace ℂ V
 def waveletTransformLeft (ρ : Representation ℂ G V) (w f : V) (g : G) : ℂ := ⟪ρ g w, f⟫_ℂ
 
 theorem waveletTransformLeft_def (ρ : Representation ℂ G V) (w f : V) (g : G) :
-    waveletTransformLeft ρ w f g = ⟪ρ g w, f⟫_ℂ := rfl
+    waveletTransformLeft ρ w f g = ⟪ρ g w, f⟫_ℂ := by rfl
 
 @[simp, grind =]
 theorem waveletTransformLeft_apply (ρ : Representation ℂ G V) (w f : V) (g : G) :
-    waveletTransformLeft ρ w f g = ⟪ρ g w, f⟫_ℂ := rfl
+    waveletTransformLeft ρ w f g = ⟪ρ g w, f⟫_ℂ := by rfl
 
 /-- When `ρ` is unitary, `waveletTransformLeft ρ w f` equals `covariantTransformRep ρ (⟪w, ·⟫_ℂ) f`.
 -/
@@ -368,730 +497,452 @@ theorem rightRegularAction_waveletTransformLeft (ρ : Representation ℂ G V)
     ← hunit h⁻¹ (ρ h (ρ g w)) f, ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one,
     one_apply_eq_self]
 
-/-- Corollary 26 (`co:cuachy-riemann-integ`) for `F(g) = ⟪ρ g w, f⟫_ℂ`: if
-`∫ g, a g • ρ g w ∂μ = 0`, then
+theorem rightRegularAction_waveletTransformLeft_mem_conjSubmodule {T : Submodule ℂ (G → ℂ)}
+    (ρ : Representation ℂ G V) (hunit : ∀ (g : G) (x y : V), ⟪ρ g x, ρ g y⟫_ℂ = ⟪x, y⟫_ℂ)
+    (w : V) (hmem : ∀ u : V, (fun g : G ↦ ⟪u, ρ g w⟫_ℂ) ∈ T) (f : V) (h : G) :
+    (fun g : G ↦ rightRegularAction g (waveletTransformLeft ρ w f) h) ∈ conjSubmodule T := by
+  have heq : (fun g : G ↦ star (rightRegularAction g (waveletTransformLeft ρ w f) h)) =
+      fun g : G ↦ ⟪ρ h⁻¹ f, ρ g w⟫_ℂ := funext fun g ↦ by
+    rw [rightRegularAction_waveletTransformLeft ρ hunit, Complex.star_def, inner_conj_symm]
+  rw [mem_conjSubmodule, heq]; exact hmem (ρ h⁻¹ f)
+
+/-- **Corollary 26 (`covariant-transfrom.tex:652-668`, unitary Hilbert-space distributional
+form)**: if a distribution `a : T →ₗ[ℂ] ℂ` weakly satisfies `∫_G a(g) (ρ g w) dg = 0` (i.e.
+`a (g ↦ ⟪u, ρ g w⟫_ℂ) = 0` for all `u : V`), then `ā = conjDistribution a` annihilates
+`g ↦ R(g) (waveletTransformLeft ρ w f) h`. -/
+theorem distributional_conj_rightRegularAction_eq_zero {T : Submodule ℂ (G → ℂ)}
+    (a : T →ₗ[ℂ] ℂ) (ρ : Representation ℂ G V)
+    (hunit : ∀ (g : G) (x y : V), ⟪ρ g x, ρ g y⟫_ℂ = ⟪x, y⟫_ℂ) (w : V)
+    (hmem : ∀ u : V, (fun g : G ↦ ⟪u, ρ g w⟫_ℂ) ∈ T)
+    (hnull : ∀ u : V, a ⟨fun g : G ↦ ⟪u, ρ g w⟫_ℂ, hmem u⟩ = 0) (f : V) (h : G) :
+    conjDistribution a
+      ⟨fun g : G ↦ rightRegularAction g (waveletTransformLeft ρ w f) h,
+        rightRegularAction_waveletTransformLeft_mem_conjSubmodule ρ hunit w hmem f h⟩ = 0 := by
+  have horb (u : V) : (fun g : G ↦ ⟪(repToPermHom ρ) g⁻¹ u, w⟫_ℂ) =
+      fun g : G ↦ ⟪u, ρ g w⟫_ℂ := funext fun g ↦ by
+    rw [repToPermHom_apply, ← hunit g (ρ g⁻¹ u) w, ← mul_apply_eq_comp, ← map_mul,
+      mul_inv_cancel, map_one, one_apply_eq_self]
+  have hdwt : dualWaveletTransform (repToPermHom ρ) (fun u ↦ ⟪u, w⟫_ℂ) f =
+      waveletTransformLeft ρ w f := funext fun g ↦ by
+    rw [dualWaveletTransform_apply, waveletTransformLeft_apply, congrFun (horb f) g,
+      Complex.star_def, inner_conj_symm]
+  have hmem' : ∀ u : V, (fun g : G ↦ ⟪(repToPermHom ρ) g⁻¹ u, w⟫_ℂ) ∈ T := fun u ↦ by
+    rw [horb u]; exact hmem u
+  have hnull' : ∀ u : V, a ⟨fun g : G ↦ ⟪(repToPermHom ρ) g⁻¹ u, w⟫_ℂ, hmem' u⟩ = 0 := fun u ↦ by
+    have hsub : (⟨fun g : G ↦ ⟪(repToPermHom ρ) g⁻¹ u, w⟫_ℂ, hmem' u⟩ : T) =
+        ⟨fun g : G ↦ ⟪u, ρ g w⟫_ℂ, hmem u⟩ := Subtype.ext (horb u)
+    rw [hsub, hnull u]
+  simpa only [hdwt] using distributional_conj_rightRegularAction_eq_zero_of_dual a
+    (repToPermHom ρ) (fun u ↦ ⟪u, w⟫_ℂ) hmem' hnull' f h
+
+/-- Unconjugated Hilbert-space distributional companion of Corollary 26
+(`covariant-transfrom.tex:652-668`): for `F₂(g) = ⟪f, ρ g w⟫_ℂ`, the same weak annihilation
+`a (g ↦ ⟪u, ρ g w⟫_ℂ) = 0` yields `a (g ↦ R(g) F₂ h) = 0`. -/
+theorem distributional_rightRegularAction_inner_right_eq_zero {T : Submodule ℂ (G → ℂ)}
+    (a : T →ₗ[ℂ] ℂ) (ρ : Representation ℂ G V)
+    (hunit : ∀ (g : G) (x y : V), ⟪ρ g x, ρ g y⟫_ℂ = ⟪x, y⟫_ℂ) (w : V)
+    (hmem : ∀ u : V, (fun g : G ↦ ⟪u, ρ g w⟫_ℂ) ∈ T)
+    (hnull : ∀ u : V, a ⟨fun g : G ↦ ⟪u, ρ g w⟫_ℂ, hmem u⟩ = 0) (f : V) (h : G)
+    (hmem_rhs : (fun g : G ↦ rightRegularAction g (fun g' ↦ ⟪f, ρ g' w⟫_ℂ) h) ∈ T) :
+    a ⟨fun g : G ↦ rightRegularAction g (fun g' ↦ ⟪f, ρ g' w⟫_ℂ) h, hmem_rhs⟩ = 0 := by
+  have horb (u : V) : (fun g : G ↦ ⟪(repToPermHom ρ) g⁻¹ u, w⟫_ℂ) =
+      fun g : G ↦ ⟪u, ρ g w⟫_ℂ := funext fun g ↦ by
+    rw [repToPermHom_apply, ← hunit g (ρ g⁻¹ u) w, ← mul_apply_eq_comp, ← map_mul,
+      mul_inv_cancel, map_one, one_apply_eq_self]
+  have hct : covariantTransform (repToPermHom ρ) (fun u ↦ ⟪u, w⟫_ℂ) f =
+      fun g' ↦ ⟪f, ρ g' w⟫_ℂ := funext fun g ↦ congrFun (horb f) g
+  have hmem' : ∀ u : V, (fun g : G ↦ ⟪(repToPermHom ρ) g⁻¹ u, w⟫_ℂ) ∈ T := fun u ↦ by
+    rw [horb u]; exact hmem u
+  have hnull' : ∀ u : V, a ⟨fun g : G ↦ ⟪(repToPermHom ρ) g⁻¹ u, w⟫_ℂ, hmem' u⟩ = 0 := fun u ↦ by
+    have hsub : (⟨fun g : G ↦ ⟪(repToPermHom ρ) g⁻¹ u, w⟫_ℂ, hmem' u⟩ : T) =
+        ⟨fun g : G ↦ ⟪u, ρ g w⟫_ℂ, hmem u⟩ := Subtype.ext (horb u)
+    rw [hsub, hnull u]
+  simpa only [hct] using distributional_rightRegularAction_eq_zero_of_dual a
+    (repToPermHom ρ) (fun u ↦ ⟪u, w⟫_ℂ) hmem' hnull' f h
+
+section DifferentialSpecialization
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
+  {G' : Type*} [TopologicalSpace G'] [ChartedSpace H G'] [Group G']
+  [LieGroup I (minSmoothness ℝ 3) G'] [T2Space G'] [BoundarylessManifold I G']
+
+/-- Submodule of functions `φ : G' → ℂ` differentiable at `0` along every one-parameter subgroup
+`t ↦ exp(t X_j)` (`j ∈ s`), guarding `deriv` in `lieDerivDistribution`. -/
+@[expose] def diffTestSubmodule {ι : Type*} (s : Finset ι) (X : ι → GroupLieAlgebra I G') :
+    Submodule ℂ (G' → ℂ) where
+  carrier :=
+    {φ : G' → ℂ | ∀ j ∈ s, DifferentiableAt ℝ (fun t : ℝ ↦ φ (lieOneParamCurve I (X j) t)) 0}
+  zero_mem' _ _ := differentiableAt_const 0
+  add_mem' hφ hψ j hj := (hφ j hj).add (hψ j hj)
+  smul_mem' c _ hφ j hj := (hφ j hj).const_mul c
+
+@[simp]
+theorem mem_diffTestSubmodule {ι : Type*} {s : Finset ι} {X : ι → GroupLieAlgebra I G'}
+    {φ : G' → ℂ} :
+    φ ∈ diffTestSubmodule I s X ↔
+      ∀ j ∈ s, DifferentiableAt ℝ (fun t : ℝ ↦ φ (lieOneParamCurve I (X j) t)) 0 := Iff.rfl
+
+/-- Differential distribution supported at the identity `1 ∈ G'`:
+`φ ↦ ∑ j ∈ s, c j * (d/dt)|_{t=0} φ(exp(t X_j))`. -/
+def lieDerivDistribution {ι : Type*} (s : Finset ι) (c : ι → ℂ) (X : ι → GroupLieAlgebra I G') :
+    diffTestSubmodule I s X →ₗ[ℂ] ℂ where
+  toFun φ := ∑ j ∈ s, c j * deriv (fun t : ℝ ↦ φ.1 (lieOneParamCurve I (X j) t)) 0
+  map_add' φ ψ := by
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun j hj ↦ ?_
+    have hadd : deriv (fun t : ℝ ↦ (φ + ψ).1 (lieOneParamCurve I (X j) t)) 0 =
+        deriv (fun t : ℝ ↦ φ.1 (lieOneParamCurve I (X j) t)) 0 +
+          deriv (fun t : ℝ ↦ ψ.1 (lieOneParamCurve I (X j) t)) 0 :=
+      deriv_add (φ.2 j hj) (ψ.2 j hj)
+    exact (congrArg (c j * ·) hadd).trans (mul_add _ _ _)
+  map_smul' r φ := by
+    simp only [RingHom.id_apply, smul_eq_mul, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j hj ↦ ?_
+    have hsm : deriv (fun t : ℝ ↦ (r • φ).1 (lieOneParamCurve I (X j) t)) 0 =
+        r * deriv (fun t : ℝ ↦ φ.1 (lieOneParamCurve I (X j) t)) 0 :=
+      deriv_const_mul r (φ.2 j hj)
+    exact (congrArg (c j * ·) hsm).trans (by ring)
+
+@[simp]
+theorem lieDerivDistribution_apply {ι : Type*} (s : Finset ι) (c : ι → ℂ)
+    (X : ι → GroupLieAlgebra I G') (φ : diffTestSubmodule I s X) :
+    lieDerivDistribution I s c X φ =
+      ∑ j ∈ s, c j * deriv (fun t : ℝ ↦ φ.1 (lieOneParamCurve I (X j) t)) 0 := by rfl
+
+/-- Complex conjugation of a differential distribution `lieDerivDistribution` conjugates the
+coefficients `c j ↦ star (c j)` while keeping the real one-parameter derivatives unchanged. -/
+theorem conjDistribution_lieDerivDistribution {ι : Type*} (s : Finset ι) (c : ι → ℂ)
+    (X : ι → GroupLieAlgebra I G') (φ : conjSubmodule (diffTestSubmodule I s X)) :
+    conjDistribution (lieDerivDistribution I s c X) φ =
+      ∑ j ∈ s, star (c j) * deriv (fun t : ℝ ↦ φ.1 (lieOneParamCurve I (X j) t)) 0 := by
+  rw [conjDistribution_apply, lieDerivDistribution_apply]
+  dsimp only
+  rw [star_sum]
+  refine Finset.sum_congr rfl fun j hj ↦ ?_
+  rw [star_mul']
+  congr 1
+  have hdiff : DifferentiableAt ℝ (fun t : ℝ ↦ star (φ.1 (lieOneParamCurve I (X j) t))) 0 :=
+    (mem_conjSubmodule.mp φ.2) j hj
+  have hcomp := (Complex.conjCLE.hasFDerivAt.comp_hasDerivAt 0 hdiff.hasDerivAt).deriv
+  have hfn : (Complex.conjCLE ∘ fun t : ℝ ↦ star (φ.1 (lieOneParamCurve I (X j) t))) =
+      fun t : ℝ ↦ φ.1 (lieOneParamCurve I (X j) t) := funext fun _ ↦ by
+    simp
+  rw [hfn] at hcomp
+  simpa [Complex.conjCLE_apply, Complex.star_def] using hcomp.symm
+
+/-- **Corollary 24 (`covariant-transfrom.tex:608-627`) as a specialization of Corollary 26
+(`covariant-transfrom.tex:652-668`)**: applying `distributional_conj_rightRegularAction_eq_zero` to
+the differential distribution `lieDerivDistribution I s c X` recovers the sesquilinear
+Cauchy–Riemann null-solution law directly. -/
+theorem leftInvariantLieDeriv_sum_star_eq_zero_of_distributional {V' ι : Type*}
+    [NormedAddCommGroup V'] [InnerProductSpace ℂ V'] (ρ : Representation ℂ G' V')
+    (hunit : ∀ (g : G') (x y : V'), ⟪ρ g x, ρ g y⟫_ℂ = ⟪x, y⟫_ℂ)
+    (s : Finset ι) (c : ι → ℂ) (X : ι → GroupLieAlgebra I G') (w : V')
+    (hdiff : ∀ j ∈ s, DifferentiableAt ℝ (fun t : ℝ ↦ ρ (lieOneParamCurve I (X j) t) w) 0)
+    (hnull : (∑ j ∈ s, c j • derivedVectorRep I (repToPermHom ρ) (X j) w) = 0)
+    (v : V') (g : G') :
+    (∑ j ∈ s, star (c j) *
+      leftInvariantLieDeriv I (X j) (covariantTransformRep ρ (fun z ↦ ⟪w, z⟫_ℂ) v) g) = 0 := by
+  have hmem (u : V') : (fun g' : G' ↦ ⟪u, ρ g' w⟫_ℂ) ∈ diffTestSubmodule I s X := fun j hj ↦
+    (((innerSL ℂ u).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt 0
+      (hdiff j hj).hasDerivAt).differentiableAt
+  have hnull_dist (u : V') :
+      lieDerivDistribution I s c X ⟨fun g' : G' ↦ ⟪u, ρ g' w⟫_ℂ, hmem u⟩ = 0 := by
+    rw [lieDerivDistribution_apply]
+    have hterm (j : ι) (hj : j ∈ s) :
+        c j * deriv (fun t : ℝ ↦ ⟪u, ρ (lieOneParamCurve I (X j) t) w⟫_ℂ) 0 =
+          ⟪u, c j • derivedVectorRep I (repToPermHom ρ) (X j) w⟫_ℂ := by
+      have hcomp := (((innerSL ℂ u).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt 0
+        (hdiff j hj).hasDerivAt).deriv
+      have hfun : (fun t : ℝ ↦ ⟪u, ρ (lieOneParamCurve I (X j) t) w⟫_ℂ) =
+          (((innerSL ℂ u).restrictScalars ℝ) ∘ fun t ↦ ρ (lieOneParamCurve I (X j) t) w) := rfl
+      rw [hfun, hcomp]
+      change c j * ⟪u, derivedVectorRep I (repToPermHom ρ) (X j) w⟫_ℂ = _
+      rw [inner_smul_right]
+    rw [Finset.sum_congr rfl hterm, ← inner_sum, hnull, inner_zero_right]
+  have hres := distributional_conj_rightRegularAction_eq_zero
+    (lieDerivDistribution I s c X) ρ hunit w hmem hnull_dist v g
+  rw [conjDistribution_lieDerivDistribution] at hres
+  simpa only [← waveletTransformLeft_eq_covariantTransformRep ρ hunit w v,
+    rightRegularAction_apply, leftInvariantLieDeriv_apply] using hres
+
+end DifferentialSpecialization
+
+section BochnerSpecialization
+
+variable [MeasurableSpace G]
+
+/-- Submodule of functions `φ : G → ℂ` for which `g ↦ a g * φ g` is `μ`-integrable, guarding the
+Bochner integral in `bochnerDistribution`. -/
+@[expose] def bochnerTestSubmodule (a : G → ℂ) (μ : Measure G) : Submodule ℂ (G → ℂ) where
+  carrier := {φ : G → ℂ | Integrable (fun g : G ↦ a g * φ g) μ}
+  zero_mem' := by simp
+  add_mem' {φ ψ} hφ hψ := by
+    have h : (fun g : G ↦ a g * (φ + ψ) g) = (fun g ↦ a g * φ g) + fun g ↦ a g * ψ g := by
+      ext g; simp [mul_add]
+    change Integrable (fun g : G ↦ a g * (φ + ψ) g) μ
+    rw [h]; exact hφ.add hψ
+  smul_mem' c {φ} hφ := by
+    have h : (fun g : G ↦ a g * (c • φ) g) = fun g ↦ c * (a g * φ g) := by
+      ext g; simp [mul_left_comm]
+    change Integrable (fun g : G ↦ a g * (c • φ) g) μ
+    rw [h]; exact hφ.const_mul c
+
+omit [Group G] in
+@[simp]
+theorem mem_bochnerTestSubmodule {a : G → ℂ} {μ : Measure G} {φ : G → ℂ} :
+    φ ∈ bochnerTestSubmodule a μ ↔ Integrable (fun g : G ↦ a g * φ g) μ := Iff.rfl
+
+/-- Integral distribution `φ ↦ ∫ g, a g * φ g ∂μ` induced by a scalar weight `a : G → ℂ` on a
+measured group `(G, μ)`. -/
+def bochnerDistribution (a : G → ℂ) (μ : Measure G) : bochnerTestSubmodule a μ →ₗ[ℂ] ℂ where
+  toFun φ := ∫ g : G, a g * φ.1 g ∂μ
+  map_add' φ ψ := by
+    change ∫ g : G, a g * (φ.1 g + ψ.1 g) ∂μ = _
+    simp_rw [mul_add]; exact integral_add (mem_bochnerTestSubmodule.mp φ.2)
+      (mem_bochnerTestSubmodule.mp ψ.2)
+  map_smul' c φ := by
+    change ∫ g : G, a g * (c * φ.1 g) ∂μ = c * ∫ g : G, a g * φ.1 g ∂μ
+    simp_rw [mul_left_comm]; exact integral_const_mul c _
+
+omit [Group G] in
+@[simp]
+theorem bochnerDistribution_apply (a : G → ℂ) (μ : Measure G) (φ : bochnerTestSubmodule a μ) :
+    bochnerDistribution a μ φ = ∫ g : G, a g * φ.1 g ∂μ := by rfl
+
+omit [Group G] in
+theorem conjDistribution_bochnerDistribution (a : G → ℂ) (μ : Measure G)
+    (φ : conjSubmodule (bochnerTestSubmodule a μ)) :
+    conjDistribution (bochnerDistribution a μ) φ = ∫ g : G, star (a g) * φ.1 g ∂μ := by
+  rw [conjDistribution_apply, bochnerDistribution_apply]
+  dsimp only
+  rw [Complex.star_def, ← integral_conj]
+  exact integral_congr_ae (Filter.Eventually.of_forall fun g ↦ by simp)
+
+/-- Corollary 26 (`covariant-transfrom.tex:652-668`, Bochner-integral specialization for
+`F(g) = ⟪ρ g w, f⟫_ℂ`): if `∫ g, a g • ρ g w ∂μ = 0`, then
 `∫ g, star (a g) * rightRegularAction g (waveletTransformLeft ρ w f) h ∂μ = 0` for any measure `μ`
-on `G` (in particular, any Haar measure without assuming unimodularity). -/
-theorem integral_star_mul_rightRegularAction_eq_zero [MeasurableSpace G] [CompleteSpace V]
+on `G` (derived directly from `distributional_conj_rightRegularAction_eq_zero`). -/
+theorem integral_star_mul_rightRegularAction_eq_zero [CompleteSpace V]
     {μ : Measure G} (ρ : Representation ℂ G V)
     (hunit : ∀ (g : G) (x y : V), ⟪ρ g x, ρ g y⟫_ℂ = ⟪x, y⟫_ℂ)
     {a : G → ℂ} {w : V} (hint : Integrable (fun g : G ↦ a g • ρ g w) μ)
     (hnull : ∫ g : G, a g • ρ g w ∂μ = 0) (f : V) (h : G) :
     ∫ g : G, star (a g) * rightRegularAction g (waveletTransformLeft ρ w f) h ∂μ = 0 := by
-  have heq : (fun g : G ↦ star (a g) * rightRegularAction g (waveletTransformLeft ρ w f) h) =
-      fun g : G ↦ starRingEnd ℂ ⟪ρ h⁻¹ f, a g • ρ g w⟫_ℂ := funext fun g ↦ by
-    rw [rightRegularAction_waveletTransformLeft ρ hunit, Complex.star_def, ← inner_smul_left,
-      ← inner_conj_symm]
-  rw [heq, integral_conj, integral_inner hint (ρ h⁻¹ f), hnull, inner_zero_right, map_zero]
+  have hmem (u : V) : (fun g : G ↦ ⟪u, ρ g w⟫_ℂ) ∈ bochnerTestSubmodule a μ := by
+    rw [mem_bochnerTestSubmodule]
+    convert (innerSL ℂ u).integrable_comp hint using 1; ext g; simp
+  have hnull_dist (u : V) :
+      bochnerDistribution a μ ⟨fun g : G ↦ ⟪u, ρ g w⟫_ℂ, hmem u⟩ = 0 := by
+    rw [bochnerDistribution_apply]
+    have hfun : (fun g : G ↦ a g * ⟪u, ρ g w⟫_ℂ) = fun g : G ↦ (innerSL ℂ u) (a g • ρ g w) :=
+      funext fun g ↦ by simp
+    rw [hfun, (innerSL ℂ u).integral_comp_comm hint, hnull, map_zero]
+  have hres := distributional_conj_rightRegularAction_eq_zero (bochnerDistribution a μ) ρ hunit w
+    hmem hnull_dist f h
+  rwa [conjDistribution_bochnerDistribution] at hres
 
-/-- Dual-slot companion of Corollary 26: for `F₂(g) = ⟪f, ρ g w⟫_ℂ`, the same mother-wavelet
-equation `∫ g, a g • ρ g w ∂μ = 0` gives `∫ g, a g * rightRegularAction g F₂ h ∂μ = 0` without
-complex conjugation on `a g`. -/
-theorem integral_mul_rightRegularAction_inner_right_eq_zero [MeasurableSpace G] [CompleteSpace V]
+/-- Dual-slot Bochner-integral companion of Corollary 26 (`covariant-transfrom.tex:652-668`): for
+`F₂(g) = ⟪f, ρ g w⟫_ℂ`, the same mother-wavelet equation `∫ g, a g • ρ g w ∂μ = 0` gives
+`∫ g, a g * rightRegularAction g F₂ h ∂μ = 0` without complex conjugation on `a g`. -/
+theorem integral_mul_rightRegularAction_inner_right_eq_zero [CompleteSpace V]
     {μ : Measure G} (ρ : Representation ℂ G V)
     (hunit : ∀ (g : G) (x y : V), ⟪ρ g x, ρ g y⟫_ℂ = ⟪x, y⟫_ℂ)
     {a : G → ℂ} {w : V} (hint : Integrable (fun g : G ↦ a g • ρ g w) μ)
     (hnull : ∫ g : G, a g • ρ g w ∂μ = 0) (f : V) (h : G) :
     ∫ g : G, a g * rightRegularAction g (fun g' ↦ ⟪f, ρ g' w⟫_ℂ) h ∂μ = 0 := by
-  have heq : (fun g : G ↦ a g * rightRegularAction g (fun g' ↦ ⟪f, ρ g' w⟫_ℂ) h) =
-      fun g : G ↦ ⟪ρ h⁻¹ f, a g • ρ g w⟫_ℂ := funext fun g ↦ by
-    rw [rightRegularAction_apply, map_mul, mul_apply_eq_comp, ← hunit h⁻¹ f (ρ h (ρ g w)),
-      ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self,
-      inner_smul_right]
-  rw [heq, integral_inner hint (ρ h⁻¹ f), hnull, inner_zero_right]
+  have hmem (u : V) : (fun g : G ↦ ⟪u, ρ g w⟫_ℂ) ∈ bochnerTestSubmodule a μ := by
+    rw [mem_bochnerTestSubmodule]
+    convert (innerSL ℂ u).integrable_comp hint using 1; ext g; simp
+  have hnull_dist (u : V) :
+      bochnerDistribution a μ ⟨fun g : G ↦ ⟪u, ρ g w⟫_ℂ, hmem u⟩ = 0 := by
+    rw [bochnerDistribution_apply]
+    have hfun : (fun g : G ↦ a g * ⟪u, ρ g w⟫_ℂ) = fun g : G ↦ (innerSL ℂ u) (a g • ρ g w) :=
+      funext fun g ↦ by simp
+    rw [hfun, (innerSL ℂ u).integral_comp_comm hint, hnull, map_zero]
+  have hmem_rhs : (fun g : G ↦ rightRegularAction g (fun g' ↦ ⟪f, ρ g' w⟫_ℂ) h) ∈
+      bochnerTestSubmodule a μ := by
+    have heq : (fun g : G ↦ rightRegularAction g (fun g' ↦ ⟪f, ρ g' w⟫_ℂ) h) =
+        fun g : G ↦ ⟪ρ h⁻¹ f, ρ g w⟫_ℂ := funext fun g ↦ by
+      rw [rightRegularAction_apply, map_mul, mul_apply_eq_comp, ← hunit h⁻¹ f (ρ h (ρ g w)),
+        ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
+    rw [heq]; exact hmem (ρ h⁻¹ f)
+  simpa [bochnerDistribution_apply] using
+    distributional_rightRegularAction_inner_right_eq_zero (bochnerDistribution a μ) ρ hunit w
+      hmem hnull_dist f h hmem_rhs
+
+end BochnerSpecialization
 
 end IntegralAnnihilation
 
-/-! ### Example 32: `SL(2, ℝ)` Hardy Boundary Pairing in Iwasawa Coordinates -/
+/-! ### Concrete Non-Vacuous Witnesses for Distributional Corollary 26 -/
 
-section SL2HardyPairing
+section DistributionalWitnesses
 
-/-- Angular integral `∫ θ in (-π)..π, f₁(a, b, θ) * star (f₂(a, b, θ))` in Iwasawa coordinates. -/
-def sl2HardyInnerIntegral (f₁ f₂ : SL(2, ℝ) → ℂ) (a b : ℝ) (ha : 0 < a) : ℂ :=
-  ∫ θ in (-Real.pi)..Real.pi, f₁ (sl2Iwasawa a b θ ha) * star (f₂ (sl2Iwasawa a b θ ha))
+attribute [local instance] finrank_real_complex_fact'
 
-theorem sl2HardyInnerIntegral_def (f₁ f₂ : SL(2, ℝ) → ℂ) (a b : ℝ) (ha : 0 < a) :
-    sl2HardyInnerIntegral f₁ f₂ a b ha =
-      ∫ θ in (-Real.pi)..Real.pi, f₁ (sl2Iwasawa a b θ ha) * star (f₂ (sl2Iwasawa a b θ ha)) := rfl
+/-- Concrete mixed **integro-differential** witness for Corollary 26
+(`covariant-transfrom.tex:652-668`) on `Circle`: for any measurable space structure and
+probability measure `μ` on `Circle` (e.g. normalized Haar measure) and unitary representation
+`ρ z v = z • v` on `ℂ`, the derivative `lam = dρ^{X₁}(1)` is nonzero and the sum
+`a = L_{X₁}|_1 + (-lam * z⁻¹) dμ` (neither term vanishing alone) annihilates `w = 1`, yielding
+a nontrivial mixed differential-plus-integral equation for `waveletTransformLeft ρ 1 f`. -/
+theorem circle_integroDifferential_witness :
+    let _ : MeasurableSpace Circle := borel Circle
+    ∀ (μ : Measure Circle) [IsProbabilityMeasure μ] (f : ℂ) (g : Circle),
+      let _ : LieGroup (𝓡 1) (minSmoothness ℝ 3) Circle :=
+        LieGroup.of_le (I := 𝓡 1) (G := Circle) (m := minSmoothness ℝ 3) (n := ω) (by simp)
+      let ρ : Representation ℂ Circle ℂ :=
+        { toFun z := (z : ℂ) • LinearMap.id
+          map_one' := by ext1; simp
+          map_mul' z₁ z₂ := by ext1; simp [mul_comm] }
+      let X₁ : GroupLieAlgebra (𝓡 1) Circle := EuclideanSpace.single 0 (1 : ℝ)
+      let lam : ℂ := derivedVectorRep (𝓡 1) (repToPermHom ρ) X₁ (1 : ℂ)
+      lam ≠ 0 ∧
+        leftInvariantLieDeriv (𝓡 1) X₁ (waveletTransformLeft ρ (1 : ℂ) f) g +
+          ∫ z : Circle, star (-lam * (z : ℂ)⁻¹) *
+            rightRegularAction z (waveletTransformLeft ρ (1 : ℂ) f) g ∂μ = 0 := by
+  intro mCircle μ _ f g instCircle ρ X₁ lam
+  have hunit (z : Circle) (x y : ℂ) : ⟪ρ z x, ρ z y⟫_ℂ = ⟪x, y⟫_ℂ := by
+    change ⟪(z : ℂ) • x, (z : ℂ) • y⟫_ℂ = ⟪x, y⟫_ℂ
+    rw [inner_smul_left, inner_smul_right, ← mul_assoc, Complex.conj_mul', Circle.norm_coe]; simp
+  have hcoe_sph : ContMDiff (𝓡 1) 𝓘(ℝ, ℂ) ∞ (fun z : Metric.sphere (0 : ℂ) 1 ↦ (z : ℂ)) :=
+    contMDiff_coe_sphere
+  have hcoe : ContMDiff (𝓡 1) 𝓘(ℝ, ℂ) ∞ (fun z : Circle ↦ (z : ℂ)) := by
+    rw [contMDiff_iff] at hcoe_sph ⊢; exact hcoe_sph
+  have hsmooth : ContMDiff 𝓘(ℝ, ℝ) (𝓡 1) ∞ (fun t : ℝ ↦ lieOneParamCurve (𝓡 1) X₁ t) := by
+    simpa [lieOneParamCurve_def] using
+      contMDiff_mulInvariantIntegralCurve (I := 𝓡 1) (G := Circle) X₁ (1 : Circle)
+  have hsmooth_coe : ContDiff ℝ ∞ (fun t : ℝ ↦ (lieOneParamCurve (G := Circle) (𝓡 1) X₁ t : ℂ)) :=
+    (hcoe.comp hsmooth).contDiff
+  have hdiff_w : DifferentiableAt ℝ (fun t : ℝ ↦ ρ (lieOneParamCurve (𝓡 1) X₁ t) (1 : ℂ)) 0 := by
+    simpa [ρ] using hsmooth_coe.differentiable (by simp) 0
+  have hlam_ne : lam ≠ 0 := by
+    intro h0
+    have hmf := leftInvariantLieDeriv_eq_mfderiv (I := 𝓡 1) (G := Circle) X₁
+      ((hcoe (1 : Circle)).mdifferentiableAt (by simp))
+    have hlam_eq :
+        lam = leftInvariantLieDeriv (𝓡 1) X₁ (fun z : Circle ↦ (z : ℂ)) (1 : Circle) := by
+      simp [lam, derivedVectorRep_def, leftInvariantLieDeriv_apply, ρ]
+    rw [hlam_eq, hmf, mulInvariantVectorField_one] at h0
+    have hinj :
+        Function.Injective (mfderiv (𝓡 1) 𝓘(ℝ, ℂ) (fun z : Circle ↦ (z : ℂ)) (1 : Circle)) := by
+      convert! injective_mvfderiv_subtypeVal_sphere (n := 1) (E := ℂ) (1 : Metric.sphere (0 : ℂ) 1)
+    have hX0 : X₁ = 0 := hinj (h0.trans (map_zero _).symm)
+    have h10 : (1 : ℝ) = 0 := by
+      have h0 := (congrArg (fun v : EuclideanSpace ℝ (Fin 1) ↦ v.ofLp 0) hX0).trans
+        (rfl : (0 : EuclideanSpace ℝ (Fin 1)).ofLp 0 = 0)
+      exfalso; simp [X₁] at h0
+    exact one_ne_zero h10
+  let s : Finset (Fin 1) := {0}
+  let aDiff := lieDerivDistribution (I := 𝓡 1) (G' := Circle) s (fun _ ↦ (1 : ℂ)) (fun _ ↦ X₁)
+  let aInt := bochnerDistribution (G := Circle) (fun z : Circle ↦ -lam * (z : ℂ)⁻¹) μ
+  let aMix := addDistribution aDiff aInt
+  have hmem_diff (u : ℂ) :
+      (fun z : Circle ↦ ⟪u, ρ z (1 : ℂ)⟫_ℂ) ∈ diffTestSubmodule (𝓡 1) s (fun _ ↦ X₁) :=
+    fun _ _ ↦ (((innerSL ℂ u).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt 0
+      hdiff_w.hasDerivAt).differentiableAt
+  have hconst_int (u : ℂ) :
+      (fun z : Circle ↦ (-lam * (z : ℂ)⁻¹) * ⟪u, ρ z (1 : ℂ)⟫_ℂ) = fun _ ↦ -⟪u, lam⟫_ℂ := by
+    ext z
+    have hzz : (z : ℂ)⁻¹ * (z : ℂ) = 1 := inv_mul_cancel₀ (Circle.coe_ne_zero z)
+    change (-lam * (z : ℂ)⁻¹) * ⟪u, (z : ℂ) • (1 : ℂ)⟫_ℂ = -⟪u, lam⟫_ℂ
+    rw [smul_eq_mul, mul_one, RCLike.inner_apply, RCLike.inner_apply]
+    calc (-lam * (z : ℂ)⁻¹) * ((z : ℂ) * starRingEnd ℂ u)
+        = -lam * ((z : ℂ)⁻¹ * (z : ℂ)) * starRingEnd ℂ u := by ring
+      _ = -(lam * starRingEnd ℂ u) := by rw [hzz]; ring
+  have hmem_int (u : ℂ) :
+      (fun z : Circle ↦ ⟪u, ρ z (1 : ℂ)⟫_ℂ) ∈
+        bochnerTestSubmodule (fun z : Circle ↦ -lam * (z : ℂ)⁻¹) μ := by
+    rw [mem_bochnerTestSubmodule, hconst_int u]; exact integrable_const _
+  have hmem (u : ℂ) : (fun z : Circle ↦ ⟪u, ρ z (1 : ℂ)⟫_ℂ) ∈
+      diffTestSubmodule (𝓡 1) s (fun _ ↦ X₁) ⊓
+        bochnerTestSubmodule (fun z : Circle ↦ -lam * (z : ℂ)⁻¹) μ :=
+    ⟨hmem_diff u, hmem_int u⟩
+  have hnull (u : ℂ) : aMix ⟨fun z : Circle ↦ ⟪u, ρ z (1 : ℂ)⟫_ℂ, hmem u⟩ = 0 := by
+    rw [show aMix = addDistribution aDiff aInt from rfl, addDistribution_apply,
+      show aDiff =
+        lieDerivDistribution (I := 𝓡 1) (G' := Circle) s (fun _ ↦ 1) (fun _ ↦ X₁) from rfl,
+      show aInt = bochnerDistribution (fun z : Circle ↦ -lam * (z : ℂ)⁻¹) μ from rfl,
+      lieDerivDistribution_apply, bochnerDistribution_apply, hconst_int u, integral_const,
+      measureReal_def, measure_univ, ENNReal.toReal_one, one_smul]
+    have hd := (((innerSL ℂ u).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt 0
+      hdiff_w.hasDerivAt).deriv
+    have hfn : (fun t : ℝ ↦ ⟪u, ρ (lieOneParamCurve (𝓡 1) X₁ t) (1 : ℂ)⟫_ℂ) =
+        (⇑((innerSL ℂ u).restrictScalars ℝ) ∘
+          fun t ↦ ρ (lieOneParamCurve (𝓡 1) X₁ t) (1 : ℂ)) := rfl
+    change (∑ _ ∈ ({0} : Finset (Fin 1)), (1 : ℂ) *
+      deriv (fun t : ℝ ↦ ⟪u, ρ (lieOneParamCurve (𝓡 1) X₁ t) (1 : ℂ)⟫_ℂ) 0) +
+      (-⟪u, lam⟫_ℂ) = 0
+    rw [Finset.sum_singleton, one_mul, hfn, hd]; simp [lam, derivedVectorRep_def]
+  have hres := distributional_conj_rightRegularAction_eq_zero aMix ρ hunit (1 : ℂ) hmem hnull f g
+  rw [show aMix = addDistribution aDiff aInt from rfl, conjDistribution_addDistribution,
+    show aDiff = lieDerivDistribution (I := 𝓡 1) (G' := Circle) s (fun _ ↦ 1) (fun _ ↦ X₁) from rfl,
+    show aInt = bochnerDistribution (fun z : Circle ↦ -lam * (z : ℂ)⁻¹) μ from rfl,
+    conjDistribution_lieDerivDistribution, conjDistribution_bochnerDistribution,
+    Finset.sum_singleton, star_one, one_mul] at hres
+  exact ⟨hlam_ne, by simpa only [rightRegularAction_apply, leftInvariantLieDeriv_apply] using hres⟩
 
-/-- Horizontal slice integral `∫ b : ℝ, ∫ θ in (-π)..π, f₁(a, b, θ) * star (f₂(a, b, θ)) db`. -/
-def sl2HardySliceIntegral (f₁ f₂ : SL(2, ℝ) → ℂ) (a : ℝ) (ha : 0 < a) : ℂ :=
-  ∫ b : ℝ, sl2HardyInnerIntegral f₁ f₂ a b ha
+/-- Concrete singular dual-mother-wavelet witness for Corollary 26
+(`covariant-transfrom.tex:652-668`): on the non-Hilbert space `V = Circle → ℂ` with left shift
+`(ρ z f)(ζ) = f(z⁻¹ * ζ)`, the singular functional
+`w f = f 1 + i f(i) - f(-1) - i f(-i)` is nonzero and annihilated by the complex Dirac distribution
+`a = δ_1 - i δ_i` (with `conjDistribution a = δ_1 + i δ_i ≠ a`), yielding
+`R(1) F h + i R(i) F h = 0` for `F = dualWaveletTransform ρ w f`. -/
+theorem dirac_dual_motherWavelet_witness :
+    let zi : Circle := ⟨Complex.I, mem_sphere_zero_iff_norm.mpr Complex.norm_I⟩
+    let zmi : Circle := ⟨-Complex.I, mem_sphere_zero_iff_norm.mpr (by simp)⟩
+    let ρ : Circle →* Equiv.Perm (Circle → ℂ) :=
+      { toFun z :=
+          { toFun f ζ := f (z⁻¹ * ζ)
+            invFun f ζ := f (z * ζ)
+            left_inv f := funext fun ζ ↦ by simp
+            right_inv f := funext fun ζ ↦ by simp }
+        map_one' := by ext f ζ; simp
+        map_mul' z₁ z₂ := by ext f ζ; simp [mul_assoc] }
+    let w : (Circle → ℂ) → ℂ := fun f ↦ f 1 + Complex.I * f zi - f (-1) - Complex.I * f zmi
+    let a : (⊤ : Submodule ℂ (Circle → ℂ)) →ₗ[ℂ] ℂ :=
+      { toFun φ := φ.1 1 - Complex.I * φ.1 zi
+        map_add' φ ψ := by simp [Pi.add_apply]; ring
+        map_smul' c φ := by simp [Pi.smul_apply]; ring }
+    (∃ f₀ : Circle → ℂ, w f₀ ≠ 0) ∧
+      conjDistribution a ⟨fun _ ↦ 1, mem_conjSubmodule.mpr trivial⟩ ≠
+        a ⟨fun _ ↦ 1, trivial⟩ ∧
+      ∀ (f : Circle → ℂ) (h : Circle),
+        rightRegularAction (1 : Circle) (dualWaveletTransform ρ w f) h +
+          Complex.I * rightRegularAction zi (dualWaveletTransform ρ w f) h = 0 := by
+  intro zi zmi ρ w a
+  have hzi2 : zi * zi = -1 := by
+    apply Circle.ext
+    rw [Circle.coe_mul, Circle.coe_neg, Circle.coe_one]
+    simp [zi]
+  have hzi_neg : zi * (-1 : Circle) = zmi := by
+    apply Circle.ext
+    rw [Circle.coe_mul, Circle.coe_neg, Circle.coe_one]
+    simp [zi, zmi]
+  have hzi_zmi : zi * zmi = 1 := by
+    apply Circle.ext
+    rw [Circle.coe_mul, Circle.coe_one]
+    simp [zi, zmi]
+  refine ⟨⟨fun ζ ↦ (ζ : ℂ)⁻¹, ?_⟩, ?_, fun f h ↦ ?_⟩
+  · simp only [w, zi, zmi, Circle.coe_one, Circle.coe_neg, inv_one, inv_neg, inv_I]
+    ring_nf; simp [Complex.I_sq]
+  · simp only [conjDistribution_apply, a, LinearMap.coe_mk, AddHom.coe_mk, star_one, mul_one,
+      star_sub, Complex.star_def, Complex.conj_I]
+    intro heq
+    have hI : (2 : ℂ) * Complex.I = 0 := by linear_combination heq
+    exact mul_ne_zero two_ne_zero Complex.I_ne_zero hI
+  · have hnull (u : Circle → ℂ) : a ⟨fun z : Circle ↦ w (ρ z⁻¹ u), trivial⟩ = 0 := by
+      simp only [a, w, ρ, LinearMap.coe_mk, AddHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
+        Equiv.coe_fn_mk, inv_inv, one_mul, mul_one, hzi2, hzi_neg, hzi_zmi]
+      ring_nf; simp [Complex.I_sq]
+    have hres := distributional_conj_rightRegularAction_eq_zero_of_dual a ρ w
+      (fun _ ↦ trivial) hnull f h
+    rw [conjDistribution_apply] at hres
+    simpa only [a, LinearMap.coe_mk, AddHom.coe_mk, star_sub, star_mul',
+      Complex.star_def, Complex.conj_conj, Complex.conj_I, neg_mul, sub_neg_eq_add] using hres
 
-theorem sl2HardySliceIntegral_def (f₁ f₂ : SL(2, ℝ) → ℂ) (a : ℝ) (ha : 0 < a) :
-    sl2HardySliceIntegral f₁ f₂ a ha = ∫ b : ℝ, sl2HardyInnerIntegral f₁ f₂ a b ha := rfl
-
-/-- Unweighted `SL(2, ℝ)` Hardy boundary pairing
-`lim_{a → 0⁺} ∫_ℝ ∫_{-π}^π f₁(a, b, θ) * star (f₂(a, b, θ)) dθ db`. -/
-def sl2HardyPairing (f₁ f₂ : SL(2, ℝ) → ℂ) : ℂ :=
-  Filter.limUnder (nhdsWithin 0 (Set.Ioi 0))
-    (fun a : ℝ ↦ if ha : 0 < a then sl2HardySliceIntegral f₁ f₂ a ha else 0)
-
-theorem sl2HardyPairing_def (f₁ f₂ : SL(2, ℝ) → ℂ) :
-    sl2HardyPairing f₁ f₂ = Filter.limUnder (nhdsWithin 0 (Set.Ioi 0))
-      (fun a : ℝ ↦ if ha : 0 < a then sl2HardySliceIntegral f₁ f₂ a ha else 0) := rfl
-
-/-- Invariance of `sl2HardyPairing` under right `SO(2)` shifts `rightRegularAction (so2Mat θ₀)`. -/
-theorem sl2HardyPairing_rightRegular_so2 (f₁ f₂ : SL(2, ℝ) → ℂ) (θ₀ : ℝ) :
-    sl2HardyPairing (rightRegularAction (so2Mat θ₀) f₁) (rightRegularAction (so2Mat θ₀) f₂) =
-      sl2HardyPairing f₁ f₂ := by
-  have hslice (a : ℝ) (ha : 0 < a) :
-      sl2HardySliceIntegral (rightRegularAction (so2Mat θ₀) f₁)
-        (rightRegularAction (so2Mat θ₀) f₂) a ha = sl2HardySliceIntegral f₁ f₂ a ha := by
-    rw [sl2HardySliceIntegral_def, sl2HardySliceIntegral_def]; congr 1; ext b
-    rw [sl2HardyInnerIntegral_def, sl2HardyInnerIntegral_def]
-    let φ : ℝ → ℂ := fun θ ↦ f₁ (sl2Iwasawa a b θ ha) * star (f₂ (sl2Iwasawa a b θ ha))
-    have hper : Function.Periodic φ (2 * Real.pi) := fun θ ↦ by
-      simp [φ, sl2Iwasawa_apply, so2Mat_periodic θ]
-    have hshift : (fun θ : ℝ ↦
-        rightRegularAction (so2Mat θ₀) f₁ (sl2Iwasawa a b θ ha) *
-          star (rightRegularAction (so2Mat θ₀) f₂ (sl2Iwasawa a b θ ha))) =
-        fun θ : ℝ ↦ φ (θ + θ₀) := funext fun _ ↦ by
-      simp [φ, rightRegularAction_apply, sl2Iwasawa_apply, mul_assoc, so2Mat_add]
-    rw [hshift, intervalIntegral.integral_comp_add_right]
-    convert hper.intervalIntegral_add_eq (-Real.pi + θ₀) (-Real.pi) using 2 <;> ring
-  simp_rw [sl2HardyPairing_def, hslice]
-
-/-- Invariance of `sl2HardyPairing` under left `ℝ`-translations
-`leftRegularAction (sl2UpperTriangular 1 b₀ zero_lt_one)`. -/
-theorem sl2HardyPairing_leftRegular_translation (f₁ f₂ : SL(2, ℝ) → ℂ) (b₀ : ℝ) :
-    sl2HardyPairing (leftRegularAction (sl2UpperTriangular 1 b₀ zero_lt_one) f₁)
-        (leftRegularAction (sl2UpperTriangular 1 b₀ zero_lt_one) f₂) =
-      sl2HardyPairing f₁ f₂ := by
-  have hslice (a : ℝ) (ha : 0 < a) :
-      sl2HardySliceIntegral (leftRegularAction (sl2UpperTriangular 1 b₀ zero_lt_one) f₁)
-        (leftRegularAction (sl2UpperTriangular 1 b₀ zero_lt_one) f₂) a ha =
-        sl2HardySliceIntegral f₁ f₂ a ha := by
-    rw [sl2HardySliceIntegral_def, sl2HardySliceIntegral_def]
-    have htrans (b : ℝ) :
-        sl2HardyInnerIntegral (leftRegularAction (sl2UpperTriangular 1 b₀ zero_lt_one) f₁)
-          (leftRegularAction (sl2UpperTriangular 1 b₀ zero_lt_one) f₂) a b ha =
-          sl2HardyInnerIntegral f₁ f₂ a (b - b₀) ha := by
-      rw [sl2HardyInnerIntegral_def, sl2HardyInnerIntegral_def]; congr 1; ext θ
-      have hmul : (sl2UpperTriangular 1 b₀ zero_lt_one)⁻¹ * sl2Iwasawa a b θ ha =
-          sl2Iwasawa a (b - b₀) θ ha := by
-        rw [sl2Iwasawa_apply, sl2Iwasawa_apply, sl2UpperTriangular_inv, ← mul_assoc,
-          sl2UpperTriangular_mul]; congr 2 <;> ring
-      rw [leftRegularAction_apply, leftRegularAction_apply, hmul]
-    simp_rw [htrans]
-    exact integral_sub_right_eq_self (fun b ↦ sl2HardyInnerIntegral f₁ f₂ a b ha) b₀
-  simp_rw [sl2HardyPairing_def, hslice]
-
-/-- Exact `a₀`-scaling of `sl2HardyPairing` under left dilation
-`leftRegularAction (sl2UpperTriangular a₀ 0 ha₀)` when the `a → 0⁺` limit exists. -/
-theorem sl2HardyPairing_leftRegular_dilation (f₁ f₂ : SL(2, ℝ) → ℂ) {a₀ : ℝ} (ha₀ : 0 < a₀)
-    {L : ℂ}
-    (hL : Filter.Tendsto
-      (fun a : ℝ ↦ if ha : 0 < a then sl2HardySliceIntegral f₁ f₂ a ha else 0)
-      (nhdsWithin 0 (Set.Ioi 0)) (𝓝 L)) :
-    sl2HardyPairing (leftRegularAction (sl2UpperTriangular a₀ 0 ha₀) f₁)
-        (leftRegularAction (sl2UpperTriangular a₀ 0 ha₀) f₂) =
-      (a₀ : ℂ) * sl2HardyPairing f₁ f₂ := by
-  have hslice (a : ℝ) (ha : 0 < a) :
-      sl2HardySliceIntegral (leftRegularAction (sl2UpperTriangular a₀ 0 ha₀) f₁)
-        (leftRegularAction (sl2UpperTriangular a₀ 0 ha₀) f₂) a ha =
-        (a₀ : ℂ) * sl2HardySliceIntegral f₁ f₂ (a / a₀) (div_pos ha ha₀) := by
-    rw [sl2HardySliceIntegral_def, sl2HardySliceIntegral_def]
-    have hdil (b : ℝ) :
-        sl2HardyInnerIntegral (leftRegularAction (sl2UpperTriangular a₀ 0 ha₀) f₁)
-          (leftRegularAction (sl2UpperTriangular a₀ 0 ha₀) f₂) a b ha =
-          sl2HardyInnerIntegral f₁ f₂ (a / a₀) (b / a₀) (div_pos ha ha₀) := by
-      rw [sl2HardyInnerIntegral_def, sl2HardyInnerIntegral_def]; congr 1; ext θ
-      have hmul : (sl2UpperTriangular a₀ 0 ha₀)⁻¹ * sl2Iwasawa a b θ ha =
-          sl2Iwasawa (a / a₀) (b / a₀) θ (div_pos ha ha₀) := by
-        rw [sl2Iwasawa_apply, sl2Iwasawa_apply, sl2UpperTriangular_inv, ← mul_assoc,
-          sl2UpperTriangular_mul]; congr 2 <;> ring
-      rw [leftRegularAction_apply, leftRegularAction_apply, hmul]
-    simp_rw [hdil]
-    rw [Measure.integral_comp_div (fun u ↦ sl2HardyInnerIntegral f₁ f₂ (a / a₀) u
-      (div_pos ha ha₀)) a₀, abs_of_pos ha₀, real_smul]
-  have hdiv_tendsto : Filter.Tendsto (fun a : ℝ ↦ a / a₀)
-      (nhdsWithin 0 (Set.Ioi 0)) (nhdsWithin 0 (Set.Ioi 0)) :=
-    tendsto_nhdsWithin_iff.mpr ⟨by
-      simpa [zero_div] using ((continuous_id.div_const a₀).tendsto (0 : ℝ)).mono_left
-        (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ))),
-      by filter_upwards [self_mem_nhdsWithin] with a ha using div_pos ha ha₀⟩
-  have hlim_dil : Filter.Tendsto
-      (fun a : ℝ ↦ if ha : 0 < a then
-        sl2HardySliceIntegral (leftRegularAction (sl2UpperTriangular a₀ 0 ha₀) f₁)
-          (leftRegularAction (sl2UpperTriangular a₀ 0 ha₀) f₂) a ha else 0)
-      (nhdsWithin 0 (Set.Ioi 0)) (𝓝 ((a₀ : ℂ) * L)) := by
-    refine ((hL.comp hdiv_tendsto).const_mul (a₀ : ℂ)).congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with a (ha : 0 < a)
-    simp [ha, div_pos ha ha₀, hslice a ha]
-  rw [sl2HardyPairing_def, hlim_dil.limUnder_eq, sl2HardyPairing_def, hL.limUnder_eq]
-
-/-- Concrete witness for non-invariance of the unweighted `SL(2, ℝ)` Hardy pairing under left
-dilation: for `f g = ((g • I).re + i)⁻¹`, `sl2HardyPairing f f = 2 π² ≠ 0` while left dilation
-by `a₀ > 0` scales the pairing by `a₀`. -/
-theorem sl2HardyPairing_dilation_witness {a₀ : ℝ} (ha₀ : 0 < a₀) :
-    let f : SL(2, ℝ) → ℂ := fun g ↦ (((g • UpperHalfPlane.I).re : ℂ) + Complex.I)⁻¹
-    sl2HardyPairing f f = (2 * Real.pi ^ 2 : ℂ) ∧
-      sl2HardyPairing (leftRegularAction (sl2UpperTriangular a₀ 0 ha₀) f)
-        (leftRegularAction (sl2UpperTriangular a₀ 0 ha₀) f) = (a₀ : ℂ) * (2 * Real.pi ^ 2 : ℂ) := by
-  intro f
-  have hval (a : ℝ) (ha : 0 < a) : sl2HardySliceIntegral f f a ha = (2 * Real.pi ^ 2 : ℂ) := by
-    rw [sl2HardySliceIntegral_def]
-    have hinner (b : ℝ) : sl2HardyInnerIntegral f f a b ha =
-        ((2 * Real.pi : ℝ) : ℂ) * (((b ^ 2 + 1)⁻¹ : ℝ) : ℂ) := by
-      rw [sl2HardyInnerIntegral_def]
-      have hconst : (fun θ : ℝ ↦ f (sl2Iwasawa a b θ ha) * star (f (sl2Iwasawa a b θ ha))) =
-          fun _ ↦ (((b ^ 2 + 1)⁻¹ : ℝ) : ℂ) := funext fun θ ↦ by
-        have hre : (sl2Iwasawa a b θ ha • UpperHalfPlane.I).re = b := by
-          rw [sl2Iwasawa_smul_I]; simp
-        simp only [f, hre, Complex.star_def, map_inv₀, map_add, Complex.conj_ofReal, Complex.conj_I,
-          ← mul_inv, ← sub_eq_add_neg]
-        have hprod : ((b : ℂ) + Complex.I) * ((b : ℂ) - Complex.I) = ((b ^ 2 + 1 : ℝ) : ℂ) := by
-          ring_nf; simp [Complex.I_sq]; ring
-        rw [hprod, Complex.ofReal_inv]
-      rw [hconst, intervalIntegral.integral_const, real_smul]; push_cast; ring
-    simp_rw [hinner, integral_const_mul]
-    have hint_real : (∫ b : ℝ, ((b ^ 2 + 1)⁻¹ : ℝ)) = Real.pi := by
-      simpa [add_comm] using integral_univ_inv_one_add_sq
-    have hint_cplx : (∫ b : ℝ, (((b ^ 2 + 1)⁻¹ : ℝ) : ℂ)) = (Real.pi : ℂ) := by
-      rw [← hint_real]
-      have hint_int : Integrable (fun b : ℝ ↦ (b ^ 2 + 1)⁻¹) volume := by
-        convert integrable_inv_one_add_sq using 2; ring
-      exact Complex.ofRealCLM.integral_comp_comm hint_int
-    rw [hint_cplx]; push_cast; ring
-  have hL : Filter.Tendsto
-      (fun a : ℝ ↦ if ha : 0 < a then sl2HardySliceIntegral f f a ha else 0)
-      (nhdsWithin 0 (Set.Ioi 0)) (𝓝 (2 * Real.pi ^ 2 : ℂ)) := by
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with a (ha : 0 < a)
-    simp [ha, hval a ha]
-  have hpair : sl2HardyPairing f f = (2 * Real.pi ^ 2 : ℂ) := by
-    rw [sl2HardyPairing_def, hL.limUnder_eq]
-  exact ⟨hpair, by rw [sl2HardyPairing_leftRegular_dilation f f ha₀ hL, hpair]⟩
-
-/-- Dilation-repaired (`(2π a)⁻¹`-weighted) `SL(2, ℝ)` Hardy boundary pairing predicate:
-`((2 * Real.pi * a)⁻¹ : ℂ) * sl2HardySliceIntegral f₁ f₂ a ha` converges to `L` as `a → 0⁺`. -/
-def HasSL2NormalizedHardyPairing (f₁ f₂ : SL(2, ℝ) → ℂ) (L : ℂ) : Prop :=
-  Filter.Tendsto (fun a : ℝ ↦
-    if ha : 0 < a then ((2 * Real.pi * a)⁻¹ : ℂ) * sl2HardySliceIntegral f₁ f₂ a ha else 0)
-    (nhdsWithin 0 (Set.Ioi 0)) (𝓝 L)
-
-theorem hasSL2NormalizedHardyPairing_def (f₁ f₂ : SL(2, ℝ) → ℂ) (L : ℂ) :
-    HasSL2NormalizedHardyPairing f₁ f₂ L = Filter.Tendsto (fun a : ℝ ↦
-      if ha : 0 < a then ((2 * Real.pi * a)⁻¹ : ℂ) * sl2HardySliceIntegral f₁ f₂ a ha else 0)
-      (nhdsWithin 0 (Set.Ioi 0)) (𝓝 L) := rfl
-
-@[simp, grind =]
-theorem hasSL2NormalizedHardyPairing_iff {f₁ f₂ : SL(2, ℝ) → ℂ} {L : ℂ} :
-    HasSL2NormalizedHardyPairing f₁ f₂ L ↔ Filter.Tendsto (fun a : ℝ ↦
-      if ha : 0 < a then ((2 * Real.pi * a)⁻¹ : ℂ) * sl2HardySliceIntegral f₁ f₂ a ha else 0)
-      (nhdsWithin 0 (Set.Ioi 0)) (𝓝 L) := Iff.rfl
-
-/-- Value of the `(2π a)⁻¹`-normalized `SL(2, ℝ)` Hardy boundary pairing. -/
-def sl2NormalizedHardyPairing (f₁ f₂ : SL(2, ℝ) → ℂ) : ℂ :=
-  Filter.limUnder (nhdsWithin 0 (Set.Ioi 0)) (fun a : ℝ ↦
-    if ha : 0 < a then ((2 * Real.pi * a)⁻¹ : ℂ) * sl2HardySliceIntegral f₁ f₂ a ha else 0)
-
-theorem sl2NormalizedHardyPairing_def (f₁ f₂ : SL(2, ℝ) → ℂ) :
-    sl2NormalizedHardyPairing f₁ f₂ = Filter.limUnder (nhdsWithin 0 (Set.Ioi 0)) (fun a : ℝ ↦
-      if ha : 0 < a then ((2 * Real.pi * a)⁻¹ : ℂ) * sl2HardySliceIntegral f₁ f₂ a ha else 0) :=
-  rfl
-
-theorem HasSL2NormalizedHardyPairing.sl2NormalizedHardyPairing_eq {f₁ f₂ : SL(2, ℝ) → ℂ} {L : ℂ}
-    (h : HasSL2NormalizedHardyPairing f₁ f₂ L) : sl2NormalizedHardyPairing f₁ f₂ = L :=
-  h.limUnder_eq
-
-theorem HasSL2NormalizedHardyPairing.unique {f₁ f₂ : SL(2, ℝ) → ℂ} {L₁ L₂ : ℂ}
-    (h₁ : HasSL2NormalizedHardyPairing f₁ f₂ L₁)
-    (h₂ : HasSL2NormalizedHardyPairing f₁ f₂ L₂) : L₁ = L₂ := tendsto_nhds_unique h₁ h₂
-
-/-- Weighting each horizontal slice by `(2π a)⁻¹` restores exact invariance under the full left
-`Aff` subgroup `affToSL2 q` on arbitrary functions `SL(2, ℝ) → ℂ`. -/
-theorem hasSL2NormalizedHardyPairing_leftRegular_aff (q : Aff) {f₁ f₂ : SL(2, ℝ) → ℂ} {L : ℂ}
-    (hL : HasSL2NormalizedHardyPairing f₁ f₂ L) :
-    HasSL2NormalizedHardyPairing
-      (leftRegularAction (affToSL2 q) f₁) (leftRegularAction (affToSL2 q) f₂) L := by
-  rw [hasSL2NormalizedHardyPairing_iff] at hL ⊢
-  have hslice (a : ℝ) (ha : 0 < a) :
-      ((2 * Real.pi * a)⁻¹ : ℂ) *
-        sl2HardySliceIntegral (leftRegularAction (affToSL2 q) f₁)
-          (leftRegularAction (affToSL2 q) f₂) a ha =
-      ((2 * Real.pi * ((a / q.a : ℝ) : ℂ))⁻¹ : ℂ) *
-        sl2HardySliceIntegral f₁ f₂ (a / q.a) (div_pos ha q.a_pos) := by
-    rw [sl2HardySliceIntegral_def, sl2HardySliceIntegral_def]
-    have haff : (fun b : ℝ ↦ sl2HardyInnerIntegral (leftRegularAction (affToSL2 q) f₁)
-        (leftRegularAction (affToSL2 q) f₂) a b ha) = fun b : ℝ ↦
-          sl2HardyInnerIntegral f₁ f₂ (a / q.a) ((b - q.b) / q.a) (div_pos ha q.a_pos) := by
-      ext b; rw [sl2HardyInnerIntegral_def, sl2HardyInnerIntegral_def]; congr 1; ext θ
-      have hmul : (affToSL2 q)⁻¹ * sl2Iwasawa a b θ ha =
-          sl2Iwasawa (a / q.a) ((b - q.b) / q.a) θ (div_pos ha q.a_pos) := by
-        rw [affToSL2_apply, sl2Iwasawa_apply, sl2Iwasawa_apply, sl2UpperTriangular_inv,
-          ← mul_assoc, sl2UpperTriangular_mul]; congr 2 <;> field_simp [q.a_ne_zero]; ring
-      rw [leftRegularAction_apply, leftRegularAction_apply, hmul]
-    rw [haff, integral_sub_right_eq_self
-      (fun u ↦ sl2HardyInnerIntegral f₁ f₂ (a / q.a) (u / q.a) (div_pos ha q.a_pos)) q.b,
-      Measure.integral_comp_div
-        (fun u ↦ sl2HardyInnerIntegral f₁ f₂ (a / q.a) u (div_pos ha q.a_pos)) q.a,
-      abs_of_pos q.a_pos, real_smul]
-    have h2pi : (2 : ℂ) * (Real.pi : ℂ) ≠ 0 :=
-      mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)
-    have ha0 : (a : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ha.ne'
-    have hqa : (q.a : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr q.a_ne_zero
-    push_cast; field_simp [h2pi, ha0, hqa]
-  have hdiv : Filter.Tendsto (fun a : ℝ ↦ a / q.a)
-      (nhdsWithin 0 (Set.Ioi 0)) (nhdsWithin 0 (Set.Ioi 0)) :=
-    tendsto_nhdsWithin_iff.mpr ⟨by
-      simpa [zero_div] using ((continuous_id.div_const q.a).tendsto (0 : ℝ)).mono_left
-        (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ))),
-      by filter_upwards [self_mem_nhdsWithin] with a ha using div_pos ha q.a_pos⟩
-  refine (hL.comp hdiv).congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with a (ha : 0 < a)
-  dsimp only [Function.comp_def]; have ha' : 0 < a / q.a := div_pos ha q.a_pos
-  simp only [ha, ha', ↓reduceDIte]; exact (hslice a ha).symm
-
-private abbrev L2R := Lp ℂ 2 (volume : Measure ℝ)
-
-private abbrev affPlusVal (f : L2R) (a b : ℝ) (ha : 0 < a) : ℂ :=
-  covariantTransformRep (affineLpRep 2) (cauchyPlusFunctional 2 ENNReal.ofNat_ne_top) f
-    (Aff.mkPair a b ha)
-
-private abbrev affMinusVal (f : L2R) (a b : ℝ) (ha : 0 < a) : ℂ :=
-  covariantTransformRep (affineLpRep 2) (cauchyMinusFunctional 2 ENNReal.ofNat_ne_top) f
-    (Aff.mkPair a b ha)
-
-private abbrev sl2CauchySubT (f : L2R) : SL(2, ℝ) → ℂ :=
-  covariantTransformRep sl2WeightOneRep (sl2CauchyPlusFunctional - sl2CauchyMinusFunctional) f
-
-private lemma sl2WeightOneRep_upperTriangular_inv_eq_affine (f : L2R) (a b : ℝ) (ha : 0 < a) :
-    sl2WeightOneRep (sl2UpperTriangular a b ha)⁻¹ f = affineLpRep 2 (Aff.mkPair a b ha)⁻¹ f := by
-  apply Lp.ext
-  filter_upwards [sl2WeightOneRep_upperTriangular_inv_ae a b ha f,
-    affineLpRep_coeFn 2 (Aff.mkPair a b ha)⁻¹ f] with x hx₁ hx₂
-  rw [hx₁, hx₂, affineActionFn_apply, inv_inv]; simp [Real.sqrt_eq_rpow]
-
-/-- Explicit Iwasawa factorization of the positive weight-1 Cauchy covariant transform:
-`𝒲(F_+) f (a, b, θ) = e^{i θ} * 𝒲_Aff(F_+) f (a, b)`. -/
-theorem covariantTransformRep_sl2CauchyPlus_sl2Iwasawa (f : Lp ℂ 2 (volume : Measure ℝ))
-    (a b θ : ℝ) (ha : 0 < a) :
-    covariantTransformRep sl2WeightOneRep sl2CauchyPlusFunctional f (sl2Iwasawa a b θ ha) =
-      Complex.exp ((θ : ℂ) * Complex.I) * covariantTransformRep (affineLpRep 2)
-        (cauchyPlusFunctional 2 ENNReal.ofNat_ne_top) f (Aff.mkPair a b ha) := by
-  have h1 : covariantTransformRep sl2WeightOneRep sl2CauchyPlusFunctional f (sl2Iwasawa a b θ ha) =
-      sl2CauchyPlusFunctional
-        (sl2WeightOneRep (so2Mat (-θ)) (sl2WeightOneRep (sl2UpperTriangular a b ha)⁻¹ f)) := by
-    rw [covariantTransformRep_apply, sl2Iwasawa_apply, mul_inv_rev, so2Mat_inv, map_mul,
-      mul_apply_eq_comp]
-  rw [h1, sl2CauchyPlusFunctional_so2, sl2WeightOneRep_upperTriangular_inv_eq_affine]
-  have h2 : sl2CauchyPlusFunctional (affineLpRep 2 (Aff.mkPair a b ha)⁻¹ f) =
-      affPlusVal f a b ha := by
-    rw [affPlusVal, covariantTransformRep_apply, sl2CauchyPlusFunctional_apply,
-      cauchyPlusFunctional_apply]
-    exact congrArg _ (integral_congr_ae (Filter.Eventually.of_forall fun _ ↦ by ring))
-  rw [h2]; congr 2; push_cast; ring
-
-/-- Explicit Iwasawa factorization of the negative weight-1 Cauchy covariant transform:
-`𝒲(F_-) f (a, b, θ) = e^{-i θ} * 𝒲_Aff(F_-) f (a, b)`. -/
-theorem covariantTransformRep_sl2CauchyMinus_sl2Iwasawa (f : Lp ℂ 2 (volume : Measure ℝ))
-    (a b θ : ℝ) (ha : 0 < a) :
-    covariantTransformRep sl2WeightOneRep sl2CauchyMinusFunctional f (sl2Iwasawa a b θ ha) =
-      Complex.exp (-(θ : ℂ) * Complex.I) * covariantTransformRep (affineLpRep 2)
-        (cauchyMinusFunctional 2 ENNReal.ofNat_ne_top) f (Aff.mkPair a b ha) := by
-  have h1 : covariantTransformRep sl2WeightOneRep sl2CauchyMinusFunctional f (sl2Iwasawa a b θ ha) =
-      sl2CauchyMinusFunctional
-        (sl2WeightOneRep (so2Mat (-θ)) (sl2WeightOneRep (sl2UpperTriangular a b ha)⁻¹ f)) := by
-    rw [covariantTransformRep_apply, sl2Iwasawa_apply, mul_inv_rev, so2Mat_inv, map_mul,
-      mul_apply_eq_comp]
-  rw [h1, sl2CauchyMinusFunctional_so2, sl2WeightOneRep_upperTriangular_inv_eq_affine]
-  have h2 : sl2CauchyMinusFunctional (affineLpRep 2 (Aff.mkPair a b ha)⁻¹ f) =
-      affMinusVal f a b ha := by
-    rw [affMinusVal, covariantTransformRep_apply, sl2CauchyMinusFunctional_apply,
-      cauchyMinusFunctional_apply]
-    exact congrArg _ (integral_congr_ae (Filter.Eventually.of_forall fun _ ↦ by ring))
-  rw [h2]; congr 2; push_cast; ring
-
-private lemma intervalIntegral_exp_two_mul_I :
-    (∫ θ in (-Real.pi)..Real.pi, Complex.exp ((2 : ℂ) * Complex.I * (θ : ℂ))) = 0 := by
-  let F : ℝ → ℂ := fun θ ↦ (2 * Complex.I)⁻¹ * Complex.exp ((2 : ℂ) * Complex.I * (θ : ℂ))
-  have h2I : (2 : ℂ) * Complex.I ≠ 0 := mul_ne_zero two_ne_zero Complex.I_ne_zero
-  have hderiv : ∀ θ ∈ Set.uIcc (-Real.pi) Real.pi,
-      HasDerivAt F (Complex.exp ((2 : ℂ) * Complex.I * (θ : ℂ))) θ := fun θ _ ↦ by
-    have hlin : HasDerivAt (fun t : ℝ ↦ (2 : ℂ) * Complex.I * (t : ℂ)) ((2 : ℂ) * Complex.I) θ := by
-      simpa using (Complex.ofRealCLM.hasDerivAt (x := θ)).const_mul ((2 : ℂ) * Complex.I)
-    exact (hlin.cexp.const_mul (2 * Complex.I)⁻¹).congr_deriv (by field_simp [h2I])
-  have hint := (by fun_prop : Continuous fun θ : ℝ ↦
-    Complex.exp ((2 : ℂ) * Complex.I * (θ : ℂ))).intervalIntegrable (μ := volume) (-Real.pi) Real.pi
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint]; dsimp only [F]
-  have hpos : (2 : ℂ) * Complex.I * (Real.pi : ℂ) = 2 * (Real.pi : ℂ) * Complex.I := by ring
-  have hneg : (2 : ℂ) * Complex.I * ((-Real.pi : ℝ) : ℂ) = -(2 * (Real.pi : ℂ) * Complex.I) := by
-    push_cast; ring
-  rw [hpos, hneg, Complex.exp_neg, Complex.exp_two_pi_mul_I, inv_one, sub_self]
-
-private lemma intervalIntegral_exp_neg_two_mul_I :
-    (∫ θ in (-Real.pi)..Real.pi, Complex.exp (-(2 : ℂ) * Complex.I * (θ : ℂ))) = 0 := by
-  have hcomp := intervalIntegral.integral_comp_neg
-    (fun θ : ℝ ↦ Complex.exp ((2 : ℂ) * Complex.I * (θ : ℂ))) (a := -Real.pi) (b := Real.pi)
-  rw [neg_neg] at hcomp
-  have heq : (fun θ : ℝ ↦ Complex.exp (-(2 : ℂ) * Complex.I * (θ : ℂ))) =
-      fun θ : ℝ ↦ Complex.exp ((2 : ℂ) * Complex.I * ((-θ : ℝ) : ℂ)) := by ext θ; push_cast; ring_nf
-  rw [heq, hcomp, intervalIntegral_exp_two_mul_I]
-
-private lemma intervalIntegral_fourier_pm_one (c₁ d₁ c₂ d₂ : ℂ) :
-    (∫ θ in (-Real.pi)..Real.pi,
-      (Complex.exp ((θ : ℂ) * Complex.I) * c₁ + Complex.exp (-(θ : ℂ) * Complex.I) * d₁) *
-        star (Complex.exp ((θ : ℂ) * Complex.I) * c₂ +
-          Complex.exp (-(θ : ℂ) * Complex.I) * d₂)) =
-      (2 * Real.pi : ℂ) * (c₁ * star c₂ + d₁ * star d₂) := by
-  have hexpand : (fun θ : ℝ ↦
-      (Complex.exp ((θ : ℂ) * Complex.I) * c₁ + Complex.exp (-(θ : ℂ) * Complex.I) * d₁) *
-        star (Complex.exp ((θ : ℂ) * Complex.I) * c₂ +
-          Complex.exp (-(θ : ℂ) * Complex.I) * d₂)) =
-      fun θ : ℝ ↦ (c₁ * star c₂ + d₁ * star d₂) +
-        (c₁ * star d₂ * Complex.exp ((2 : ℂ) * Complex.I * (θ : ℂ)) +
-         d₁ * star c₂ * Complex.exp (-(2 : ℂ) * Complex.I * (θ : ℂ))) := funext fun θ ↦ by
-    have hcp : star (Complex.exp ((θ : ℂ) * Complex.I)) = Complex.exp (-(θ : ℂ) * Complex.I) := by
-      rw [Complex.star_def, ← Complex.exp_conj]; congr 1; simp
-    have hcm : star (Complex.exp (-(θ : ℂ) * Complex.I)) = Complex.exp ((θ : ℂ) * Complex.I) := by
-      rw [Complex.star_def, ← Complex.exp_conj]; congr 1; simp
-    have hpm : Complex.exp ((θ : ℂ) * Complex.I) * Complex.exp (-(θ : ℂ) * Complex.I) = 1 := by
-      rw [← Complex.exp_add]; ring_nf; exact Complex.exp_zero
-    have hpp : Complex.exp ((θ : ℂ) * Complex.I) * Complex.exp ((θ : ℂ) * Complex.I) =
-        Complex.exp ((2 : ℂ) * Complex.I * (θ : ℂ)) := by rw [← Complex.exp_add]; congr 1; ring
-    have hmm : Complex.exp (-(θ : ℂ) * Complex.I) * Complex.exp (-(θ : ℂ) * Complex.I) =
-        Complex.exp (-(2 : ℂ) * Complex.I * (θ : ℂ)) := by rw [← Complex.exp_add]; congr 1; ring
-    rw [star_add, star_mul, star_mul, hcp, hcm]
-    linear_combination
-      (c₁ * star c₂ + d₁ * star d₂) * hpm + c₁ * star d₂ * hpp + d₁ * star c₂ * hmm
-  have hint_p := (by fun_prop : Continuous fun θ : ℝ ↦
-    c₁ * star d₂ * Complex.exp ((2 : ℂ) * Complex.I * (θ : ℂ))).intervalIntegrable
-      (μ := volume) (-Real.pi) Real.pi
-  have hint_m := (by fun_prop : Continuous fun θ : ℝ ↦
-    d₁ * star c₂ * Complex.exp (-(2 : ℂ) * Complex.I * (θ : ℂ))).intervalIntegrable
-      (μ := volume) (-Real.pi) Real.pi
-  rw [hexpand, intervalIntegral.integral_add intervalIntegrable_const (hint_p.add hint_m),
-    intervalIntegral.integral_add hint_p hint_m, intervalIntegral.integral_const,
-    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-    intervalIntegral_exp_two_mul_I, intervalIntegral_exp_neg_two_mul_I, real_smul]
-  push_cast; ring
-
-private abbrev sl2CauchyComb (α β : ℂ) (w : L2R) : ℂ :=
-  α * sl2CauchyPlusFunctional w + β * sl2CauchyMinusFunctional w
-
-private lemma coe_sl2CauchyPlus : ⇑sl2CauchyPlusFunctional = sl2CauchyComb 1 0 :=
-  funext fun _ ↦ by simp [sl2CauchyComb]
-
-private lemma coe_sl2CauchyMinus : ⇑sl2CauchyMinusFunctional = sl2CauchyComb 0 1 :=
-  funext fun _ ↦ by simp [sl2CauchyComb]
-
-private lemma coe_sl2CauchySub :
-    (⇑sl2CauchyPlusFunctional - ⇑sl2CauchyMinusFunctional) = sl2CauchyComb 1 (-1) :=
-  funext fun _ ↦ by simp [sl2CauchyComb, sub_eq_add_neg]
-
-private lemma coe_sl2CauchyAdd :
-    (⇑sl2CauchyPlusFunctional + ⇑sl2CauchyMinusFunctional) = sl2CauchyComb 1 1 :=
-  funext fun _ ↦ by simp [sl2CauchyComb]
-
-private lemma covariantTransformRep_sl2CauchyComb_sl2Iwasawa (α β : ℂ) (f : L2R) (a b θ : ℝ)
-    (ha : 0 < a) :
-    covariantTransformRep sl2WeightOneRep (sl2CauchyComb α β) f (sl2Iwasawa a b θ ha) =
-      Complex.exp ((θ : ℂ) * Complex.I) * (α * affPlusVal f a b ha) +
-        Complex.exp (-(θ : ℂ) * Complex.I) * (β * affMinusVal f a b ha) := by
-  change α * covariantTransformRep sl2WeightOneRep sl2CauchyPlusFunctional f (sl2Iwasawa a b θ ha) +
-    β * covariantTransformRep sl2WeightOneRep sl2CauchyMinusFunctional f (sl2Iwasawa a b θ ha) = _
-  rw [covariantTransformRep_sl2CauchyPlus_sl2Iwasawa,
-    covariantTransformRep_sl2CauchyMinus_sl2Iwasawa]; ring
-
-private lemma sl2HardyInnerIntegral_comb (α₁ β₁ α₂ β₂ : ℂ) (f₁ f₂ : L2R) (a b : ℝ) (ha : 0 < a) :
-    sl2HardyInnerIntegral
-      (covariantTransformRep sl2WeightOneRep (sl2CauchyComb α₁ β₁) f₁)
-      (covariantTransformRep sl2WeightOneRep (sl2CauchyComb α₂ β₂) f₂) a b ha =
-      (2 * Real.pi : ℂ) *
-        ((α₁ * affPlusVal f₁ a b ha) * star (α₂ * affPlusVal f₂ a b ha) +
-         (β₁ * affMinusVal f₁ a b ha) * star (β₂ * affMinusVal f₂ a b ha)) := by
-  rw [sl2HardyInnerIntegral_def, ← intervalIntegral_fourier_pm_one
-    (α₁ * affPlusVal f₁ a b ha) (β₁ * affMinusVal f₁ a b ha)
-    (α₂ * affPlusVal f₂ a b ha) (β₂ * affMinusVal f₂ a b ha)]
-  congr 1; ext θ
-  rw [covariantTransformRep_sl2CauchyComb_sl2Iwasawa,
-    covariantTransformRep_sl2CauchyComb_sl2Iwasawa]
-
-private lemma sl2HardySlice_comb (α₁ β₁ α₂ β₂ : ℂ) (f₁ f₂ : L2R) {a : ℝ} (ha : 0 < a) :
-    ((2 * Real.pi * a)⁻¹ : ℂ) *
-      sl2HardySliceIntegral
-        (covariantTransformRep sl2WeightOneRep (sl2CauchyComb α₁ β₁) f₁)
-        (covariantTransformRep sl2WeightOneRep (sl2CauchyComb α₂ β₂) f₂) a ha =
-    ∫ b : ℝ, (a : ℂ)⁻¹ *
-      ((α₁ * affPlusVal f₁ a b ha) * star (α₂ * affPlusVal f₂ a b ha) +
-       (β₁ * affMinusVal f₁ a b ha) * star (β₂ * affMinusVal f₂ a b ha)) := by
-  have h2pi : (2 : ℂ) * (Real.pi : ℂ) ≠ 0 :=
-    mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)
-  have ha0 : (a : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ha.ne'
-  rw [sl2HardySliceIntegral_def,
-    funext fun b ↦ sl2HardyInnerIntegral_comb α₁ β₁ α₂ β₂ f₁ f₂ a b ha,
-    integral_const_mul, integral_const_mul]; field_simp [h2pi, ha0]
-
-/-- Fiberwise `SO(2)` orthogonality of the positive and negative weight-1 Cauchy transforms on
-every `(a, b)` fiber. -/
-theorem sl2HardyInnerIntegral_cauchyPlus_cauchyMinus
-    (f₁ f₂ : Lp ℂ 2 (volume : Measure ℝ)) (a b : ℝ) (ha : 0 < a) :
-    sl2HardyInnerIntegral
-      (covariantTransformRep sl2WeightOneRep sl2CauchyPlusFunctional f₁)
-      (covariantTransformRep sl2WeightOneRep sl2CauchyMinusFunctional f₂) a b ha = 0 := by
-  rw [coe_sl2CauchyPlus, coe_sl2CauchyMinus, sl2HardyInnerIntegral_comb]; simp
-
-/-- Angular integral decoupling for `𝒲(F_+ - F_-)`: cross terms vanish identically over
-`θ ∈ (-π, π]`. -/
-theorem sl2HardyInnerIntegral_cauchySub
-    (f₁ f₂ : Lp ℂ 2 (volume : Measure ℝ)) (a b : ℝ) (ha : 0 < a) :
-    sl2HardyInnerIntegral
-      (covariantTransformRep sl2WeightOneRep
-        (sl2CauchyPlusFunctional - sl2CauchyMinusFunctional) f₁)
-      (covariantTransformRep sl2WeightOneRep
-        (sl2CauchyPlusFunctional - sl2CauchyMinusFunctional) f₂) a b ha =
-      (2 * Real.pi : ℂ) *
-        (covariantTransformRep (affineLpRep 2)
-            (cauchyPlusFunctional 2 ENNReal.ofNat_ne_top) f₁ (Aff.mkPair a b ha) *
-          star (covariantTransformRep (affineLpRep 2)
-            (cauchyPlusFunctional 2 ENNReal.ofNat_ne_top) f₂ (Aff.mkPair a b ha)) +
-         covariantTransformRep (affineLpRep 2)
-            (cauchyMinusFunctional 2 ENNReal.ofNat_ne_top) f₁ (Aff.mkPair a b ha) *
-          star (covariantTransformRep (affineLpRep 2)
-            (cauchyMinusFunctional 2 ENNReal.ofNat_ne_top) f₂ (Aff.mkPair a b ha))) := by
-  rw [coe_sl2CauchySub, sl2HardyInnerIntegral_comb]; simp [affPlusVal, affMinusVal]
-
-private lemma cauchyJumpSliceFn_hardyPlusProj_eq (f : L2R) {a : ℝ} (ha : 0 < a) (b : ℝ) :
-    cauchyJumpSliceFn (hardyPlusProj f) ha b =
-      ((a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) * affPlusVal f a b ha := by
-  rw [cauchyJumpSliceFn_def, covariantTransformRep_cauchyPlus_hardyPlusProj]
-  have hzero : affMinusVal (hardyPlusProj f) a b ha = 0 := by
-    rw [affMinusVal, covariantTransformRep_apply, affineLpRep_comm_hardyPlusProj,
-      cauchyMinusFunctional_hardyPlusProj]
-  rw [affMinusVal] at hzero; rw [hzero, sub_zero]
-
-private lemma cauchyJumpSliceFn_hardyMinusProj_eq (f : L2R) {a : ℝ} (ha : 0 < a) (b : ℝ) :
-    cauchyJumpSliceFn (hardyMinusProj f) ha b =
-      -(((a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) * affMinusVal f a b ha) := by
-  rw [cauchyJumpSliceFn_def, covariantTransformRep_cauchyMinus_hardyMinusProj]
-  have hzero : affPlusVal (hardyMinusProj f) a b ha = 0 := by
-    rw [affPlusVal, covariantTransformRep_apply, affineLpRep_comm_hardyMinusProj,
-      cauchyPlusFunctional_hardyMinusProj]
-  rw [affPlusVal] at hzero; rw [hzero, zero_sub, mul_neg]
-
-private lemma rpow_neg_half_mul_conj {a : ℝ} (ha : 0 < a) :
-    ((a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) * star ((a ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) = (a : ℂ)⁻¹ := by
-  have hr : (a ^ (-(1 / 2 : ℝ)) : ℝ) * a ^ (-(1 / 2 : ℝ)) = a⁻¹ := by
-    rw [← Real.rpow_add ha, ← Real.rpow_neg_one a]; congr 1; norm_num
-  rw [Complex.star_def, Complex.conj_ofReal, ← Complex.ofReal_mul, hr, Complex.ofReal_inv]
-
-private lemma plusChannel_integrand_eq_jumpSlice (f₁ f₂ : L2R) {a : ℝ} (ha : 0 < a) (b : ℝ) :
-    (a : ℂ)⁻¹ * (affPlusVal f₁ a b ha * star (affPlusVal f₂ a b ha)) =
-      cauchyJumpSliceFn (hardyPlusProj f₁) ha b *
-        star (cauchyJumpSliceFn (hardyPlusProj f₂) ha b) := by
-  rw [cauchyJumpSliceFn_hardyPlusProj_eq, cauchyJumpSliceFn_hardyPlusProj_eq, star_mul,
-    ← rpow_neg_half_mul_conj ha]; ring
-
-private lemma minusChannel_integrand_eq_jumpSlice (f₁ f₂ : L2R) {a : ℝ} (ha : 0 < a) (b : ℝ) :
-    (a : ℂ)⁻¹ * (affMinusVal f₁ a b ha * star (affMinusVal f₂ a b ha)) =
-      cauchyJumpSliceFn (hardyMinusProj f₁) ha b *
-        star (cauchyJumpSliceFn (hardyMinusProj f₂) ha b) := by
-  rw [cauchyJumpSliceFn_hardyMinusProj_eq, cauchyJumpSliceFn_hardyMinusProj_eq, star_neg,
-    star_mul, neg_mul_neg, ← rpow_neg_half_mul_conj ha]; ring
-
-/-- Positive-channel `SL(2, ℝ)` Hardy resolution on `L²(ℝ)`: the normalized Hardy boundary pairing
-of `𝒲(F_+) f₁` and `𝒲(F_+) f₂` equals `⟪hardyPlusProj f₂, hardyPlusProj f₁⟫_ℂ`. -/
-theorem hasSL2NormalizedHardyPairing_cauchyPlus (f₁ f₂ : Lp ℂ 2 (volume : Measure ℝ)) :
-    HasSL2NormalizedHardyPairing
-      (covariantTransformRep sl2WeightOneRep sl2CauchyPlusFunctional f₁)
-      (covariantTransformRep sl2WeightOneRep sl2CauchyPlusFunctional f₂)
-      ⟪hardyPlusProj f₂, hardyPlusProj f₁⟫_ℂ := by
-  rw [hasSL2NormalizedHardyPairing_iff]
-  have haff := hasAffHardyPairing_poissonIntegral (hardyPlusProj f₁) (hardyPlusProj f₂)
-  rw [hasAffHardyPairing_def] at haff; refine haff.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with a (ha : 0 < a)
-  simp only [ha, ↓reduceDIte]
-  rw [affHardySliceFn_pos _ _ ha, coe_sl2CauchyPlus, sl2HardySlice_comb 1 0 1 0 f₁ f₂ ha]
-  refine integral_congr_ae (Filter.Eventually.of_forall fun b ↦ ?_)
-  simp only [one_mul, zero_mul, star_zero, mul_zero, add_zero, Aff.a_mkPair, Aff.b_mkPair,
-    ← cauchyJumpSliceFn_eq_poissonIntegral (hardyPlusProj f₁) ha b,
-    ← cauchyJumpSliceFn_eq_poissonIntegral (hardyPlusProj f₂) ha b,
-    plusChannel_integrand_eq_jumpSlice f₁ f₂ ha b]
-
-/-- Negative-channel `SL(2, ℝ)` Hardy resolution on `L²(ℝ)`: the normalized Hardy boundary pairing
-of `𝒲(F_-) f₁` and `𝒲(F_-) f₂` equals `⟪hardyMinusProj f₂, hardyMinusProj f₁⟫_ℂ`. -/
-theorem hasSL2NormalizedHardyPairing_cauchyMinus (f₁ f₂ : Lp ℂ 2 (volume : Measure ℝ)) :
-    HasSL2NormalizedHardyPairing
-      (covariantTransformRep sl2WeightOneRep sl2CauchyMinusFunctional f₁)
-      (covariantTransformRep sl2WeightOneRep sl2CauchyMinusFunctional f₂)
-      ⟪hardyMinusProj f₂, hardyMinusProj f₁⟫_ℂ := by
-  rw [hasSL2NormalizedHardyPairing_iff]
-  have haff := hasAffHardyPairing_poissonIntegral (hardyMinusProj f₁) (hardyMinusProj f₂)
-  rw [hasAffHardyPairing_def] at haff; refine haff.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with a (ha : 0 < a)
-  simp only [ha, ↓reduceDIte]
-  rw [affHardySliceFn_pos _ _ ha, coe_sl2CauchyMinus, sl2HardySlice_comb 0 1 0 1 f₁ f₂ ha]
-  refine integral_congr_ae (Filter.Eventually.of_forall fun b ↦ ?_)
-  simp only [one_mul, zero_mul, star_zero, mul_zero, zero_add, Aff.a_mkPair, Aff.b_mkPair,
-    ← cauchyJumpSliceFn_eq_poissonIntegral (hardyMinusProj f₁) ha b,
-    ← cauchyJumpSliceFn_eq_poissonIntegral (hardyMinusProj f₂) ha b,
-    minusChannel_integrand_eq_jumpSlice f₁ f₂ ha b]
-
-/-- Full `L²(ℝ)` resolution of the identity on `SL(2, ℝ)` via the weight-1 Cauchy jump transform
-`𝒲(F_+ - F_-)`: for all `f₁, f₂ ∈ L²(ℝ)`, the normalized `SL(2, ℝ)` Hardy boundary pairing equals
-`⟪f₂, f₁⟫_ℂ`. -/
-theorem hasSL2NormalizedHardyPairing_cauchySub (f₁ f₂ : Lp ℂ 2 (volume : Measure ℝ)) :
-    HasSL2NormalizedHardyPairing
-      (covariantTransformRep sl2WeightOneRep
-        (sl2CauchyPlusFunctional - sl2CauchyMinusFunctional) f₁)
-      (covariantTransformRep sl2WeightOneRep
-        (sl2CauchyPlusFunctional - sl2CauchyMinusFunctional) f₂)
-      ⟪f₂, f₁⟫_ℂ := by
-  have hp := hasSL2NormalizedHardyPairing_iff.mp (hasSL2NormalizedHardyPairing_cauchyPlus f₁ f₂)
-  have hm := hasSL2NormalizedHardyPairing_iff.mp (hasSL2NormalizedHardyPairing_cauchyMinus f₁ f₂)
-  rw [hasSL2NormalizedHardyPairing_iff]
-  have hsum : ⟪f₂, f₁⟫_ℂ =
-      ⟪hardyPlusProj f₂, hardyPlusProj f₁⟫_ℂ + ⟪hardyMinusProj f₂, hardyMinusProj f₁⟫_ℂ := by
-    conv_lhs => rw [← hardyPlusProj_add_hardyMinusProj f₂, ← hardyPlusProj_add_hardyMinusProj f₁]
-    rw [inner_add_left, inner_add_right, inner_add_right, inner_hardyPlusProj_hardyMinusProj,
-      inner_eq_zero_symm.mpr (inner_hardyPlusProj_hardyMinusProj f₁ f₂)]; ring
-  rw [hsum]; refine (hp.add hm).congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with a (ha : 0 < a)
-  simp only [ha, ↓reduceDIte]
-  have hint_p : Integrable (fun b : ℝ ↦ (a : ℂ)⁻¹ *
-      ((1 * affPlusVal f₁ a b ha) * star (1 * affPlusVal f₂ a b ha) +
-       (0 * affMinusVal f₁ a b ha) * star (0 * affMinusVal f₂ a b ha))) volume :=
-    ((memLp_cauchyJumpSliceFn (hardyPlusProj f₁) ha).integrable_mul
-      ((memLp_cauchyJumpSliceFn (hardyPlusProj f₂) ha).star)).congr <|
-      Filter.Eventually.of_forall fun b ↦ by
-        dsimp only [Pi.mul_apply, Pi.star_apply]
-        rw [← plusChannel_integrand_eq_jumpSlice f₁ f₂ ha b]; simp
-  have hint_m : Integrable (fun b : ℝ ↦ (a : ℂ)⁻¹ *
-      ((0 * affPlusVal f₁ a b ha) * star (0 * affPlusVal f₂ a b ha) +
-       (1 * affMinusVal f₁ a b ha) * star (1 * affMinusVal f₂ a b ha))) volume :=
-    ((memLp_cauchyJumpSliceFn (hardyMinusProj f₁) ha).integrable_mul
-      ((memLp_cauchyJumpSliceFn (hardyMinusProj f₂) ha).star)).congr <|
-      Filter.Eventually.of_forall fun b ↦ by
-        dsimp only [Pi.mul_apply, Pi.star_apply]
-        rw [← minusChannel_integrand_eq_jumpSlice f₁ f₂ ha b]; simp
-  rw [coe_sl2CauchySub, coe_sl2CauchyPlus, coe_sl2CauchyMinus,
-    sl2HardySlice_comb 1 0 1 0 f₁ f₂ ha, sl2HardySlice_comb 0 1 0 1 f₁ f₂ ha,
-    sl2HardySlice_comb 1 (-1) 1 (-1) f₁ f₂ ha, ← integral_add hint_p hint_m]
-  exact integral_congr_ae (Filter.Eventually.of_forall fun _ ↦ by simp [mul_add])
-
-/-- Because the `SO(2)` cross terms vanish identically over `θ ∈ (-π, π]`, `𝒲(F_+ + F_-)` also
-yields the exact `L²(ℝ)` resolution of the identity on `SL(2, ℝ)`. -/
-theorem hasSL2NormalizedHardyPairing_cauchyAdd (f₁ f₂ : Lp ℂ 2 (volume : Measure ℝ)) :
-    HasSL2NormalizedHardyPairing
-      (covariantTransformRep sl2WeightOneRep
-        (sl2CauchyPlusFunctional + sl2CauchyMinusFunctional) f₁)
-      (covariantTransformRep sl2WeightOneRep
-        (sl2CauchyPlusFunctional + sl2CauchyMinusFunctional) f₂)
-      ⟪f₂, f₁⟫_ℂ := by
-  refine (hasSL2NormalizedHardyPairing_cauchySub f₁ f₂).congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with a (ha : 0 < a)
-  simp only [ha, ↓reduceDIte]
-  rw [coe_sl2CauchySub, coe_sl2CauchyAdd, sl2HardySlice_comb 1 (-1) 1 (-1) f₁ f₂ ha,
-    sl2HardySlice_comb 1 1 1 1 f₁ f₂ ha]
-  exact integral_congr_ae (Filter.Eventually.of_forall fun _ ↦ by simp)
-
-/-- Conformal `SL(2, ℝ)` Möbius invariance of the normalized Hardy boundary pairing on weight-1
-Cauchy covariant transforms: for every `g : SL(2, ℝ)` (including conformal rotations/inversions
-outside `Aff`) and all `f₁, f₂ ∈ L²(ℝ)`, left-shifting `𝒲(F_+ - F_-) fᵢ` by `g` preserves the
-Hardy boundary pairing `⟪f₂, f₁⟫_ℂ` identically. -/
-theorem hasSL2NormalizedHardyPairing_leftRegular_conformal (g : SL(2, ℝ))
-    (f₁ f₂ : Lp ℂ 2 (volume : Measure ℝ)) :
-    HasSL2NormalizedHardyPairing
-      (leftRegularAction g
-        (covariantTransformRep sl2WeightOneRep
-          (sl2CauchyPlusFunctional - sl2CauchyMinusFunctional) f₁))
-      (leftRegularAction g
-        (covariantTransformRep sl2WeightOneRep
-          (sl2CauchyPlusFunctional - sl2CauchyMinusFunctional) f₂))
-      ⟪f₂, f₁⟫_ℂ := by
-  rw [← covariantTransformRep_intertwines, ← covariantTransformRep_intertwines,
-    ← sl2WeightOneRep_inner g f₂ f₁]
-  exact hasSL2NormalizedHardyPairing_cauchySub (sl2WeightOneRep g f₁) (sl2WeightOneRep g f₂)
-
-/-- Conformal `SL(2, ℝ)`-invariance of `sl2NormalizedHardyPairing` on the covariant transform
-image `Set.range (covariantTransformRep sl2WeightOneRep (F_+ - F_-))`. -/
-theorem isLeftInvariantPairing_sl2NormalizedHardyPairing :
-    IsLeftInvariantPairing
-      (Set.range (covariantTransformRep sl2WeightOneRep
-        (sl2CauchyPlusFunctional - sl2CauchyMinusFunctional)))
-      (Set.range (covariantTransformRep sl2WeightOneRep
-        (sl2CauchyPlusFunctional - sl2CauchyMinusFunctional)))
-      sl2NormalizedHardyPairing := by
-  refine ⟨covariantTransformRep_eq_covariantTransform sl2WeightOneRep _ ▸
-      isLeftInvariantSubset_range_covariantTransform _ _,
-    covariantTransformRep_eq_covariantTransform sl2WeightOneRep _ ▸
-      isLeftInvariantSubset_range_covariantTransform _ _, ?_⟩
-  rintro g _ ⟨f₁, rfl⟩ _ ⟨f₂, rfl⟩
-  have h1 :=
-    (hasSL2NormalizedHardyPairing_leftRegular_conformal g f₁ f₂).sl2NormalizedHardyPairing_eq
-  exact h1.trans (hasSL2NormalizedHardyPairing_cauchySub f₁ f₂).sl2NormalizedHardyPairing_eq.symm
-
-/-- Weak inverse covariant transform characterization and uniqueness on `L²(ℝ)`: `m = f` is the
-unique vector in `L²(ℝ)` satisfying `HasSL2NormalizedHardyPairing (𝒲 f) (𝒲 h) ⟪h, m⟫_ℂ` for all
-`h ∈ L²(ℝ)`. -/
-theorem sl2WeakInverse_eq_iff (f m : Lp ℂ 2 (volume : Measure ℝ)) :
-    (∀ h : Lp ℂ 2 (volume : Measure ℝ),
-      HasSL2NormalizedHardyPairing
-        (covariantTransformRep sl2WeightOneRep
-          (sl2CauchyPlusFunctional - sl2CauchyMinusFunctional) f)
-        (covariantTransformRep sl2WeightOneRep
-          (sl2CauchyPlusFunctional - sl2CauchyMinusFunctional) h)
-        ⟪h, m⟫_ℂ) ↔ m = f :=
-  ⟨fun hm ↦ ext_inner_left ℂ fun h ↦ (hm h).unique (hasSL2NormalizedHardyPairing_cauchySub f h),
-   fun hm h ↦ hm ▸ hasSL2NormalizedHardyPairing_cauchySub f h⟩
-
-/-- Existence and uniqueness of the weak inverse covariant transform vector reconstructing `f`
-from `𝒲(F_+ - F_-) f` via `HasSL2NormalizedHardyPairing`. -/
-theorem existsUnique_sl2WeakInverse (f : Lp ℂ 2 (volume : Measure ℝ)) :
-    ∃! m : Lp ℂ 2 (volume : Measure ℝ),
-      ∀ h : Lp ℂ 2 (volume : Measure ℝ),
-        HasSL2NormalizedHardyPairing
-          (covariantTransformRep sl2WeightOneRep
-            (sl2CauchyPlusFunctional - sl2CauchyMinusFunctional) f)
-          (covariantTransformRep sl2WeightOneRep
-            (sl2CauchyPlusFunctional - sl2CauchyMinusFunctional) h)
-          ⟪h, m⟫_ℂ :=
-  ⟨f, fun h ↦ hasSL2NormalizedHardyPairing_cauchySub f h,
-   fun m hm ↦ (sl2WeakInverse_eq_iff f m).mp hm⟩
-
-/-- Weak inverse covariant transform operator `ℳ : (SL(2, ℝ) → ℂ) → L²(ℝ)` defined by the
-normalized `SL(2, ℝ)` Hardy boundary pairing against coherent Cauchy states `𝒲(F_+ - F_-) h`. -/
-def sl2WeakInverseCovariantTransform (Φ : SL(2, ℝ) → ℂ) : Lp ℂ 2 (volume : Measure ℝ) :=
-  @dite _ (∃ m : Lp ℂ 2 (volume : Measure ℝ),
-      ∀ u : Lp ℂ 2 (volume : Measure ℝ),
-        HasSL2NormalizedHardyPairing Φ
-          (covariantTransformRep sl2WeightOneRep
-            (sl2CauchyPlusFunctional - sl2CauchyMinusFunctional) u)
-          ⟪u, m⟫_ℂ)
-    (Classical.propDecidable _) (fun h ↦ h.choose) (fun _ ↦ 0)
-
-/-- Exact left-inverse reconstruction `ℳ (𝒲(F_+ - F_-) f) = f` for every `f ∈ L²(ℝ)`. -/
-theorem sl2WeakInverseCovariantTransform_covariantTransform (f : Lp ℂ 2 (volume : Measure ℝ)) :
-    sl2WeakInverseCovariantTransform
-      (covariantTransformRep sl2WeightOneRep
-        (sl2CauchyPlusFunctional - sl2CauchyMinusFunctional) f) = f := by
-  classical
-  have hex : ∃ m : L2R, ∀ u : L2R,
-      HasSL2NormalizedHardyPairing (sl2CauchySubT f) (sl2CauchySubT u) ⟪u, m⟫_ℂ :=
-    ⟨f, fun u ↦ hasSL2NormalizedHardyPairing_cauchySub f u⟩
-  have hdef : sl2WeakInverseCovariantTransform (sl2CauchySubT f) = hex.choose := by
-    rw [sl2WeakInverseCovariantTransform]; simp only [sl2CauchySubT, L2R, hex, ↓reduceDIte]
-  exact hdef.trans ((sl2WeakInverse_eq_iff f hex.choose).mp hex.choose_spec)
-
-/-- Conformal `SL(2, ℝ)` intertwining of `sl2WeakInverseCovariantTransform`: for every
-`g : SL(2, ℝ)` and `Φ` in the Cauchy covariant transform space,
-`ℳ (Λ(g) Φ) = sl2WeightOneRep g (ℳ Φ)`. -/
-theorem sl2WeakInverseCovariantTransform_intertwines (g : SL(2, ℝ)) {Φ : SL(2, ℝ) → ℂ}
-    (hΦ : Φ ∈ Set.range (covariantTransformRep sl2WeightOneRep
-      (sl2CauchyPlusFunctional - sl2CauchyMinusFunctional))) :
-    sl2WeakInverseCovariantTransform (leftRegularAction g Φ) =
-      sl2WeightOneRep g (sl2WeakInverseCovariantTransform Φ) := by
-  rcases hΦ with ⟨f, rfl⟩
-  have hinter : leftRegularAction g (sl2CauchySubT f) = sl2CauchySubT (sl2WeightOneRep g f) :=
-    (covariantTransformRep_intertwines _ _ g f).symm
-  change sl2WeakInverseCovariantTransform (leftRegularAction g (sl2CauchySubT f)) =
-    sl2WeightOneRep g (sl2WeakInverseCovariantTransform (sl2CauchySubT f))
-  rw [hinter]
-  exact (sl2WeakInverseCovariantTransform_covariantTransform (sl2WeightOneRep g f)).trans
-    (congrArg (sl2WeightOneRep g) (sl2WeakInverseCovariantTransform_covariantTransform f).symm)
-
-end SL2HardyPairing
+end DistributionalWitnesses
 
 end Papers.arxiv_1011_3947

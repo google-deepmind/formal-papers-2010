@@ -24,7 +24,7 @@ import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 
 This module formalizes the half-plane Hardy-space mapping properties (`1 < p < ∞`), the `ℂ²` pair
 fiducial functional `(F_+, F_-)`, and the `Lᵖ` / `L²` Sokhotski–Plemelj boundary jump limits from
-Example 7 (`ex:ax+b`, lines 260–287, eq. (7)) of Vladimir V. Kisil, *Covariant Transform*
+Example 7 (`covariant-transfrom.tex:260-287`, Eq. (7)) of Vladimir V. Kisil, *Covariant Transform*
 (`arXiv:1011.3947v2`):
 
 * Upper and lower half-plane Hardy predicates `IsUpperHalfPlaneHardy p` and
@@ -313,7 +313,7 @@ private lemma coeFn_fourierMultiplierCLM_real_l1 {m : ℝ → ℝ}
     rw [Real.fourierInv_eq']
     refine integral_congr_ae ?_
     filter_upwards [hw₂.coeFn_toLp] with ξ hξ
-    have hstℝ : (starRingEnd ℝ) ξ = ξ := rfl
+    have hstℝ : (starRingEnd ℝ) ξ = ξ := by rfl
     rw [hξ, RCLike.inner_apply, RCLike.inner_apply, hstℝ, smul_eq_mul]
     dsimp only [w, h, mC]
     rw [show -2 * (Real.pi : ℂ) * I * b * ξ = -(((2 * Real.pi * (b * ξ) : ℝ) : ℂ) * I)
@@ -511,8 +511,9 @@ private lemma norm_toLp_top_le_one {g : ℝ → ℂ} (hg : MemLp g ∞ (volume :
     simpa using eLpNormEssSup_le_of_ae_bound (Eventually.of_forall hb)
   simpa using ENNReal.toReal_mono ENNReal.one_ne_top hle
 
-/-- **Example 7 (`eq:jump-rl`, upper Sokhotski–Plemelj `L²(ℝ)` limit)**: as `a → 0⁺`, the upper
-Cauchy slice from `(F_+, F_-)` converges in `L²(ℝ)` to `hardyPlusProj f`. -/
+/-- **Example 7 (Eq. (7), `covariant-transfrom.tex:281-285`, upper Sokhotski–Plemelj `L²(ℝ)`
+limit)**: as `a → 0⁺`, the upper Cauchy slice from `(F_+, F_-)` converges in `L²(ℝ)` to
+`hardyPlusProj f`. -/
 theorem tendsto_cauchyPlusSliceFn_nhdsGT (f : Lp ℂ 2 (volume : Measure ℝ)) :
     Tendsto
       (fun a : ℝ ↦
@@ -564,8 +565,9 @@ theorem tendsto_cauchyPlusSliceFn_nhdsGT (f : Lp ℂ 2 (volume : Measure ℝ)) :
     (EventuallyEq.of_eq (funext fun b ↦ (cauchyPlusSliceFn_eq_cauchyIntegral f hn b).symm)).trans
       (memLp_cauchyPlusSliceFn f hn).coeFn_toLp.symm
 
-/-- **Example 7 (`eq:jump-rl`, lower Sokhotski–Plemelj `L²(ℝ)` limit)**: as `a → 0⁺`, the lower
-Cauchy slice from `(F_+, F_-)` converges in `L²(ℝ)` to `-hardyMinusProj f`. -/
+/-- **Example 7 (Eq. (7), `covariant-transfrom.tex:281-285`, lower Sokhotski–Plemelj `L²(ℝ)`
+limit)**: as `a → 0⁺`, the lower Cauchy slice from `(F_+, F_-)` converges in `L²(ℝ)` to
+`-hardyMinusProj f`. -/
 theorem tendsto_cauchyMinusSliceFn_nhdsGT (f : Lp ℂ 2 (volume : Measure ℝ)) :
     Tendsto
       (fun a : ℝ ↦
@@ -588,8 +590,9 @@ theorem tendsto_cauchyMinusSliceFn_nhdsGT (f : Lp ℂ 2 (volume : Measure ℝ)) 
   simp only [covariantTransformRep_apply, cauchyPairFunctional_apply]
   ring
 
-/-- **Example 7 (`eq:jump-rl`, Sokhotski–Plemelj `L²(ℝ)` jump identity)**: the difference
-`f_+ - f_-` of the boundary limits `hardyPlusProj f` and `-hardyMinusProj f` equals `f`. -/
+/-- **Example 7 (Eq. (7), `covariant-transfrom.tex:281-285`, Sokhotski–Plemelj `L²(ℝ)` jump
+identity)**: the difference `f_+ - f_-` of the boundary limits `hardyPlusProj f` and
+`-hardyMinusProj f` equals `f`. -/
 theorem hardyPlusProj_sub_neg_hardyMinusProj (f : Lp ℂ 2 (volume : Measure ℝ)) :
     hardyPlusProj f - (-hardyMinusProj f) = f := by
   rw [sub_neg_eq_add, hardyPlusProj_add_hardyMinusProj]
@@ -699,6 +702,7 @@ private lemma poissonIntegral_eq_convolution (a : ℝ) (g : ℝ → ℂ) :
     ((fun t : ℝ ↦ (poissonKernel a 0 t : ℂ)) ⋆[ContinuousLinearMap.mul ℂ ℂ, volume] g) =
       poissonIntegral g a := by
   ext b
+  rw [poissonIntegral_def]
   change (∫ t : ℝ, (poissonKernel a 0 t : ℂ) * g (b - t)) =
     ∫ y : ℝ, (poissonKernel a b y : ℂ) * g y
   let h : ℝ → ℂ := fun y ↦ (poissonKernel a b y : ℂ) * g y
@@ -1042,8 +1046,9 @@ theorem tendsto_poissonIntegral_toLp_nhdsGT {p : ℝ≥0∞} [hp1 : Fact (1 ≤ 
       have hK1 : ∫ y : ℝ, (poissonKernel a b y : ℂ) * f₀ b = f₀ b := by
         rw [integral_mul_const, integral_complex_ofReal, integral_poissonKernel ha b, ofReal_one,
           one_mul]
-      have hP_eq : poissonIntegral (f : ℝ → ℂ) a b = ∫ y : ℝ, (poissonKernel a b y : ℂ) * f₀ y :=
-        integral_congr_ae (hf₀_ae.mono fun y hy ↦ by dsimp only; rw [hy])
+      have hP_eq : poissonIntegral (f : ℝ → ℂ) a b = ∫ y : ℝ, (poissonKernel a b y : ℂ) * f₀ y := by
+        rw [poissonIntegral_def]
+        exact integral_congr_ae (hf₀_ae.mono fun y hy ↦ by dsimp only; rw [hy])
       let g₁ : ℝ → ℂ := fun t ↦
         ((Real.pi⁻¹ * a⁻¹ * (1 + (t / a) ^ 2)⁻¹ : ℝ) : ℂ) * (f₀ (t + b) - f₀ b)
       have hadd : ∫ y : ℝ, ((poissonKernel a b y : ℂ) * f₀ y - (poissonKernel a b y : ℂ) * f₀ b) =
@@ -1202,8 +1207,9 @@ theorem tendsto_poissonIntegral_toLp_nhdsGT {p : ℝ≥0∞} [hp1 : Fact (1 ≤ 
   filter_upwards [self_mem_nhdsWithin] with a (ha : 0 < a)
   simpa [ha] using hnorm_le a ha
 
-/-- **Example 7 (`eq:jump-rl`, strong `Lᵖ(ℝ)` boundary jump convergence, `1 ≤ p < ∞`)**: as
-`a → 0⁺`, `a^{-1/p} (𝒲_p(F_+) f (a, ·) - 𝒲_p(F_-) f (a, ·))` converges to `f` in `Lᵖ(ℝ)`. -/
+/-- **Example 7 (Eq. (7), `covariant-transfrom.tex:281-285`, strong `Lᵖ(ℝ)` boundary jump
+convergence, `1 ≤ p < ∞`)**: as `a → 0⁺`, `a^{-1/p} (𝒲_p(F_+) f (a, ·) - 𝒲_p(F_-) f (a, ·))`
+converges to `f` in `Lᵖ(ℝ)`. -/
 theorem tendsto_cauchyJumpSliceLpFn_nhdsGT {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp_top : p ≠ ∞)
     (f : Lp ℂ p (volume : Measure ℝ)) :
     Tendsto

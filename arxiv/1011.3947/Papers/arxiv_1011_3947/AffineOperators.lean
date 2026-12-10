@@ -11,6 +11,7 @@ is implied. See README.md. -/
 
 public import PaperLib.Analysis.HarmonicAnalysis.CalderonZygmund
 public import Papers.arxiv_1011_3947.AffineGroup
+public import Papers.arxiv_1011_3947.Core
 public import TauCeti.Analysis.Fourier.L2Multiplier
 public import TauCeti.MeasureTheory.Integral.MaximalFunction
 
@@ -21,8 +22,8 @@ import TauCeti.Analysis.Fourier.LpSpace
 /-!
 # Littlewood–Paley Projectors, Hardy Maximal Function, and Affine Lie Algebra
 
-This module formalizes Examples 11, 12 (`ex:maximal-function`, eq. (9)), and the Lie algebra /
-derived representation part of Example 25 from Vladimir V. Kisil, *Covariant Transform*
+This module formalizes Examples 11, 12 (Eq. (9), `covariant-transfrom.tex:357-387`), and the Lie
+algebra / derived representation part of Example 25 from Vladimir V. Kisil, *Covariant Transform*
 (`arXiv:1011.3947v2`), using standard Lean axioms only.
 
 ## Main declarations
@@ -57,13 +58,13 @@ derived representation part of Example 25 from Vladimir V. Kisil, *Covariant Tra
   `hilbertTransformLp`, `modulateLp`, `littlewoodPaleyProjLp`, `littlewoodPaleyProjLp_idemp`,
   `continuous_covariantTransformRep_littlewoodPaleyLp`,
   `covariantTransformRep_littlewoodPaleyLp_intertwines`, `affineLpRep_conj_littlewoodPaleyProjLp`.
-* Example 12 (`ex:maximal-function`, lines 358–387, eq. (9)): `hardyMaxFiducial`,
+* Example 12 (Eq. (9), `covariant-transfrom.tex:357-387`): `hardyMaxFiducial`,
   `covariantTransform_hardyMaxFiducial_eq`, `hardyMaximalTransform`, `shiftInvariantNorm`.
 * Example 25 (lines 628–642): `affSubgroupA`, `affSubgroupN`, `leftInvariantDerivA`,
   `leftInvariantDerivN`, `derivedActionA_affineActionFn_one`, `derivedActionN_affineActionFn_one`.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.arxiv_1011_3947
 
@@ -78,7 +79,7 @@ section LittlewoodPaley
 def littlewoodPaleyBand : Set ℝ := Set.Icc (-2 : ℝ) (-1) ∪ Set.Icc (1 : ℝ) 2
 
 theorem littlewoodPaleyBand_def :
-    littlewoodPaleyBand = Set.Icc (-2 : ℝ) (-1) ∪ Set.Icc (1 : ℝ) 2 := rfl
+    littlewoodPaleyBand = Set.Icc (-2 : ℝ) (-1) ∪ Set.Icc (1 : ℝ) 2 := by rfl
 
 @[simp, grind =]
 theorem mem_littlewoodPaleyBand {ξ : ℝ} :
@@ -91,7 +92,7 @@ theorem measurableSet_littlewoodPaleyBand : MeasurableSet littlewoodPaleyBand :=
 def littlewoodPaleyScaledBand (a : ℝ) : Set ℝ := Set.Icc (-2 * a) (-a) ∪ Set.Icc a (2 * a)
 
 theorem littlewoodPaleyScaledBand_def (a : ℝ) :
-    littlewoodPaleyScaledBand a = Set.Icc (-2 * a) (-a) ∪ Set.Icc a (2 * a) := rfl
+    littlewoodPaleyScaledBand a = Set.Icc (-2 * a) (-a) ∪ Set.Icc a (2 * a) := by rfl
 
 @[simp, grind =]
 theorem mem_littlewoodPaleyScaledBand {a ξ : ℝ} :
@@ -115,11 +116,11 @@ noncomputable def littlewoodPaleySymbolFun : ℝ → ℂ :=
   littlewoodPaleyBand.indicator (fun _ ↦ 1)
 
 theorem littlewoodPaleySymbolFun_def :
-    littlewoodPaleySymbolFun = littlewoodPaleyBand.indicator (fun _ ↦ 1) := rfl
+    littlewoodPaleySymbolFun = littlewoodPaleyBand.indicator (fun _ ↦ 1) := by rfl
 
 @[simp, grind =]
 theorem littlewoodPaleySymbolFun_apply (ξ : ℝ) :
-    littlewoodPaleySymbolFun ξ = littlewoodPaleyBand.indicator (fun _ ↦ (1 : ℂ)) ξ := rfl
+    littlewoodPaleySymbolFun ξ = littlewoodPaleyBand.indicator (fun _ ↦ (1 : ℂ)) ξ := by rfl
 
 theorem memLp_littlewoodPaleySymbolFun :
     MemLp littlewoodPaleySymbolFun ∞ (volume : Measure ℝ) :=
@@ -132,7 +133,7 @@ noncomputable def littlewoodPaleySymbol : Lp ℂ ∞ (volume : Measure ℝ) :=
   memLp_littlewoodPaleySymbolFun.toLp littlewoodPaleySymbolFun
 
 theorem littlewoodPaleySymbol_def :
-    littlewoodPaleySymbol = memLp_littlewoodPaleySymbolFun.toLp littlewoodPaleySymbolFun := rfl
+    littlewoodPaleySymbol = memLp_littlewoodPaleySymbolFun.toLp littlewoodPaleySymbolFun := by rfl
 
 /-- The Littlewood–Paley `L²` Fourier projector `P_χ` with symbol `χ = 1_{[-2, -1] ∪ [1, 2]}`. -/
 noncomputable def littlewoodPaleyProj :
@@ -140,7 +141,7 @@ noncomputable def littlewoodPaleyProj :
   Lp.fourierMultiplierCLM ℂ littlewoodPaleySymbol
 
 theorem littlewoodPaleyProj_def :
-    littlewoodPaleyProj = Lp.fourierMultiplierCLM ℂ littlewoodPaleySymbol := rfl
+    littlewoodPaleyProj = Lp.fourierMultiplierCLM ℂ littlewoodPaleySymbol := by rfl
 
 /-- `P_χ` is idempotent: `P_χ ∘ P_χ = P_χ`. -/
 theorem littlewoodPaleyProj_idemp :
@@ -402,7 +403,7 @@ noncomputable def modulateLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (ξ₀ : ℝ) :
 
 theorem modulateLp_def (p : ℝ≥0∞) [Fact (1 ≤ p)] (ξ₀ : ℝ) :
     modulateLp p ξ₀ = (ContinuousLinearMap.lsmul ℂ ℂ : ℂ →L[ℂ] ℂ →L[ℂ] ℂ).holderL volume ∞ p p
-      ((memLp_modulateFun ξ₀).toLp (fun x : ℝ ↦ cexp (2 * Real.pi * I * ξ₀ * x))) := rfl
+      ((memLp_modulateFun ξ₀).toLp (fun x : ℝ ↦ cexp (2 * Real.pi * I * ξ₀ * x))) := by rfl
 
 theorem modulateLp_coeFn (p : ℝ≥0∞) [Fact (1 ≤ p)] (ξ₀ : ℝ) (f : Lp ℂ p (volume : Measure ℝ)) :
     (modulateLp p ξ₀ f : ℝ → ℂ) =ᵐ[volume]
@@ -587,7 +588,7 @@ noncomputable def intervalProjLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp : 1 < p) 
 theorem intervalProjLp_def (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ∞) (α β : ℝ) :
     intervalProjLp p hp hp_top α β = ((2 : ℂ)⁻¹ * I) •
       (modulateLp p α ∘L hilbertTransformLp p hp hp_top ∘L modulateLp p (-α) -
-        modulateLp p β ∘L hilbertTransformLp p hp hp_top ∘L modulateLp p (-β)) := rfl
+        modulateLp p β ∘L hilbertTransformLp p hp hp_top ∘L modulateLp p (-β)) := by rfl
 
 private lemma agreesOnL2InterLp_intervalProjLp (p : ℝ≥0∞) [Fact (1 ≤ p)]
     (hp : 1 < p) (hp_top : p ≠ ∞) (α β : ℝ) :
@@ -608,7 +609,7 @@ noncomputable def littlewoodPaleyProjLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp : 
 
 theorem littlewoodPaleyProjLp_def (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ∞) :
     littlewoodPaleyProjLp p hp hp_top =
-      intervalProjLp p hp hp_top (-2) (-1) + intervalProjLp p hp hp_top 1 2 := rfl
+      intervalProjLp p hp hp_top (-2) (-1) + intervalProjLp p hp hp_top 1 2 := by rfl
 
 /-- On `L²(ℝ) ∩ Lᵖ(ℝ)`, `littlewoodPaleyProjLp p` agrees almost everywhere with the `L²` Fourier
 multiplier `littlewoodPaleyProj`. -/
@@ -751,7 +752,7 @@ noncomputable def hardyMaxFiducial (f : ℝ → ℂ) : ℝ :=
   (2 : ℝ)⁻¹ * ∫ x in (-1 : ℝ)..1, ‖f x‖
 
 theorem hardyMaxFiducial_def (f : ℝ → ℂ) :
-    hardyMaxFiducial f = (2 : ℝ)⁻¹ * ∫ x in (-1 : ℝ)..1, ‖f x‖ := rfl
+    hardyMaxFiducial f = (2 : ℝ)⁻¹ * ∫ x in (-1 : ℝ)..1, ‖f x‖ := by rfl
 
 /-- `hardyMaxFiducial` is positively homogeneous for `t > 0`. -/
 theorem isPositivelyHomogeneous_hardyMaxFiducial :
@@ -810,7 +811,7 @@ noncomputable def hardyMaximalTransform (f : ℝ → ℂ) (b : ℝ) : ℝ≥0∞
 theorem hardyMaximalTransform_def (f : ℝ → ℂ) (b : ℝ) :
     hardyMaximalTransform f b =
       ⨆ (a : ℝ) (_ : 0 < a), (2 * ENNReal.ofReal a)⁻¹ *
-        ∫⁻ x in Set.Ioo (b - a) (b + a), ‖f x‖ₑ := rfl
+        ∫⁻ x in Set.Ioo (b - a) (b + a), ‖f x‖ₑ := by rfl
 
 /-- `hardyMaximalTransform` coincides identically with `TauCeti.maximalFunction volume`. -/
 theorem hardyMaximalTransform_eq_maximalFunction (f : ℝ → ℂ) (b : ℝ) :
@@ -856,7 +857,7 @@ theorem hardyMaximalTransform_affineActionFn (p : ℝ≥0∞) (g : Aff) (f : ℝ
     ((Homeomorph.mulLeft₀ a₀ ha₀.ne').trans (Homeomorph.addRight b₀)).measurableEmbedding
   have hmap : Measure.map (fun x : ℝ ↦ a₀ * x + b₀) (volume : Measure ℝ) =
       ENNReal.ofReal a₀⁻¹ • (volume : Measure ℝ) := by
-    have hcomp : (fun x : ℝ ↦ a₀ * x + b₀) = (· + b₀) ∘ (fun x : ℝ ↦ a₀ * x) := rfl
+    have hcomp : (fun x : ℝ ↦ a₀ * x + b₀) = (· + b₀) ∘ (fun x : ℝ ↦ a₀ * x) := by rfl
     have hsmul : Measure.map (fun x : ℝ ↦ a₀ * x) (volume : Measure ℝ) =
         ENNReal.ofReal a₀⁻¹ • (volume : Measure ℝ) := by
       simpa [smul_eq_mul, abs_of_pos (inv_pos.mpr ha₀)] using
@@ -933,7 +934,7 @@ noncomputable def shiftInvariantNorm (f : ℝ → ℂ) : ℝ≥0∞ :=
 theorem shiftInvariantNorm_def (f : ℝ → ℂ) :
     shiftInvariantNorm f = ⨆ b : ℝ, ENNReal.ofReal
       (covariantTransform (affineFnPerm ∞) hardyMaxFiducial f
-        (Aff.mkPair (1 / 2) b (by norm_num))) := rfl
+        (Aff.mkPair (1 / 2) b (by norm_num))) := by rfl
 
 /-- Explicit unit-interval average formula for `shiftInvariantNorm`. -/
 theorem shiftInvariantNorm_eq_iSup (f : ℝ → ℂ) :
@@ -1065,22 +1066,22 @@ def affSubgroupN : Multiplicative ℝ →* Aff where
   map_mul' s t := by apply Aff.ext_ab <;> simp [add_comm]
 
 theorem affSubgroupA_def (t : Multiplicative ℝ) :
-    affSubgroupA t = ⟨(Real.exp (Multiplicative.toAdd t), 0), Real.exp_pos _⟩ := rfl
+    affSubgroupA t = ⟨(Real.exp (Multiplicative.toAdd t), 0), Real.exp_pos _⟩ := by rfl
 
 theorem affSubgroupN_def (t : Multiplicative ℝ) :
-    affSubgroupN t = ⟨(1, Multiplicative.toAdd t), one_pos⟩ := rfl
+    affSubgroupN t = ⟨(1, Multiplicative.toAdd t), one_pos⟩ := by rfl
 
 @[simp, grind =]
-theorem a_affSubgroupA (t : ℝ) : (affSubgroupA (Multiplicative.ofAdd t)).a = Real.exp t := rfl
+theorem a_affSubgroupA (t : ℝ) : (affSubgroupA (Multiplicative.ofAdd t)).a = Real.exp t := by rfl
 
 @[simp, grind =]
-theorem b_affSubgroupA (t : ℝ) : (affSubgroupA (Multiplicative.ofAdd t)).b = 0 := rfl
+theorem b_affSubgroupA (t : ℝ) : (affSubgroupA (Multiplicative.ofAdd t)).b = 0 := by rfl
 
 @[simp, grind =]
-theorem a_affSubgroupN (t : ℝ) : (affSubgroupN (Multiplicative.ofAdd t)).a = 1 := rfl
+theorem a_affSubgroupN (t : ℝ) : (affSubgroupN (Multiplicative.ofAdd t)).a = 1 := by rfl
 
 @[simp, grind =]
-theorem b_affSubgroupN (t : ℝ) : (affSubgroupN (Multiplicative.ofAdd t)).b = t := rfl
+theorem b_affSubgroupN (t : ℝ) : (affSubgroupN (Multiplicative.ofAdd t)).b = t := by rfl
 
 /-- Left-invariant vector field `L_A` along `affSubgroupA`:
 `(L_A Ψ)(g) = d/dt|_{t=0} Ψ(g * A(t))`. -/
@@ -1094,11 +1095,11 @@ noncomputable def leftInvariantDerivN (Ψ : Aff → ℂ) (g : Aff) : ℂ :=
 
 theorem leftInvariantDerivA_def (Ψ : Aff → ℂ) (g : Aff) :
     leftInvariantDerivA Ψ g = deriv (fun t : ℝ ↦ Ψ (g * affSubgroupA (Multiplicative.ofAdd t))) 0 :=
-  rfl
+  by rfl
 
 theorem leftInvariantDerivN_def (Ψ : Aff → ℂ) (g : Aff) :
     leftInvariantDerivN Ψ g = deriv (fun t : ℝ ↦ Ψ (g * affSubgroupN (Multiplicative.ofAdd t))) 0 :=
-  rfl
+  by rfl
 
 /-- `leftInvariantDerivA` is genuinely left-invariant: `L_A (Λ(g₀) Ψ) = Λ(g₀) (L_A Ψ)`. -/
 theorem leftInvariantDerivA_leftRegularAction (g₀ g : Aff) (Ψ : Aff → ℂ) :

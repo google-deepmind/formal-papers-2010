@@ -20,6 +20,7 @@ public import Papers.arxiv_1011_3947.ContractionModel
 public import Papers.arxiv_1011_3947.HomogeneousPairings
 public import Papers.arxiv_1011_3947.SL2DiscreteSeries
 public import Papers.arxiv_1011_3947.LieAndSL2
+public import Papers.arxiv_1011_3947.SL2HardyPairing
 
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
@@ -31,7 +32,7 @@ import TauCeti.Analysis.Fourier.LpSpace
 
 This module records machine-checked Lean 4 witnesses for typographical and mathematical
 discrepancies in the compiled TeX source `covariant-transfrom.tex`
-(`arXiv:1011.3947v2`), corresponding 1-to-1 with the entries in `Papers/arxiv-1011.3947/README.md`
+(`arXiv:1011.3947v2`), corresponding 1-to-1 with the entries in `README.md`
 (`## Formalization Notes`).
 
 ## Main declarations
@@ -64,7 +65,7 @@ discrepancies in the compiled TeX source `covariant-transfrom.tex`
   for unweighted boundary Hardy pairings (`covariant-transfrom.tex`, lines 870–875, 911–915).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -216,9 +217,7 @@ theorem errata_ex7_poisson_add_vs_sub :
         (gaussianWavelet : ℝ → ℂ) y)) =ᵐ[volume]
         fun y : ℝ ↦ ((y / (y ^ 2 + 1)) * Real.exp (-y ^ 2) : ℝ) := by
       filter_upwards [memLp_gaussianFun.coeFn_toLp] with y hy
-      change (y : ℂ) / (((y ^ 2 + 1 : ℝ) : ℂ)) *
-        (memLp_gaussianFun.toLp (fun x : ℝ ↦ Complex.exp (-(x : ℂ) ^ 2)) : ℝ → ℂ) y = _
-      rw [hy]
+      rw [gaussianWavelet_def, hy]
       have hcexp : Complex.exp (-(y : ℂ) ^ 2) = (Real.exp (-y ^ 2) : ℂ) := by
         push_cast; rfl
       rw [hcexp]
@@ -238,9 +237,7 @@ theorem errata_ex7_poisson_add_vs_sub :
     have hae : (fun y : ℝ ↦ (poissonKernel 1 0 y : ℂ) * (gaussianWavelet : ℝ → ℂ) y) =ᵐ[volume]
         fun y : ℝ ↦ ((poissonKernel 1 0 y * Real.exp (-y ^ 2) : ℝ) : ℂ) := by
       filter_upwards [memLp_gaussianFun.coeFn_toLp] with y hy
-      change (poissonKernel 1 0 y : ℂ) *
-        (memLp_gaussianFun.toLp (fun x : ℝ ↦ Complex.exp (-(x : ℂ) ^ 2)) : ℝ → ℂ) y = _
-      rw [hy]
+      rw [gaussianWavelet_def, hy]
       have hcexp : Complex.exp (-(y : ℂ) ^ 2) = (Real.exp (-y ^ 2) : ℂ) := by
         push_cast; rfl
       rw [hcexp, Complex.ofReal_mul]
@@ -291,12 +288,11 @@ theorem errata_ex8_bergman_nonholomorphic :
     (Lp.memLp w2).star.toLp (star (w2 : UpperHalfPlane → ℂ))
   have hmem : conjW2 ∈ holomorphicBergmanSubspace 2 := by
     rw [htop]; exact Submodule.mem_top
-  rcases hmem with ⟨h, hdiff, hae⟩
+  obtain ⟨h, hdiff, hae⟩ := mem_holomorphicBergmanSubspace_iff.mp hmem
   have hae2 : (fun z : UpperHalfPlane ↦ star (((z : ℂ) + Complex.I)⁻¹ ^ 2)) =ᵐ[bergmanMeasure 2]
       fun z : UpperHalfPlane ↦ h (z : ℂ) := by
     filter_upwards [(Lp.memLp w2).star.coeFn_toLp, sl2LowestWeight_ae 2 le_rfl, hae] with z h1 h2 h3
-    rw [← h3, h1, Pi.star_apply, h2]
-    rfl
+    rw [← h3, h1, Pi.star_apply, h2, sl2LowestWeightFn_apply]
   have hcont_lhs : Continuous (fun z : UpperHalfPlane ↦ star (((z : ℂ) + Complex.I)⁻¹ ^ 2)) := by
     refine continuous_star.comp (Continuous.pow ?_ 2)
     refine Continuous.inv₀ (UpperHalfPlane.continuous_coe.add continuous_const) fun z ↦ ?_
@@ -695,7 +691,7 @@ theorem errata_cor24_linear_vs_conjugated :
       have hfn : ((extChartAt 𝓘(ℝ, ℂ) (1 : ℂˣ)) ∘
           mulInvariantIntegralCurve (I := 𝓘(ℝ, ℂ)) (G := ℂˣ) X₁ 1) =
           fun t : ℝ ↦ (lieOneParamCurve (G := ℂˣ) 𝓘(ℝ, ℂ) X₁ t : ℂ) := by
-        ext t; rfl
+        ext t; rw [Function.comp_apply, lieOneParamCurve_def]; rfl
       rwa [hfn] at hd
     have hinv := hder.inv (by simp)
     have heq : (fun t : ℝ ↦ covariantTransformRep ρ (id : ℂ → ℂ) 1
@@ -822,7 +818,7 @@ theorem errata_ex20_cor26_conjugation_slot :
     rw [Fin.sum_univ_four]; rfl
   have hv0 : ZMod.val (0 : ZMod 4) = 0 := by decide
   have hv1 : ZMod.val (1 : ZMod 4) = 1 := by decide
-  have ha0 : a (Multiplicative.ofAdd 0) = 1 := rfl
+  have ha0 : a (Multiplicative.ofAdd 0) = 1 := by rfl
   have ha1 : a (Multiplicative.ofAdd 1) = Complex.I := by
     change (if (1 : ZMod 4) = 0 then 1 else if (1 : ZMod 4) = 1 then Complex.I else 0) = Complex.I
     have h10 : (1 : ZMod 4) ≠ 0 := by decide
@@ -893,8 +889,8 @@ theorem errata_ex20_cor26_conjugation_slot :
       intro g; ext i; fin_cases i <;> simp [ρ₂, w, smul_eq_mul]
     simp_rw [hr₂w, smul_smul]
     rw [hsum_zmod2, ha0, ha1, ha2, ha3]
-    have hm0 : Multiplicative.toAdd (Multiplicative.ofAdd (0 : ZMod 4)) = 0 := rfl
-    have hm1 : Multiplicative.toAdd (Multiplicative.ofAdd (1 : ZMod 4)) = 1 := rfl
+    have hm0 : Multiplicative.toAdd (Multiplicative.ofAdd (0 : ZMod 4)) = 0 := by rfl
+    have hm1 : Multiplicative.toAdd (Multiplicative.ofAdd (1 : ZMod 4)) = 1 := by rfl
     rw [hm0, hm1, hv0, hv1, pow_zero, pow_one, mul_one, zero_mul, zero_mul, zero_smul, add_zero,
       add_zero, ← add_smul, show (1 : ℂ) + Complex.I * Complex.I = 0 by
         calc (1 : ℂ) + Complex.I * Complex.I = 1 + Complex.I ^ 2 := by ring
@@ -991,7 +987,8 @@ theorem errata_ex7_cauchy_p_eq_one :
   let f : Lp ℂ 1 (volume : Measure ℝ) := hf_mem.toLp fFun
   have hf2 : MemLp fFun 2 volume := by
     have h1 : fFun = fun y : ℝ ↦ (poissonKernel 1 0 y : ℂ) := by
-      ext y; dsimp only [fFun, poissonKernel_def]; push_cast; field_simp [Real.pi_ne_zero]; ring
+      ext y; dsimp only [fFun]; rw [poissonKernel_def]
+      push_cast; field_simp [Real.pi_ne_zero]; ring
     rw [h1]
     exact ContinuousLinearMap.comp_memLp' Complex.ofRealCLM (memLp_poissonKernel one_pos 0)
   have hdecomp : hf2.toLp fFun =
@@ -1237,7 +1234,8 @@ theorem errata_ex11_littlewoodPaley_p_one_inf :
         isOpen_Ioo hcont.continuousOn hG_cont.continuousOn
       filter_upwards [ae_restrict_mem measurableSet_Ioo, ae_restrict_of_ae hae_fourier]
         with ξ hξ hfg
-      have hmem : ξ ∈ littlewoodPaleyBand := Or.inr ⟨hξ.1.le, hξ.2.le⟩
+      have hmem : ξ ∈ littlewoodPaleyBand :=
+        mem_littlewoodPaleyBand.mpr (Or.inr ⟨hξ.1.le, hξ.2.le⟩)
       rw [littlewoodPaleySymbolFun_apply, Set.indicator_of_mem hmem, one_mul] at hfg
       exact hfg
     have hlim_left :
@@ -1439,7 +1437,7 @@ theorem errata_ex25_subgroup_typo_and_pde :
         Complex.I * leftInvariantDerivN
           (covariantTransformRep (affineLpRep 1) (cauchyPlusFunctional 1 ENNReal.one_ne_top) f) g ≠
         0 := by
-  refine ⟨lt_irrefl 0, fun t ↦ Prod.ext rfl rfl, fun f g ↦
+  refine ⟨lt_irrefl 0, fun t ↦ by rw [affSubgroupN_def]; rfl, fun f g ↦
     eigenEquation_covariantTransformRep_cauchyPlus_one f g, ?_⟩
   let fFun : ℝ → ℂ := fun t ↦ ((Real.pi * (t ^ 2 + 1) : ℝ) : ℂ)⁻¹
   have hf_int : Integrable fFun volume := errata_poissonFun_integrable

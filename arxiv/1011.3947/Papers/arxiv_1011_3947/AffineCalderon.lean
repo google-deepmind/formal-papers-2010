@@ -38,12 +38,12 @@ affine (`ax + b`) group `L²(ℝ)` representation `affineLpRep 2` from Vladimir 
 
 ## Source correspondence
 
-* Example 6 (`ex:wavelet`, lines 227–234, eq. (3) `eq:wavelet-transf`) & Example 7 (`ex:ax+b`,
-  lines 265–270): `IsTwoSidedAffAdmissible`, `affineLp_calderon_energy`,
+* Example 6 (Eq. (3), `covariant-transfrom.tex:227-234`) & Example 7
+  (`covariant-transfrom.tex:265-270`): `IsTwoSidedAffAdmissible`, `affineLp_calderon_energy`,
   `affineLp_calderon_energy_posFreq`, `affineLp_orthogonality_isometry`, `shannonAffWavelet`.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.arxiv_1011_3947
 
@@ -87,7 +87,7 @@ theorem isTwoSidedAffAdmissible_def (ψ : Lp ℂ 2 (volume : Measure ℝ)) :
         (∫ ξ in Set.Ioi (0 : ℝ),
           ‖((𝓕 ψ : Lp ℂ 2 (volume : Measure ℝ)) : ℝ → ℂ) ξ‖ ^ 2 / ξ) = c ∧
         (∫ ξ in Set.Iio (0 : ℝ),
-          ‖((𝓕 ψ : Lp ℂ 2 (volume : Measure ℝ)) : ℝ → ℂ) ξ‖ ^ 2 / (-ξ)) = c := rfl
+          ‖((𝓕 ψ : Lp ℂ 2 (volume : Measure ℝ)) : ℝ → ℂ) ξ‖ ^ 2 / (-ξ)) = c := by rfl
 
 @[simp, grind =]
 theorem isTwoSidedAffAdmissible_iff {ψ : Lp ℂ 2 (volume : Measure ℝ)} :

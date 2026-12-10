@@ -7,8 +7,8 @@ This directory contains a complete, `sorry`-free Lean 4 formalization of Vladimi
 012038, DOI `10.1088/1742-6596/284/1/012038`), verified under **standard Lean axioms** (`propext`,
 `Classical.choice`, `Quot.sound`) with zero auxiliary axioms or megatheorems.
 
-All declarations live inside `namespace Papers.arxiv_1011_3947` and are re-exported by the
-umbrella module [`Papers/arxiv_1011_3947.lean`](Papers/arxiv_1011_3947/).
+All declarations live inside `namespace Papers.arxiv_1011_3947` across the leaf modules in
+[`Papers/arxiv_1011_3947/`](Papers/arxiv_1011_3947/).
 
 ## Source & Attribution
 
@@ -22,7 +22,7 @@ umbrella module [`Papers/arxiv_1011_3947.lean`](Papers/arxiv_1011_3947/).
 
 ## Overview & Mathematical Scope
 
-The paper introduces the **covariant transform** $[\mathcal{W} v](g) = F(\rho(g^{-1}) v)$ for a
+The paper introduces the **covariant transform** $[\mathcal{W} v]\,(g) = F(\rho(g^{-1}) v)$ for a
 representation $\rho$ of a group $G$ on a space $V$ and a fiducial operator $F : V \to U$,
 unifying coherent states, continuous wavelet transforms, Cauchy/Poisson and Bergman projections,
 Littlewood–Paley and Hardy–Littlewood maximal operators, planar Radon transforms, Berezin
@@ -54,7 +54,8 @@ proved on canonical `Mathlib`, `TauCeti`, and `PaperLib` carriers under standard
 | [`SL2DiscreteSeries.lean`](Papers/arxiv_1011_3947/SL2DiscreteSeries.lean) | Sec. 2, Ex. 8 (Eq. (8), `SL(2, ℝ)` discrete series on weighted Bergman spaces `B_k(ℍ)`, `k ≥ 2`, Cayley map to `DiskBergmanSpace`, `SO(2)` weight spaces) | `bergmanMeasure`, `BergmanSpace`, `sl2DiscreteSeriesRep`, `bergmanTwoEquivUpperHalfPlaneL2`, `sl2LowestWeight`, `sl2DiscreteFiducial_so2`, `so2WeightSubspace_orthogonal`, `so2WeightSubspace_jump_extract`, `holomorphicBergmanSubrep`, `holomorphicBergmanSubspaceTwoEquiv`, `diskBergmanTwoEquivHolomorphicTwo` |
 | [`SL2PrincipalSeries.lean`](Papers/arxiv_1011_3947/SL2PrincipalSeries.lean) | Sec. 2, Ex. 8 & Sec. 3, Ex. 21 (`SL(2, ℝ)` unitary Möbius principal series, Haar non-square-integrability, weight-1 representation & `SO(2)`-covariant reduction of `F_±` to `Aff`) | `sl2PrincipalSeriesRep`, `sl2WeightOneRep`, `sl2CauchyPlusFunctional_eq_cauchyPlusFunctional`, `isInducedFiducialChar_sl2CauchyPlus`, `covariantTransformRep_sl2CauchyPlus_factors`, `covariantTransformRep_sl2CauchyPlus_eq_affine`, `lintegral_sl2PrincipalSeriesRep_inner_sq_eq_top`, `lintegral_sl2WeightOneRep_hardyCauchyVec_inner_sq_eq_top` |
 | [`SL2ComplementarySeries.lean`](Papers/arxiv_1011_3947/SL2ComplementarySeries.lean) | Sec. 2, Ex. 8 (`SL(2, ℝ)` complementary series `0 < s < 1`, invariant Riesz kernel inner product, covariant transforms, Haar non-square-integrability) | `sl2ComplementaryRep`, `sl2ComplementaryInner`, `sl2ComplementaryInner_invariant`, `sl2ComplementaryInner_testVec_re_pos`, `sl2ComplementaryFiducial`, `covariantTransformRep_sl2Complementary`, `covariantTransformRep_sl2Complementary_intertwines`, `lintegral_sl2Complementary_iwasawa_sq_eq_top` |
-| [`LieAndSL2.lean`](Papers/arxiv_1011_3947/LieAndSL2.lean) | Sec. 3, Cor. 24 & Cor. 26 & Sec. 4, Ex. 32 (Eq. (16), Lie derivatives, Cauchy–Riemann criteria, conformal `SL(2, ℝ)` Hardy resolution & weak inverse) | `leftInvariantLieDeriv`, `leftInvariantLieDeriv_eq_mfderiv`, `leftInvariantLieDeriv_sum_eq_zero_of_derivedOperatorRep`, `leftInvariantLieDeriv_sum_star_eq_zero_of_derivedVectorRep`, `cauchy_riemann_units_complex_witness`, `integral_star_mul_rightRegularAction_eq_zero`, `integral_mul_rightRegularAction_inner_right_eq_zero`, `sl2HardyPairing`, `HasSL2NormalizedHardyPairing`, `hasSL2NormalizedHardyPairing_cauchyPlus`, `hasSL2NormalizedHardyPairing_cauchySub`, `isLeftInvariantPairing_sl2NormalizedHardyPairing`, `sl2WeakInverseCovariantTransform`, `sl2WeakInverseCovariantTransform_covariantTransform`, `sl2WeakInverseCovariantTransform_intertwines` |
+| [`LieAndSL2.lean`](Papers/arxiv_1011_3947/LieAndSL2.lean) | Sec. 3, Cor. 24 & Cor. 26 (Lie derivatives, Cauchy–Riemann criteria, distributional & Bochner-integral mother-wavelet annihilation, integro-differential specializations) | `leftInvariantLieDeriv`, `leftInvariantLieDeriv_eq_mfderiv`, `leftInvariantLieDeriv_sum_eq_zero_of_derivedOperatorRep`, `leftInvariantLieDeriv_sum_star_eq_zero_of_derivedVectorRep`, `cauchy_riemann_units_complex_witness`, `distributional_conj_rightRegularAction_eq_zero_of_dual`, `distributional_rightRegularAction_eq_zero_of_dual`, `distributional_conj_rightRegularAction_eq_zero`, `distributional_rightRegularAction_inner_right_eq_zero`, `leftInvariantLieDeriv_sum_star_eq_zero_of_distributional`, `integral_star_mul_rightRegularAction_eq_zero`, `integral_mul_rightRegularAction_inner_right_eq_zero`, `circle_integroDifferential_witness`, `dirac_dual_motherWavelet_witness` |
+| [`SL2HardyPairing.lean`](Papers/arxiv_1011_3947/SL2HardyPairing.lean) | Sec. 4, Ex. 32 (Eq. (16), `SL(2, ℝ)` Hardy boundary pairing in Iwasawa coordinates, conformal resolution of the identity, weak inverse) | `sl2HardyPairing`, `HasSL2NormalizedHardyPairing`, `hasSL2NormalizedHardyPairing_cauchyPlus`, `hasSL2NormalizedHardyPairing_cauchySub`, `isLeftInvariantPairing_sl2NormalizedHardyPairing`, `sl2WeakInverseCovariantTransform`, `sl2WeakInverseCovariantTransform_covariantTransform`, `sl2WeakInverseCovariantTransform_intertwines` |
 | [`Errata.lean`](Papers/arxiv_1011_3947/Errata.lean) | Machine-checked counterexamples and disambiguations for source preprint discrepancies documented in [Formalization Notes](#formalization-notes) | `errata_ex7_cauchy_dummyVar`, `errata_ex7_poisson_add_vs_sub`, `errata_ex7_cauchy_p_eq_one`, `errata_ex8_bergman_nonholomorphic`, `errata_ex11_littlewoodPaley_p_one_inf`, `errata_ex18_unnormalized_disc_det`, `errata_ex18_characteristic_resolvent_needed`, `errata_prop23_unprimed_shift`, `errata_cor24_linear_vs_conjugated`, `errata_ex20_cor26_conjugation_slot`, `errata_ex25_subgroup_typo_and_pde`, `errata_ex31_hardyPairing_not_dilate_invariant`, `errata_ex32_sl2HardyPairing_not_dilate_invariant` |
 
 ## Formalization Notes
@@ -173,7 +174,7 @@ clarification below is accompanied by a machine-checked Lean 4 witness in
 ### 6. Example 18 (lines 474–485): Normalization of Disk-Automorphism Matrix and Resolvent Factor
 
 - **Source text (`arXiv:1011.3947v2`, lines 474–485)**:
-  $$[\mathcal{W} T](g) = F(g \cdot T) = -e^{i\phi}\Theta_T(z) D_T, \qquad
+  $$[\mathcal{W} T]\,(g) = F(g \cdot T) = -e^{i\phi}\Theta_T(z) D_T, \qquad
   g = \begin{pmatrix} e^{i\phi/2} & 0 \\ 0 & e^{-i\phi/2} \end{pmatrix}
   \begin{pmatrix} 1 & -z \\ -\bar{z} & 1 \end{pmatrix}.$$
 - **Statement note & clarification**: Two small points arise when aligning this formula with the
@@ -199,9 +200,9 @@ clarification below is accompanied by a machine-checked Lean 4 witness in
 ### 7. Proposition 23 (line 600): Unprimed `g⁻¹` vs Primed `g'⁻¹` in the Shifted Fiducial Operator
 
 - **Source text (`arXiv:1011.3947v2`, lines 598–600)**: States that the right shift
-  $[\mathcal{W} f](g g')$ by $g'$ is the covariant transform defined by the fiducial operator
+  $[\mathcal{W} f]\,(g g')$ by $g'$ is the covariant transform defined by the fiducial operator
   $F' = F \circ \rho(g^{-1})$.
-- **Statement note & clarification**: In $[\mathcal{W} f](g g') = F(\rho((g g')^{-1}) f) =
+- **Statement note & clarification**: In $[\mathcal{W} f]\,(g g') = F(\rho((g g')^{-1}) f) =
   (F \circ \rho(g'^{-1}))(\rho(g^{-1}) f)$, the shift element in $F'$ is the primed inverse
   $g'^{-1}$ rather than $g^{-1}$.
 - **Lean formalization & witness**:
@@ -234,7 +235,7 @@ clarification below is accompanied by a machine-checked Lean 4 witness in
 
 ---
 
-### 9. Example 20 (line 531) vs Corollary 26 (lines 658–665): Inner-Product Linearity Slot, `w` vs `w₀`, and Bochner-Integral Specialization
+### 9. Example 20 (line 531) vs Corollary 26 (lines 658–665): Inner-Product Linearity Slot, `w` vs `w₀`, and General Distributional Formulation
 
 - **Source text (`arXiv:1011.3947v2`, line 531 & lines 652–670)**: Example 20 (line 531) pulls a
   scalar out of the second slot of $\langle \cdot, \cdot \rangle$ without conjugation
@@ -251,18 +252,31 @@ clarification below is accompanied by a machine-checked Lean 4 witness in
      $\int_G a(g)\,\rho(g) w_0\,d\mu = 0$, whereas `⟪ρ(g) w₀, f⟫_ℂ` is conjugate-linear in `w₀`
      (matching Corollary 26's convention) and satisfies Corollary 26's conjugated equation
      $\int_G \overline{a(g)}\, R(g) F\,d\mu = 0$.
-  2. **Bochner-integral / Hilbert-space specialization**: Corollary 26 is formalized rigorously for
-     Bochner-integrable scalar weights `a : G → ℂ` (`Integrable (fun g ↦ a g • ρ g w) μ`) and
-     Hilbert-space vectors `w, f : V` over any measured group `(G, μ)` (without requiring
-     unimodularity), rather than for general distributions `a ∈ V` and `w ∈ V'`. The differential
-     case (Corollary 24) is proved separately on smooth `C³` Lie groups via left-invariant Lie
-     derivatives (`leftInvariantLieDeriv_sum_eq_zero_of_derivedOperatorRep` and
-     `leftInvariantLieDeriv_sum_star_eq_zero_of_derivedVectorRep`).
+  2. **General distributional / dual-wavelet formulation and specializations**: Corollary 26 is
+     formalized in full distributional generality on any test submodule `T : Submodule ℂ (G → ℂ)`
+     satisfying the dual-orbit test membership hypothesis: for any linear distribution
+     `a : T →ₗ[ℂ] ℂ` and dual / distributional mother wavelet `w : V → ℂ` (e.g. a functional in
+     `V'`, without requiring a Hilbert-space structure or unimodularity of `G`), weak annihilation
+     `∀ u : V, a (g ↦ w (ρ g⁻¹ u)) = 0` implies both the conjugate-distribution annihilation
+     `conjDistribution a (g ↦ R(g) (dualWaveletTransform ρ w f) h) = 0` and the unconjugated
+     companion `a (g ↦ R(g) (covariantTransform ρ w f) h) = 0`. Specializing `a` recovers both
+     differential operators (Corollary 24 via left-invariant Lie derivatives
+     `leftInvariantLieDeriv_sum_star_eq_zero_of_distributional`) and Bochner-integrable scalar
+     weights (`integral_star_mul_rightRegularAction_eq_zero`,
+     `integral_mul_rightRegularAction_inner_right_eq_zero`), together with explicit
+     integro-differential and Dirac-delta dual-wavelet witnesses
+     (`circle_integroDifferential_witness`, `dirac_dual_motherWavelet_witness`).
 - **Lean formalization & witness**:
   - Positive results: `isInducedFiducialChar_waveletFiducialLeft` in
     [`HomogeneousPairings.lean`](Papers/arxiv_1011_3947/HomogeneousPairings.lean), and
-    `integral_star_mul_rightRegularAction_eq_zero` /
-    `integral_mul_rightRegularAction_inner_right_eq_zero` in [`LieAndSL2.lean`](Papers/arxiv_1011_3947/LieAndSL2.lean).
+    `distributional_conj_rightRegularAction_eq_zero_of_dual`,
+    `distributional_rightRegularAction_eq_zero_of_dual`,
+    `distributional_conj_rightRegularAction_eq_zero`,
+    `leftInvariantLieDeriv_sum_star_eq_zero_of_distributional`,
+    `integral_star_mul_rightRegularAction_eq_zero`,
+    `integral_mul_rightRegularAction_inner_right_eq_zero`,
+    `circle_integroDifferential_witness`, `dirac_dual_motherWavelet_witness` in
+    [`LieAndSL2.lean`](Papers/arxiv_1011_3947/LieAndSL2.lean).
   - Counterexample witness: `errata_ex20_cor26_conjugation_slot` in [`Errata.lean`](Papers/arxiv_1011_3947/Errata.lean)
     verifies both conventions simultaneously on $\mathbb{Z}/4\mathbb{Z}$, showing that each
     annihilates its matching operator while giving the non-zero value $2$ under the opposite
@@ -279,9 +293,9 @@ clarification below is accompanied by a machine-checked Lean 4 witness in
 - **Statement note & clarification**:
   1. In $(a, b) \in \mathrm{Aff}$ with $a > 0$ and group law $(a, b)(a', b') = (a a', a b' + b)$,
      the translation subgroup is $(1, t)$ rather than $(0, t)$ (since $a = 0 \notin \mathbb{R}_+$).
-  2. At $p = 1$, $[\mathcal{W}_1(F_+) f](a, b) = a \cdot \mathcal{C}f(b + i a)$ carries an explicit
+  2. At $p = 1$, $[\mathcal{W}_1(F_+) f]\,(a, b) = a \cdot \mathcal{C}f(b + i a)$ carries an explicit
      factor $a^{1/1} = a$ from Eq. (5). Consequently, the normalized Cauchy integral
-     $a^{-1}[\mathcal{W}_1(F_+) f](a, b)$ is annihilated by $\mathcal{L}_A - i\mathcal{L}_N$,
+     $a^{-1}[\mathcal{W}_1(F_+) f]\,(a, b)$ is annihilated by $\mathcal{L}_A - i\mathcal{L}_N$,
      whereas the raw covariant transform $W = \mathcal{W}_1(F_+) f$ satisfies the eigenvalue
      equation $(\mathcal{L}_A - i\mathcal{L}_N) W = W$.
 - **Lean formalization & witness**:
@@ -317,7 +331,8 @@ clarification below is accompanied by a machine-checked Lean 4 witness in
     [`AffinePDEAndPairing.lean`](Papers/arxiv_1011_3947/AffinePDEAndPairing.lean);
     `isLeftInvariantPairing_sl2NormalizedHardyPairing`,
     `sl2WeakInverseCovariantTransform_covariantTransform`, and
-    `sl2WeakInverseCovariantTransform_intertwines` in [`LieAndSL2.lean`](Papers/arxiv_1011_3947/LieAndSL2.lean).
+    `sl2WeakInverseCovariantTransform_intertwines` in
+    [`SL2HardyPairing.lean`](Papers/arxiv_1011_3947/SL2HardyPairing.lean).
   - Counterexample witnesses: `errata_ex31_hardyPairing_not_dilate_invariant` and
     `errata_ex32_sl2HardyPairing_not_dilate_invariant` in [`Errata.lean`](Papers/arxiv_1011_3947/Errata.lean) demonstrate
     scaling by $a_0 = 2 \neq 1$ for explicit non-zero functions on `Aff` and `SL(2, ℝ)`.

@@ -19,8 +19,8 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 # Affine Hardy Transforms and Poisson Jump Limits
 
 This module formalizes the Cauchy fiducial transforms and Poisson boundary jump limits from
-Example 7 (`ex:ax+b`, lines 254–285, eqs. (6)–(7)) of Vladimir V. Kisil, *Covariant Transform*
-(`arXiv:1011.3947v2`):
+Example 7 (`covariant-transfrom.tex:254-285`, eqs. (6)–(7)) of Vladimir V. Kisil,
+*Covariant Transform* (`arXiv:1011.3947v2`):
 
 * The Cauchy fiducial functionals `F_±(f) = (2π i)⁻¹ ∫_ℝ f(t) / (t ∓ i) dt` on `Lᵖ(ℝ)`
   (`1 ≤ p < ∞`), and their covariant transforms giving upper/lower half-plane Cauchy integrals.
@@ -62,7 +62,7 @@ The Hardy subspace splitting `L²(ℝ) = H²₊ ⊕ H²₋` and irreducibility l
   are formalized below.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.arxiv_1011_3947
 
@@ -76,10 +76,10 @@ section CauchyFunctionals
 /-- The Cauchy kernel `x ↦ (x - z)⁻¹` on `ℝ` for a complex parameter `z`. -/
 noncomputable def cauchyKernel (z : ℂ) (x : ℝ) : ℂ := ((x : ℂ) - z)⁻¹
 
-theorem cauchyKernel_def (z : ℂ) (x : ℝ) : cauchyKernel z x = ((x : ℂ) - z)⁻¹ := rfl
+theorem cauchyKernel_def (z : ℂ) (x : ℝ) : cauchyKernel z x = ((x : ℂ) - z)⁻¹ := by rfl
 
 @[simp, grind =]
-theorem cauchyKernel_apply (z : ℂ) (x : ℝ) : cauchyKernel z x = ((x : ℂ) - z)⁻¹ := rfl
+theorem cauchyKernel_apply (z : ℂ) (x : ℝ) : cauchyKernel z x = ((x : ℂ) - z)⁻¹ := by rfl
 
 theorem cauchyKernel_ne_zero {z : ℂ} (hz : z.im ≠ 0) (x : ℝ) : (x : ℂ) - z ≠ 0 := by
   intro h
@@ -201,12 +201,12 @@ noncomputable def cauchyMinusFunctional (p : ℝ≥0∞) [hp1 : Fact (1 ≤ p)] 
 theorem cauchyPlusFunctional_def (p : ℝ≥0∞) [hp1 : Fact (1 ≤ p)] (hp : p ≠ ∞) :
     cauchyPlusFunctional p hp = @cauchyFunctionalAux p (1 - p⁻¹)⁻¹ hp1
       ⟨(one_lt_conjExp hp).le⟩ (ENNReal.HolderConjugate.inv_one_sub_inv' hp1.out).symm
-      (one_lt_conjExp hp) I (by simp) := rfl
+      (one_lt_conjExp hp) I (by simp) := by rfl
 
 theorem cauchyMinusFunctional_def (p : ℝ≥0∞) [hp1 : Fact (1 ≤ p)] (hp : p ≠ ∞) :
     cauchyMinusFunctional p hp = @cauchyFunctionalAux p (1 - p⁻¹)⁻¹ hp1
       ⟨(one_lt_conjExp hp).le⟩ (ENNReal.HolderConjugate.inv_one_sub_inv' hp1.out).symm
-      (one_lt_conjExp hp) (-I) (by simp) := rfl
+      (one_lt_conjExp hp) (-I) (by simp) := by rfl
 
 @[simp, grind =]
 theorem cauchyPlusFunctional_apply {p : ℝ≥0∞} [hp1 : Fact (1 ≤ p)] (hp : p ≠ ∞)
@@ -232,14 +232,14 @@ noncomputable def cauchyIntegral (z : ℂ) (f : ℝ → ℂ) : ℂ :=
   (2 * Real.pi * I)⁻¹ * ∫ y : ℝ, ((y : ℂ) - z)⁻¹ * f y
 
 theorem cauchyIntegral_def (z : ℂ) (f : ℝ → ℂ) :
-    cauchyIntegral z f = (2 * Real.pi * I)⁻¹ * ∫ y : ℝ, ((y : ℂ) - z)⁻¹ * f y := rfl
+    cauchyIntegral z f = (2 * Real.pi * I)⁻¹ * ∫ y : ℝ, ((y : ℂ) - z)⁻¹ * f y := by rfl
 
 /-- The Poisson kernel `P_a(y - b) = π⁻¹ * a / ((y - b)² + a²)` on `ℝ`. -/
 noncomputable def poissonKernel (a b y : ℝ) : ℝ :=
   Real.pi⁻¹ * (a / ((y - b) ^ 2 + a ^ 2))
 
 theorem poissonKernel_def (a b y : ℝ) :
-    poissonKernel a b y = Real.pi⁻¹ * (a / ((y - b) ^ 2 + a ^ 2)) := rfl
+    poissonKernel a b y = Real.pi⁻¹ * (a / ((y - b) ^ 2 + a ^ 2)) := by rfl
 
 theorem poissonKernel_nonneg {a : ℝ} (ha : 0 ≤ a) (b y : ℝ) : 0 ≤ poissonKernel a b y := by
   rw [poissonKernel_def]
@@ -250,7 +250,7 @@ noncomputable def poissonIntegral (f : ℝ → ℂ) (a b : ℝ) : ℂ :=
   ∫ y : ℝ, (poissonKernel a b y : ℂ) * f y
 
 theorem poissonIntegral_def (f : ℝ → ℂ) (a b : ℝ) :
-    poissonIntegral f a b = ∫ y : ℝ, (poissonKernel a b y : ℂ) * f y := rfl
+    poissonIntegral f a b = ∫ y : ℝ, (poissonKernel a b y : ℂ) * f y := by rfl
 
 /-- The conjugate Poisson integral `(π i)⁻¹ ∫_ℝ (y - b) / ((y - b)² + a²) f(y) dy`. -/
 noncomputable def conjugatePoissonIntegral (f : ℝ → ℂ) (a b : ℝ) : ℂ :=
@@ -259,7 +259,7 @@ noncomputable def conjugatePoissonIntegral (f : ℝ → ℂ) (a b : ℝ) : ℂ :
 theorem conjugatePoissonIntegral_def (f : ℝ → ℂ) (a b : ℝ) :
     conjugatePoissonIntegral f a b =
       (Real.pi * I)⁻¹ * ∫ y : ℝ, (((y - b : ℝ) : ℂ) / (((y - b) ^ 2 + a ^ 2 : ℝ) : ℂ)) * f y :=
-  rfl
+  by rfl
 
 private lemma integral_cauchyKernel_affineActionFn {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (f : Lp ℂ p (volume : Measure ℝ)) (g : Aff) (ε : ℝ) :
@@ -302,9 +302,9 @@ private lemma integral_cauchyKernel_affineActionFn {p : ℝ≥0∞} [Fact (1 ≤
     rw [hcomp, ← mul_assoc, mul_inv_cancel₀ (ofReal_ne_zero.mpr g.a_ne_zero), one_mul]
   exact hmul ▸ congrArg ((g.a : ℂ) * ·) hadd
 
-/-- **Example 7 (`eq:cauchy`), upper half-plane**: the covariant transform of `cauchyPlusFunctional`
-under `affineLpRep p` is `a^{1/p}` times the upper half-plane Cauchy integral at
-`z = b + i a = g • i`. -/
+/-- **Example 7 (Eq. (6), `covariant-transfrom.tex:256-259`), upper half-plane**: the covariant
+transform of `cauchyPlusFunctional` under `affineLpRep p` is `a^{1/p}` times the upper half-plane
+Cauchy integral at `z = b + i a = g • i`. -/
 theorem covariantTransformRep_cauchyPlus {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
     (f : Lp ℂ p (volume : Measure ℝ)) (g : Aff) :
     covariantTransformRep (affineLpRep p) (cauchyPlusFunctional p hp) f g =
@@ -317,9 +317,9 @@ theorem covariantTransformRep_cauchyPlus {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp :
   rw [heq]
   ring
 
-/-- **Example 7 (`eq:cauchy`), lower half-plane**: the covariant transform of
-`cauchyMinusFunctional` under `affineLpRep p` is `a^{1/p}` times the lower half-plane Cauchy
-integral at `z̄ = b - i a = star (g • i)`. -/
+/-- **Example 7 (Eq. (6), `covariant-transfrom.tex:256-259`), lower half-plane**: the covariant
+transform of `cauchyMinusFunctional` under `affineLpRep p` is `a^{1/p}` times the lower half-plane
+Cauchy integral at `z̄ = b - i a = star (g • i)`. -/
 theorem covariantTransformRep_cauchyMinus {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
     (f : Lp ℂ p (volume : Measure ℝ)) (g : Aff) :
     covariantTransformRep (affineLpRep p) (cauchyMinusFunctional p hp) f g =
@@ -482,7 +482,7 @@ theorem memLp_poissonKernel {a : ℝ} (ha : 0 < a) (b : ℝ) :
     MemLp (poissonKernel a b) 2 (volume : Measure ℝ) := by
   have hcont : Continuous (poissonKernel a b) := by
     have h1 : poissonKernel a b =
-        fun y : ℝ ↦ Real.pi⁻¹ * (a / ((y - b) ^ 2 + a ^ 2)) := rfl
+        fun y : ℝ ↦ Real.pi⁻¹ * (a / ((y - b) ^ 2 + a ^ 2)) := by rfl
     rw [h1]
     exact continuous_const.mul (continuous_const.div (by fun_prop) fun y ↦ by positivity)
   have hint2 : Integrable (fun y : ℝ ↦ ‖poissonKernel a b y‖ ^ (2 : ℝ)) (volume : Measure ℝ) := by
@@ -534,7 +534,7 @@ theorem tendsto_poissonIntegral_of_continuous_bounded {φ : ℝ → ℂ} (hφc :
       · exact Continuous.aestronglyMeasurable (by
           refine (continuous_ofReal.comp ?_).mul hφc
           have h1 : poissonKernel a b =
-              fun y : ℝ ↦ Real.pi⁻¹ * (a / ((y - b) ^ 2 + a ^ 2)) := rfl
+              fun y : ℝ ↦ Real.pi⁻¹ * (a / ((y - b) ^ 2 + a ^ 2)) := by rfl
           rw [h1]
           exact continuous_const.mul (continuous_const.div (by fun_prop) fun y ↦ by positivity))
       · refine Eventually.of_forall fun y ↦ ?_
@@ -620,7 +620,7 @@ noncomputable def poissonOp (a : ℝ) (f : Lp ℂ 2 (volume : Measure ℝ)) :
 theorem poissonOp_def (a : ℝ) (f : Lp ℂ 2 (volume : Measure ℝ)) :
     poissonOp a f =
       ∫ u : ℝ, (Real.pi⁻¹ * (1 + u ^ 2)⁻¹) • affineLpRep 2 (Aff.mkPair 1 (a * u) one_pos) f :=
-  rfl
+  by rfl
 
 private lemma integrable_poissonOp_integrand (a : ℝ) (f : Lp ℂ 2 (volume : Measure ℝ)) :
     Integrable
@@ -758,7 +758,7 @@ noncomputable def poissonOpCLM (a : ℝ) :
 
 @[simp, grind =]
 theorem poissonOpCLM_apply (a : ℝ) (f : Lp ℂ 2 (volume : Measure ℝ)) :
-    poissonOpCLM a f = poissonOp a f := rfl
+    poissonOpCLM a f = poissonOp a f := by rfl
 
 private lemma poissonKernel_translate_toLp {a : ℝ} (ha : 0 < a) (b : ℝ) :
     affineLpRep 2 (Aff.mkPair 1 b one_pos)
@@ -1070,7 +1070,7 @@ theorem cauchyJumpSliceFn_def (f : Lp ℂ 2 (volume : Measure ℝ)) {a : ℝ} (h
         (covariantTransformRep (affineLpRep 2)
             (cauchyPlusFunctional 2 ENNReal.ofNat_ne_top) f (Aff.mkPair a b ha) -
           covariantTransformRep (affineLpRep 2)
-            (cauchyMinusFunctional 2 ENNReal.ofNat_ne_top) f (Aff.mkPair a b ha)) := rfl
+            (cauchyMinusFunctional 2 ENNReal.ofNat_ne_top) f (Aff.mkPair a b ha)) := by rfl
 
 /-- Pointwise identification `cauchyJumpSliceFn f ha b = poissonIntegral f a b`. -/
 theorem cauchyJumpSliceFn_eq_poissonIntegral (f : Lp ℂ 2 (volume : Measure ℝ)) {a : ℝ}
@@ -1107,8 +1107,9 @@ theorem toLp_cauchyJumpSliceFn_eq_poissonOp (f : Lp ℂ 2 (volume : Measure ℝ)
   apply Lp.ext
   exact (memLp_cauchyJumpSliceFn f ha).coeFn_toLp.trans (cauchyJumpSliceFn_ae_eq_poissonOp f ha)
 
-/-- **Example 7 (`eq:jump-rl`, strong `L²(ℝ)` covariant jump convergence)**: as `a → 0⁺`,
-`a^{-1/2} (𝒲₂(F_+) f (a, ·) - 𝒲₂(F_-) f (a, ·))` converges to `f` in `L²(ℝ)`. -/
+/-- **Example 7 (Eq. (7), `covariant-transfrom.tex:281-285`, strong `L²(ℝ)` covariant jump
+convergence)**: as `a → 0⁺`, `a^{-1/2} (𝒲₂(F_+) f (a, ·) - 𝒲₂(F_-) f (a, ·))` converges to `f`
+in `L²(ℝ)`. -/
 theorem tendsto_cauchyJumpSliceFn_nhdsGT (f : Lp ℂ 2 (volume : Measure ℝ)) :
     Tendsto
       (fun a : ℝ ↦

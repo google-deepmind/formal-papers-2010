@@ -70,13 +70,13 @@ left-invariant pairings).
 
 ## Source correspondence
 
-* Section 1 (`sec:wavelet-transform`): Definition 1 (`eq:coheret-transf-gen`), Remark 2, Theorem 4
-  (`pr:inter1`, `eq:left-reg-repr`), Corollary 5 (`co:pi`), plus inner-product wavelet identities
-  (`ex:wavelet`, `eq:wavelet-transf`) and fiducial operator action (`eq:oper-repres`).
-* Section 3 (`sec:cauchy-transform`): Definition 19, Equation (12) (`eq:induced-covariant`),
-  coset reconstruction on `G ⧸ H`, induced representation space, and Proposition 23.
-* Section 4 (`sec:invar-funct-groups`): left-invariant pairings, Remark 27 (items 1, 2, 4), and
-  Definition 28 (`de:admissible`, `eq:inv-cov-trans`).
+* Section 1 (`covariant-transfrom.tex:111-185`): Definition 1 (Eq. (1)), Remark 2, Theorem 4
+  (Eq. (2)), Corollary 5, plus inner-product wavelet identities (Example 6, Eq. (3)) and fiducial
+  operator action (Example 14, Eq. (10)).
+* Section 3 (`covariant-transfrom.tex:499-605`): Definition 19, Eq. (12), coset reconstruction on
+  `G ⧸ H`, induced representation space, and Proposition 23.
+* Section 4 (`covariant-transfrom.tex:680-737`): left-invariant pairings, Remark 27 (items 1, 2,
+  4), and Definition 28 (Eq. (14)).
 
 ## Formalization notes
 
@@ -88,7 +88,7 @@ left-invariant pairings).
   unprimed formula.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.arxiv_1011_3947
 
@@ -103,7 +103,7 @@ variable {k G V : Type*} [Semiring k] [Group G] [AddCommMonoid V] [Module k V]
 /-- View a `k`-linear group representation `ρ : Representation k G V` as a homomorphism into the
 permutation group `Equiv.Perm V`, forgetting linearity so nonlinear fiducial operators can act on
 the same representation without typeclass diamonds. -/
-def repToPermHom (ρ : Representation k G V) : G →* Equiv.Perm V where
+@[expose] def repToPermHom (ρ : Representation k G V) : G →* Equiv.Perm V where
   toFun g :=
     { toFun := ρ g
       invFun := ρ g⁻¹
@@ -113,15 +113,15 @@ def repToPermHom (ρ : Representation k G V) : G →* Equiv.Perm V where
   map_mul' g₁ g₂ := by ext v; simp
 
 theorem repToPermHom_def (ρ : Representation k G V) (g : G) (v : V) :
-    repToPermHom ρ g v = ρ g v := rfl
+    repToPermHom ρ g v = ρ g v := by rfl
 
 @[simp, grind =]
 theorem repToPermHom_apply (ρ : Representation k G V) (g : G) (v : V) :
-    repToPermHom ρ g v = ρ g v := rfl
+    repToPermHom ρ g v = ρ g v := by rfl
 
 @[simp, grind =]
 theorem repToPermHom_symm_apply (ρ : Representation k G V) (g : G) (v : V) :
-    (repToPermHom ρ g).symm v = ρ g⁻¹ v := rfl
+    (repToPermHom ρ g).symm v = ρ g⁻¹ v := by rfl
 
 end ActionBridges
 
@@ -132,7 +132,7 @@ variable {H M : Type*} [Group H] [Monoid M]
 /-- Convert a monoid homomorphism `χ : H →* M` from a group `H` into a monoid `M` acting on `U`
 into a group homomorphism `H →* Equiv.Perm U` via scalar multiplication `u ↦ χ h • u` with inverse
 `u ↦ χ h⁻¹ • u`. Note that `M` need not be a group (for instance `M = ℂ` under multiplication). -/
-def charToPermHom (U : Type*) [MulAction M U] (χ : H →* M) : H →* Equiv.Perm U where
+@[expose] def charToPermHom (U : Type*) [MulAction M U] (χ : H →* M) : H →* Equiv.Perm U where
   toFun h :=
     { toFun u := χ h • u
       invFun u := χ h⁻¹ • u
@@ -142,15 +142,15 @@ def charToPermHom (U : Type*) [MulAction M U] (χ : H →* M) : H →* Equiv.Per
   map_mul' h₁ h₂ := by ext u; simp [mul_smul]
 
 theorem charToPermHom_def (U : Type*) [MulAction M U] (χ : H →* M) (h : H) (u : U) :
-    charToPermHom U χ h u = χ h • u := rfl
+    charToPermHom U χ h u = χ h • u := by rfl
 
 @[simp, grind =]
 theorem charToPermHom_apply (U : Type*) [MulAction M U] (χ : H →* M) (h : H) (u : U) :
-    charToPermHom U χ h u = χ h • u := rfl
+    charToPermHom U χ h u = χ h • u := by rfl
 
 @[simp, grind =]
 theorem charToPermHom_symm_apply (U : Type*) [MulAction M U] (χ : H →* M) (h : H) (u : U) :
-    (charToPermHom U χ h).symm u = χ h⁻¹ • u := rfl
+    (charToPermHom U χ h).symm u = χ h⁻¹ • u := by rfl
 
 end CharacterBridge
 
@@ -162,15 +162,15 @@ variable {G U : Type*} [Group G]
 
 /-- The left regular shift action `Λ(g)` on `U`-valued functions on `G`, mapping `f` to
 `h ↦ f (g⁻¹ * h)`. -/
-def leftRegularAction (g : G) (f : G → U) : G → U :=
+@[expose] def leftRegularAction (g : G) (f : G → U) : G → U :=
   fun h ↦ f (g⁻¹ * h)
 
 theorem leftRegularAction_def (g : G) (f : G → U) :
-    leftRegularAction g f = fun h ↦ f (g⁻¹ * h) := rfl
+    leftRegularAction g f = fun h ↦ f (g⁻¹ * h) := by rfl
 
 @[simp, grind =]
 theorem leftRegularAction_apply (g : G) (f : G → U) (h : G) :
-    leftRegularAction g f h = f (g⁻¹ * h) := rfl
+    leftRegularAction g f h = f (g⁻¹ * h) := by rfl
 
 @[simp, grind =]
 theorem leftRegularAction_one (f : G → U) :
@@ -194,7 +194,7 @@ theorem leftRegularAction_self_inv (g : G) (f : G → U) :
 
 variable (G U) in
 /-- The left regular action bundled as a homomorphism `G →* Equiv.Perm (G → U)`. -/
-def leftRegularPermHom : G →* Equiv.Perm (G → U) where
+@[expose] def leftRegularPermHom : G →* Equiv.Perm (G → U) where
   toFun g :=
     { toFun := leftRegularAction g
       invFun := leftRegularAction g⁻¹
@@ -205,19 +205,19 @@ def leftRegularPermHom : G →* Equiv.Perm (G → U) where
 
 @[simp, grind =]
 theorem leftRegularPermHom_apply (g : G) (f : G → U) :
-    leftRegularPermHom G U g f = leftRegularAction g f := rfl
+    leftRegularPermHom G U g f = leftRegularAction g f := by rfl
 
 /-- The right regular shift action `R(g)` on `U`-valued functions on `G`, mapping `f` to
 `h ↦ f (h * g)`. -/
-def rightRegularAction (g : G) (f : G → U) : G → U :=
+@[expose] def rightRegularAction (g : G) (f : G → U) : G → U :=
   fun h ↦ f (h * g)
 
 theorem rightRegularAction_def (g : G) (f : G → U) :
-    rightRegularAction g f = fun h ↦ f (h * g) := rfl
+    rightRegularAction g f = fun h ↦ f (h * g) := by rfl
 
 @[simp, grind =]
 theorem rightRegularAction_apply (g : G) (f : G → U) (h : G) :
-    rightRegularAction g f h = f (h * g) := rfl
+    rightRegularAction g f h = f (h * g) := by rfl
 
 @[simp, grind =]
 theorem rightRegularAction_one (f : G → U) :
@@ -241,7 +241,7 @@ theorem rightRegularAction_self_inv (g : G) (f : G → U) :
 
 variable (G U) in
 /-- The right regular action bundled as a homomorphism `G →* Equiv.Perm (G → U)`. -/
-def rightRegularPermHom : G →* Equiv.Perm (G → U) where
+@[expose] def rightRegularPermHom : G →* Equiv.Perm (G → U) where
   toFun g :=
     { toFun := rightRegularAction g
       invFun := rightRegularAction g⁻¹
@@ -252,7 +252,7 @@ def rightRegularPermHom : G →* Equiv.Perm (G → U) where
 
 @[simp, grind =]
 theorem rightRegularPermHom_apply (g : G) (f : G → U) :
-    rightRegularPermHom G U g f = rightRegularAction g f := rfl
+    rightRegularPermHom G U g f = rightRegularAction g f := by rfl
 
 /-- Left and right regular shifts on `G → U` commute for all `g₁, g₂ : G`. -/
 theorem leftRegularAction_rightRegularAction_comm (g₁ g₂ : G) (f : G → U) :
@@ -267,7 +267,7 @@ section RegularRepresentations
 variable (k G U : Type*) [Semiring k] [Group G] [AddCommMonoid U] [Module k U]
 
 /-- The `k`-linear left regular representation `Λ` of `G` on `G → U`. -/
-def leftRegularRep : Representation k G (G → U) where
+@[expose] def leftRegularRep : Representation k G (G → U) where
   toFun g :=
     { toFun := leftRegularAction g
       map_add' f₁ f₂ := by ext h; simp
@@ -276,7 +276,7 @@ def leftRegularRep : Representation k G (G → U) where
   map_mul' g₁ g₂ := by ext f h; simp [mul_assoc]
 
 /-- The `k`-linear right regular representation `R` of `G` on `G → U`. -/
-def rightRegularRep : Representation k G (G → U) where
+@[expose] def rightRegularRep : Representation k G (G → U) where
   toFun g :=
     { toFun := rightRegularAction g
       map_add' f₁ f₂ := by ext h; simp
@@ -287,18 +287,18 @@ def rightRegularRep : Representation k G (G → U) where
 variable {k G U}
 
 theorem leftRegularRep_def (g : G) (f : G → U) :
-    leftRegularRep k G U g f = leftRegularAction g f := rfl
+    leftRegularRep k G U g f = leftRegularAction g f := by rfl
 
 @[simp, grind =]
 theorem leftRegularRep_apply (g : G) (f : G → U) :
-    leftRegularRep k G U g f = leftRegularAction g f := rfl
+    leftRegularRep k G U g f = leftRegularAction g f := by rfl
 
 theorem rightRegularRep_def (g : G) (f : G → U) :
-    rightRegularRep k G U g f = rightRegularAction g f := rfl
+    rightRegularRep k G U g f = rightRegularAction g f := by rfl
 
 @[simp, grind =]
 theorem rightRegularRep_apply (g : G) (f : G → U) :
-    rightRegularRep k G U g f = rightRegularAction g f := rfl
+    rightRegularRep k G U g f = rightRegularAction g f := by rfl
 
 end RegularRepresentations
 
@@ -308,18 +308,18 @@ section CovariantTransform
 
 variable {G V U : Type*} [Group G]
 
-/-- The covariant transform `𝒲` sending `v : V` to the `U`-valued function `g ↦ F (ρ g⁻¹ v)` on `G`,
-for an action `ρ : G →* Equiv.Perm V` and a (not necessarily linear) fiducial operator `F : V → U`.
--/
-def covariantTransform (ρ : G →* Equiv.Perm V) (F : V → U) (v : V) (g : G) : U :=
+/-- **Definition 1** (Eq. (1), `covariant-transfrom.tex:116-128`): the covariant transform `𝒲`
+sending `v : V` to the `U`-valued function `g ↦ F (ρ g⁻¹ v)` on `G`, for an action
+`ρ : G →* Equiv.Perm V` and a (not necessarily linear) fiducial operator `F : V → U`. -/
+@[expose] def covariantTransform (ρ : G →* Equiv.Perm V) (F : V → U) (v : V) (g : G) : U :=
   F (ρ g⁻¹ v)
 
 theorem covariantTransform_def (ρ : G →* Equiv.Perm V) (F : V → U) (v : V) :
-    covariantTransform ρ F v = fun g ↦ F (ρ g⁻¹ v) := rfl
+    covariantTransform ρ F v = fun g ↦ F (ρ g⁻¹ v) := by rfl
 
 @[simp, grind =]
 theorem covariantTransform_apply (ρ : G →* Equiv.Perm V) (F : V → U) (v : V) (g : G) :
-    covariantTransform ρ F v g = F (ρ g⁻¹ v) := rfl
+    covariantTransform ρ F v g = F (ρ g⁻¹ v) := by rfl
 
 /-- Evaluating `covariantTransform ρ F v` at `1 : G` recovers `F v`. -/
 theorem covariantTransform_one (ρ : G →* Equiv.Perm V) (F : V → U) (v : V) :
@@ -334,35 +334,36 @@ variable {k G V U : Type*} [Semiring k] [Group G] [AddCommMonoid V] [Module k V]
 
 /-- The covariant transform `v ↦ (g ↦ F (ρ g⁻¹ v))` for a `k`-linear representation
 `ρ : Representation k G V` and a (not necessarily linear) fiducial operator `F : V → U`. -/
-def covariantTransformRep (ρ : Representation k G V) (F : V → U) (v : V) (g : G) : U :=
+@[expose] def covariantTransformRep (ρ : Representation k G V) (F : V → U) (v : V) (g : G) : U :=
   F (ρ g⁻¹ v)
 
 theorem covariantTransformRep_def (ρ : Representation k G V) (F : V → U) (v : V) :
-    covariantTransformRep ρ F v = fun g ↦ F (ρ g⁻¹ v) := rfl
+    covariantTransformRep ρ F v = fun g ↦ F (ρ g⁻¹ v) := by rfl
 
 @[simp, grind =]
 theorem covariantTransformRep_apply (ρ : Representation k G V) (F : V → U) (v : V) (g : G) :
-    covariantTransformRep ρ F v g = F (ρ g⁻¹ v) := rfl
+    covariantTransformRep ρ F v g = F (ρ g⁻¹ v) := by rfl
 
 /-- `covariantTransformRep` agrees with `covariantTransform` along `repToPermHom ρ`. -/
 theorem covariantTransformRep_eq_covariantTransform (ρ : Representation k G V) (F : V → U) :
-    covariantTransformRep ρ F = covariantTransform (repToPermHom ρ) F := rfl
+    covariantTransformRep ρ F = covariantTransform (repToPermHom ρ) F := by rfl
 
 variable [AddCommMonoid U] [Module k U]
 
 /-- When the fiducial operator `F : V →ₗ[k] U` is `k`-linear, the covariant transform defines a
 `k`-linear map `V →ₗ[k] (G → U)`. -/
-def covariantTransformLinear (ρ : Representation k G V) (F : V →ₗ[k] U) : V →ₗ[k] (G → U) where
+@[expose] def covariantTransformLinear (ρ : Representation k G V) (F : V →ₗ[k] U) :
+    V →ₗ[k] (G → U) where
   toFun v := covariantTransformRep ρ F v
   map_add' v₁ v₂ := by ext g; simp
   map_smul' r v := by ext g; simp
 
 theorem covariantTransformLinear_def (ρ : Representation k G V) (F : V →ₗ[k] U) (v : V) :
-    covariantTransformLinear ρ F v = covariantTransformRep ρ F v := rfl
+    covariantTransformLinear ρ F v = covariantTransformRep ρ F v := by rfl
 
 @[simp, grind =]
 theorem covariantTransformLinear_apply (ρ : Representation k G V) (F : V →ₗ[k] U) (v : V) :
-    covariantTransformLinear ρ F v = covariantTransformRep ρ F v := rfl
+    covariantTransformLinear ρ F v = covariantTransformRep ρ F v := by rfl
 
 end CovariantTransformRep
 
@@ -370,11 +371,11 @@ section PositiveHomogeneity
 
 /-- Positive homogeneity of an operator `F : V → U` with respect to positive real scaling:
 `F (t • v) = t • F v` for every `t > 0` and `v : V`. -/
-def IsPositivelyHomogeneous {V U : Type*} [SMul ℝ V] [SMul ℝ U] (F : V → U) : Prop :=
+@[expose] def IsPositivelyHomogeneous {V U : Type*} [SMul ℝ V] [SMul ℝ U] (F : V → U) : Prop :=
   ∀ ⦃t : ℝ⦄, 0 < t → ∀ v : V, F (t • v) = t • F v
 
 theorem isPositivelyHomogeneous_def {V U : Type*} [SMul ℝ V] [SMul ℝ U] (F : V → U) :
-    IsPositivelyHomogeneous F = (∀ ⦃t : ℝ⦄, 0 < t → ∀ v : V, F (t • v) = t • F v) := rfl
+    IsPositivelyHomogeneous F = (∀ ⦃t : ℝ⦄, 0 < t → ∀ v : V, F (t • v) = t • F v) := by rfl
 
 @[grind =]
 theorem isPositivelyHomogeneous_iff {V U : Type*} [SMul ℝ V] [SMul ℝ U] {F : V → U} :
@@ -440,8 +441,8 @@ section LeftIntertwining
 
 variable {G V U : Type*} [Group G]
 
-/-- The covariant transform intertwines the group action `ρ` on `V` with the left regular shift
-action `leftRegularAction` on `G → U`. -/
+/-- **Theorem 4** (Eq. (2), `covariant-transfrom.tex:151-163`): the covariant transform intertwines
+the group action `ρ` on `V` with the left regular shift action `leftRegularAction` on `G → U`. -/
 theorem covariantTransform_intertwines (ρ : G →* Equiv.Perm V) (F : V → U) (g : G) (v : V) :
     covariantTransform ρ F (ρ g v) = leftRegularAction g (covariantTransform ρ F v) := by
   ext h
@@ -455,11 +456,11 @@ theorem covariantTransform_comp_act (ρ : G →* Equiv.Perm V) (F : V → U) (g 
 
 /-- A subset `S ⊆ (G → U)` is left-invariant if it is closed under `leftRegularAction g` for every
 `g : G`. -/
-def IsLeftInvariantSubset (S : Set (G → U)) : Prop :=
+@[expose] def IsLeftInvariantSubset (S : Set (G → U)) : Prop :=
   ∀ (g : G), ∀ f ∈ S, leftRegularAction g f ∈ S
 
 theorem isLeftInvariantSubset_def (S : Set (G → U)) :
-    IsLeftInvariantSubset S = (∀ (g : G), ∀ f ∈ S, leftRegularAction g f ∈ S) := rfl
+    IsLeftInvariantSubset S = (∀ (g : G), ∀ f ∈ S, leftRegularAction g f ∈ S) := by rfl
 
 @[grind =]
 theorem isLeftInvariantSubset_iff {S : Set (G → U)} :
@@ -473,7 +474,8 @@ theorem isLeftInvariantSubset_univ : IsLeftInvariantSubset (Set.univ : Set (G �
 theorem isLeftInvariantSubset_empty : IsLeftInvariantSubset (∅ : Set (G → U)) :=
   fun _ _ hf ↦ hf.elim
 
-/-- The full image `Set.range (covariantTransform ρ F)` is invariant under left shifts on `G`. -/
+/-- **Corollary 5** (`covariant-transfrom.tex:182-185`): the full image
+`Set.range (covariantTransform ρ F)` is invariant under left shifts on `G`. -/
 @[simp]
 theorem isLeftInvariantSubset_range_covariantTransform (ρ : G →* Equiv.Perm V) (F : V → U) :
     IsLeftInvariantSubset (Set.range (covariantTransform ρ F)) := by
@@ -511,7 +513,7 @@ theorem covariantTransformLinear_intertwines (ρ : Representation k G V) (F : V 
 
 /-- For a `k`-linear fiducial operator `F : V →ₗ[k] U`, the covariant transform bundled as a
 `Representation.IntertwiningMap` from `ρ` to `leftRegularRep k G U`. -/
-def covariantTransformIntertwining (ρ : Representation k G V) (F : V →ₗ[k] U) :
+@[expose] def covariantTransformIntertwining (ρ : Representation k G V) (F : V →ₗ[k] U) :
     ρ.IntertwiningMap (leftRegularRep k G U) where
   toLinearMap := covariantTransformLinear ρ F
   isIntertwining' g := by
@@ -519,15 +521,15 @@ def covariantTransformIntertwining (ρ : Representation k G V) (F : V →ₗ[k] 
     exact congrFun (covariantTransformLinear_intertwines ρ F g v) h
 
 theorem covariantTransformIntertwining_def (ρ : Representation k G V) (F : V →ₗ[k] U) :
-    (covariantTransformIntertwining ρ F).toLinearMap = covariantTransformLinear ρ F := rfl
+    (covariantTransformIntertwining ρ F).toLinearMap = covariantTransformLinear ρ F := by rfl
 
 @[simp, grind =]
 theorem toLinearMap_covariantTransformIntertwining (ρ : Representation k G V) (F : V →ₗ[k] U) :
-    (covariantTransformIntertwining ρ F).toLinearMap = covariantTransformLinear ρ F := rfl
+    (covariantTransformIntertwining ρ F).toLinearMap = covariantTransformLinear ρ F := by rfl
 
 @[simp, grind =]
 theorem covariantTransformIntertwining_apply (ρ : Representation k G V) (F : V →ₗ[k] U) (v : V) :
-    covariantTransformIntertwining ρ F v = covariantTransformRep ρ F v := rfl
+    covariantTransformIntertwining ρ F v = covariantTransformRep ρ F v := by rfl
 
 /-- The image of any subrepresentation `W` of `ρ` under `covariantTransformLinear ρ F` is invariant
 under `leftRegularRep k G U`. -/
@@ -548,21 +550,21 @@ variable {G V U : Type*} [Group G]
 
 /-- The associated action `ρ_B` of `G` on fiducial operators `F : V → U`, defined by
 `(ρ_B(g) F) v = F (ρ g⁻¹ v)`. -/
-def operatorAction (ρ : G →* Equiv.Perm V) (g : G) (F : V → U) : V → U :=
+@[expose] def operatorAction (ρ : G →* Equiv.Perm V) (g : G) (F : V → U) : V → U :=
   fun v ↦ F (ρ g⁻¹ v)
 
 theorem operatorAction_def (ρ : G →* Equiv.Perm V) (g : G) (F : V → U) :
-    operatorAction ρ g F = fun v ↦ F (ρ g⁻¹ v) := rfl
+    operatorAction ρ g F = fun v ↦ F (ρ g⁻¹ v) := by rfl
 
 @[simp, grind =]
 theorem operatorAction_apply (ρ : G →* Equiv.Perm V) (g : G) (F : V → U) (v : V) :
-    operatorAction ρ g F v = F (ρ g⁻¹ v) := rfl
+    operatorAction ρ g F v = F (ρ g⁻¹ v) := by rfl
 
 /-- Pointwise relation between `operatorAction` and `covariantTransform`: evaluating `ρ_B(g) F` at
 `v` coincides with evaluating `covariantTransform ρ F v` at `g`. -/
 theorem operatorAction_apply_eq_covariantTransform (ρ : G →* Equiv.Perm V) (g : G) (F : V → U)
     (v : V) :
-    operatorAction ρ g F v = covariantTransform ρ F v g := rfl
+    operatorAction ρ g F v = covariantTransform ρ F v g := by rfl
 
 @[simp, grind =]
 theorem operatorAction_one (ρ : G →* Equiv.Perm V) (F : V → U) :
@@ -585,7 +587,7 @@ theorem operatorAction_self_inv (ρ : G →* Equiv.Perm V) (g : G) (F : V → U)
   rw [← operatorAction_mul, mul_inv_cancel, operatorAction_one]
 
 /-- The associated action `ρ_B` on `V → U` bundled as a homomorphism `G →* Equiv.Perm (V → U)`. -/
-def operatorPermHom (U : Type*) (ρ : G →* Equiv.Perm V) : G →* Equiv.Perm (V → U) where
+@[expose] def operatorPermHom (U : Type*) (ρ : G →* Equiv.Perm V) : G →* Equiv.Perm (V → U) where
   toFun g :=
     { toFun := operatorAction ρ g
       invFun := operatorAction ρ g⁻¹
@@ -596,10 +598,11 @@ def operatorPermHom (U : Type*) (ρ : G →* Equiv.Perm V) : G →* Equiv.Perm (
 
 @[simp, grind =]
 theorem operatorPermHom_apply (ρ : G →* Equiv.Perm V) (g : G) (F : V → U) :
-    operatorPermHom U ρ g F = operatorAction ρ g F := rfl
+    operatorPermHom U ρ g F = operatorAction ρ g F := by rfl
 
-/-- Right-shifting the covariant transform `[𝒲 v](g * g')` by `g'` produces the covariant transform
-generated by the shifted fiducial operator `operatorAction ρ g' F = F ∘ ρ(g'⁻¹)`. -/
+/-- **Proposition 23** (`covariant-transfrom.tex:594-605`): right-shifting the covariant
+transform `[𝒲 v](g * g')` by `g'` produces the covariant transform generated by the shifted
+fiducial operator `operatorAction ρ g' F = F ∘ ρ(g'⁻¹)`. -/
 theorem rightRegularAction_covariantTransform (ρ : G →* Equiv.Perm V) (F : V → U) (v : V)
     (g' : G) :
     rightRegularAction g' (covariantTransform ρ F v) =
@@ -617,7 +620,7 @@ variable {k G V U : Type*} [CommSemiring k] [Group G] [AddCommMonoid V] [Module 
 variable (U) in
 /-- The associated linear representation `ρ_B` of `G` on the space `V →ₗ[k] U` of `k`-linear
 fiducial operators, given by `(ρ_B(g) F) = F ∘ₗ ρ(g⁻¹)`. -/
-def operatorRep (ρ : Representation k G V) : Representation k G (V →ₗ[k] U) where
+@[expose] def operatorRep (ρ : Representation k G V) : Representation k G (V →ₗ[k] U) where
   toFun g :=
     { toFun F := F ∘ₗ ρ g⁻¹
       map_add' F₁ F₂ := by ext v; simp
@@ -626,11 +629,11 @@ def operatorRep (ρ : Representation k G V) : Representation k G (V →ₗ[k] U)
   map_mul' g₁ g₂ := by ext F v; simp [mul_inv_rev]
 
 theorem operatorRep_def (ρ : Representation k G V) (g : G) (F : V →ₗ[k] U) :
-    operatorRep U ρ g F = F ∘ₗ ρ g⁻¹ := rfl
+    operatorRep U ρ g F = F ∘ₗ ρ g⁻¹ := by rfl
 
 @[simp, grind =]
 theorem operatorRep_apply (ρ : Representation k G V) (g : G) (F : V →ₗ[k] U) (v : V) :
-    operatorRep U ρ g F v = F (ρ g⁻¹ v) := rfl
+    operatorRep U ρ g F v = F (ρ g⁻¹ v) := by rfl
 
 /-- `operatorRep U ρ` coincides with `Representation.linHom ρ (Representation.trivial k G U)`. -/
 theorem operatorRep_eq_linHom_trivial (ρ : Representation k G V) :
@@ -658,7 +661,7 @@ theorem rightRegularRep_covariantTransformLinear (ρ : Representation k G V) (F 
 /-- For a fixed vector `v : V`, sending a linear fiducial operator `F : V →ₗ[k] U` to
 `covariantTransformLinear ρ F v` is an intertwining map from `operatorRep U ρ` to
 `rightRegularRep k G U`. -/
-def covariantTransformFiducialIntertwining (ρ : Representation k G V) (v : V) :
+@[expose] def covariantTransformFiducialIntertwining (ρ : Representation k G V) (v : V) :
     (operatorRep U ρ).IntertwiningMap (rightRegularRep k G U) where
   toLinearMap :=
     { toFun F := covariantTransformLinear ρ F v
@@ -671,7 +674,7 @@ def covariantTransformFiducialIntertwining (ρ : Representation k G V) (v : V) :
 @[simp, grind =]
 theorem covariantTransformFiducialIntertwining_apply (ρ : Representation k G V) (v : V)
     (F : V →ₗ[k] U) :
-    covariantTransformFiducialIntertwining ρ v F = covariantTransformLinear ρ F v := rfl
+    covariantTransformFiducialIntertwining ρ v F = covariantTransformLinear ρ F v := by rfl
 
 end OperatorRep
 
@@ -681,16 +684,17 @@ section InducedCovariantTransform
 
 variable {G V U : Type*} [Group G]
 
-/-- A fiducial operator `F : V → U` generates an induced covariant transform from a subgroup
-`H ≤ G` and action `χ : H →* Equiv.Perm U` if `F` intertwines the restriction of `ρ` to `H` with
-`χ`, i.e., `F (ρ h v) = χ h (F v)` for all `h : H` and `v : V`. -/
-def IsInducedFiducial (ρ : G →* Equiv.Perm V) {H : Subgroup G} (χ : H →* Equiv.Perm U)
-    (F : V → U) : Prop :=
+/-- **Definition 19** (`covariant-transfrom.tex:507-517`): a fiducial operator `F : V → U`
+generates an induced covariant transform from a subgroup `H ≤ G` and action `χ : H →* Equiv.Perm U`
+if `F` intertwines the restriction of `ρ` to `H` with `χ`, i.e., `F (ρ h v) = χ h (F v)` for all
+`h : H` and `v : V`. -/
+@[expose] def IsInducedFiducial (ρ : G →* Equiv.Perm V) {H : Subgroup G}
+    (χ : H →* Equiv.Perm U) (F : V → U) : Prop :=
   ∀ (h : H) (v : V), F (ρ h v) = χ h (F v)
 
 theorem isInducedFiducial_def (ρ : G →* Equiv.Perm V) {H : Subgroup G} (χ : H →* Equiv.Perm U)
     (F : V → U) :
-    IsInducedFiducial ρ χ F = (∀ (h : H) (v : V), F (ρ h v) = χ h (F v)) := rfl
+    IsInducedFiducial ρ χ F = (∀ (h : H) (v : V), F (ρ h v) = χ h (F v)) := by rfl
 
 @[grind =]
 theorem isInducedFiducial_iff {ρ : G →* Equiv.Perm V} {H : Subgroup G} {χ : H →* Equiv.Perm U}
@@ -699,13 +703,13 @@ theorem isInducedFiducial_iff {ρ : G →* Equiv.Perm V} {H : Subgroup G} {χ : 
 
 /-- Character/scalar-action form of `IsInducedFiducial`: for a monoid homomorphism `χ : H →* M`
 acting on `U`, `F (ρ h v) = χ h • F v` for all `h : H` and `v : V`. -/
-def IsInducedFiducialChar {M : Type*} [Monoid M] [MulAction M U] (ρ : G →* Equiv.Perm V)
+@[expose] def IsInducedFiducialChar {M : Type*} [Monoid M] [MulAction M U] (ρ : G →* Equiv.Perm V)
     {H : Subgroup G} (χ : H →* M) (F : V → U) : Prop :=
   ∀ (h : H) (v : V), F (ρ h v) = χ h • F v
 
 theorem isInducedFiducialChar_def {M : Type*} [Monoid M] [MulAction M U] (ρ : G →* Equiv.Perm V)
     {H : Subgroup G} (χ : H →* M) (F : V → U) :
-    IsInducedFiducialChar ρ χ F = (∀ (h : H) (v : V), F (ρ h v) = χ h • F v) := rfl
+    IsInducedFiducialChar ρ χ F = (∀ (h : H) (v : V), F (ρ h v) = χ h • F v) := by rfl
 
 @[grind =]
 theorem isInducedFiducialChar_iff {M : Type*} [Monoid M] [MulAction M U] {ρ : G →* Equiv.Perm V}
@@ -725,7 +729,7 @@ theorem covariantTransform_mul_subgroup {ρ : G →* Equiv.Perm V} {H : Subgroup
   calc
     covariantTransform ρ F v (g * h) = F (ρ (h : G)⁻¹ (ρ g⁻¹ v)) := by
       simp [mul_inv_rev, map_mul]
-    _ = F (ρ ((h⁻¹ : H) : G) (ρ g⁻¹ v)) := rfl
+    _ = F (ρ ((h⁻¹ : H) : G) (ρ g⁻¹ v)) := by rfl
     _ = χ h⁻¹ (covariantTransform ρ F v g) := hF h⁻¹ (ρ g⁻¹ v)
 
 /-- Character/scalar-action version of subgroup equivariance: if `IsInducedFiducialChar ρ χ F`,
@@ -753,7 +757,7 @@ def cosetSubgroupPart {H : Subgroup G} (s : G ⧸ H → G)
 @[simp, grind =]
 theorem coe_cosetSubgroupPart {H : Subgroup G} (s : G ⧸ H → G)
     (hs : ∀ q : G ⧸ H, QuotientGroup.mk (s q) = q) (g : G) :
-    (cosetSubgroupPart s hs g : G) = (s (QuotientGroup.mk g))⁻¹ * g := rfl
+    (cosetSubgroupPart s hs g : G) = (s (QuotientGroup.mk g))⁻¹ * g := by rfl
 
 /-- Coset decomposition identity `s ⟦g⟧ * cosetSubgroupPart s hs g = g`. -/
 theorem mul_cosetSubgroupPart {H : Subgroup G} (s : G ⧸ H → G)
@@ -774,11 +778,11 @@ theorem covariantTransform_eq_on_cosetSection {ρ : G →* Equiv.Perm V} {H : Su
 
 /-- The induced representation function space on `G` associated to `H ≤ G` and
 `χ : H →* Equiv.Perm U`, consisting of all `f : G → U` satisfying `f (g * h) = χ h⁻¹ (f g)`. -/
-def inducedSpace (H : Subgroup G) (χ : H →* Equiv.Perm U) : Set (G → U) :=
+@[expose] def inducedSpace (H : Subgroup G) (χ : H →* Equiv.Perm U) : Set (G → U) :=
   {f | ∀ (g : G) (h : H), f (g * h) = χ h⁻¹ (f g)}
 
 theorem inducedSpace_def (H : Subgroup G) (χ : H →* Equiv.Perm U) :
-    inducedSpace H χ = {f | ∀ (g : G) (h : H), f (g * h) = χ h⁻¹ (f g)} := rfl
+    inducedSpace H χ = {f | ∀ (g : G) (h : H), f (g * h) = χ h⁻¹ (f g)} := by rfl
 
 @[simp, grind =]
 theorem mem_inducedSpace {H : Subgroup G} {χ : H →* Equiv.Perm U} {f : G → U} :
@@ -824,13 +828,13 @@ variable {k G V U : Type*} [Semiring k] [Group G] [AddCommMonoid V] [Module k V]
 
 /-- Linear-representation form of `IsInducedFiducial` for `ρ : Representation k G V` and
 `χ : Representation k H U`. -/
-def IsInducedFiducialRep (ρ : Representation k G V) {H : Subgroup G} (χ : Representation k H U)
-    (F : V → U) : Prop :=
+@[expose] def IsInducedFiducialRep (ρ : Representation k G V) {H : Subgroup G}
+    (χ : Representation k H U) (F : V → U) : Prop :=
   ∀ (h : H) (v : V), F (ρ h v) = χ h (F v)
 
 theorem isInducedFiducialRep_def (ρ : Representation k G V) {H : Subgroup G}
     (χ : Representation k H U) (F : V → U) :
-    IsInducedFiducialRep ρ χ F = (∀ (h : H) (v : V), F (ρ h v) = χ h (F v)) := rfl
+    IsInducedFiducialRep ρ χ F = (∀ (h : H) (v : V), F (ρ h v) = χ h (F v)) := by rfl
 
 @[grind =]
 theorem isInducedFiducialRep_iff {ρ : Representation k G V} {H : Subgroup G}
@@ -845,7 +849,8 @@ theorem isInducedFiducialRep_iff_isInducedFiducial {ρ : Representation k G V} {
 
 /-- The `k`-submodule of functions `f : G → U` satisfying `f (g * h) = χ h⁻¹ (f g)` for a subgroup
 representation `χ : Representation k H U`. -/
-def inducedSubmodule (H : Subgroup G) (χ : Representation k H U) : Submodule k (G → U) where
+@[expose] def inducedSubmodule (H : Subgroup G) (χ : Representation k H U) :
+    Submodule k (G → U) where
   carrier := inducedSpace H (repToPermHom χ)
   add_mem' {f₁ f₂} hf₁ hf₂ g h := by
     simp [hf₁ g h, hf₂ g h]
@@ -859,7 +864,7 @@ theorem mem_inducedSubmodule {H : Subgroup G} {χ : Representation k H U} {f : G
 
 /-- `inducedSubmodule H χ` bundled as a `Subrepresentation` of `leftRegularRep k G U`, realizing
 the representation of `G` induced by `χ`. -/
-def inducedSubrep (H : Subgroup G) (χ : Representation k H U) :
+@[expose] def inducedSubrep (H : Subgroup G) (χ : Representation k H U) :
     Subrepresentation (leftRegularRep k G U) where
   toSubmodule := inducedSubmodule H χ
   apply_mem_toSubmodule g₀ _ hf :=
@@ -868,7 +873,7 @@ def inducedSubrep (H : Subgroup G) (χ : Representation k H U) :
 /-- The underlying submodule of `inducedSubrep H χ` is `inducedSubmodule H χ`. -/
 @[grind =]
 theorem toSubmodule_inducedSubrep (H : Subgroup G) (χ : Representation k H U) :
-    (inducedSubrep H χ).toSubmodule = inducedSubmodule H χ := rfl
+    (inducedSubrep H χ).toSubmodule = inducedSubmodule H χ := by rfl
 
 /-- For any (possibly nonlinear) `F : V → U` satisfying `IsInducedFiducialRep ρ χ F`,
 `covariantTransformRep ρ F v` lies in `inducedSubmodule H χ`. -/
@@ -879,7 +884,7 @@ theorem covariantTransformRep_mem_inducedSubmodule {ρ : Representation k G V} {
 
 /-- When `F : V →ₗ[k] U` satisfies `IsInducedFiducialRep ρ χ F`, the covariant transform corestricts
 to an intertwining map `ρ.IntertwiningMap (inducedSubrep H χ).toRepresentation`. -/
-def inducedCovariantTransformIntertwining {ρ : Representation k G V} {H : Subgroup G}
+@[expose] def inducedCovariantTransformIntertwining {ρ : Representation k G V} {H : Subgroup G}
     {χ : Representation k H U} (F : V →ₗ[k] U) (hF : IsInducedFiducialRep ρ χ F) :
     ρ.IntertwiningMap (inducedSubrep H χ).toRepresentation where
   toLinearMap :=
@@ -893,7 +898,7 @@ def inducedCovariantTransformIntertwining {ρ : Representation k G V} {H : Subgr
 theorem coe_inducedCovariantTransformIntertwining_apply {ρ : Representation k G V}
     {H : Subgroup G} {χ : Representation k H U} (F : V →ₗ[k] U)
     (hF : IsInducedFiducialRep ρ χ F) (v : V) :
-    (inducedCovariantTransformIntertwining F hF v : G → U) = covariantTransformRep ρ F v := rfl
+    (inducedCovariantTransformIntertwining F hF v : G → U) = covariantTransformRep ρ F v := by rfl
 
 end InducedSubrepresentation
 
@@ -905,12 +910,12 @@ variable {G : Type*} [Group G]
 
 /-- A functional `l : (G → R) → W` is left-invariant on `A ⊆ (G → R)` if `A` is left-invariant and
 `l (Λ(g) φ) = l φ` for every `g : G` and `φ ∈ A`. -/
-def IsLeftInvariantFunctional {R W : Type*} (A : Set (G → R)) (l : (G → R) → W) : Prop :=
+@[expose] def IsLeftInvariantFunctional {R W : Type*} (A : Set (G → R)) (l : (G → R) → W) : Prop :=
   IsLeftInvariantSubset A ∧ ∀ (g : G), ∀ φ ∈ A, l (leftRegularAction g φ) = l φ
 
 theorem isLeftInvariantFunctional_def {R W : Type*} (A : Set (G → R)) (l : (G → R) → W) :
     IsLeftInvariantFunctional A l =
-      (IsLeftInvariantSubset A ∧ ∀ (g : G), ∀ φ ∈ A, l (leftRegularAction g φ) = l φ) := rfl
+      (IsLeftInvariantSubset A ∧ ∀ (g : G), ∀ φ ∈ A, l (leftRegularAction g φ) = l φ) := by rfl
 
 @[grind =]
 theorem isLeftInvariantFunctional_iff {R W : Type*} {A : Set (G → R)} {l : (G → R) → W} :
@@ -920,7 +925,7 @@ theorem isLeftInvariantFunctional_iff {R W : Type*} {A : Set (G → R)} {l : (G 
 /-- A pairing `P : (G → U₁) → (G → U₂) → W` is left-invariant on `L × L'` if `L` and `L'` are
 left-invariant sets of functions on `G` and `P (Λ(g) f) (Λ(g) f') = P f f'` for all `g : G`,
 `f ∈ L`, and `f' ∈ L'` (with no linearity required on `P`). -/
-def IsLeftInvariantPairing {U₁ U₂ W : Type*} (L : Set (G → U₁)) (L' : Set (G → U₂))
+@[expose] def IsLeftInvariantPairing {U₁ U₂ W : Type*} (L : Set (G → U₁)) (L' : Set (G → U₂))
     (P : (G → U₁) → (G → U₂) → W) : Prop :=
   IsLeftInvariantSubset L ∧ IsLeftInvariantSubset L' ∧
     ∀ (g : G), ∀ f ∈ L, ∀ f' ∈ L', P (leftRegularAction g f) (leftRegularAction g f') = P f f'
@@ -930,7 +935,7 @@ theorem isLeftInvariantPairing_def {U₁ U₂ W : Type*} (L : Set (G → U₁)) 
     IsLeftInvariantPairing L L' P =
       (IsLeftInvariantSubset L ∧ IsLeftInvariantSubset L' ∧
         ∀ (g : G), ∀ f ∈ L, ∀ f' ∈ L',
-          P (leftRegularAction g f) (leftRegularAction g f') = P f f') := rfl
+          P (leftRegularAction g f) (leftRegularAction g f') = P f f') := by rfl
 
 @[grind =]
 theorem isLeftInvariantPairing_iff {U₁ U₂ W : Type*} {L : Set (G → U₁)} {L' : Set (G → U₂)}
@@ -943,7 +948,7 @@ theorem isLeftInvariantPairing_iff {U₁ U₂ W : Type*} {L : Set (G → U₁)} 
 /-- Pointwise identity `Λ(g)(f₁ · star f₂) = (Λ(g) f₁) · star (Λ(g) f₂)`. -/
 theorem leftRegularAction_mul_star {R : Type*} [Mul R] [Star R] (g : G) (f₁ f₂ : G → R) :
     leftRegularAction g (fun h ↦ f₁ h * star (f₂ h)) =
-      fun h ↦ leftRegularAction g f₁ h * star (leftRegularAction g f₂ h) := rfl
+      fun h ↦ leftRegularAction g f₁ h * star (leftRegularAction g f₂ h) := by rfl
 
 /-- Any left-invariant functional `l` on `A ⊆ (G → R)` induces a left-invariant pairing
 `(f₁, f₂) ↦ l (h ↦ f₁ h * star (f₂ h))` on any left-invariant sets `L, L'` whose pointwise
@@ -962,15 +967,15 @@ section InverseCovariantTransform
 variable {G U V : Type*} [Group G]
 
 /-- The coherent-state (wavelet) orbit `w(g) = ρ(g) v₀` generated by `v₀ : V`. -/
-def coherentOrbit (ρ : G →* Equiv.Perm V) (v₀ : V) (g : G) : V :=
+@[expose] def coherentOrbit (ρ : G →* Equiv.Perm V) (v₀ : V) (g : G) : V :=
   ρ g v₀
 
 theorem coherentOrbit_def (ρ : G →* Equiv.Perm V) (v₀ : V) :
-    coherentOrbit ρ v₀ = fun g ↦ ρ g v₀ := rfl
+    coherentOrbit ρ v₀ = fun g ↦ ρ g v₀ := by rfl
 
 @[simp, grind =]
 theorem coherentOrbit_apply (ρ : G →* Equiv.Perm V) (v₀ : V) (g : G) :
-    coherentOrbit ρ v₀ g = ρ g v₀ := rfl
+    coherentOrbit ρ v₀ g = ρ g v₀ := by rfl
 
 /-- Left-shifting the coherent orbit `w` by `g` acts pointwise by `ρ g⁻¹` on values:
 `(Λ(g) w)(h) = ρ(g⁻¹)(w(h))`. -/
@@ -979,20 +984,21 @@ theorem leftRegularAction_coherentOrbit (ρ : G →* Equiv.Perm V) (v₀ : V) (g
   ext h
   simp [map_mul]
 
-/-- The inverse covariant transform `ℳ(f) = P(f, w)` defined from a pairing
-`P : (G → U) → (G → V) → V` and coherent orbit `w(g) = ρ(g) v₀`. -/
-def inverseCovariantTransform (P : (G → U) → (G → V) → V) (ρ : G →* Equiv.Perm V) (v₀ : V)
+/-- **Definition 28** (Eq. (14), `covariant-transfrom.tex:724-737`): the inverse covariant
+transform `ℳ(f) = P(f, w)` defined from a pairing `P : (G → U) → (G → V) → V` and coherent orbit
+`w(g) = ρ(g) v₀`. -/
+@[expose] def inverseCovariantTransform (P : (G → U) → (G → V) → V) (ρ : G →* Equiv.Perm V) (v₀ : V)
     (f : G → U) : V :=
   P f (coherentOrbit ρ v₀)
 
 theorem inverseCovariantTransform_def (P : (G → U) → (G → V) → V) (ρ : G →* Equiv.Perm V)
     (v₀ : V) (f : G → U) :
-    inverseCovariantTransform P ρ v₀ f = P f (coherentOrbit ρ v₀) := rfl
+    inverseCovariantTransform P ρ v₀ f = P f (coherentOrbit ρ v₀) := by rfl
 
 @[simp, grind =]
 theorem inverseCovariantTransform_apply (P : (G → U) → (G → V) → V) (ρ : G →* Equiv.Perm V)
     (v₀ : V) (f : G → U) :
-    inverseCovariantTransform P ρ v₀ f = P f (coherentOrbit ρ v₀) := rfl
+    inverseCovariantTransform P ρ v₀ f = P f (coherentOrbit ρ v₀) := by rfl
 
 /-- Strong-sense intertwining of the inverse covariant transform: if `P : (G → U) → (G → V) → V`
 is left-invariant on `L × L'`, `coherentOrbit ρ v₀ ∈ L'`, and `P` commutes with `ρ g` in its second
@@ -1091,7 +1097,7 @@ theorem weakInverseCovariantTransform_intertwines_dual {𝕜 G U V : Type*} [Rin
     _ = P (leftRegularAction g f) (leftRegularAction g (fun h ↦ ℓg (ρ h v₀))) := by rw [horb]
     _ = P f (fun h ↦ ℓg (ρ h v₀)) := hP.2.2 g f hf _ (hmem ℓg)
     _ = ℓg (M f) := (hM f hf ℓg).symm
-    _ = ℓ (ρ g (M f)) := rfl
+    _ = ℓ (ρ g (M f)) := by rfl
 
 end WeakInverseCovariantTransform
 
@@ -1101,7 +1107,7 @@ section NonAbelianWitness
 
 /-- Canonical unitary permutation representation of the non-abelian symmetric group
 `Equiv.Perm (Fin 3)` on the 3-dimensional complex Hilbert space `EuclideanSpace ℂ (Fin 3)`. -/
-noncomputable def s3UnitaryRep :
+@[expose] noncomputable def s3UnitaryRep :
     Representation ℂ (Equiv.Perm (Fin 3)) (EuclideanSpace ℂ (Fin 3)) where
   toFun σ := (LinearIsometryEquiv.piLpCongrLeft 2 ℂ ℂ σ).toLinearMap
   map_one' := by ext v i; rfl
@@ -1142,7 +1148,7 @@ theorem s3NonlinearFiducial_witness :
   norm_num [s3NonlinearFiducial]
 
 /-- Non-normal stabilizer subgroup `H ≤ Equiv.Perm (Fin 3)` fixing `0 : Fin 3`. -/
-def s3StabilizerZero : Subgroup (Equiv.Perm (Fin 3)) :=
+@[expose] def s3StabilizerZero : Subgroup (Equiv.Perm (Fin 3)) :=
   MulAction.stabilizer (Equiv.Perm (Fin 3)) (0 : Fin 3)
 
 /-- Nontrivial sign character `χ : s3StabilizerZero →* ℂ` sending `1 ↦ 1` and `swap 1 2 ↦ -1`. -/
@@ -1204,11 +1210,11 @@ noncomputable def s3HaarPairing (f₁ f₂ : Equiv.Perm (Fin 3) → ℂ) : ℂ :
 
 /-- Vacuum vector `e₀ = (1, 0, 0)` in `EuclideanSpace ℂ (Fin 3)` and its linear wavelet fiducial
 functional `v ↦ ⟪e₀, v⟫_ℂ`. -/
-noncomputable def s3Vacuum : EuclideanSpace ℂ (Fin 3) :=
+@[expose] noncomputable def s3Vacuum : EuclideanSpace ℂ (Fin 3) :=
   EuclideanSpace.single 0 1
 
 /-- Linear wavelet fiducial functional `v ↦ ⟪s3Vacuum, v⟫_ℂ`. -/
-noncomputable def s3WaveletFiducial (v : EuclideanSpace ℂ (Fin 3)) : ℂ :=
+@[expose] noncomputable def s3WaveletFiducial (v : EuclideanSpace ℂ (Fin 3)) : ℂ :=
   ⟪s3Vacuum, v⟫_ℂ
 
 /-- Explicit weak-sense inverse covariant transform `(1 / 2) ∑_h f(h) • ρ(h) e₀` on

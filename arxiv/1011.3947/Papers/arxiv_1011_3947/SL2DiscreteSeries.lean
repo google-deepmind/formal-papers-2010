@@ -12,13 +12,15 @@ is implied. See README.md. -/
 public import PaperLib.Analysis.Complex.DiskSpace.Bergman
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Measure
 public import Mathlib.MeasureTheory.Function.L2Space
-public import Papers.arxiv_1011_3947.Core
+public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.RepresentationTheory.Subrepresentation
 public import Papers.arxiv_1011_3947.SL2Geometry
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Bergman.Basic
 
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
+import Papers.arxiv_1011_3947.Core
 import TauCeti.Analysis.Complex.Conformal.Area
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 
@@ -29,7 +31,8 @@ This module formalizes the weight-`k` (`k ≥ 2`) discrete-series representation
 weighted Bergman spaces `L²(ℍ, Im(z)^(k - 2) dx dy)`, the unweighted weight-`2` representation on
 `L²(ℍ, dx dy)`, the closed holomorphic Bergman subrepresentations `holomorphicBergmanSubrep k`,
 and the Cayley isometric identification with `Complex.DiskBergmanSpace 2` from Example 8
-(`ex:sl2`, eq (8)) of Vladimir V. Kisil's paper *"Covariant Transform"* (`arXiv:1011.3947v2`).
+(Eq. (8), `covariant-transfrom.tex:291-326`) of Vladimir V. Kisil's paper *"Covariant Transform"*
+(`arXiv:1011.3947v2`).
 
 ## Main declarations
 
@@ -51,7 +54,7 @@ and the Cayley isometric identification with `Complex.DiskBergmanSpace 2` from E
   `Complex.DiskBergmanSpace 2`.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -69,14 +72,14 @@ def sl2DiscreteActionFn (k : ℕ) (g : SL(2, ℝ)) (f : UpperHalfPlane → ℂ)
 theorem sl2DiscreteActionFn_def (k : ℕ) (g : SL(2, ℝ)) (f : UpperHalfPlane → ℂ)
     (z : UpperHalfPlane) :
     sl2DiscreteActionFn k g f z =
-      (UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ g⁻¹) z)⁻¹ ^ k * f (g⁻¹ • z) :=
+      (UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ g⁻¹) z)⁻¹ ^ k * f (g⁻¹ • z) := by
   rfl
 
 @[simp, grind =]
 theorem sl2DiscreteActionFn_apply (k : ℕ) (g : SL(2, ℝ)) (f : UpperHalfPlane → ℂ)
     (z : UpperHalfPlane) :
     sl2DiscreteActionFn k g f z =
-      (UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ g⁻¹) z)⁻¹ ^ k * f (g⁻¹ • z) :=
+      (UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ g⁻¹) z)⁻¹ ^ k * f (g⁻¹ • z) := by
   rfl
 
 @[simp]
@@ -111,7 +114,7 @@ def bergmanMeasure (k : ℕ) : Measure UpperHalfPlane :=
 
 theorem bergmanMeasure_def (k : ℕ) :
     bergmanMeasure k =
-      (volume : Measure UpperHalfPlane).withDensity fun z ↦ ENNReal.ofReal (z.im ^ k) := rfl
+      (volume : Measure UpperHalfPlane).withDensity fun z ↦ ENNReal.ofReal (z.im ^ k) := by rfl
 
 /-- For `k = 2`, `bergmanMeasure 2` coincides with unweighted Lebesgue measure pulled back from
 `ℂ` via `UpperHalfPlane.coe`. -/
@@ -149,7 +152,8 @@ theorem measurePreserving_coe_bergmanMeasure_two :
   rw [bergmanMeasure_two, UpperHalfPlane.measurableEmbedding_coe.map_comap,
     UpperHalfPlane.range_coe]
 
-/-- Weight-`k` Bergman Hilbert space `L²(ℍ, Im(z)^(k - 2) dx dy)`. -/
+/-- **Example 8 (Eq. (8), `covariant-transfrom.tex:291-326`)**: weight-`k` Bergman Hilbert
+space `L²(ℍ, Im(z)^(k - 2) dx dy)`. -/
 abbrev BergmanSpace (k : ℕ) := MeasureTheory.Lp ℂ 2 (bergmanMeasure k)
 
 theorem volume_absolutelyContinuous_bergmanMeasure (k : ℕ) :
@@ -308,7 +312,8 @@ theorem sl2DiscreteLinearIsometry_ae (k : ℕ) (g : SL(2, ℝ)) (f : BergmanSpac
       UpperHalfPlane → ℂ) =ᵐ[bergmanMeasure k] _
   exact MemLp.coeFn_toLp (memLp_sl2DiscreteActionFn k g f)
 
-/-- Weight-`k` discrete-series representation of `SL(2, ℝ)` on `BergmanSpace k`. -/
+/-- **Example 8 (Eq. (8), `covariant-transfrom.tex:291-326`)**: weight-`k` discrete-series
+representation of `SL(2, ℝ)` on `BergmanSpace k`. -/
 def sl2DiscreteSeriesRep (k : ℕ) : Representation ℂ SL(2, ℝ) (BergmanSpace k) where
   toFun g := (sl2DiscreteLinearIsometry k g).toLinearMap
   map_one' := by
@@ -335,7 +340,7 @@ def sl2DiscreteSeriesRep (k : ℕ) : Representation ℂ SL(2, ℝ) (BergmanSpace
 
 @[simp, grind =]
 theorem sl2DiscreteSeriesRep_apply (k : ℕ) (g : SL(2, ℝ)) (f : BergmanSpace k) :
-    sl2DiscreteSeriesRep k g f = sl2DiscreteLinearIsometry k g f := rfl
+    sl2DiscreteSeriesRep k g f = sl2DiscreteLinearIsometry k g f := by rfl
 
 theorem sl2DiscreteSeriesRep_ae (k : ℕ) (g : SL(2, ℝ)) (f : BergmanSpace k) :
     (sl2DiscreteSeriesRep k g f : UpperHalfPlane → ℂ) =ᵐ[bergmanMeasure k]
@@ -450,14 +455,16 @@ def bergmanTwoEquivUpperHalfPlaneL2 : BergmanSpace 2 ≃ₗᵢ[ℂ] UpperHalfPla
 @[simp, grind =]
 theorem bergmanTwoEquivUpperHalfPlaneL2_apply (f : BergmanSpace 2) :
     bergmanTwoEquivUpperHalfPlaneL2 f =
-      Lp.compMeasurePreserving UpperHalfPlane.ofComplex measurePreserving_ofComplex f := rfl
+      Lp.compMeasurePreserving UpperHalfPlane.ofComplex measurePreserving_ofComplex f := by rfl
 
 @[simp, grind =]
 theorem bergmanTwoEquivUpperHalfPlaneL2_symm_apply (f : UpperHalfPlaneL2) :
     bergmanTwoEquivUpperHalfPlaneL2.symm f =
-      Lp.compMeasurePreserving UpperHalfPlane.coe measurePreserving_coe_bergmanMeasure_two f := rfl
+      Lp.compMeasurePreserving UpperHalfPlane.coe measurePreserving_coe_bergmanMeasure_two f := by
+        rfl
 
-/-- Weight-`2` representation of `SL(2, ℝ)` on unweighted `L²(ℍ, dx dy)` (eq (8) of `ex:sl2`). -/
+/-- **Example 8 (Eq. (8), `covariant-transfrom.tex:291-326`)**: weight-`2` representation of
+`SL(2, ℝ)` on unweighted `L²(ℍ, dx dy)`. -/
 def sl2WeightTwoLebesgueRep : Representation ℂ SL(2, ℝ) UpperHalfPlaneL2 where
   toFun g :=
     bergmanTwoEquivUpperHalfPlaneL2.toLinearEquiv.conj (sl2DiscreteSeriesRep 2 g)
@@ -477,7 +484,7 @@ def sl2WeightTwoLebesgueRep : Representation ℂ SL(2, ℝ) UpperHalfPlaneL2 whe
 theorem sl2WeightTwoLebesgueRep_apply (g : SL(2, ℝ)) (f : UpperHalfPlaneL2) :
     sl2WeightTwoLebesgueRep g f =
       bergmanTwoEquivUpperHalfPlaneL2
-        (sl2DiscreteSeriesRep 2 g (bergmanTwoEquivUpperHalfPlaneL2.symm f)) := rfl
+        (sl2DiscreteSeriesRep 2 g (bergmanTwoEquivUpperHalfPlaneL2.symm f)) := by rfl
 
 /-- Unitarity of the weight-`2` Möbius representation on `L²(ℍ, dx dy)`. -/
 theorem sl2WeightTwoLebesgueRep_inner (g : SL(2, ℝ)) (f₁ f₂ : UpperHalfPlaneL2) :
@@ -522,11 +529,11 @@ def sl2LowestWeightFn (k : ℕ) (z : UpperHalfPlane) : ℂ :=
   ((z : ℂ) + Complex.I)⁻¹ ^ k
 
 theorem sl2LowestWeightFn_def (k : ℕ) (z : UpperHalfPlane) :
-    sl2LowestWeightFn k z = ((z : ℂ) + Complex.I)⁻¹ ^ k := rfl
+    sl2LowestWeightFn k z = ((z : ℂ) + Complex.I)⁻¹ ^ k := by rfl
 
 @[simp, grind =]
 theorem sl2LowestWeightFn_apply (k : ℕ) (z : UpperHalfPlane) :
-    sl2LowestWeightFn k z = ((z : ℂ) + Complex.I)⁻¹ ^ k := rfl
+    sl2LowestWeightFn k z = ((z : ℂ) + Complex.I)⁻¹ ^ k := by rfl
 
 /-- `SO(2)`-covariance of `sl2LowestWeightFn k`: `ρ_k(so2Mat t) w_k = e^{-i k t} w_k`. -/
 theorem sl2DiscreteActionFn_so2_lowestWeight (k : ℕ) (t : ℝ) :
@@ -759,11 +766,11 @@ def sl2DiscreteFiducial (k : ℕ) (hk : 2 ≤ k) : BergmanSpace k →ₗ[ℂ] �
   innerSL ℂ (sl2LowestWeight k hk)
 
 theorem sl2DiscreteFiducial_def (k : ℕ) (hk : 2 ≤ k) (f : BergmanSpace k) :
-    sl2DiscreteFiducial k hk f = ⟪sl2LowestWeight k hk, f⟫_ℂ := rfl
+    sl2DiscreteFiducial k hk f = ⟪sl2LowestWeight k hk, f⟫_ℂ := by rfl
 
 @[simp, grind =]
 theorem sl2DiscreteFiducial_apply (k : ℕ) (hk : 2 ≤ k) (f : BergmanSpace k) :
-    sl2DiscreteFiducial k hk f = ⟪sl2LowestWeight k hk, f⟫_ℂ := rfl
+    sl2DiscreteFiducial k hk f = ⟪sl2LowestWeight k hk, f⟫_ℂ := by rfl
 
 /-- `SO(2)`-covariance of the discrete-series fiducial functional `F_k`:
 `F_k (ρ_k(so2Mat t) f) = e^{-i k t} * F_k f`. -/

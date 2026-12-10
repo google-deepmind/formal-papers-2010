@@ -59,13 +59,12 @@ Sz.-Nagy–Foiaş characteristic function `Θ_T`, and the associated defect-fact
 
 ## Source correspondence
 
-* Section 2 (`sec:exampl-covar-transf`), Example 17 (lines 443–465, `eq:meobius-T`): `SU11`,
-  `su11EquivSL2R`, `su11Moebius`, `spectralRadius_su11Moebius_lt_one`, `su11Moebius_mul`,
-  `SpectralContraction`, `su11SpectralContractionPermHom`,
-  `covariantTransform_su11SpectralContraction_inv`,
+* Section 2, Example 17 (Eq. (11), `covariant-transfrom.tex:443-465`): `SU11`, `su11EquivSL2R`,
+  `su11Moebius`, `spectralRadius_su11Moebius_lt_one`, `su11Moebius_mul`, `SpectralContraction`,
+  `su11SpectralContractionPermHom`, `covariantTransform_su11SpectralContraction_inv`,
   `covariantTransform_su11SpectralContraction_intertwines`, `norm_su11Moebius_lt_one`, and
   `su11ContractionPermHom`.
-* Section 2 (`sec:exampl-covar-transf`), Example 18 (lines 467–497): `defectOp`,
+* Section 2, Example 18 (`covariant-transfrom.tex:467-497`): `defectOp`,
   `mul_defectOp_eq_defectOp_adjoint_mul`, `charFn`, `su11RotDisc`,
   `one_sub_adjoint_mul_su11Moebius`, `one_sub_su11Moebius_mul_adjoint`,
   `one_sub_adjoint_mul_charFn`, `one_sub_charFn_mul_adjoint`, `charFn_mul_defectOp`, and
@@ -80,7 +79,7 @@ Sz.-Nagy–Foiaş characteristic function `Θ_T`, and the associated defect-fact
   multiplication by `D_{T*}` for arbitrary `z ≠ 0`.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.arxiv_1011_3947
 
@@ -90,9 +89,9 @@ open scoped ComplexConjugate InnerProductSpace Matrix
 
 section SU11Group
 
-/-- The group `SU(1,1)` of `2 × 2` complex matrices of the form `[[α, β], [bar β, bar α]]` with
-determinant `1`. -/
-def SU11 : Type :=
+/-- Example 17 (Eq. (11), `covariant-transfrom.tex:443-465`): the group `SU(1,1)` of `2 × 2`
+complex matrices of the form `[[α, β], [bar β, bar α]]` with determinant `1`. -/
+@[expose] def SU11 : Type :=
   { M : Matrix (Fin 2) (Fin 2) ℂ //
     M 1 0 = star (M 0 1) ∧ M 1 1 = star (M 0 0) ∧ M.det = 1 }
 
@@ -109,10 +108,10 @@ theorem ext {g₁ g₂ : SU11} (h : ∀ i j, g₁ i j = g₂ i j) : g₁ = g₂ 
 def α (g : SU11) : ℂ := g.1 0 0
 /-- The `(0, 1)` entry `β` of `g : SU11`. -/
 def β (g : SU11) : ℂ := g.1 0 1
-theorem α_def (g : SU11) : g.α = g.1 0 0 := rfl
-theorem β_def (g : SU11) : g.β = g.1 0 1 := rfl
-@[simp, grind =] theorem coe_apply_zero_zero (g : SU11) : g 0 0 = g.α := rfl
-@[simp, grind =] theorem coe_apply_zero_one (g : SU11) : g 0 1 = g.β := rfl
+theorem α_def (g : SU11) : g.α = g.1 0 0 := by rfl
+theorem β_def (g : SU11) : g.β = g.1 0 1 := by rfl
+@[simp, grind =] theorem coe_apply_zero_zero (g : SU11) : g 0 0 = g.α := by rfl
+@[simp, grind =] theorem coe_apply_zero_one (g : SU11) : g 0 1 = g.β := by rfl
 @[simp, grind =] theorem coe_apply_one_zero (g : SU11) : g 1 0 = star g.β := g.2.1
 @[simp, grind =] theorem coe_apply_one_one (g : SU11) : g 1 1 = star g.α := g.2.2.1
 @[simp, grind =] theorem det_coe (g : SU11) : g.1.det = 1 := g.2.2.2
@@ -122,10 +121,10 @@ def matOf (α β : ℂ) : Matrix (Fin 2) (Fin 2) ℂ :=
   Matrix.of fun i j ↦
     if i = 0 then (if j = 0 then α else β) else (if j = 0 then star β else star α)
 
-@[simp] theorem matOf_apply_zero_zero (α β : ℂ) : matOf α β 0 0 = α := rfl
-@[simp] theorem matOf_apply_zero_one (α β : ℂ) : matOf α β 0 1 = β := rfl
-@[simp] theorem matOf_apply_one_zero (α β : ℂ) : matOf α β 1 0 = star β := rfl
-@[simp] theorem matOf_apply_one_one (α β : ℂ) : matOf α β 1 1 = star α := rfl
+@[simp] theorem matOf_apply_zero_zero (α β : ℂ) : matOf α β 0 0 = α := by rfl
+@[simp] theorem matOf_apply_zero_one (α β : ℂ) : matOf α β 0 1 = β := by rfl
+@[simp] theorem matOf_apply_one_zero (α β : ℂ) : matOf α β 1 0 = star β := by rfl
+@[simp] theorem matOf_apply_one_one (α β : ℂ) : matOf α β 1 1 = star α := by rfl
 
 /-- Construct an element of `SU11` from `(α, β)` satisfying `‖α‖^2 - ‖β‖^2 = 1`. -/
 def mk' (α β : ℂ) (h : ‖α‖ ^ 2 - ‖β‖ ^ 2 = 1) : SU11 :=
@@ -135,8 +134,8 @@ def mk' (α β : ℂ) (h : ‖α‖ ^ 2 - ‖β‖ ^ 2 = 1) : SU11 :=
       matOf_apply_one_one, Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
     exact_mod_cast h⟩
 
-@[simp] theorem α_mk' (α β : ℂ) (h : ‖α‖ ^ 2 - ‖β‖ ^ 2 = 1) : (mk' α β h).α = α := rfl
-@[simp] theorem β_mk' (α β : ℂ) (h : ‖α‖ ^ 2 - ‖β‖ ^ 2 = 1) : (mk' α β h).β = β := rfl
+@[simp] theorem α_mk' (α β : ℂ) (h : ‖α‖ ^ 2 - ‖β‖ ^ 2 = 1) : (mk' α β h).α = α := by rfl
+@[simp] theorem β_mk' (α β : ℂ) (h : ‖α‖ ^ 2 - ‖β‖ ^ 2 = 1) : (mk' α β h).β = β := by rfl
 
 theorem ext_α_β {g₁ g₂ : SU11} (hα : g₁.α = g₂.α) (hβ : g₁.β = g₂.β) : g₁ = g₂ := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [hα, hβ]
@@ -189,13 +188,13 @@ instance instPow : Pow SU11 ℕ where
         by rw [Matrix.det_mul, g.det_coe, hn.2.2, one_mul]⟩⟩
 instance instInhabited : Inhabited SU11 := ⟨1⟩
 
-@[simp] theorem coe_one : ((1 : SU11) : Matrix (Fin 2) (Fin 2) ℂ) = 1 := rfl
+@[simp] theorem coe_one : ((1 : SU11) : Matrix (Fin 2) (Fin 2) ℂ) = 1 := by rfl
 @[simp] theorem coe_mul (g₁ g₂ : SU11) :
-    ((g₁ * g₂ : SU11) : Matrix (Fin 2) (Fin 2) ℂ) = g₁.1 * g₂.1 := rfl
+    ((g₁ * g₂ : SU11) : Matrix (Fin 2) (Fin 2) ℂ) = g₁.1 * g₂.1 := by rfl
 @[simp] theorem coe_inv (g : SU11) :
-    ((g⁻¹ : SU11) : Matrix (Fin 2) (Fin 2) ℂ) = Matrix.adjugate g.1 := rfl
+    ((g⁻¹ : SU11) : Matrix (Fin 2) (Fin 2) ℂ) = Matrix.adjugate g.1 := by rfl
 @[simp] theorem coe_pow (g : SU11) (n : ℕ) :
-    ((g ^ n : SU11) : Matrix (Fin 2) (Fin 2) ℂ) = g.1 ^ n := rfl
+    ((g ^ n : SU11) : Matrix (Fin 2) (Fin 2) ℂ) = g.1 ^ n := by rfl
 
 instance instMonoid : Monoid SU11 :=
   Function.Injective.monoid _ Subtype.coe_injective coe_one coe_mul coe_pow
@@ -203,8 +202,8 @@ instance instMonoid : Monoid SU11 :=
 instance instGroup : Group SU11 :=
   { instMonoid, instInv with inv_mul_cancel := fun g ↦ Subtype.ext (by simp [Matrix.adjugate_mul]) }
 
-@[simp, grind =] theorem α_one : (1 : SU11).α = 1 := rfl
-@[simp, grind =] theorem β_one : (1 : SU11).β = 0 := rfl
+@[simp, grind =] theorem α_one : (1 : SU11).α = 1 := by rfl
+@[simp, grind =] theorem β_one : (1 : SU11).β = 0 := by rfl
 
 @[simp, grind =]
 theorem α_mul (g₁ g₂ : SU11) : (g₁ * g₂).α = g₁.α * g₂.α + g₁.β * star g₂.β := by
@@ -246,12 +245,15 @@ theorem cayleyMatInv_mul : cayleyMatInv * cayleyMat = 1 := by
       Matrix.smul_apply, smul_eq_mul, ↓reduceIte, Fin.isValue, Matrix.one_apply_eq, one_ne_zero] <;>
     apply Complex.ext <;> simp <;> norm_num
 
-/-- Real `2 × 2` matrix `C⁻¹ g C` associated to `g : SU11`. -/
+/-- Example 17 (Eq. (11), `covariant-transfrom.tex:443-465`): real `2 × 2` matrix `C⁻¹ g C`
+associated to `g : SU11`. -/
 def toSL2RMat (g : SU11) : Matrix (Fin 2) (Fin 2) ℝ :=
   Matrix.of fun i j ↦
     if i = 0 then (if j = 0 then (g.α + g.β).re else (g.α - g.β).im)
     else (if j = 0 then -(g.α + g.β).im else (g.α - g.β).re)
 
+/-- Example 17 (Eq. (11), `covariant-transfrom.tex:443-465`): Cayley matrix conjugation identity
+for `toSL2RMat g`. -/
 theorem map_toSL2RMat (g : SU11) :
     (toSL2RMat g).map Complex.ofReal = cayleyMatInv * g.1 * cayleyMat := by
   ext i j; fin_cases i <;> fin_cases j <;>
@@ -261,10 +263,13 @@ theorem map_toSL2RMat (g : SU11) :
       ↓reduceIte, Fin.isValue, Fin.reduceEq] <;>
     apply Complex.ext <;> simp <;> ring
 
-/-- Complex `2 × 2` matrix `C A C⁻¹` associated to `A : SL(2, ℝ)`. -/
+/-- Example 17 (Eq. (11), `covariant-transfrom.tex:443-465`): complex `2 × 2` matrix `C A C⁻¹`
+associated to `A : SL(2, ℝ)`. -/
 noncomputable def ofSL2RMat (A : Matrix.SpecialLinearGroup (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
   cayleyMat * (A.1.map Complex.ofReal) * cayleyMatInv
 
+/-- Example 17 (Eq. (11), `covariant-transfrom.tex:443-465`): `SU(1,1)` membership invariants for
+`ofSL2RMat A`. -/
 theorem ofSL2RMat_mem (A : Matrix.SpecialLinearGroup (Fin 2) ℝ) :
     ofSL2RMat A 1 0 = star (ofSL2RMat A 0 1) ∧
     ofSL2RMat A 1 1 = star (ofSL2RMat A 0 0) ∧
@@ -282,7 +287,8 @@ theorem ofSL2RMat_mem (A : Matrix.SpecialLinearGroup (Fin 2) ℝ) :
     rw [ofSL2RMat, Matrix.det_mul, Matrix.det_mul, hA, mul_one, mul_comm, ← Matrix.det_mul,
       cayleyMatInv_mul, Matrix.det_one]
 
-/-- Cayley conjugation isomorphism `SU(1,1) ≃* SL₂(ℝ)` sending `g` to `C⁻¹ g C`. -/
+/-- Example 17 (Eq. (11), `covariant-transfrom.tex:443-465`): Cayley conjugation isomorphism
+`SU(1,1) ≃* SL₂(ℝ)` sending `g` to `C⁻¹ g C`. -/
 noncomputable def su11EquivSL2R : SU11 ≃* Matrix.SpecialLinearGroup (Fin 2) ℝ where
   toFun g := ⟨toSL2RMat g, by
     have hmap : ((toSL2RMat g).det : ℂ) = 1 := by
@@ -381,7 +387,7 @@ noncomputable def su11Moebius [Ring A] [Algebra ℂ A] (g : SU11) (T : A) : A :=
   su11Numer g T * Ring.inverse (su11Denom g T)
 
 theorem su11Moebius_def [Ring A] [Algebra ℂ A] (g : SU11) (T : A) :
-    su11Moebius g T = (g.α • T + g.β • 1) * Ring.inverse (star g.β • T + star g.α • 1) := rfl
+    su11Moebius g T = (g.α • T + g.β • 1) * Ring.inverse (star g.β • T + star g.α • 1) := by rfl
 
 @[simp, grind =]
 theorem su11Moebius_one [Ring A] [Algebra ℂ A] (T : A) : su11Moebius 1 T = T := by
@@ -637,7 +643,7 @@ noncomputable def su11SpectralContractionPermHom (A : Type*) [NormedRing A] [Nor
 @[simp, grind =]
 theorem coe_su11SpectralContractionPermHom_apply {A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
     [CompleteSpace A] (g : SU11) (T : SpectralContraction A) :
-    (su11SpectralContractionPermHom A g T : A) = su11Moebius g T.1 := rfl
+    (su11SpectralContractionPermHom A g T : A) = su11Moebius g T.1 := by rfl
 
 /-- Evaluating `covariantTransform` on `su11SpectralContractionPermHom A` at `g⁻¹` yields
 `F (su11Moebius g T.1)`. -/
@@ -690,7 +696,7 @@ noncomputable def su11ContractionPermHom (H : Type*) [NormedAddCommGroup H]
 @[simp, grind =]
 theorem coe_su11ContractionPermHom_apply {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] (g : SU11) (T : StrictContraction H) :
-    (su11ContractionPermHom H g T : H →L[ℂ] H) = su11Moebius g T.1 := rfl
+    (su11ContractionPermHom H g T : H →L[ℂ] H) = su11Moebius g T.1 := by rfl
 
 /-- Connection with `Core.lean`'s `covariantTransform`: evaluating `covariantTransform` at `g⁻¹`
 yields `F (su11Moebius g T.1)`. -/
@@ -714,7 +720,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 noncomputable def defectOp (T : H →L[ℂ] H) : H →L[ℂ] H :=
   CFC.sqrt (1 - T.adjoint * T)
 
-theorem defectOp_def (T : H →L[ℂ] H) : defectOp T = CFC.sqrt (1 - T.adjoint * T) := rfl
+theorem defectOp_def (T : H →L[ℂ] H) : defectOp T = CFC.sqrt (1 - T.adjoint * T) := by rfl
 
 private lemma zero_le_one_sub_adjoint_mul {T : H →L[ℂ] H} (hT : ‖T‖ ≤ 1) :
     0 ≤ 1 - T.adjoint * T := by
@@ -853,7 +859,7 @@ noncomputable def charFn (T : H →L[ℂ] H) (z : ℂ) : H →L[ℂ] H :=
 
 theorem charFn_def (T : H →L[ℂ] H) (z : ℂ) :
     charFn T z = -T + defectOp T.adjoint * Ring.inverse (1 - z • T.adjoint) * (z • defectOp T) :=
-  rfl
+  by rfl
 
 /-- Diagonal rotation element `diag(e^{i φ / 2}, e^{-i φ / 2})` in `SU11`. -/
 noncomputable def su11Rot (φ : ℝ) : SU11 :=
@@ -878,15 +884,15 @@ noncomputable def su11RotDisc (φ : ℝ) (z : ℂ) (hz : ‖z‖ < 1) : SU11 :=
   su11Rot φ * su11Disc z hz
 
 @[simp] private lemma su11Rot_α (φ : ℝ) :
-    (su11Rot φ).α = Complex.exp ((φ / 2 : ℝ) * Complex.I) := rfl
+    (su11Rot φ).α = Complex.exp ((φ / 2 : ℝ) * Complex.I) := by rfl
 
-@[simp] private lemma su11Rot_β (φ : ℝ) : (su11Rot φ).β = 0 := rfl
+@[simp] private lemma su11Rot_β (φ : ℝ) : (su11Rot φ).β = 0 := by rfl
 
 @[simp] private lemma su11Disc_α (z : ℂ) (hz : ‖z‖ < 1) :
-    (su11Disc z hz).α = ((Real.sqrt (1 - ‖z‖ ^ 2))⁻¹ : ℂ) := rfl
+    (su11Disc z hz).α = ((Real.sqrt (1 - ‖z‖ ^ 2))⁻¹ : ℂ) := by rfl
 
 @[simp] private lemma su11Disc_β (z : ℂ) (hz : ‖z‖ < 1) :
-    (su11Disc z hz).β = -((Real.sqrt (1 - ‖z‖ ^ 2))⁻¹ : ℂ) * z := rfl
+    (su11Disc z hz).β = -((Real.sqrt (1 - ‖z‖ ^ 2))⁻¹ : ℂ) * z := by rfl
 
 private lemma su11RotDisc_α (φ : ℝ) (z : ℂ) (hz : ‖z‖ < 1) :
     (su11RotDisc φ z hz).α =
@@ -1085,7 +1091,7 @@ theorem norm_sq_defectOp_su11Moebius (φ : ℝ) {z : ℂ} (hz : ‖z‖ < 1) {T 
           Ring.inverse (1 - star z • T))) x =
         ((1 - ‖z‖ ^ 2 : ℝ) : ℂ) •
           ((Ring.inverse (1 - z • T.adjoint) * (defectOp T * defectOp T) *
-            Ring.inverse (1 - star z • T)) x) := rfl
+            Ring.inverse (1 - star z • T)) x) := by rfl
     rw [h1, one_sub_adjoint_mul_su11Moebius φ hz hT.le, hsm, inner_smul_left, Complex.conj_ofReal]
     change (((1 - ‖z‖ ^ 2 : ℝ) : ℂ) * _).re = _
     rw [Complex.re_ofReal_mul]
@@ -1104,7 +1110,7 @@ theorem norm_sq_defectOp_su11Moebius (φ : ℝ) {z : ℂ} (hz : ‖z‖ < 1) {T 
           Ring.inverse (1 - z • T.adjoint))) x =
         ((1 - ‖z‖ ^ 2 : ℝ) : ℂ) •
           ((Ring.inverse (1 - star z • T) * (defectOp T.adjoint * defectOp T.adjoint) *
-            Ring.inverse (1 - z • T.adjoint)) x) := rfl
+            Ring.inverse (1 - z • T.adjoint)) x) := by rfl
     rw [h2, one_sub_su11Moebius_mul_adjoint φ hz hT.le, hsm, inner_smul_left, Complex.conj_ofReal]
     change (((1 - ‖z‖ ^ 2 : ℝ) : ℂ) * _).re = _
     rw [Complex.re_ofReal_mul]

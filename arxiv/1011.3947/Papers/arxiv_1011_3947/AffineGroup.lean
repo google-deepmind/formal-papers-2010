@@ -11,11 +11,12 @@ is implied. See README.md. -/
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 public import Mathlib.Analysis.Fourier.LpSpace
-public import Papers.arxiv_1011_3947.Core
+public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Precomposition
 
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
+import Papers.arxiv_1011_3947.Core
 import TauCeti.Analysis.Fourier.LpSpace
 
 /-!
@@ -48,12 +49,12 @@ Part 2, and 31) live in `Papers/arxiv-1011.3947/AffinePDEAndPairing.lean`.
 
 ## Source correspondence
 
-* Example 7 (`ex:ax+b`, lines 237–253, eq. (4) & eq. (5) `eq:ax+b-repr-1` at lines 248–253):
+* Example 7 (Eqs. (4)–(5), `covariant-transfrom.tex:237-253`):
   `Aff`, `affHaar`, `affineActionFn`, `affineLpRep`, `affineLpLinearIsometry`,
   `fourier_affineLpRep`.
 -/
 
-@[expose] public section
+public section
 
 namespace Papers.arxiv_1011_3947
 
@@ -76,21 +77,21 @@ structure Aff where
 namespace Aff
 
 /-- The dilation coordinate `a > 0` of `g : Aff`. -/
-def a (g : Aff) : ℝ := g.val.1
+@[expose] def a (g : Aff) : ℝ := g.val.1
 
 /-- The translation coordinate `b : ℝ` of `g : Aff`. -/
-def b (g : Aff) : ℝ := g.val.2
+@[expose] def b (g : Aff) : ℝ := g.val.2
 
 /-- Constructor from `(a, b)` coordinates and `0 < a`. -/
-def mkPair (a b : ℝ) (ha : 0 < a) : Aff := ⟨(a, b), ha⟩
+@[expose] def mkPair (a b : ℝ) (ha : 0 < a) : Aff := ⟨(a, b), ha⟩
 
-theorem a_def (g : Aff) : g.a = g.val.1 := rfl
-theorem b_def (g : Aff) : g.b = g.val.2 := rfl
+theorem a_def (g : Aff) : g.a = g.val.1 := by rfl
+theorem b_def (g : Aff) : g.b = g.val.2 := by rfl
 
-@[simp, grind =] theorem a_mk (p : ℝ × ℝ) (hp : 0 < p.1) : (⟨p, hp⟩ : Aff).a = p.1 := rfl
-@[simp, grind =] theorem b_mk (p : ℝ × ℝ) (hp : 0 < p.1) : (⟨p, hp⟩ : Aff).b = p.2 := rfl
-@[simp, grind =] theorem a_mkPair (a b : ℝ) (ha : 0 < a) : (mkPair a b ha).a = a := rfl
-@[simp, grind =] theorem b_mkPair (a b : ℝ) (ha : 0 < a) : (mkPair a b ha).b = b := rfl
+@[simp, grind =] theorem a_mk (p : ℝ × ℝ) (hp : 0 < p.1) : (⟨p, hp⟩ : Aff).a = p.1 := by rfl
+@[simp, grind =] theorem b_mk (p : ℝ × ℝ) (hp : 0 < p.1) : (⟨p, hp⟩ : Aff).b = p.2 := by rfl
+@[simp, grind =] theorem a_mkPair (a b : ℝ) (ha : 0 < a) : (mkPair a b ha).a = a := by rfl
+@[simp, grind =] theorem b_mkPair (a b : ℝ) (ha : 0 < a) : (mkPair a b ha).b = b := by rfl
 
 /-- The dilation coordinate `g.a` is strictly positive. -/
 theorem a_pos (g : Aff) : 0 < g.a := g.ha
@@ -103,14 +104,15 @@ theorem ext_ab {g₁ g₂ : Aff} (ha : g₁.a = g₂.a) (hb : g₁.b = g₂.b) :
 noncomputable instance : Mul Aff where
   mul g₁ g₂ := ⟨(g₁.a * g₂.a, g₁.a * g₂.b + g₁.b), mul_pos g₁.a_pos g₂.a_pos⟩
 instance : One Aff where one := ⟨(1, 0), one_pos⟩
-noncomputable instance : Inv Aff where inv g := ⟨(g.a⁻¹, -g.b * g.a⁻¹), inv_pos.mpr g.a_pos⟩
+noncomputable instance : Inv Aff where
+  inv g := ⟨(g.a⁻¹, -g.b * g.a⁻¹), inv_pos.mpr g.a_pos⟩
 
-@[simp, grind =] theorem a_one : (1 : Aff).a = 1 := rfl
-@[simp, grind =] theorem b_one : (1 : Aff).b = 0 := rfl
-@[simp, grind =] theorem a_mul (g₁ g₂ : Aff) : (g₁ * g₂).a = g₁.a * g₂.a := rfl
-@[simp, grind =] theorem b_mul (g₁ g₂ : Aff) : (g₁ * g₂).b = g₁.a * g₂.b + g₁.b := rfl
-@[simp, grind =] theorem a_inv (g : Aff) : g⁻¹.a = g.a⁻¹ := rfl
-@[simp, grind =] theorem b_inv (g : Aff) : g⁻¹.b = -g.b * g.a⁻¹ := rfl
+@[simp, grind =] theorem a_one : (1 : Aff).a = 1 := by rfl
+@[simp, grind =] theorem b_one : (1 : Aff).b = 0 := by rfl
+@[simp, grind =] theorem a_mul (g₁ g₂ : Aff) : (g₁ * g₂).a = g₁.a * g₂.a := by rfl
+@[simp, grind =] theorem b_mul (g₁ g₂ : Aff) : (g₁ * g₂).b = g₁.a * g₂.b + g₁.b := by rfl
+@[simp, grind =] theorem a_inv (g : Aff) : g⁻¹.a = g.a⁻¹ := by rfl
+@[simp, grind =] theorem b_inv (g : Aff) : g⁻¹.b = -g.b * g.a⁻¹ := by rfl
 
 noncomputable instance : Group Aff where
   mul_assoc g₁ g₂ g₃ := ext_ab
@@ -186,13 +188,13 @@ noncomputable def affToTauCeti : Aff →* TauCeti.AffineGroup ℝ where
     (Units.ext rfl)
 
 theorem affToTauCeti_def (g : Aff) :
-    affToTauCeti g = ⟨Multiplicative.ofAdd g.b, Units.mk0 g.a g.a_ne_zero⟩ := rfl
+    affToTauCeti g = ⟨Multiplicative.ofAdd g.b, Units.mk0 g.a g.a_ne_zero⟩ := by rfl
 
 @[simp, grind =]
-theorem affToTauCeti_left (g : Aff) : (affToTauCeti g).left = Multiplicative.ofAdd g.b := rfl
+theorem affToTauCeti_left (g : Aff) : (affToTauCeti g).left = Multiplicative.ofAdd g.b := by rfl
 
 @[simp, grind =]
-theorem affToTauCeti_right (g : Aff) : ((affToTauCeti g).right : ℝ) = g.a := rfl
+theorem affToTauCeti_right (g : Aff) : ((affToTauCeti g).right : ℝ) = g.a := by rfl
 
 /-- `affToTauCeti` is injective. -/
 theorem affToTauCeti_injective : Function.Injective affToTauCeti := by
@@ -205,7 +207,7 @@ instance : SMul Aff ℝ where
   smul g x := g.a * x + g.b
 
 @[simp, grind =]
-theorem smul_real_def (g : Aff) (x : ℝ) : g • x = g.a * x + g.b := rfl
+theorem smul_real_def (g : Aff) (x : ℝ) : g • x = g.a * x + g.b := by rfl
 
 /-- Standard affine action of `Aff` on `ℝ` via `(a, b) • x = a * x + b`. -/
 instance : MulAction Aff ℝ where
@@ -228,7 +230,7 @@ instance : SMul Aff UpperHalfPlane where
 
 @[simp, grind =]
 theorem coe_smul_upperHalfPlane (g : Aff) (z : UpperHalfPlane) :
-    ((g • z : UpperHalfPlane) : ℂ) = g.a * (z : ℂ) + g.b := rfl
+    ((g • z : UpperHalfPlane) : ℂ) = g.a * (z : ℂ) + g.b := by rfl
 
 /-- Action of `Aff` on the upper half-plane via `(a, b) • z = a * z + b`. -/
 instance : MulAction Aff UpperHalfPlane where
@@ -259,7 +261,7 @@ noncomputable def affHaar : Measure Aff :=
   (volume.comap Aff.val).withDensity fun g ↦ ENNReal.ofReal (g.a ^ 2)⁻¹
 
 theorem affHaar_def :
-    affHaar = (volume.comap Aff.val).withDensity fun g ↦ ENNReal.ofReal (g.a ^ 2)⁻¹ := rfl
+    affHaar = (volume.comap Aff.val).withDensity fun g ↦ ENNReal.ofReal (g.a ^ 2)⁻¹ := by rfl
 
 private lemma measurable_affHaarDensity :
     Measurable fun g : Aff ↦ ENNReal.ofReal (g.a ^ 2)⁻¹ :=
@@ -311,7 +313,7 @@ private lemma map_affineProd_volume (g₀ : Aff) :
       Measure.map_addHaar_smul (volume : Measure ℝ) g₀.a_ne_zero
   have hmap₂ : Measure.map (fun y : ℝ ↦ g₀.a * y + g₀.b) (volume : Measure ℝ) =
       ENNReal.ofReal g₀.a⁻¹ • (volume : Measure ℝ) := by
-    have hcomp : (fun y : ℝ ↦ g₀.a * y + g₀.b) = (· + g₀.b) ∘ (fun y : ℝ ↦ g₀.a * y) := rfl
+    have hcomp : (fun y : ℝ ↦ g₀.a * y + g₀.b) = (· + g₀.b) ∘ (fun y : ℝ ↦ g₀.a * y) := by rfl
     rw [hcomp, ← Measure.map_map (measurable_add_const g₀.b) hm₁,
       hmap₁, Measure.map_smul _ (measurable_add_const g₀.b).aemeasurable, map_add_right_eq_self]
   rw [Measure.volume_eq_prod ℝ ℝ,
@@ -326,7 +328,7 @@ instance : Measure.IsMulLeftInvariant affHaar where
   map_mul_left_eq_self g₀ := by
     refine Measure.ext_of_lintegral _ fun f hf ↦ ?_
     rw [lintegral_map hf (measurable_const_mul g₀)]
-    have hcomp : (fun g : Aff ↦ f (g₀ * g)) = f ∘ (g₀ * ·) := rfl
+    have hcomp : (fun g : Aff ↦ f (g₀ * g)) = f ∘ (g₀ * ·) := by rfl
     rw [hcomp, lintegral_affHaar_eq (hf.comp (measurable_const_mul g₀)), lintegral_affHaar_eq hf]
     let T : ℝ × ℝ → ℝ × ℝ := fun p ↦ (g₀.a * p.1, g₀.a * p.2 + g₀.b)
     let F : ℝ × ℝ → ℝ≥0∞ := fun p ↦ ENNReal.ofReal (p.1 ^ 2)⁻¹ *
@@ -375,7 +377,7 @@ instance : Measure.IsMulLeftInvariant affHaar where
     rw [hscale] at hmap
     have hrhs : ∫⁻ p in { p : ℝ × ℝ | 0 < p.1 },
         ENNReal.ofReal (p.1 ^ 2)⁻¹ * (if hp : 0 < p.1 then f ⟨p, hp⟩ else 0) ∂volume =
-        ∫⁻ p in { p : ℝ × ℝ | 0 < p.1 }, F p ∂volume := rfl
+        ∫⁻ p in { p : ℝ × ℝ | 0 < p.1 }, F p ∂volume := by rfl
     rw [hrhs]
     have hne0 : ENNReal.ofReal (g₀.a ^ 2)⁻¹ ≠ 0 :=
       (ENNReal.ofReal_pos.mpr (inv_pos.mpr (pow_pos g₀.a_pos 2))).ne'
@@ -420,12 +422,12 @@ noncomputable def affineActionFn (p : ℝ≥0∞) (g : Aff) (f : ℝ → ℂ) (x
 
 theorem affineActionFn_def (p : ℝ≥0∞) (g : Aff) (f : ℝ → ℂ) :
     affineActionFn p g f =
-      fun x ↦ ((g⁻¹.a ^ (1 / p.toReal) : ℝ) : ℂ) * f (g⁻¹.a * x + g⁻¹.b) := rfl
+      fun x ↦ ((g⁻¹.a ^ (1 / p.toReal) : ℝ) : ℂ) * f (g⁻¹.a * x + g⁻¹.b) := by rfl
 
 @[simp, grind =]
 theorem affineActionFn_apply (p : ℝ≥0∞) (g : Aff) (f : ℝ → ℂ) (x : ℝ) :
     affineActionFn p g f x =
-      ((g⁻¹.a ^ (1 / p.toReal) : ℝ) : ℂ) * f (g⁻¹.a * x + g⁻¹.b) := rfl
+      ((g⁻¹.a ^ (1 / p.toReal) : ℝ) : ℂ) * f (g⁻¹.a * x + g⁻¹.b) := by rfl
 
 @[simp, grind =]
 theorem affineActionFn_one (p : ℝ≥0∞) (f : ℝ → ℂ) : affineActionFn p 1 f = f := by
@@ -453,16 +455,16 @@ noncomputable def affineFnPerm (p : ℝ≥0∞) : Aff →* Equiv.Perm (ℝ → �
 
 @[simp, grind =]
 theorem affineFnPerm_apply (p : ℝ≥0∞) (g : Aff) (f : ℝ → ℂ) :
-    affineFnPerm p g f = affineActionFn p g f := rfl
+    affineFnPerm p g f = affineActionFn p g f := by rfl
 
 lemma map_affine_real_volume (g : Aff) :
     Measure.map (fun x : ℝ ↦ g⁻¹.a * x + g⁻¹.b) (volume : Measure ℝ) =
       ENNReal.ofReal g.a • (volume : Measure ℝ) := by
-  have hcomp : (fun x : ℝ ↦ g⁻¹.a * x + g⁻¹.b) = (· + g⁻¹.b) ∘ (fun x : ℝ ↦ g⁻¹.a * x) := rfl
+  have hcomp : (fun x : ℝ ↦ g⁻¹.a * x + g⁻¹.b) = (· + g⁻¹.b) ∘ (fun x : ℝ ↦ g⁻¹.a * x) := by rfl
   have hsmul : Measure.map (fun x : ℝ ↦ g⁻¹.a * x) (volume : Measure ℝ) =
       ENNReal.ofReal g.a • (volume : Measure ℝ) := by
     have hm := Measure.map_addHaar_smul (volume : Measure ℝ) g⁻¹.a_ne_zero
-    have hmul : (fun x : ℝ ↦ g⁻¹.a • x) = fun x : ℝ ↦ g⁻¹.a * x := rfl
+    have hmul : (fun x : ℝ ↦ g⁻¹.a • x) = fun x : ℝ ↦ g⁻¹.a * x := by rfl
     rw [hmul] at hm
     conv_rhs at hm => rw [Module.finrank_self, pow_one, Aff.a_inv, inv_inv, abs_of_pos g.a_pos]
     exact hm
@@ -483,7 +485,7 @@ theorem eLpNorm_affineActionFn (p : ℝ≥0∞) (g : Aff) (f : ℝ → ℂ) :
     ((Homeomorph.mulLeft₀ g⁻¹.a g⁻¹.a_ne_zero).trans
       (Homeomorph.addRight g⁻¹.b)).measurableEmbedding
   have hc : (fun x ↦ ((g⁻¹.a ^ (1 / p.toReal) : ℝ) : ℂ) * f (g⁻¹.a * x + g⁻¹.b)) =
-      (g⁻¹.a ^ (1 / p.toReal) : ℝ) • (f ∘ fun x : ℝ ↦ g⁻¹.a * x + g⁻¹.b) := rfl
+      (g⁻¹.a ^ (1 / p.toReal) : ℝ) • (f ∘ fun x : ℝ ↦ g⁻¹.a * x + g⁻¹.b) := by rfl
   rw [affineActionFn_def, hc, eLpNorm_const_smul, ← hφ.eLpNorm_map_measure,
     map_affine_real_volume g, eLpNorm_smul_measure_of_ne_zero
     (ENNReal.ofReal_pos.mpr g.a_pos).ne', smul_eq_mul, ← mul_assoc]
@@ -501,7 +503,7 @@ theorem memLp_affineActionFn_iff (p : ℝ≥0∞) (g : Aff) {f : ℝ → ℂ} :
   rw [memLp_iff, memLp_iff, eLpNorm_affineActionFn]
 
 /-- Continuous linear map on `Lp ℂ p volume` implementing `affineActionFn p g` for `1 ≤ p`. -/
-noncomputable def affineLpCLM (p : ℝ≥0∞) [Fact (1 ≤ p)] (g : Aff) :
+@[expose] noncomputable def affineLpCLM (p : ℝ≥0∞) [Fact (1 ≤ p)] (g : Aff) :
     Lp ℂ p (volume : Measure ℝ) →L[ℂ] Lp ℂ p (volume : Measure ℝ) :=
   ((g⁻¹.a ^ (1 / p.toReal) : ℝ) : ℂ) •
     Lp.compOfMapLeSmul ℂ
@@ -516,11 +518,11 @@ theorem affineLpCLM_def (p : ℝ≥0∞) [Fact (1 ≤ p)] (g : Aff) :
         ((measurable_const_mul g⁻¹.a).add measurable_const :
           Measurable fun x : ℝ ↦ g⁻¹.a * x + g⁻¹.b)
         ENNReal.ofReal_ne_top
-        (map_affine_real_volume g).le := rfl
+        (map_affine_real_volume g).le := by rfl
 
 /-- The unitary / isometric representation `ρ_p : Aff →* (Lp ℂ p volume →L[ℂ] Lp ℂ p volume)`
 for `1 ≤ p ≤ ∞`. -/
-noncomputable def affineLpRep (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+@[expose] noncomputable def affineLpRep (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     Representation ℂ Aff (Lp ℂ p (volume : Measure ℝ)) where
   toFun g := (affineLpCLM p g).toLinearMap
   map_one' := by
@@ -584,7 +586,7 @@ noncomputable def affineLpRep (p : ℝ≥0∞) [Fact (1 ≤ p)] :
 @[simp, grind =]
 theorem affineLpRep_apply (p : ℝ≥0∞) [Fact (1 ≤ p)] (g : Aff)
     (f : Lp ℂ p (volume : Measure ℝ)) :
-    affineLpRep p g f = affineLpCLM p g f := rfl
+    affineLpRep p g f = affineLpCLM p g f := by rfl
 
 theorem affineLpRep_coeFn (p : ℝ≥0∞) [Fact (1 ≤ p)] (g : Aff) (f : Lp ℂ p (volume : Measure ℝ)) :
     (affineLpRep p g f : ℝ → ℂ) =ᵐ[volume] affineActionFn p g f := by
@@ -922,7 +924,7 @@ theorem fourier_affineLpRep (g : Aff) (f : Lp ℂ 2 (volume : Measure ℝ)) :
           (affineLpRep 2 g₀ (𝓕 (SchwartzMap.toLpCLM ℝ ℂ 2 volume φ)) : ℝ → ℂ) ξ := by
       have h2 : T₂ (SchwartzMap.toLpCLM ℝ ℂ 2 volume φ) =
           (ContinuousLinearMap.lsmul ℂ ℂ : ℂ →L[ℂ] ℂ →L[ℂ] ℂ).holder 2 m
-            (affineLpRep 2 g₀ (𝓕 (SchwartzMap.toLpCLM ℝ ℂ 2 volume φ))) := rfl
+            (affineLpRep 2 g₀ (𝓕 (SchwartzMap.toLpCLM ℝ ℂ 2 volume φ))) := by rfl
       simpa only [h2, ContinuousLinearMap.lsmul_apply, smul_eq_mul] using
         (ContinuousLinearMap.lsmul ℂ ℂ : ℂ →L[ℂ] ℂ →L[ℂ] ℂ).coeFn_holder
           (r := 2) m (affineLpRep 2 g₀ (𝓕 (SchwartzMap.toLpCLM ℝ ℂ 2 volume φ)))
@@ -941,7 +943,7 @@ theorem fourier_affineLpRep (g : Aff) (f : Lp ℂ 2 (volume : Measure ℝ)) :
   have hT₁f : T₁ f = 𝓕 (affineLpRep 2 g f) := by
     rw [ContinuousLinearMap.comp_apply, FourierTransform.fourierCLM_apply, affineLpRep_apply]
   have hT₂f : T₂ f = (ContinuousLinearMap.lsmul ℂ ℂ : ℂ →L[ℂ] ℂ →L[ℂ] ℂ).holder 2 m
-      (affineLpRep 2 g₀ (𝓕 f)) := rfl
+      (affineLpRep 2 g₀ (𝓕 f)) := by rfl
   rw [hT₁f, hT₂f] at hTf
   have hg0a : g₀⁻¹.a = g.a := by rw [Aff.a_inv]; simp [g₀]
   have hg0b : g₀⁻¹.b = 0 := by rw [Aff.b_inv]; simp [g₀]
