@@ -148,46 +148,6 @@ lemma zeta5_mem_420 : zeta 5 ∈ Complex.cyclotomicIntermediateField 420 :=
   Complex.cyclotomicIntermediateField_le_of_dvd (n := 420) (m := 5) (by norm_num)
     ⟨84, by norm_num⟩ zeta_mem_cyclotomicIntermediateField
 
-lemma cHom_mem_cyclotomic {N : ℕ} [NeZero N] (u : (ZMod N)ˣ) {x : ℂ}
-    (hx : x ∈ Complex.cyclotomicIntermediateField N) :
-    Complex.cyclotomicRingHom N u x ∈ Complex.cyclotomicIntermediateField N := by
-  rw [Complex.cyclotomicRingHom_apply, Complex.cyclotomicRingEquiv_coe N u ⟨x, hx⟩]
-  exact (Complex.cyclotomicSubfieldAut N u ⟨x, hx⟩).property
-
-lemma cHom_one_apply {N : ℕ} [NeZero N] {x : ℂ}
-    (hx : x ∈ Complex.cyclotomicIntermediateField N) :
-    Complex.cyclotomicRingHom N 1 x = x := by
-  rw [Complex.cyclotomicRingHom_apply, Complex.cyclotomicRingEquiv_coe N 1 ⟨x, hx⟩]
-  simp [Complex.cyclotomicSubfieldAut]
-
-/-- A ring endomorphism of `ℂ` does not increase `numRoots` of a cyclotomic integer. -/
-lemma numRoots_map_le (f : ℂ →+* ℂ) {β : ℂ} (hβ : IsCyclotomicInt β) :
-    numRoots (f β) ≤ numRoots β := by
-  obtain ⟨g, hg, hsum⟩ := numRoots_mem_of_isCyclotomicInt hβ
-  refine numRoots_le_of_eq_sum (fun i => f (g i)) (fun i => ?_) ?_
-  · obtain ⟨n, hn, hpow⟩ := isRootOfUnity_iff.mp (hg i)
-    exact isRootOfUnity_iff.mpr ⟨n, hn, by rw [← map_pow, hpow, map_one]⟩
-  · conv_lhs => rw [hsum]
-    rw [map_sum]
-
-/-- Cyclotomic automorphisms preserve the house. -/
-lemma cHom_preserves_house {N : ℕ} [NeZero N] (u : (ZMod N)ˣ) {β : ℂ}
-    (hβ : IsAlgebraic ℚ β) : house (Complex.cyclotomicRingHom N u β) = house β :=
-  (house_eq_of_isGaloisConjugate (isGaloisConjugate_cyclotomicRingHom u hβ)).symm
-
-/-- Cyclotomic automorphisms preserve the normalized trace. -/
-lemma cHom_preserves_normTrace {N : ℕ} [NeZero N] (u : (ZMod N)ˣ) {β : ℂ}
-    (hβ : IsAlgebraic ℚ β) : normTrace (Complex.cyclotomicRingHom N u β) = normTrace β :=
-  (normTrace_eq_of_isGaloisConjugate (isGaloisConjugate_cyclotomicRingHom u hβ)).symm
-
-/-- Cyclotomic automorphisms of `ℚ(ζ_N)` preserve `numRoots` of integers of `ℚ(ζ_N)`. -/
-lemma cHom_preserves_numRoots {N : ℕ} [NeZero N] (hN : 0 < N) (u : (ZMod N)ˣ) {β : ℂ}
-    (hint : IsIntegral ℤ β) (hmem : β ∈ Complex.cyclotomicIntermediateField N) :
-    numRoots (Complex.cyclotomicRingHom N u β) = numRoots β := by
-  rw [Complex.cyclotomicRingHom_apply]
-  exact numRoots_map_ringEquiv (isCyclotomicInt_iff.mpr ⟨hint, N, hN, hmem⟩)
-    (Complex.cyclotomicRingEquiv N u)
-
 /-- `ConjFourExceptions` is invariant under Galois conjugation. -/
 lemma conjFourExceptions_of_isGaloisConjugate {α β : ℂ} (h : IsGaloisConjugate α β)
     (he : ConjFourExceptions β) : ConjFourExceptions α := by
@@ -241,7 +201,7 @@ lemma sq_ne_five_of_mem_84 {z : ℂ} (hz : z ∈ Complex.cyclotomicIntermediateF
     rw [ZMod.coe_unitOfCoprime, ZMod.val_natCast]
   set σ := Complex.cyclotomicRingHom 420 (crtUnit420 k2 1)
   have hσz : σ z = z := by
-    dsimp only [σ]; rw [cHom420_crt_apply_84 k2 1 hz, cHom_one_apply hz]
+    dsimp only [σ]; rw [cHom420_crt_apply_84 k2 1 hz, cyclotomicRingHom_one_apply hz]
   have hσw : σ w = -w := by
     dsimp only [σ, w]
     rw [map_add, map_mul, map_add, map_ofNat, map_one, cHom420_crt_zeta5, cHom420_crt_zeta5_pow,

@@ -106,7 +106,7 @@ private lemma final_reduction_X3_lam0_eq_large_div {γ : ℂ} {v : (ZMod 84)ˣ} 
       zeta_pow_mod, hv, ← zeta_pow_mod, star_zeta84_pow]
   rcases hd with h | h | h | h | h
   · -- d = 14: γ' = 1, β' = 1 + ζ_5 + ζ_5^4 = -(ζ_5^2 + ζ_5^3) has numRoots ≤ 2
-    rw [← cHom_preserves_numRoots (by norm_num : 0 < 420) (crtUnit420 1 v) hβi hβm, hβ', h]
+    rw [← numRoots_cyclotomicRingHom (by norm_num : 0 < 420) (crtUnit420 1 v) hβi hβm, hβ', h]
     have h14 : zeta 84 ^ (14 % 84) + zeta 84 ^ neg84 (14 % 84) = 1 := by
       have h14' : zeta 84 ^ 14 = zeta 6 := by
         simpa using (zeta_mul_pow_left (a := 14) (b := 6) (by norm_num) (by norm_num))
@@ -145,11 +145,11 @@ private lemma final_reduction_X3_lam0_eq_large_div {γ : ℂ} {v : (ZMod 84)ˣ} 
     have h0 : γ = 0 := by
       have := congr_arg (Complex.cyclotomicRingHom 84 v⁻¹) hγ'
       rw [map_zero, ← cyclotomicRingHom_mul_apply v⁻¹ v hγm, inv_mul_cancel,
-        cHom_one_apply hγm] at this
+        cyclotomicRingHom_one_apply hγm] at this
       exact this
     exact hγ0 h0
   · -- d = 28: γ' = -1, β' = -(1 + ζ_5 + ζ_5^4) = ζ_5^2 + ζ_5^3 has numRoots ≤ 2
-    rw [← cHom_preserves_numRoots (by norm_num : 0 < 420) (crtUnit420 1 v) hβi hβm, hβ', h]
+    rw [← numRoots_cyclotomicRingHom (by norm_num : 0 < 420) (crtUnit420 1 v) hβi hβm, hβ', h]
     have h28 : zeta 84 ^ (28 % 84) + zeta 84 ^ neg84 (28 % 84) = -1 := by
       have h28' : zeta 84 ^ 28 = zeta 3 := by
         simpa using (zeta_mul_pow_left (a := 28) (b := 3) (by norm_num) (by norm_num))
@@ -171,7 +171,7 @@ private lemma final_reduction_X3_lam0_eq_large_div {γ : ℂ} {v : (ZMod 84)ˣ} 
       have hn42 : neg84 42 = 42 := by decide
       rw [show (42 : ℕ) % 84 = 42 by norm_num, hn42, zeta84_pow_42_eq_neg_one]; ring
     have hho2 : house γ = 2 := by
-      rw [← cHom_preserves_house v (hγi.tower_top.isAlgebraic), hγ', house_neg_two]
+      rw [← house_cyclotomicRingHom v (hγi.tower_top.isAlgebraic), hγ', house_neg_two]
     linarith
   · -- d = 84: γ' = 2, house γ = 2 ≥ 3/2, contradiction
     exfalso
@@ -180,7 +180,7 @@ private lemma final_reduction_X3_lam0_eq_large_div {γ : ℂ} {v : (ZMod 84)ˣ} 
       have hn0 : neg84 0 = 0 := by decide
       rw [show (84 : ℕ) % 84 = 0 by norm_num, hn0, pow_zero]; ring
     have hho2 : house γ = 2 := by
-      rw [← cHom_preserves_house v (hγi.tower_top.isAlgebraic), hγ', house_two]
+      rw [← house_cyclotomicRingHom v (hγi.tower_top.isAlgebraic), hγ', house_two]
     linarith
 
 /-- **Section 8.3.1.** If `γ ∈ ℤ[ζ₈₄]` is real and nonzero and `β = γ (1 + ζ₅ + ζ₅⁴)` has
@@ -249,7 +249,7 @@ private lemma final_reduction_X3_lam0_eq {γ : ℂ} (hγi : IsIntegral ℤ γ)
       zeta_pow_mod, hv, ← zeta_pow_mod, star_zeta84_pow]
   have hmem_d := divs84_mem hd_dvd hd_pos
   have hho_b' : house (Complex.cyclotomicRingHom 420 (crtUnit420 1 v) β) < 76 / 33 := by
-    rw [cHom_preserves_house _ (hβi.tower_top.isAlgebraic)]; exact hhouse
+    rw [house_cyclotomicRingHom _ (hβi.tower_top.isAlgebraic)]; exact hhouse
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem_d
   have hkill_d : ∀ d0 ∈ ([1, 2, 3, 4, 6, 7, 12] : List ℕ), d = d0 → False := by
     intro d0 hd0 heq
@@ -370,7 +370,7 @@ private lemma prod_cHom_norm_ge_one {n : ℕ} [NeZero n] {α : ℂ} (hαi : IsIn
     · intro u hu
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hu ⊢
       rw [cyclotomicRingHom_mul_apply u0⁻¹ u hαm, hu, ← cyclotomicRingHom_mul_apply u0⁻¹ u0 hαm,
-        inv_mul_cancel, cHom_one_apply hαm]
+        inv_mul_cancel, cyclotomicRingHom_one_apply hαm]
     · intro u1 _ u2 _ h; exact mul_left_cancel h
     · intro v hv
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hv
@@ -410,7 +410,7 @@ private lemma card_fiber_cHom_mul {n : ℕ} [NeZero n] {γ : ℂ}
     · intro u hu
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hu ⊢
       rw [cyclotomicRingHom_mul_apply u0⁻¹ u hγm, hu, ← cyclotomicRingHom_mul_apply u0⁻¹ u0 hγm,
-        inv_mul_cancel, cHom_one_apply hγm]
+        inv_mul_cancel, cyclotomicRingHom_one_apply hγm]
     · intro v hv
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hv
       refine ⟨u0 * v, ?_, by simp⟩
@@ -1163,7 +1163,7 @@ private lemma final_reduction_X3_lam0_gamma_ge3 {γ α : ℂ} (hγi : IsIntegral
         intro h0; apply hα0
         have := congr_arg (Complex.cyclotomicRingHom 84 v⁻¹) h0
         rw [map_zero, ← cyclotomicRingHom_mul_apply v⁻¹ v hαm, inv_mul_cancel,
-          cHom_one_apply hαm] at this
+          cyclotomicRingHom_one_apply hαm] at this
         exact this
       exact mul_pos (by linarith) (norm_pos_iff.mpr hne_v)
     linarith [hbound_plus v]
@@ -1353,32 +1353,32 @@ theorem final_reduction_X3_lam0 {γ α : ℂ} (hγi : IsIntegral ℤ γ)
       have h1v : ((1 : (ZMod 5)ˣ) : ZMod 5).val = 1 := by decide
       rw [h1v, pow_one, one_mul]
     have hho' : house (γ' + α' * zeta 5 + star α' * zeta 5 ^ 4) < 76 / 33 := by
-      rw [← hβ'_eq, cHom_preserves_house _ hβci.isAlgebraic]; exact hhouse
+      rw [← hβ'_eq, house_cyclotomicRingHom _ hβci.isAlgebraic]; exact hhouse
     have hM' : normTrace (γ' + α' * zeta 5 + star α' * zeta 5 ^ 4) < 23 / 6 := by
-      rw [← hβ'_eq, cHom_preserves_normTrace _ hβci.isAlgebraic]; exact hM
+      rw [← hβ'_eq, normTrace_cyclotomicRingHom _ hβci.isAlgebraic]; exact hM
     have hγ'i : IsIntegral ℤ γ' := hγi.map (Complex.cyclotomicRingHom 84 v0).toIntAlgHom
-    have hγ'm : γ' ∈ Complex.cyclotomicIntermediateField 84 := cHom_mem_cyclotomic v0 hγm
+    have hγ'm : γ' ∈ Complex.cyclotomicIntermediateField 84 := cyclotomicRingHom_mem v0 hγm
     have hγ'r : star γ' = γ' := by
       dsimp only [γ']; rw [cyclotomicRingHom_comm_star v0 hγm, hγr]
     have hα'i : IsIntegral ℤ α' := hαi.map (Complex.cyclotomicRingHom 84 v0).toIntAlgHom
-    have hα'm : α' ∈ Complex.cyclotomicIntermediateField 84 := cHom_mem_cyclotomic v0 hαm
+    have hα'm : α' ∈ Complex.cyclotomicIntermediateField 84 := cyclotomicRingHom_mem v0 hαm
     have hγ'0 : γ' ≠ 0 := by
       intro h0; apply hγ0
       have := congr_arg (Complex.cyclotomicRingHom 84 v0⁻¹) h0
       rw [map_zero, ← cyclotomicRingHom_mul_apply v0⁻¹ v0 hγm, inv_mul_cancel,
-        cHom_one_apply hγm] at this
+        cyclotomicRingHom_one_apply hγm] at this
       exact this
     have hα'0 : α' ≠ 0 := by
       intro h0; apply hα0
       have := congr_arg (Complex.cyclotomicRingHom 84 v0⁻¹) h0
       rw [map_zero, ← cyclotomicRingHom_mul_apply v0⁻¹ v0 hαm, inv_mul_cancel,
-        cHom_one_apply hαm] at this
+        cyclotomicRingHom_one_apply hαm] at this
       exact this
     have hα'γ' : α' ≠ γ' := by
       intro heq; apply hαγ
       have := congr_arg (Complex.cyclotomicRingHom 84 v0⁻¹) heq
       rw [← cyclotomicRingHom_mul_apply v0⁻¹ v0 hαm, ← cyclotomicRingHom_mul_apply v0⁻¹ v0 hγm,
-        inv_mul_cancel, cHom_one_apply hαm, cHom_one_apply hγm] at this
+        inv_mul_cancel, cyclotomicRingHom_one_apply hαm, cyclotomicRingHom_one_apply hγm] at this
       exact this
     by_cases hα2 : numRoots α' ≤ 2
     · obtain ⟨i, j, hα'_eq⟩ := exists_two_zeta84_of_numRoots_le_two_mem_84 hα'i hα'm hα'0 hα2
@@ -1394,7 +1394,7 @@ theorem final_reduction_X3_lam0 {γ α : ℂ} (hγi : IsIntegral ℤ γ)
     · have hα3 : 3 ≤ numRoots α' := by omega
       by_cases hαr : star α' = α'
       · exact final_reduction_X3_lam0_alpha_real_ge3 hγ'm hα'i hα'm hα3 hαr
-          (hβ'_eq ▸ cHom_mem_cyclotomic (crtUnit420 1 v0) hβm) hho'
+          (hβ'_eq ▸ cyclotomicRingHom_mem (crtUnit420 1 v0) hβm) hho'
       · exact final_reduction_X3_lam0_alpha_nonreal_ge3 hl_dvd hl_pos hγ'i hγ'm hγ'r hγ'0 hγ'_eq
           hα'i hα'm hα'γ' hα3 hαr hho' hM'
 

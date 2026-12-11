@@ -25,6 +25,7 @@ import Mathlib.Analysis.Complex.Trigonometric
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.FieldTheory.Normal.Basic
+import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.RingTheory.RootsOfUnity.Complex
 
@@ -67,6 +68,10 @@ of `(ℤ/nℤ)ˣ`.
 * `isTotallyReal_of_mem_cyclotomic_of_im_zero`: a real element of `ℚ(ζ_n)` is totally real.
 * `numRoots_mul_rootOfUnity`, `house_mul_rootOfUnity`, `normTrace_mul_rootOfUnity`: the three
   invariants of a cyclotomic integer do not change under multiplication by a root of unity.
+* `house_cyclotomicRingHom`, `normTrace_cyclotomicRingHom`, `numRoots_cyclotomicRingHom`: the
+  three invariants do not change under the action of `(ℤ/Nℤ)ˣ`.
+* `normTrace_int`: `normTrace a = a ^ 2` for a rational integer `a`.
+* `sum_zeta_prime_eq_zero`: for a prime `p`, the `p`th roots of unity sum to zero.
 * `zeta_pow_mod`, `zeta_eq_zeta_mul_pow`, `zeta_mul_pow_left`, `zeta_zpow_eq_pow`: arithmetic of
   powers of `zeta N`: reduction of exponents modulo `N` and change of the order `N`.
 
@@ -1308,5 +1313,160 @@ lemma zeta_mul_pow_left {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
 lemma zeta_pow_add_fin {N : ℕ} (a b : Fin N) :
     zeta N ^ a.val * zeta N ^ b.val = zeta N ^ (a + b).val := by
   rw [← pow_add, zeta_pow_mod, Fin.val_add]
+
+/-! ### Further lemmas on cyclotomic fields, `zeta N` and `numRoots` -/
+
+/-- The cyclotomic field of conductor `1` is `ℚ`. -/
+lemma cyclotomicIntermediateField_one_eq_bot :
+    Complex.cyclotomicIntermediateField 1 = ⊥ := by
+  apply le_antisymm _ bot_le
+  rw [Complex.cyclotomicIntermediateField_le_iff]
+  intro z _ hz
+  rw [pow_one] at hz
+  rw [hz]
+  exact one_mem _
+
+/-- An algebraic integer lying in `ℚ` is a rational integer. -/
+lemma exists_int_of_mem_cyclotomic_one {x : ℂ} (hint : IsIntegral ℤ x)
+    (hmem : x ∈ Complex.cyclotomicIntermediateField 1) : ∃ a : ℤ, x = (a : ℂ) := by
+  rw [cyclotomicIntermediateField_one_eq_bot, IntermediateField.mem_bot] at hmem
+  rcases hmem with ⟨q, rfl⟩
+  have hintq : IsIntegral ℤ q := by
+    rcases hint with ⟨p, hpm, hp0⟩
+    refine ⟨p, hpm, ?_⟩
+    apply (algebraMap ℚ ℂ).injective
+    rw [map_zero]
+    have hcomp : (algebraMap ℚ ℂ).comp (algebraMap ℤ ℚ) = algebraMap ℤ ℂ := RingHom.ext_int _ _
+    have hmap : algebraMap ℚ ℂ (Polynomial.eval₂ (algebraMap ℤ ℚ) q p) =
+        Polynomial.eval₂ (algebraMap ℤ ℂ) (algebraMap ℚ ℂ q) p := by
+      rw [Polynomial.hom_eval₂, hcomp]
+    simpa [Polynomial.aeval_def] using hmap.trans hp0
+  obtain ⟨a, ha⟩ := IsIntegrallyClosed.isIntegral_iff.mp hintq
+  exact ⟨a, by rw [← ha]; rfl⟩
+
+lemma intCast_mem_cyclotomic (N : ℕ) (a : ℤ) :
+    (a : ℂ) ∈ Complex.cyclotomicIntermediateField N := by
+  have : (a : ℂ) = algebraMap ℚ ℂ (a : ℚ) := by simp
+  rw [this]
+  exact IntermediateField.algebraMap_mem _ _
+
+/-- The normalized trace of a rational integer `a` is `a ^ 2`. -/
+lemma normTrace_int (a : ℤ) : normTrace (a : ℂ) = (a : ℝ) ^ 2 := by
+  have hmem : (a : ℂ) ∈ Complex.cyclotomicIntermediateField 1 := intCast_mem_cyclotomic 1 a
+  rw [normTrace_eq_avg_cyclotomic (n := 1) hmem]
+  have hcard : Fintype.card (ZMod 1)ˣ = 1 := by decide
+  rw [hcard, Nat.cast_one, div_one]
+  have huniv : (Finset.univ : Finset (ZMod 1)ˣ) = {1} := by decide
+  rw [huniv, Finset.sum_singleton, map_intCast, Complex.norm_intCast, sq_abs]
+
+lemma zeta_pow_neg_fin {N : ℕ} [NeZero N] (a : Fin N) :
+    zeta N ^ (-a).val * zeta N ^ a.val = 1 := by
+  rw [zeta_pow_add_fin, neg_add_cancel, Fin.val_zero, pow_zero]
+
+/-- For a prime `p`, the `p`th roots of unity sum to zero. -/
+lemma sum_zeta_prime_eq_zero {p : ℕ} (hp : p.Prime) :
+    ∑ r : Fin p, zeta p ^ r.val = 0 := by
+  have hprim : IsPrimitiveRoot (zeta p) p := isPrimitiveRoot_zeta hp.pos
+  have h1 : zeta p ≠ 1 := by
+    intro h
+    have := hprim.pow_eq_one_iff_dvd 1
+    rw [pow_one] at this
+    have hdvd : p ∣ 1 := this.mp h
+    exact hp.ne_one (Nat.dvd_one.mp hdvd)
+  have hgeom : (zeta p - 1) * ∑ r : Fin p, zeta p ^ r.val = zeta p ^ p - 1 := by
+    rw [Fin.sum_univ_eq_sum_range (fun k => zeta p ^ k)]
+    have := geom_sum_mul (zeta p) p
+    rw [mul_comm] at this
+    exact this
+  rw [zeta_pow_self p, sub_self] at hgeom
+  exact (mul_eq_zero.mp hgeom).resolve_left (sub_ne_zero.mpr h1)
+
+lemma zeta3_sq_add_zeta3_add_one : zeta 3 ^ 2 + zeta 3 + 1 = 0 := by
+  have h := sum_zeta_prime_eq_zero Nat.prime_three
+  rw [Fin.sum_univ_three] at h
+  simp only [Fin.val_zero, pow_zero, Fin.val_one, pow_one, Fin.val_two] at h
+  linear_combination h
+
+/-- An algebraic integer in `ℚ(ζ_N)` is a cyclotomic integer. -/
+lemma isCyclotomicInt_of_mem {N : ℕ} (hN : 0 < N) {x : ℂ}
+    (hint : IsIntegral ℤ x) (hmem : x ∈ Complex.cyclotomicIntermediateField N) :
+    IsCyclotomicInt x :=
+  isCyclotomicInt_iff.mpr ⟨hint, N, hN, hmem⟩
+
+lemma isRootOfUnity_pm_zeta {N : ℕ} (hN : 0 < N) {ε : ℂ} (hε : ε = 1 ∨ ε = -1)
+    (r : Fin N) : IsRootOfUnity (ε * zeta N ^ r.val) := by
+  have hεr : IsRootOfUnity ε := by
+    rcases hε with rfl | rfl
+    · exact isRootOfUnity_one
+    · exact isRootOfUnity_neg_one
+  exact hεr.mul ((isRootOfUnity_zeta hN).pow r.val)
+
+/-- A sum of two roots of unity has `numRoots` at most `2`; the next three lemmas are the
+analogues for three, four and five roots of unity. -/
+lemma numRoots_le_two_of_add {a b : ℂ} (ha : IsRootOfUnity a) (hb : IsRootOfUnity b) :
+    numRoots (a + b) ≤ 2 :=
+  numRoots_le_of_eq_sum ![a, b] (fun i => by fin_cases i <;> assumption)
+    (by rw [Fin.sum_univ_two]; rfl)
+
+lemma numRoots_le_three_of_add {a b c : ℂ}
+    (ha : IsRootOfUnity a) (hb : IsRootOfUnity b) (hc : IsRootOfUnity c) :
+    numRoots (a + b + c) ≤ 3 :=
+  numRoots_le_of_eq_sum ![a, b, c] (fun i => by fin_cases i <;> assumption)
+    (by rw [Fin.sum_univ_three]; simp [add_assoc])
+
+lemma numRoots_le_four_of_add {a b c d : ℂ}
+    (ha : IsRootOfUnity a) (hb : IsRootOfUnity b) (hc : IsRootOfUnity c) (hd : IsRootOfUnity d) :
+    numRoots (a + b + c + d) ≤ 4 :=
+  numRoots_le_of_eq_sum ![a, b, c, d] (fun i => by fin_cases i <;> assumption)
+    (by rw [Fin.sum_univ_four]; simp [add_assoc])
+
+lemma numRoots_le_five_of_add {a b c d e : ℂ}
+    (ha : IsRootOfUnity a) (hb : IsRootOfUnity b) (hc : IsRootOfUnity c)
+    (hd : IsRootOfUnity d) (he : IsRootOfUnity e) :
+    numRoots (a + b + c + d + e) ≤ 5 :=
+  numRoots_le_of_eq_sum ![a, b, c, d, e] (fun i => by fin_cases i <;> assumption)
+    (by rw [Fin.sum_univ_five]; simp [add_assoc])
+
+/-! ### The action of `(ℤ/Nℤ)ˣ` on `ℚ(ζ_N)` and the three invariants -/
+
+/-- The automorphism `cyclotomicRingHom N u` preserves `ℚ(ζ_N)`. -/
+lemma cyclotomicRingHom_mem {N : ℕ} [NeZero N] (u : (ZMod N)ˣ) {x : ℂ}
+    (hx : x ∈ cyclotomicIntermediateField N) :
+    cyclotomicRingHom N u x ∈ cyclotomicIntermediateField N := by
+  rw [cyclotomicRingHom_apply, cyclotomicRingEquiv_coe N u ⟨x, hx⟩]
+  exact (cyclotomicSubfieldAut N u ⟨x, hx⟩).property
+
+/-- `cyclotomicRingHom N 1` is the identity on `ℚ(ζ_N)`. -/
+lemma cyclotomicRingHom_one_apply {N : ℕ} [NeZero N] {x : ℂ}
+    (hx : x ∈ cyclotomicIntermediateField N) : cyclotomicRingHom N 1 x = x := by
+  rw [cyclotomicRingHom_apply, cyclotomicRingEquiv_coe N 1 ⟨x, hx⟩]; simp [cyclotomicSubfieldAut]
+
+/-- A ring endomorphism of `ℂ` does not increase `numRoots` of a cyclotomic integer. -/
+lemma numRoots_map_le (f : ℂ →+* ℂ) {β : ℂ} (hβ : IsCyclotomicInt β) :
+    numRoots (f β) ≤ numRoots β := by
+  obtain ⟨g, hg, hsum⟩ := numRoots_mem_of_isCyclotomicInt hβ
+  refine numRoots_le_of_eq_sum (fun i => f (g i)) (fun i => ?_) ?_
+  · obtain ⟨n, hn, hpow⟩ := isRootOfUnity_iff.mp (hg i)
+    exact isRootOfUnity_iff.mpr ⟨n, hn, by rw [← map_pow, hpow, map_one]⟩
+  · conv_lhs => rw [hsum]
+    rw [map_sum]
+
+/-- Cyclotomic automorphisms preserve the house. -/
+lemma house_cyclotomicRingHom {N : ℕ} [NeZero N] (u : (ZMod N)ˣ) {β : ℂ}
+    (hβ : IsAlgebraic ℚ β) : house (Complex.cyclotomicRingHom N u β) = house β :=
+  (house_eq_of_isGaloisConjugate (isGaloisConjugate_cyclotomicRingHom u hβ)).symm
+
+/-- Cyclotomic automorphisms preserve the normalized trace. -/
+lemma normTrace_cyclotomicRingHom {N : ℕ} [NeZero N] (u : (ZMod N)ˣ) {β : ℂ}
+    (hβ : IsAlgebraic ℚ β) : normTrace (Complex.cyclotomicRingHom N u β) = normTrace β :=
+  (normTrace_eq_of_isGaloisConjugate (isGaloisConjugate_cyclotomicRingHom u hβ)).symm
+
+/-- Cyclotomic automorphisms of `ℚ(ζ_N)` preserve `numRoots` of integers of `ℚ(ζ_N)`. -/
+lemma numRoots_cyclotomicRingHom {N : ℕ} [NeZero N] (hN : 0 < N) (u : (ZMod N)ˣ) {β : ℂ}
+    (hint : IsIntegral ℤ β) (hmem : β ∈ Complex.cyclotomicIntermediateField N) :
+    numRoots (Complex.cyclotomicRingHom N u β) = numRoots β := by
+  rw [Complex.cyclotomicRingHom_apply]
+  exact numRoots_map_ringEquiv (isCyclotomicInt_iff.mpr ⟨hint, N, hN, hmem⟩)
+    (Complex.cyclotomicRingEquiv N u)
 
 end Papers.arxiv_1004_0665

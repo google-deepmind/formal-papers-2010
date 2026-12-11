@@ -38,14 +38,13 @@ This file formalizes Section 11 of Calegari, Morrison and Snyder, *Cyclotomic in
 categories, and subfactors* (arXiv:1004.0665v2). The main result is Theorem 11.0.1: for a finite
 connected graph `Γ` with a vertex `v` and all large `m`, either `extendGraph Γ v m` is a Dynkin
 diagram `A_n` or `D_n`, or its largest eigenvalue `λ` satisfies `λ > 2` and `ℚ(λ ^ 2)` is not an
-abelian extension of `ℚ`. The scaled Chebyshev polynomials `Φ_k = scaledChebyshev k` and
+abelian extension of `ℚ`. The scaled Chebyshev polynomials `Φ_k = Polynomial.Chebyshev.C ℤ k` and
 Lemma 10.1.2(4) are in `Graph/SpectralGap.lean`.
 
 ## Main definitions
 
 * `algIntHeight α`: the average of `log (max ‖z‖ 1)` over the conjugates `z` of `α` in `ℂ`. For
   an algebraic integer this is the logarithmic Weil height.
-* `polyL1 P`: the sum of the absolute values of the coefficients of `P : ℤ[X]`, as a real number.
 * `doubleK5Graph`: two copies of `K₅` sharing one vertex.
 
 ## Main results
@@ -60,7 +59,7 @@ Lemma 10.1.2(4) are in `Graph/SpectralGap.lean`.
   `m` every such `ρ` is a root of unity or has degree at least `a * m` over `ℚ` (Lemma 11.1.3,
   with the extra hypothesis `A(ρ) ≠ 0`);
   `natDegree_minpoly_add_inv_ge_of_aeval_extendRecipPoly_eq_zero` is the same for `ρ + ρ⁻¹`.
-* `normTrace_scaledChebyshev_le_five`: for fixed `k` and large `m`, every eigenvalue
+* `normTrace_chebyshev_C_le_five`: for fixed `k` and large `m`, every eigenvalue
   `μ = ρ + ρ⁻¹` of `extendGraph Γ v m` with `A(ρ) ≠ 0` satisfies `normTrace (Φ_k(μ)) ≤ 5`
   (Lemma 11.1.4, with the extra hypothesis `A(ρ) ≠ 0`).
 * `isDynkinAD_or_adjSpectralRadius_sq_not_abelian`: Theorem 11.0.1.
@@ -355,27 +354,16 @@ lemma log_norm_le_card_mul_algIntHeight {α z : ℂ} (hα : IsAlgebraic ℚ α)
     · exact Real.log_le_log (lt_of_le_of_ne (norm_nonneg z) (Ne.symm hz0)) (le_max_left _ _)
   exact hterm.trans (Finset.single_le_sum (fun _ _ => Real.log_nonneg (le_max_right _ _)) hz)
 
-/-- The `ℓ¹` norm of an integer polynomial `P`: the sum of the absolute values of its
-coefficients, as a real number. (`polyL1Norm` in `Graph/TraceMann.lean` is the same quantity as a
-natural number.) -/
-noncomputable def polyL1 (P : ℤ[X]) : ℝ :=
-  ∑ i ∈ P.support, |(P.coeff i : ℝ)|
-
-lemma polyL1_nonneg (P : ℤ[X]) : 0 ≤ polyL1 P :=
-  Finset.sum_nonneg fun _ _ => abs_nonneg _
-
 /-- A nonzero integer polynomial has `ℓ¹` norm at least `1`. -/
-lemma one_le_polyL1 {P : ℤ[X]} (hP : P ≠ 0) : 1 ≤ polyL1 P := by
+lemma one_le_polyL1Norm {P : ℤ[X]} (hP : P ≠ 0) : 1 ≤ polyL1Norm P := by
   rcases Polynomial.support_nonempty.mpr hP with ⟨i, hi⟩
-  have h1 : (1 : ℝ) ≤ |(P.coeff i : ℝ)| := by
-    exact_mod_cast Int.one_le_abs (Polynomial.mem_support_iff.mp hi)
-  unfold polyL1
-  exact h1.trans (Finset.single_le_sum (f := fun j => |(P.coeff j : ℝ)|)
-    (fun _ _ => abs_nonneg _) hi)
+  rw [polyL1Norm_def]
+  exact (Int.natAbs_pos.mpr (Polynomial.mem_support_iff.mp hi)).trans_le
+    (Finset.single_le_sum (f := fun j => (P.coeff j).natAbs) (fun _ _ => Nat.zero_le _) hi)
 
 /-- `‖P(z)‖ ≤ ‖P‖₁ * (max ‖z‖ 1) ^ D` for `P : ℤ[X]` of degree at most `D`. -/
-private lemma norm_aeval_le_polyL1_mul_pow {P : ℤ[X]} {D : ℕ} (hdeg : P.natDegree ≤ D) (z : ℂ) :
-    ‖Polynomial.aeval z P‖ ≤ polyL1 P * (max ‖z‖ 1) ^ D := by
+private lemma norm_aeval_le_polyL1Norm_mul_pow {P : ℤ[X]} {D : ℕ} (hdeg : P.natDegree ≤ D) (z : ℂ) :
+    ‖Polynomial.aeval z P‖ ≤ (polyL1Norm P : ℝ) * (max ‖z‖ 1) ^ D := by
   rw [Polynomial.aeval_eq_sum_range' (Nat.lt_succ_of_le hdeg)]
   calc ‖∑ i ∈ Finset.range (D + 1), P.coeff i • z ^ i‖
       ≤ ∑ i ∈ Finset.range (D + 1), ‖P.coeff i • z ^ i‖ := norm_sum_le _ _
@@ -388,11 +376,8 @@ private lemma norm_aeval_le_polyL1_mul_pow {P : ℤ[X]} {D : ℕ} (hdeg : P.natD
             (pow_le_pow_right₀ (le_max_right _ _) hiD)) (abs_nonneg _)
     _ = (∑ i ∈ Finset.range (D + 1), |(P.coeff i : ℝ)|) * (max ‖z‖ 1) ^ D :=
         (Finset.sum_mul _ _ _).symm
-    _ = polyL1 P * (max ‖z‖ 1) ^ D := by
-        congr 1; unfold polyL1; symm
-        refine Finset.sum_subset (fun i hi => Finset.mem_range.mpr
-          (Nat.lt_succ_of_le ((Polynomial.le_natDegree_of_mem_supp i hi).trans hdeg)))
-          (fun i _ hi => by simp [Polynomial.notMem_support_iff.mp hi])
+    _ = (polyL1Norm P : ℝ) * (max ‖z‖ 1) ^ D := by
+        rw [polyL1Norm_eq_sum_range hdeg]; simp only [Nat.cast_sum, Nat.cast_natAbs, Int.cast_abs]
 
 /-- Vanishing of an integer polynomial transfers between Galois conjugates. -/
 private lemma aeval_eq_zero_of_mem_conjFinset {α z : ℂ} (hα : IsAlgebraic ℚ α) (Q : ℤ[X])
@@ -447,11 +432,12 @@ archimedean part of the height of `P(α) / Q(α)`, which need not be an algebrai
 theorem algIntHeight_rat_le {α : ℂ} (hint : IsIntegral ℤ α) {D : ℕ} (P Q : ℤ[X])
     (hPdeg : P.natDegree ≤ D) (hQdeg : Q.natDegree ≤ D) (hQ : Polynomial.aeval α Q ≠ 0) :
     algIntHeight (Polynomial.aeval α P / Polynomial.aeval α Q) ≤
-      (D : ℝ) * algIntHeight α + Real.log (max (polyL1 P) (polyL1 Q)) := by
+      (D : ℝ) * algIntHeight α + Real.log (max (polyL1Norm P : ℝ) (polyL1Norm Q : ℝ)) := by
   have hα : IsAlgebraic ℚ α := hint.tower_top.isAlgebraic
   have hQne : Q ≠ 0 := fun h0 => hQ (by simp [h0])
-  set L : ℝ := max (polyL1 P) (polyL1 Q)
-  have hL_pos : 0 < L := lt_of_lt_of_le zero_lt_one ((one_le_polyL1 hQne).trans (le_max_right _ _))
+  set L : ℝ := max (polyL1Norm P : ℝ) (polyL1Norm Q : ℝ)
+  have hL_pos : 0 < L := lt_of_lt_of_le zero_lt_one
+    ((Nat.one_le_cast.mpr (one_le_polyL1Norm hQne)).trans (le_max_right _ _))
   rw [algIntHeight_eq_div, avg_conjFinset_rat_eq hα P Q (fun w => Real.log (max ‖w‖ 1))]
   have hsplit : ∀ z ∈ conjFinset α,
       Real.log (max ‖Polynomial.aeval z P / Polynomial.aeval z Q‖ 1) ≤
@@ -470,9 +456,9 @@ theorem algIntHeight_rat_le {α : ℂ} (hint : IsIntegral ℤ α) {D : ℕ} (P Q
     rw [hmax_div, Real.log_div hnum_pos.ne' hQn.ne']
     have hnum_le : max ‖Polynomial.aeval z P‖ ‖Polynomial.aeval z Q‖ ≤ L * (max ‖z‖ 1) ^ D :=
       max_le
-        ((norm_aeval_le_polyL1_mul_pow hPdeg z).trans
+        ((norm_aeval_le_polyL1Norm_mul_pow hPdeg z).trans
           (mul_le_mul_of_nonneg_right (le_max_left _ _) (pow_nonneg (by positivity) _)))
-        ((norm_aeval_le_polyL1_mul_pow hQdeg z).trans
+        ((norm_aeval_le_polyL1Norm_mul_pow hQdeg z).trans
           (mul_le_mul_of_nonneg_right (le_max_right _ _) (pow_nonneg (by positivity) _)))
     have hlog_le := Real.log_le_log hnum_pos hnum_le
     have hmax1_pos : 0 < max ‖z‖ (1 : ℝ) := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
@@ -557,12 +543,13 @@ theorem algIntHeight_le_of_aeval_extendRecipPoly_eq_zero {V : Type*} [Fintype V]
   set D : ℕ := 2 * Fintype.card V
   set A : ℤ[X] := graphPolyA Γ v
   set P : ℤ[X] := polyRev D A
-  set c : ℝ := Real.log (max (polyL1 P) (polyL1 A)) + 1
+  set c : ℝ := Real.log (max (polyL1Norm P : ℝ) (polyL1Norm A : ℝ)) + 1
   have hc_pos : 0 < c := by
-    have : 0 ≤ Real.log (max (polyL1 P) (polyL1 A)) := by
+    have : 0 ≤ Real.log (max (polyL1Norm P : ℝ) (polyL1Norm A : ℝ)) := by
       by_cases hA : A = 0
-      · simp [P, hA, polyRev_zero, polyL1]
-      · exact Real.log_nonneg ((one_le_polyL1 hA).trans (le_max_right _ _))
+      · simp [P, hA, polyRev_zero, polyL1Norm_def]
+      · exact Real.log_nonneg
+          ((Nat.one_le_cast.mpr (one_le_polyL1Norm hA)).trans (le_max_right _ _))
     linarith
   refine ⟨c, hc_pos, fun m hm ρ hρ hAρ => ?_⟩
   have ⟨hint, _⟩ := isIntegral_and_ne_zero_of_aeval_extendRecipPoly Γ v m hρ
@@ -574,7 +561,7 @@ theorem algIntHeight_le_of_aeval_extendRecipPoly_eq_zero {V : Type*} [Fintype V]
   have h1 : ((2 * m + 2 : ℕ) : ℝ) * algIntHeight ρ = algIntHeight (ρ ^ (2 * m + 2)) :=
     (algIntHeight_pow hρ_alg (2 * m + 2)).symm
   have h2 : algIntHeight (ρ ^ (2 * m + 2)) ≤
-      (D : ℝ) * algIntHeight ρ + Real.log (max (polyL1 P) (polyL1 A)) := by
+      (D : ℝ) * algIntHeight ρ + Real.log (max (polyL1Norm P : ℝ) (polyL1Norm A : ℝ)) := by
     rw [hpow_eq]
     exact algIntHeight_rat_le hint P A (natDegree_polyRev_le D A) (natDegree_graphPolyA_le Γ v) hAρ
   have hm_ge_D : D ≤ m := le_trans (le_max_left _ _) hm
@@ -588,7 +575,7 @@ theorem algIntHeight_le_of_aeval_extendRecipPoly_eq_zero {V : Type*} [Fintype V]
         ≤ (((2 * m + 2 : ℕ) : ℝ) - (D : ℝ)) * algIntHeight ρ :=
           mul_le_mul_of_nonneg_right hcoeff_ge (algIntHeight_nonneg ρ)
       _ = ((2 * m + 2 : ℕ) : ℝ) * algIntHeight ρ - (D : ℝ) * algIntHeight ρ := sub_mul _ _ _
-      _ ≤ Real.log (max (polyL1 P) (polyL1 A)) := by linarith
+      _ ≤ Real.log (max (polyL1Norm P : ℝ) (polyL1Norm A : ℝ)) := by linarith
       _ ≤ c := by linarith
   exact (le_div_iff₀ hm_pos).mpr (by linarith)
 
@@ -803,31 +790,31 @@ private lemma norm_conj_le_two_of_isRootOfUnity {ρ z : ℂ} (hρ : IsRootOfUnit
 
 /-- **Lemma 11.1.4, with an extra hypothesis.** Fix `k : ℕ`. For all sufficiently large `m`,
 every eigenvalue `μ` of `extendGraph Γ v m`, written as `μ = ρ + ρ⁻¹` with `ρ ≠ 0` not a root of
-`A = graphPolyA Γ v`, satisfies `normTrace (Φ_k(μ)) ≤ 5`, where `Φ_k = scaledChebyshev k`. By
-`normTrace_aeval_eq_avg`, `normTrace (Φ_k(μ))` is the average of `Φ_k(σ μ) ^ 2` over the
-conjugates of `μ`, as in the paper.
+`A = graphPolyA Γ v`, satisfies `normTrace (Φ_k(μ)) ≤ 5`, where
+`Φ_k = Polynomial.Chebyshev.C ℤ k`. By `normTrace_aeval_eq_avg`, `normTrace (Φ_k(μ))` is the
+average of `Φ_k(σ μ) ^ 2` over the conjugates of `μ`, as in the paper.
 
 The paper states this for every root of `P_n`. The hypothesis `A(ρ) ≠ 0` cannot be dropped: for
 `doubleK5Graph`, `μ = 3` is an eigenvalue for every `m` and `Φ_k(3) ^ 2 > 5` for `k ≥ 1`. -/
-theorem normTrace_scaledChebyshev_le_five {V : Type*} [Fintype V] [DecidableEq V]
+theorem normTrace_chebyshev_C_le_five {V : Type*} [Fintype V] [DecidableEq V]
     (Γ : SimpleGraph V) [DecidableRel Γ.Adj] (v : V) (k : ℕ) :
     ∃ M : ℕ, ∀ m ≥ M, ∀ (μ : ℝ) (ρ : ℂ),
       Polynomial.aeval (μ : ℂ) (extendCharpoly Γ v m) = 0 →
       ρ ≠ 0 →
       (μ : ℂ) = ρ + ρ⁻¹ →
       Polynomial.aeval ρ (graphPolyA Γ v) ≠ 0 →
-      normTrace (Polynomial.aeval (μ : ℂ) (scaledChebyshev k)) ≤ 5 := by
+      normTrace (Polynomial.aeval (μ : ℂ) (Chebyshev.C ℤ k)) ≤ 5 := by
   classical
   obtain ⟨b, M_deg, hb_pos, hdeg⟩ := natDegree_minpoly_add_inv_ge_of_aeval_extendRecipPoly_eq_zero
       Γ v
   set B : ℝ := (Fintype.card V : ℝ) + 2
   have hB : 2 ≤ B := by simp [B]
-  set Mk : ℝ := Polynomial.aeval B (scaledChebyshev k)
+  set Mk : ℝ := Polynomial.aeval B (Chebyshev.C ℤ k)
   obtain ⟨M_sz, hM_sz⟩ := exists_nat_gt ((2 * (Fintype.card V : ℝ) * Mk ^ 2) / b)
   refine ⟨max M_deg M_sz, fun m hm μ ρ hchar hρ0 hμρ hAρ => ?_⟩
   have hμ_int : IsIntegral ℤ (μ : ℂ) := ⟨extendCharpoly Γ v m, extendCharpoly_monic Γ v m, hchar⟩
   have hμ_alg : IsAlgebraic ℚ (μ : ℂ) := hμ_int.tower_top.isAlgebraic
-  rw [normTrace_aeval_eq_avg hμ_alg (scaledChebyshev k)]
+  rw [normTrace_aeval_eq_avg hμ_alg (Chebyshev.C ℤ k)]
   set S : Finset ℂ := conjFinset (μ : ℂ)
   have hS_pos : (0 : ℝ) < (S.card : ℝ) := Nat.cast_pos.mpr (conjFinset_nonempty hμ_alg).card_pos
   have hconj_eig : ∀ z ∈ S,
@@ -835,35 +822,35 @@ theorem normTrace_scaledChebyshev_le_five {V : Type*} [Fintype V] [DecidableEq V
     fun z hz => isReal_of_aeval_extendCharpoly_eq_zero Γ v m
       (aeval_eq_zero_of_mem_conjFinset hμ_alg (extendCharpoly Γ v m) hchar hz)
   have hcoe_norm : ∀ x : ℝ,
-      ‖Polynomial.aeval (x : ℂ) (scaledChebyshev k)‖ = |Polynomial.aeval x (scaledChebyshev k)| :=
+      ‖Polynomial.aeval (x : ℂ) (Chebyshev.C ℤ k)‖ = |Polynomial.aeval x (Chebyshev.C ℤ k)| :=
     fun x => by
-      have h1 : (Polynomial.aeval x (scaledChebyshev k) : ℂ) =
-          Polynomial.aeval (x : ℂ) (scaledChebyshev k) := by
-        simpa using (Polynomial.aeval_algHom_apply (IsScalarTower.toAlgHom ℤ ℝ ℂ) x
-          (scaledChebyshev k)).symm
+      have h1 : (Polynomial.aeval x (Chebyshev.C ℤ k) : ℂ) =
+          Polynomial.aeval (x : ℂ) (Chebyshev.C ℤ k) := by
+        exact (Polynomial.aeval_algHom_apply (IsScalarTower.toAlgHom ℤ ℝ ℂ) x
+          (Chebyshev.C ℤ k)).symm
       rw [← h1, Complex.norm_real, Real.norm_eq_abs]
   set Sbig : Finset ℂ := S.filter (fun z => 2 < ‖z‖)
   set Ssmall : Finset ℂ := S.filter (fun z => ¬ 2 < ‖z‖)
-  have hsmall_bound : ∀ z ∈ Ssmall, ‖Polynomial.aeval z (scaledChebyshev k)‖ ^ 2 ≤ 4 := by
+  have hsmall_bound : ∀ z ∈ Ssmall, ‖Polynomial.aeval z (Chebyshev.C ℤ k)‖ ^ 2 ≤ 4 := by
     intro z hz
     rcases hconj_eig z (Finset.mem_filter.mp hz).left with ⟨i, rfl⟩
     have hxi : |(extendGraph Γ v m).adjEigenvalues i| ≤ 2 := by
       simpa [Complex.norm_real, Real.norm_eq_abs] using le_of_not_gt (Finset.mem_filter.mp hz).right
     rw [hcoe_norm]
-    nlinarith [abs_aeval_scaledChebyshev_le_two k hxi,
-      abs_nonneg (Polynomial.aeval ((extendGraph Γ v m).adjEigenvalues i) (scaledChebyshev k))]
-  have hbig_bound : ∀ z ∈ Sbig, ‖Polynomial.aeval z (scaledChebyshev k)‖ ^ 2 ≤ Mk ^ 2 := by
+    nlinarith [abs_aeval_chebyshev_C_le_two k hxi,
+      abs_nonneg (Polynomial.aeval ((extendGraph Γ v m).adjEigenvalues i) (Chebyshev.C ℤ k))]
+  have hbig_bound : ∀ z ∈ Sbig, ‖Polynomial.aeval z (Chebyshev.C ℤ k)‖ ^ 2 ≤ Mk ^ 2 := by
     intro z hz
     rcases hconj_eig z (Finset.mem_filter.mp hz).left with ⟨i, rfl⟩
     have hleB : |(extendGraph Γ v m).adjEigenvalues i| ≤ B :=
       ((extendGraph Γ v m).abs_adjEigenvalues_le_adjSpectralRadius i).trans
         (adjSpectralRadius_extendGraph_le Γ v m)
     rw [hcoe_norm]
-    nlinarith [abs_aeval_scaledChebyshev_le_of_abs_le k hB hleB,
-      abs_nonneg (Polynomial.aeval ((extendGraph Γ v m).adjEigenvalues i) (scaledChebyshev k))]
+    nlinarith [abs_aeval_chebyshev_C_le_of_abs_le k hB hleB,
+      abs_nonneg (Polynomial.aeval ((extendGraph Γ v m).adjEigenvalues i) (Chebyshev.C ℤ k))]
   by_cases hbig_empty : Sbig = ∅
-  · have hsum_le : ∑ z ∈ S, ‖Polynomial.aeval z (scaledChebyshev k)‖ ^ 2 ≤ 4 * (S.card : ℝ) := by
-      calc ∑ z ∈ S, ‖Polynomial.aeval z (scaledChebyshev k)‖ ^ 2
+  · have hsum_le : ∑ z ∈ S, ‖Polynomial.aeval z (Chebyshev.C ℤ k)‖ ^ 2 ≤ 4 * (S.card : ℝ) := by
+      calc ∑ z ∈ S, ‖Polynomial.aeval z (Chebyshev.C ℤ k)‖ ^ 2
           ≤ ∑ _z ∈ S, (4 : ℝ) := Finset.sum_le_sum fun z hz => hsmall_bound z <|
             Finset.mem_filter.mpr ⟨hz, fun hgt =>
               Finset.notMem_empty z (hbig_empty ▸ Finset.mem_filter.mpr ⟨hz, hgt⟩)⟩
@@ -899,15 +886,15 @@ theorem normTrace_scaledChebyshev_le_five {V : Type*} [Fintype V] [DecidableEq V
               have hgt := (Finset.mem_filter.mp z.property).right
               rwa [hf_spec z, Complex.norm_real, Real.norm_eq_abs] at hgt
         _ ≤ 2 * Fintype.card V := card_eigenvalues_abs_gt_two_le Γ v m
-    have hsum_le : ∑ z ∈ S, ‖Polynomial.aeval z (scaledChebyshev k)‖ ^ 2 ≤
+    have hsum_le : ∑ z ∈ S, ‖Polynomial.aeval z (Chebyshev.C ℤ k)‖ ^ 2 ≤
         (2 * (Fintype.card V : ℝ)) * Mk ^ 2 + 4 * (S.card : ℝ) := by
       rw [← Finset.sum_filter_add_sum_filter_not S (fun z => 2 < ‖z‖)]
-      have h1 : ∑ z ∈ Sbig, ‖Polynomial.aeval z (scaledChebyshev k)‖ ^ 2 ≤
+      have h1 : ∑ z ∈ Sbig, ‖Polynomial.aeval z (Chebyshev.C ℤ k)‖ ^ 2 ≤
           (2 * (Fintype.card V : ℝ)) * Mk ^ 2 :=
         (Finset.sum_le_sum hbig_bound).trans <| by
           rw [Finset.sum_const, nsmul_eq_mul]
           exact mul_le_mul_of_nonneg_right (by exact_mod_cast hSbig_card) (sq_nonneg _)
-      have h2 : ∑ z ∈ Ssmall, ‖Polynomial.aeval z (scaledChebyshev k)‖ ^ 2 ≤ 4 * (S.card : ℝ) :=
+      have h2 : ∑ z ∈ Ssmall, ‖Polynomial.aeval z (Chebyshev.C ℤ k)‖ ^ 2 ≤ 4 * (S.card : ℝ) :=
         (Finset.sum_le_sum hsmall_bound).trans <| by
           rw [Finset.sum_const, nsmul_eq_mul]
           have : (Ssmall.card : ℝ) ≤ (S.card : ℝ) := by exact_mod_cast Finset.card_filter_le S _
@@ -918,7 +905,7 @@ theorem normTrace_scaledChebyshev_le_five {V : Type*} [Fintype V] [DecidableEq V
       have h1 := (div_lt_iff₀ hb_pos).mp hM_sz
       have h2 := mul_le_mul_of_nonneg_left hm_ge hb_pos.le
       linarith
-    calc (∑ z ∈ S, ‖Polynomial.aeval z (scaledChebyshev k)‖ ^ 2) / (S.card : ℝ)
+    calc (∑ z ∈ S, ‖Polynomial.aeval z (Chebyshev.C ℤ k)‖ ^ 2) / (S.card : ℝ)
         ≤ ((S.card : ℝ) + 4 * (S.card : ℝ)) / (S.card : ℝ) :=
           div_le_div_of_nonneg_right (by linarith) hS_pos.le
       _ = 5 := by
@@ -984,11 +971,11 @@ theorem isDynkinAD_or_adjSpectralRadius_sq_not_abelian {V : Type*} [Fintype V] [
       omega
     obtain ⟨C, hC⟩ := exists_numRoots_le_of_normTrace_le_five
     obtain ⟨M₀, α, hα, hgap⟩ := exists_gap_gt_two Γ v
-    have htend := tendsto_aeval_scaledChebyshev_two_mul hα
+    have htend := tendsto_aeval_chebyshev_C_two_mul hα
     rw [Filter.tendsto_atTop_atTop] at htend
     obtain ⟨k, hk⟩ := htend ((C : ℝ) + 1)
-    have hΦα : (C : ℝ) < Polynomial.aeval α (scaledChebyshev (2 * k)) := by linarith [hk k le_rfl]
-    obtain ⟨M_amp, hamp⟩ := normTrace_scaledChebyshev_le_five Γ v (2 * k)
+    have hΦα : (C : ℝ) < Polynomial.aeval α (Chebyshev.C ℤ (2 * k : ℕ)) := by linarith [hk k le_rfl]
+    obtain ⟨M_amp, hamp⟩ := normTrace_chebyshev_C_le_five Γ v (2 * k)
     refine ⟨max M_A (max M₀ M_amp), fun m hm => Or.inr ?_⟩
     have hm_MA : M_A ≤ m := le_trans (le_max_left _ _) hm
     have hm_M0 : M₀ ≤ m := le_trans (le_max_left _ _) (le_trans (le_max_right _ _) hm)
@@ -1007,13 +994,15 @@ theorem isDynkinAD_or_adjSpectralRadius_sq_not_abelian {V : Type*} [Fintype V] [
       simpa [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map] using h1
     have hμm_int : IsIntegral ℤ (μm : ℂ) :=
       ⟨extendCharpoly Γ v m, extendCharpoly_monic Γ v m, hμm_char⟩
-    set β : ℂ := Polynomial.aeval (μm : ℂ) (scaledChebyshev (2 * k))
-    have hβ_int : IsIntegral ℤ β := isIntegral_aeval_int hμm_int (scaledChebyshev (2 * k))
-    obtain ⟨Q, hQ⟩ := exists_comp_X_sq_scaledChebyshev_two_mul k
+    set β : ℂ := Polynomial.aeval (μm : ℂ) (Chebyshev.C ℤ (2 * k : ℕ))
+    have hβ_int : IsIntegral ℤ β := isIntegral_aeval_int hμm_int (Chebyshev.C ℤ (2 * k : ℕ))
+    obtain ⟨Q, hQ⟩ := exists_comp_X_sq_chebyshev_C_two_mul k
     obtain ⟨n, hn_pos, hmem_cyc⟩ := exists_mem_cyclotomic_of_isAbelianOverRat hab
     have hβ_cyc : IsCyclotomicInt β := by
       refine isCyclotomicInt_iff.mpr ⟨hβ_int, n, hn_pos, ?_⟩
-      have hβ_eq_Q : β = Polynomial.aeval ((μm : ℂ) ^ 2) Q := by simp [β, hQ, Polynomial.aeval_comp]
+      have hβ_eq_Q : β = Polynomial.aeval ((μm : ℂ) ^ 2) Q := by
+        rw [show β = Polynomial.aeval (μm : ℂ) (Chebyshev.C ℤ (2 * k : ℕ)) from rfl, hQ,
+          Polynomial.aeval_comp, map_pow, Polynomial.aeval_X]
       rw [hβ_eq_Q]
       let K := Complex.cyclotomicIntermediateField n
       have h2 : Polynomial.aeval ((μm : ℂ) ^ 2) Q =
@@ -1034,10 +1023,10 @@ theorem isDynkinAD_or_adjSpectralRadius_sq_not_abelian {V : Type*} [Fintype V] [
       have h1 := hgap m hm_M0 ⟨0, Fintype.card_pos⟩ (by
         rw [← hμm_eig, abs_of_pos (by linarith)]; exact hμm_gt)
       rwa [← hμm_eig, abs_of_pos (by linarith)] at h1
-    have hcoe : β = (Polynomial.aeval μm (scaledChebyshev (2 * k)) : ℂ) := by
-      simpa [β] using Polynomial.aeval_algHom_apply (IsScalarTower.toAlgHom ℤ ℝ ℂ) μm
-        (scaledChebyshev (2 * k))
-    have hmono := aeval_scaledChebyshev_mono (2 * k) hα.le hα_le_μm
+    have hcoe : β = (Polynomial.aeval μm (Chebyshev.C ℤ (2 * k : ℕ)) : ℂ) := by
+      exact Polynomial.aeval_algHom_apply (IsScalarTower.toAlgHom ℤ ℝ ℂ) μm
+        (Chebyshev.C ℤ (2 * k : ℕ))
+    have hmono := aeval_chebyshev_C_mono (2 * k) hα.le hα_le_μm
     have hβ_gt_C : (C : ℝ) < ‖β‖ := by
       rw [hcoe, Complex.norm_real, Real.norm_eq_abs,
         abs_of_nonneg (by linarith [Nat.cast_nonneg (α := ℝ) C])]

@@ -636,10 +636,4 @@ lemma sq_add_self_add_one_eq_zero_of_cube_eq_one {w : ℂ} (h3 : w ^ 3 = 1) (hne
   have hw0 : w ≠ 0 := fun h0 => by rw [h0] at h3; norm_num at h3
   exact ⟨hq, mul_left_cancel₀ hw0 (by rw [mul_inv_cancel₀ hw0, ← pow_succ', h3])⟩
 
-/-- A sum of two roots of unity has `numRoots` at most `2`. -/
-lemma numRoots_add_le_two {x y : ℂ} (hx : IsRootOfUnity x) (hy : IsRootOfUnity y) :
-    numRoots (x + y) ≤ 2 :=
-  numRoots_le_of_eq_sum ![x, y] (fun i => by fin_cases i <;> simp [hx, hy])
-    (by simp [Fin.sum_univ_two])
-
 end Papers.arxiv_1004_0665

@@ -620,7 +620,7 @@ private lemma small_vector_reduced {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (
         exact lt_of_lt_of_le (by linarith [four_cos_two_pi_div_seven_lt_five_halves]) (neg_le_abs _)
       · rw [show 1 + fourZeta N a b = zeta N ^ a + zeta N ^ (-a) by
           simp only [fourZeta]; rw [zpow_neg (zeta N) b, hinv0]; linear_combination hq0]
-        exact numRoots_add_le_two (hz.zpow a) (hz.zpow (-a))
+        exact numRoots_le_two_of_add (hz.zpow a) (hz.zpow (-a))
   · rcases sq_eq_one_iff.mp (show ((zeta N ^ b) ^ 2) ^ 2 = 1 by
         rw [← pow_mul]; exact jac_zpow_one 4 b (by simpa [dvd_neg] using hlam_d)
           (by omega)) with h2 | hm2
@@ -630,7 +630,7 @@ private lemma small_vector_reduced {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (
         (zpow_ne_zero b (zeta_ne_zero N)) (by rw [← zpow_add₀ (zeta_ne_zero N), add_neg_cancel,
           zpow_zero, mul_neg, ← sq, hm2, neg_neg])
       rw [show fourZeta N a b = zeta N ^ a + zeta N ^ (-a) by simp only [fourZeta, hinv]; ring]
-      exact numRoots_add_le_two (hz.zpow a) (hz.zpow (-a))
+      exact numRoots_le_two_of_add (hz.zpow a) (hz.zpow (-a))
   · exact u1s_pos (case_0_5 hN h330 h390 hab (by simpa [dvd_neg] using hlam_d))
   · rcases sq_eq_one_iff.mp (jac_zpow_one 2 (a - b) (by
         simpa [show 2 * a - 2 * b = 2 * (a - b) by ring] using hlam_d) (by omega)) with h1 | hm1
@@ -653,7 +653,7 @@ private lemma small_vector_reduced {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (
       rw [show fourZeta N a b = (-(w ^ 2) * zeta N ^ b) + (-w * zeta N ^ (-b)) by
         simp only [fourZeta]; rw [zpow_neg, ha_eq, mul_inv, hinv, ← zpow_neg]
         linear_combination (zeta N ^ b + zeta N ^ (-b)) * hq]
-      exact numRoots_add_le_two (((hz.zpow (a - b)).pow 2).neg.mul (hz.zpow b))
+      exact numRoots_le_two_of_add (((hz.zpow (a - b)).pow 2).neg.mul (hz.zpow b))
         ((hz.zpow (a - b)).neg.mul (hz.zpow (-b)))
   · rcases sq_eq_one_iff.mp (jac_zpow_one 2 (a - 2 * b) (by
         simpa [show 2 * a - 4 * b = 2 * (a - 2 * b) by ring] using hlam_d) (by omega)) with h1 | hm1

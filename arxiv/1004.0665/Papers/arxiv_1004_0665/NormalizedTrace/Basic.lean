@@ -411,18 +411,6 @@ theorem normTrace_lt_of_house_lt {β : ℂ} (hint : IsIntegral ℤ β) (htr : Is
 
 /-! ### Galois restriction, character orthogonality, and Lemma 5.2.1 -/
 
-/-- The automorphism `cHom N u` preserves `ℚ(ζ_N)`. -/
-lemma cyclotomicRingHom_mem {N : ℕ} [NeZero N] (u : (ZMod N)ˣ) {x : ℂ}
-    (hx : x ∈ cyclotomicIntermediateField N) :
-    cyclotomicRingHom N u x ∈ cyclotomicIntermediateField N := by
-  rw [cyclotomicRingHom_apply, cyclotomicRingEquiv_coe N u ⟨x, hx⟩]
-  exact (cyclotomicSubfieldAut N u ⟨x, hx⟩).property
-
-/-- `cHom N 1` is the identity on `ℚ(ζ_N)`. -/
-lemma cyclotomicRingHom_one_apply {N : ℕ} [NeZero N] {x : ℂ}
-    (hx : x ∈ cyclotomicIntermediateField N) : cyclotomicRingHom N 1 x = x := by
-  rw [cyclotomicRingHom_apply, cyclotomicRingEquiv_coe N 1 ⟨x, hx⟩]; simp [cyclotomicSubfieldAut]
-
 private lemma pow_eq_pow_of_modEq_local {n a b : ℕ} {z : ℂ} (h : a ≡ b [MOD n])
     (hz : z ^ n = 1) : z ^ a = z ^ b := by
   have h1 : ∀ k : ℕ, z ^ k = z ^ (k % n) := fun k => by

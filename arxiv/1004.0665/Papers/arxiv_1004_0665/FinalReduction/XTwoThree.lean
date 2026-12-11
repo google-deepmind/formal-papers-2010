@@ -769,8 +769,8 @@ private lemma finalReductionCases_X3_numRoots_two_contra {α : ℂ} (hαi : IsIn
     have := congr_arg (Complex.cyclotomicRingHom 84 v⁻¹) heq
     rw [← cyclotomicRingHom_mul_apply v⁻¹ v hαm,
       ← cyclotomicRingHom_mul_apply v⁻¹ v (star_mem_cyclotomicIntermediateField hαm),
-      inv_mul_cancel, cHom_one_apply hαm,
-      cHom_one_apply (star_mem_cyclotomicIntermediateField hαm)] at this
+      inv_mul_cancel, cyclotomicRingHom_one_apply hαm,
+      cyclotomicRingHom_one_apply (star_mem_cyclotomicIntermediateField hαm)] at this
     exact this
   have hgt := case84_two_house_gt r' hα'_ne
   dsimp only at hgt
@@ -778,7 +778,7 @@ private lemma finalReductionCases_X3_numRoots_two_contra {α : ℂ} (hαi : IsIn
     hαi.add ((hαi.sub (hαi.map (starRingEnd ℂ).toIntAlgHom)).mul
       ((isRootOfUnity_zeta (N := 5) (by norm_num)).isIntegral.add
         (isRootOfUnity_zeta_pow 5 (by norm_num) 2).isIntegral))
-  rw [← hβ'_eq, cHom_preserves_house _ hβi.tower_top.isAlgebraic] at hgt
+  rw [← hβ'_eq, house_cyclotomicRingHom _ hβi.tower_top.isAlgebraic] at hgt
   linarith
 
 /-- **Section 8.4 (`X = 3`, `p = 5`, `λ ≠ 0`).** There is no `α ∈ ℤ[ζ₈₄]` with `α ≠ ᾱ` such

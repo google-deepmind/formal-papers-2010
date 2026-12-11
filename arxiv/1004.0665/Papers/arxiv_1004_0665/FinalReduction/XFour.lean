@@ -135,7 +135,7 @@ private lemma gcd_mul_unit_84 (v : (ZMod 84)ˣ) (k : ℕ) :
 private lemma cHom_inv_cancel_84 (v : (ZMod 84)ˣ) {x : ℂ}
     (hx : x ∈ Complex.cyclotomicIntermediateField 84) :
     Complex.cyclotomicRingHom 84 v⁻¹ (Complex.cyclotomicRingHom 84 v x) = x := by
-  rw [← cyclotomicRingHom_mul_apply v⁻¹ v hx, inv_mul_cancel, cHom_one_apply hx]
+  rw [← cyclotomicRingHom_mul_apply v⁻¹ v hx, inv_mul_cancel, cyclotomicRingHom_one_apply hx]
 
 private lemma cHom_ne_of_ne_84 (v : (ZMod 84)ˣ) {x y : ℂ}
     (hx : x ∈ Complex.cyclotomicIntermediateField 84)
@@ -260,10 +260,10 @@ private lemma kill_bigcomp1 {α γ : ℂ} (hαi : IsIntegral ℤ α)
   have hβ'_eq := cHom420_crt1_beta_ne0 v hαm hγm
   have hM' : normTrace (α' + (α' - star α') * zeta 5 +
       (star γ' + (α' - star α')) * zeta 5 ^ 2 + γ' * zeta 5 ^ 3) < 23 / 6 := by
-    rw [← hβ'_eq, cHom_preserves_normTrace _ hβi.tower_top.isAlgebraic]; exact hM
+    rw [← hβ'_eq, normTrace_cyclotomicRingHom _ hβi.tower_top.isAlgebraic]; exact hM
   have hho' : house (α' + (α' - star α') * zeta 5 +
       (star γ' + (α' - star α')) * zeta 5 ^ 2 + γ' * zeta 5 ^ 3) < 76 / 33 := by
-    rw [← hβ'_eq, cHom_preserves_house _ hβi.tower_top.isAlgebraic]; exact hho
+    rw [← hβ'_eq, house_cyclotomicRingHom _ hβi.tower_top.isAlgebraic]; exact hho
   have hlam_m := sub_mem hαm (star_mem_cyclotomicIntermediateField hαm)
   have hθ_m := add_mem (star_mem_cyclotomicIntermediateField hγm) hlam_m
   have hα'0 : α' ≠ 0 := cHom_ne_zero_84 v hαm hα0
@@ -333,10 +333,10 @@ private lemma kill_case5b {α γ : ℂ} (hαi : IsIntegral ℤ α)
   have hβ'_eq := cHom420_crt1_beta_ne0 v hαm hγm
   have hM' : normTrace (α' + (α' - star α') * zeta 5 +
       (star γ' + (α' - star α')) * zeta 5 ^ 2 + γ' * zeta 5 ^ 3) < 23 / 6 := by
-    rw [← hβ'_eq, cHom_preserves_normTrace _ hβi.tower_top.isAlgebraic]; exact hM
+    rw [← hβ'_eq, normTrace_cyclotomicRingHom _ hβi.tower_top.isAlgebraic]; exact hM
   have hho' : house (α' + (α' - star α') * zeta 5 +
       (star γ' + (α' - star α')) * zeta 5 ^ 2 + γ' * zeta 5 ^ 3) < 76 / 33 := by
-    rw [← hβ'_eq, cHom_preserves_house _ hβi.tower_top.isAlgebraic]; exact hho
+    rw [← hβ'_eq, house_cyclotomicRingHom _ hβi.tower_top.isAlgebraic]; exact hho
   have hlam_m := sub_mem hαm (star_mem_cyclotomicIntermediateField hαm)
   have hθ_m := add_mem (star_mem_cyclotomicIntermediateField hγm) hlam_m
   have hα'0 : α' ≠ 0 := cHom_ne_zero_84 v hαm hα0
@@ -391,8 +391,9 @@ private lemma sigma3_X4_lam_ne0 {α γ : ℂ} (hαm : α ∈ Complex.cyclotomicI
   have hlam_m : lam ∈ Complex.cyclotomicIntermediateField 84 := sub_mem hαm hαs
   have hθ_m : θ ∈ Complex.cyclotomicIntermediateField 84 := add_mem hγs hlam_m
   simp only [map_add, map_mul, cHom420_crt_apply_84 k3 1 hαm, cHom420_crt_apply_84 k3 1 hlam_m,
-    cHom420_crt_apply_84 k3 1 hθ_m, cHom420_crt_apply_84 k3 1 hγm, cHom_one_apply hαm,
-    cHom_one_apply hlam_m, cHom_one_apply hθ_m, cHom_one_apply hγm,
+    cHom420_crt_apply_84 k3 1 hθ_m, cHom420_crt_apply_84 k3 1 hγm, cyclotomicRingHom_one_apply hαm,
+    cyclotomicRingHom_one_apply hlam_m, cyclotomicRingHom_one_apply hθ_m,
+    cyclotomicRingHom_one_apply hγm,
     cHom420_crt_zeta5, cHom420_crt_zeta5_pow, hk3]
   have h6 : zeta 5 ^ (3 * 2) = zeta 5 := by rw [zeta_pow_mod 5 6]; simp
   have h9 : zeta 5 ^ (3 * 3) = zeta 5 ^ 4 := by rw [zeta_pow_mod 5 9]
@@ -513,8 +514,8 @@ private lemma finalReduction_X4_lam_ne0_sigma3 {α γ : ℂ} (hαi : IsIntegral 
     (by rw [← sub_ne_zero, hα'γ']; exact fun h0 => hα0 (by simpa using congr_arg star h0))
     (by rw [← sub_ne_zero, hθ'γ']; exact neg_ne_zero.mpr hlam0)
     (by rw [hlam', hγ'_sub]; intro h0; apply hlamθ; dsimp only [θ, lam]; linear_combination -h0)
-    (by rw [← heq, cHom_preserves_normTrace _ hβi.tower_top.isAlgebraic]; exact hM)
-    (by rw [← heq, cHom_preserves_house _ hβi.tower_top.isAlgebraic]; exact hho)
+    (by rw [← heq, normTrace_cyclotomicRingHom _ hβi.tower_top.isAlgebraic]; exact hM)
+    (by rw [← heq, house_cyclotomicRingHom _ hβi.tower_top.isAlgebraic]; exact hho)
 
 /-- **Section 8.5 (`X = 4`, `p = 5`, `λ ≠ 0`).** Let `α, γ ∈ ℤ[ζ₈₄]`, `λ = α - ᾱ` and
 `θ = γ̄ + λ`, and suppose the five coefficients `α, λ, θ, γ, 0` of
@@ -670,24 +671,26 @@ private lemma kill_bigcomp2 {α γ : ℂ} (hαi : IsIntegral ℤ α)
   have hβ'_eq := cHom420_crt1_beta_lam0 v hαm hγm
   have hM' : normTrace (α' * zeta 5 + star α' * zeta 5 ^ 4 + γ' * zeta 5 ^ 2 +
       star γ' * zeta 5 ^ 3) < 23 / 6 := by
-    rw [← hβ'_eq, cHom_preserves_normTrace _ hβi.tower_top.isAlgebraic]; exact hM
+    rw [← hβ'_eq, normTrace_cyclotomicRingHom _ hβi.tower_top.isAlgebraic]; exact hM
   have hho' : house (α' * zeta 5 + star α' * zeta 5 ^ 4 + γ' * zeta 5 ^ 2 +
       star γ' * zeta 5 ^ 3) < 76 / 33 := by
-    rw [← hβ'_eq, cHom_preserves_house _ hβi.tower_top.isAlgebraic]; exact hho
+    rw [← hβ'_eq, house_cyclotomicRingHom _ hβi.tower_top.isAlgebraic]; exact hho
   have hsym' : 2 * normTrace α' + normTrace (α' - star α') ≤
       2 * normTrace γ' + normTrace (γ' - star γ') := by
-    have h1 : normTrace α' = normTrace α := cHom_preserves_normTrace v hαi.tower_top.isAlgebraic
-    have h2 : normTrace γ' = normTrace γ := cHom_preserves_normTrace v hγi.tower_top.isAlgebraic
+    have h1 : normTrace α' = normTrace α := normTrace_cyclotomicRingHom v hαi.tower_top.isAlgebraic
+    have h2 : normTrace γ' = normTrace γ := normTrace_cyclotomicRingHom v hγi.tower_top.isAlgebraic
     have h3 : normTrace (α' - star α') = normTrace (α - star α) := by
       have : α' - star α' = Complex.cyclotomicRingHom 84 v (α - star α) := by
         dsimp only [α']; rw [map_sub, cyclotomicRingHom_comm_star v hαm]
       rw [this]
-      exact cHom_preserves_normTrace v (hαi.sub (isIntegral_star_local hαi)).tower_top.isAlgebraic
+      exact normTrace_cyclotomicRingHom v
+          (hαi.sub (isIntegral_star_local hαi)).tower_top.isAlgebraic
     have h4 : normTrace (γ' - star γ') = normTrace (γ - star γ) := by
       have : γ' - star γ' = Complex.cyclotomicRingHom 84 v (γ - star γ) := by
         dsimp only [γ']; rw [map_sub, cyclotomicRingHom_comm_star v hγm]
       rw [this]
-      exact cHom_preserves_normTrace v (hγi.sub (isIntegral_star_local hγi)).tower_top.isAlgebraic
+      exact normTrace_cyclotomicRingHom v
+          (hγi.sub (isIntegral_star_local hγi)).tower_top.isAlgebraic
     linarith
   have hα'0 : α' ≠ 0 := cHom_ne_zero_84 v hαm hα0
   have hγ'0 : γ' ≠ 0 := cHom_ne_zero_84 v hγm hγ0
@@ -760,10 +763,10 @@ private lemma kill_lam0_A (flip : Bool) {α γ : ℂ} (hαi : IsIntegral ℤ α)
   have hβ'_eq := cHom420_crt1_beta_lam0 v hαm hγm
   have hM' : normTrace (α' * zeta 5 + star α' * zeta 5 ^ 4 + γ' * zeta 5 ^ 2 +
       star γ' * zeta 5 ^ 3) < 23 / 6 := by
-    rw [← hβ'_eq, cHom_preserves_normTrace _ hβi.tower_top.isAlgebraic]; exact hM
+    rw [← hβ'_eq, normTrace_cyclotomicRingHom _ hβi.tower_top.isAlgebraic]; exact hM
   have hho' : house (α' * zeta 5 + star α' * zeta 5 ^ 4 + γ' * zeta 5 ^ 2 +
       star γ' * zeta 5 ^ 3) < 76 / 33 := by
-    rw [← hβ'_eq, cHom_preserves_house _ hβi.tower_top.isAlgebraic]; exact hho
+    rw [← hβ'_eq, house_cyclotomicRingHom _ hβi.tower_top.isAlgebraic]; exact hho
   have hα'0 : α' ≠ 0 := cHom_ne_zero_84 v hαm hα0
   have hα's : α' ≠ star α' := cHom_ne_star_84 v hαm hαm hαs
   have hγ's : γ' ≠ star γ' := cHom_ne_star_84 v hγm hγm hγs
@@ -834,10 +837,10 @@ private lemma kill_lam0_B (flip : Bool) {α γ : ℂ} (hαi : IsIntegral ℤ α)
   have hβ'_eq := cHom420_crt1_beta_lam0 v hαm hγm
   have hM' : normTrace (α' * zeta 5 + star α' * zeta 5 ^ 4 + γ' * zeta 5 ^ 2 +
       star γ' * zeta 5 ^ 3) < 23 / 6 := by
-    rw [← hβ'_eq, cHom_preserves_normTrace _ hβi.tower_top.isAlgebraic]; exact hM
+    rw [← hβ'_eq, normTrace_cyclotomicRingHom _ hβi.tower_top.isAlgebraic]; exact hM
   have hho' : house (α' * zeta 5 + star α' * zeta 5 ^ 4 + γ' * zeta 5 ^ 2 +
       star γ' * zeta 5 ^ 3) < 76 / 33 := by
-    rw [← hβ'_eq, cHom_preserves_house _ hβi.tower_top.isAlgebraic]; exact hho
+    rw [← hβ'_eq, house_cyclotomicRingHom _ hβi.tower_top.isAlgebraic]; exact hho
   have hα'0 : α' ≠ 0 := cHom_ne_zero_84 v hαm hα0
   have hγ'0 : γ' ≠ 0 := cHom_ne_zero_84 v hγm hγ0
   have hα's : α' ≠ star α' := cHom_ne_star_84 v hαm hαm hαs
@@ -960,7 +963,8 @@ theorem final_reduction_X4_lam0 {α γ : ℂ} (hαi : IsIntegral ℤ α)
     dsimp only [β]
     simp only [map_add, map_mul, cHom420_crt_apply_84 k2 1 hαm, cHom420_crt_apply_84 k2 1 hγm,
       cHom420_crt_apply_84 k2 1 hαs_m, cHom420_crt_apply_84 k2 1 hγs_m,
-      cHom_one_apply hαm, cHom_one_apply hγm, cHom_one_apply hαs_m, cHom_one_apply hγs_m,
+      cyclotomicRingHom_one_apply hαm, cyclotomicRingHom_one_apply hγm, cyclotomicRingHom_one_apply
+          hαs_m, cyclotomicRingHom_one_apply hγs_m,
       cHom420_crt_zeta5, cHom420_crt_zeta5_pow, hk2, star_star]
     have h8 : zeta 5 ^ (2 * 4) = zeta 5 ^ 3 := by rw [zeta_pow_mod 5 8]
     have h6 : zeta 5 ^ (2 * 3) = zeta 5 := by rw [zeta_pow_mod 5 6]; simp
@@ -970,10 +974,10 @@ theorem final_reduction_X4_lam0 {α γ : ℂ} (hαi : IsIntegral ℤ α)
   have hγci : IsCyclotomicInt γ := isCyclotomicInt_iff.mpr ⟨hγi, 84, by norm_num, hγm⟩
   have hM' : normTrace (star γ * zeta 5 + star (star γ) * zeta 5 ^ 4 +
       α * zeta 5 ^ 2 + star α * zeta 5 ^ 3) < 23 / 6 := by
-    rw [← hswap_β, cHom_preserves_normTrace _ hβi.tower_top.isAlgebraic]; exact hM
+    rw [← hswap_β, normTrace_cyclotomicRingHom _ hβi.tower_top.isAlgebraic]; exact hM
   have hho' : house (star γ * zeta 5 + star (star γ) * zeta 5 ^ 4 +
       α * zeta 5 ^ 2 + star α * zeta 5 ^ 3) < 76 / 33 := by
-    rw [← hswap_β, cHom_preserves_house _ hβi.tower_top.isAlgebraic]; exact hho
+    rw [← hswap_β, house_cyclotomicRingHom _ hβi.tower_top.isAlgebraic]; exact hho
   have hγs0 : star γ ≠ 0 := fun h0 => hγ0 (by simpa using congr_arg star h0)
   have hγs_ne : star γ ≠ star (star γ) := by rw [star_star]; exact Ne.symm hγs
   have hγsαs : star γ ≠ star α := fun h0 =>
@@ -1007,7 +1011,7 @@ private lemma transfer_cHom420 {β : ℂ} (hβi : IsIntegral ℤ β)
       ConjFourExceptions (Complex.cyclotomicRingHom 420 u β)) :
     numRoots β ≤ 2 ∨ ConjFourExceptions β := by
   rcases hres with h2 | he
-  · left; rwa [cHom_preserves_numRoots (by norm_num : 0 < 420) u hβi hβm] at h2
+  · left; rwa [numRoots_cyclotomicRingHom (by norm_num : 0 < 420) u hβi hβm] at h2
   · right
     exact conjFourExceptions_of_isGaloisConjugate
       (isGaloisConjugate_cyclotomicRingHom u hβi.tower_top.isAlgebraic) he
@@ -1029,7 +1033,8 @@ private lemma finalReduction_cHom_k {β : ℂ} {a : Fin 5 → ℂ}
       a 3 * zeta 5 ^ ((k : ZMod 5).val * 3 % 5) +
       a 4 * zeta 5 ^ ((k : ZMod 5).val * 4 % 5) := by
   rw [hβ_exp]
-  simp only [map_add, map_mul, cHom420_crt_apply_84 k 1 (ha_m _), cHom_one_apply (ha_m _),
+  simp only [map_add, map_mul, cHom420_crt_apply_84 k 1 (ha_m _), cyclotomicRingHom_one_apply
+      (ha_m _),
     cHom420_crt_zeta5, cHom420_crt_zeta5_pow]
   rw [zeta_pow_mod 5 ((k : ZMod 5).val * 2), zeta_pow_mod 5 ((k : ZMod 5).val * 3),
     zeta_pow_mod 5 ((k : ZMod 5).val * 4)]
@@ -1065,7 +1070,7 @@ private lemma finalReduction_case_X2 {β : ℂ} {a : Fin 5 → ℂ}
       rw [finalReduction_cHom_k (fun i => (ha_im i).right) hβ_exp k3, hk3, ha0, h1, h4, hbal2]
       norm_num
     have hho' : house (a 2 * zeta 5 + star (a 2) * zeta 5 ^ 4) < 76 / 33 := by
-      rw [← hβ', cHom_preserves_house _ hβ.isAlgebraic]; exact hhouse
+      rw [← hβ', house_cyclotomicRingHom _ hβ.isAlgebraic]; exact hhouse
     exact transfer_cHom420 hβ.isIntegral hmem (crtUnit420 k3 1)
       (hβ' ▸ final_reduction_X2 (ha_im 2).left (ha_im 2).right hho')
   · have h2 : a 2 = 0 := by
@@ -1114,7 +1119,7 @@ private lemma finalReduction_case_X3_lam0 {β : ℂ} {a : Fin 5 → ℂ}
         a 0 + a 2 * zeta 5 + star (a 2) * zeta 5 ^ 4 := by
       rw [finalReduction_cHom_k (fun i => (ha_im i).right) hβ_exp k3, hk3, h1, h4, hbal2]; norm_num
     have hho' : house (a 0 + a 2 * zeta 5 + star (a 2) * zeta 5 ^ 4) < 76 / 33 := by
-      rw [← hβ', cHom_preserves_house _ hβ.isAlgebraic]; exact hhouse
+      rw [← hβ', house_cyclotomicRingHom _ hβ.isAlgebraic]; exact hhouse
     exact transfer_cHom420 hβ.isIntegral hmem (crtUnit420 k3 1)
       (hβ' ▸ final_reduction_X3_lam0 (ha_im 0).left (ha_im 0).right hbal0 ha0
         (ha_im 2).left (ha_im 2).right h2 hho')
@@ -1167,7 +1172,7 @@ private lemma finalReduction_case_X3_lam_ne0 {β lam : ℂ} {a : Fin 5 → ℂ}
       Complex.cyclotomicRingHom 420 (crtUnit420 k 1) β =
         a 0 + (a 0 - star (a 0)) * (zeta 5 + zeta 5 ^ 2) → False := fun k hβ' => by
     have hho' : house (a 0 + (a 0 - star (a 0)) * (zeta 5 + zeta 5 ^ 2)) < 76 / 33 := by
-      rw [← hβ', cHom_preserves_house _ hβ.isAlgebraic]; exact hhouse
+      rw [← hβ', house_cyclotomicRingHom _ hβ.isAlgebraic]; exact hhouse
     exact final_reduction_X3_lam_ne0 (ha_im 0).left (ha_im 0).right hαr hho'
   have hcHom := finalReduction_cHom_k (fun i => (ha_im i).right) hβ_exp
   rcases hcase4 with ⟨h3, h4⟩ | ⟨h1, h2⟩ | ⟨h1, h3⟩ | ⟨h2, h4⟩
@@ -1222,10 +1227,10 @@ private lemma finalReduction_case_X4_lam_ne0 {β lam : ℂ} {a : Fin 5 → ℂ} 
     intro k jγ jθ hi4 hj3 hj2 hβ' hjθ_eq
     have hM' : normTrace (a 0 + (a 0 - star (a 0)) * zeta 5 +
         (star (a jγ) + (a 0 - star (a 0))) * zeta 5 ^ 2 + a jγ * zeta 5 ^ 3) < 23 / 6 := by
-      rw [← hβ', cHom_preserves_normTrace _ hβ.isAlgebraic]; exact hM
+      rw [← hβ', normTrace_cyclotomicRingHom _ hβ.isAlgebraic]; exact hM
     have hho' : house (a 0 + (a 0 - star (a 0)) * zeta 5 +
         (star (a jγ) + (a 0 - star (a 0))) * zeta 5 ^ 2 + a jγ * zeta 5 ^ 3) < 76 / 33 := by
-      rw [← hβ', cHom_preserves_house _ hβ.isAlgebraic]; exact hhouse
+      rw [← hβ', house_cyclotomicRingHom _ hβ.isAlgebraic]; exact hhouse
     have hneg_i₀ : a (-i₀) = a 0 - star (a 0) := by
       have := hbal i₀; rw [hai₀, star_zero] at this; linear_combination -this - hlam_eq
     have hjγ_ne0 : jγ ≠ 0 := by intro h0; subst h0; simp at hj3

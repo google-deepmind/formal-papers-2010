@@ -60,7 +60,6 @@ extension of `ℚ` is a cyclotomic integer.
 * The paper bounds the number of eigenvalues of the form `ζ + ζ⁻¹` by citing Gross, Hironaka and
   McMullen, *Cyclotomic factors of Coxeter polynomials* (2009). The statement that is needed is
   proved here from Mann's theorem (`PaperLib.NumberTheory.Cyclotomic.MinimalVanishingSum`).
-* `polyL1Norm` takes values in `ℕ`; `Graph/Heights.lean` has a real-valued variant `polyL1`.
 -/
 
 public section
@@ -545,35 +544,6 @@ theorem sum_extendGraph_eigenvalues_sq_sub_two_sq {V : Type*} [Fintype V] [Decid
 
 /-! ### Roots of unity among the roots of `F_n`, via Mann's theorem -/
 
-/-- The `ℓ¹` norm `∑ j, |a_j|` of `A = ∑ j, a_j * X ^ j` in `ℤ[X]`, as a natural number. -/
-def polyL1Norm (A : ℤ[X]) : ℕ :=
-  ∑ j ∈ A.support, (A.coeff j).natAbs
-
-lemma polyL1Norm_def (A : ℤ[X]) : polyL1Norm A = ∑ j ∈ A.support, (A.coeff j).natAbs := by rfl
-
-private lemma coeff_polyRev_eq {D : ℕ} {A : ℤ[X]} (k : ℕ) :
-    (polyRev D A).coeff k = if k ≤ D then A.coeff (D - k) else 0 := by
-  rw [polyRev_def, ← Polynomial.lcoeff_apply, map_sum]; simp only [Polynomial.lcoeff_apply]
-  by_cases hk : k ≤ D
-  · rw [ite_eq_left hk]
-    have hmem : D - k ∈ Finset.range (D + 1) := Finset.mem_range.mpr (by omega)
-    rw [Finset.sum_eq_single (D - k)]
-    · rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
-      have : k = D - (D - k) := by omega
-      rw [ite_eq_left this, mul_one]
-    · intro j hj hne
-      rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
-      have hjD : j ≤ D := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-      have : k ≠ D - j := by omega
-      simp [this]
-    · intro h; exact absurd hmem h
-  · rw [ite_eq_right hk]
-    refine Finset.sum_eq_zero fun j hj => ?_
-    rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
-    have hjD : j ≤ D := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-    have : k ≠ D - j := by omega
-    simp [this]
-
 private lemma sum_range_eq_list_sum_complex (n : ℕ) (g : ℕ → ℂ) :
     ∑ j ∈ Finset.range n, g j = ((List.range n).map g).sum := by
   induction n with
@@ -622,7 +592,7 @@ private lemma sum_fin_getElem_eq_list_sum {α : Type*} (l : List α) (g : α →
 /-- `polyL1Norm A` as a sum over `Finset.range (D + 1)`, valid whenever `A.natDegree ≤ D`. -/
 lemma polyL1Norm_eq_sum_range {D : ℕ} {A : ℤ[X]} (hdeg : A.natDegree ≤ D) :
     polyL1Norm A = ∑ j ∈ Finset.range (D + 1), (A.coeff j).natAbs := by
-  rw [polyL1Norm]
+  rw [polyL1Norm_def]
   refine Finset.sum_subset (fun j hj => Finset.mem_range.mpr
     (Nat.lt_succ_of_le ((Polynomial.le_natDegree_of_mem_supp j hj).trans hdeg))) ?_
   intro j _ hj
@@ -1168,11 +1138,11 @@ private lemma gtm_eq_C_mul_X_pow_mul_polyRev {D s : ℕ} {ε : ℤ} {A : ℤ[X]}
   by_cases hjs : j ≤ s
   · rw [ite_eq_left hjs]
     by_cases hge : s - D ≤ j
-    · rw [ite_eq_left hge, coeff_polyRev_eq, ite_eq_left (by omega : j - (s - D) ≤ D)]
+    · rw [ite_eq_left hge, coeff_polyRev, ite_eq_left (by omega : j - (s - D) ≤ D)]
       rw [show D - (j - (s - D)) = s - j by omega]
     · rw [ite_eq_right hge, mul_zero]
       rw [Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt hdeg (by omega)), mul_zero]
-  · rw [ite_eq_right hjs, ite_eq_left (by omega : s - D ≤ j), coeff_polyRev_eq,
+  · rw [ite_eq_right hjs, ite_eq_left (by omega : s - D ≤ j), coeff_polyRev,
       ite_eq_right (by omega : ¬ j - (s - D) ≤ D), mul_zero]
 
 /-- A bound on the orders of roots of unity among the roots of `X ^ k * A - polyRev D A`, proved

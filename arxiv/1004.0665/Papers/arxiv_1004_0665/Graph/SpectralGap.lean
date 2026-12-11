@@ -41,28 +41,24 @@ eigenvalues of `extendGraph Γ v m` of absolute value greater than `2` are bound
 
 ## Main definitions
 
-* `scaledChebyshev m`: the polynomial `Φ_m ∈ ℤ[X]` of Definition 11.0.3, defined by `Φ_0 = 2`,
-  `Φ_1 = X` and `Φ_{m+2} = X * Φ_{m+1} - Φ_m`.
 * `realQuadRoot x`: the root `(x + √(x ^ 2 - 4)) / 2` of `t + t⁻¹ = x`, for real `x ≥ 2`.
 
 ## Main results
 
-* `aeval_scaledChebyshev_add_inv`: `Φ_m(t + t⁻¹) = t ^ m + t ^ (-m)` for nonzero `t` in a field.
-* `abs_aeval_scaledChebyshev_le_two`: `|Φ_m(x)| ≤ 2` for real `|x| ≤ 2`.
-* `exists_comp_X_sq_scaledChebyshev_two_mul`: `Φ_{2k}` is a polynomial in `X ^ 2`
+* `aeval_chebyshev_C_add_inv`: `Φ_m(t + t⁻¹) = t ^ m + t ^ (-m)` for nonzero `t` in a field.
+* `abs_aeval_chebyshev_C_le_two`: `|Φ_m(x)| ≤ 2` for real `|x| ≤ 2`.
+* `exists_comp_X_sq_chebyshev_C_two_mul`: `Φ_{2k}` is a polynomial in `X ^ 2`
   (Remark 11.0.4).
-* `aeval_scaledChebyshev_mono`, `abs_aeval_scaledChebyshev_le_of_abs_le`: `Φ_m` is monotone on
+* `aeval_chebyshev_C_mono`, `abs_aeval_chebyshev_C_le_of_abs_le`: `Φ_m` is monotone on
   `[2, ∞)`, and `|Φ_m(x)| ≤ Φ_m(B)` for `|x| ≤ B` with `B ≥ 2`.
-* `tendsto_aeval_scaledChebyshev_two_mul`: `Φ_{2k}(α) → ∞` as `k → ∞`, for real `α > 2`.
+* `tendsto_aeval_chebyshev_C_two_mul`: `Φ_{2k}(α) → ∞` as `k → ∞`, for real `α > 2`.
 * `exists_gap_gt_two`: there are `M₀` and `α > 2` such that for `m ≥ M₀` every eigenvalue `λ` of
   `extendGraph Γ v m` with `|λ| > 2` satisfies `|λ| ≥ α` (Lemma 10.1.2(4)).
 
 ## Implementation notes
 
-* `scaledChebyshev m` satisfies the same recurrence and initial values as Mathlib's rescaled
-  Chebyshev polynomial `Polynomial.Chebyshev.C ℤ m` (indexed there by `ℤ`), so the two agree for
-  natural `m`. The results here are proved directly from the recurrence and do not use the
-  Mathlib definition.
+* The scaled Chebyshev polynomial `Φ_m` of Definition 11.0.3 is Mathlib's
+  `Polynomial.Chebyshev.C ℤ m`, which is indexed by `ℤ`; here `m` is a natural number.
 * `exists_gap_gt_two` is proved from interlacing (Lemma 10.1.2(1)) and the bound `2 * |V|` on
   the number of eigenvalues outside `[-2, 2]` (Lemma 10.1.2(2)): for each `k < 2 * |V|` the
   `k`-th largest eigenvalue and the negative of the `k`-th smallest are monotone in `m`, so once
@@ -83,34 +79,26 @@ namespace Papers.arxiv_1004_0665
 
 /-! ### The scaled Chebyshev polynomials `Φ_m` -/
 
-/-- **Definition 11.0.3.** The scaled Chebyshev polynomial `Φ_m ∈ ℤ[X]`, defined by `Φ_0 = 2`,
-`Φ_1 = X` and `Φ_{m+2} = X * Φ_{m+1} - Φ_m`. The paper defines it by the property
-`Φ_m(t + t⁻¹) = t ^ m + t ^ (-m)`, which is `aeval_scaledChebyshev_add_inv`. It agrees with
-Mathlib's `Polynomial.Chebyshev.C ℤ m`. -/
-noncomputable def scaledChebyshev : ℕ → ℤ[X]
-  | 0 => 2
-  | 1 => Polynomial.X
-  | m + 2 => Polynomial.X * scaledChebyshev (m + 1) - scaledChebyshev m
+/-! **Definition 11.0.3.** The paper's scaled Chebyshev polynomial `Φ_m ∈ ℤ[X]`, characterised by
+`Φ_m(t + t⁻¹) = t ^ m + t ^ (-m)`, is Mathlib's `Polynomial.Chebyshev.C ℤ m`, which satisfies
+`Φ_0 = 2`, `Φ_1 = X` and `Φ_{m+2} = X * Φ_{m+1} - Φ_m`. -/
 
-lemma scaledChebyshev_zero : scaledChebyshev 0 = 2 := by rfl
-
-lemma scaledChebyshev_one : scaledChebyshev 1 = Polynomial.X := by rfl
-
-lemma scaledChebyshev_add_two (m : ℕ) :
-    scaledChebyshev (m + 2) = Polynomial.X * scaledChebyshev (m + 1) - scaledChebyshev m := by rfl
+private lemma chebyshev_C_natCast_add_two (m : ℕ) :
+    Chebyshev.C ℤ (m + 2 : ℕ) = Polynomial.X * Chebyshev.C ℤ (m + 1 : ℕ) - Chebyshev.C ℤ m := by
+  push_cast; exact Chebyshev.C_add_two ℤ m
 
 /-- The defining property of Definition 11.0.3: `Φ_m(t + t⁻¹) = t ^ m + t ^ (-m)` for every nonzero
 `t` in a field. -/
-theorem aeval_scaledChebyshev_add_inv {K : Type*} [Field K] [Algebra ℤ K] (m : ℕ) {t : K}
+theorem aeval_chebyshev_C_add_inv {K : Type*} [Field K] [Algebra ℤ K] (m : ℕ) {t : K}
     (ht : t ≠ 0) :
-    Polynomial.aeval (t + t⁻¹) (scaledChebyshev m) = t ^ m + (t⁻¹) ^ m := by
+    Polynomial.aeval (t + t⁻¹) (Chebyshev.C ℤ m) = t ^ m + (t⁻¹) ^ m := by
   induction m using Nat.strong_induction_on with
   | ind n ih =>
     match n with
-    | 0 => simp only [scaledChebyshev_zero, map_ofNat, pow_zero]; ring
-    | 1 => simp [scaledChebyshev_one]
+    | 0 => rw [Nat.cast_zero, Chebyshev.C_zero, map_ofNat, pow_zero, pow_zero]; ring
+    | 1 => rw [Nat.cast_one, Chebyshev.C_one, aeval_X, pow_one, pow_one]
     | m + 2 =>
-      rw [scaledChebyshev_add_two, map_sub, map_mul, Polynomial.aeval_X,
+      rw [chebyshev_C_natCast_add_two, map_sub, map_mul, Polynomial.aeval_X,
         ih (m + 1) (by omega), ih m (by omega)]
       have h1 : t⁻¹ * t ^ (m + 1) = t ^ m := by
         rw [pow_succ', ← mul_assoc, inv_mul_cancel₀ ht, one_mul]
@@ -123,23 +111,23 @@ theorem aeval_scaledChebyshev_add_inv {K : Type*} [Field K] [Algebra ℤ K] (m :
               rw [h1, h2, ← pow_succ', ← pow_succ']
         _ = t ^ (m + 2) + (t⁻¹) ^ (m + 2) := by ring
 
-/-- Parity of `scaledChebyshev`: `Φ_m(-x) = (-1) ^ m * Φ_m(x)`. -/
-lemma aeval_scaledChebyshev_neg {R : Type*} [CommRing R] [Algebra ℤ R] (m : ℕ) (x : R) :
-    Polynomial.aeval (-x) (scaledChebyshev m) =
-      (-1 : R) ^ m * Polynomial.aeval x (scaledChebyshev m) := by
+/-- Parity of `Chebyshev.C ℤ m`: `Φ_m(-x) = (-1) ^ m * Φ_m(x)`. -/
+lemma aeval_chebyshev_C_neg {R : Type*} [CommRing R] [Algebra ℤ R] (m : ℕ) (x : R) :
+    Polynomial.aeval (-x) (Chebyshev.C ℤ m) =
+      (-1 : R) ^ m * Polynomial.aeval x (Chebyshev.C ℤ m) := by
   induction m using Nat.strong_induction_on with
   | ind n ih =>
     match n with
-    | 0 => simp [scaledChebyshev_zero, map_ofNat]
-    | 1 => simp [scaledChebyshev_one]
+    | 0 => rw [Nat.cast_zero, Chebyshev.C_zero, map_ofNat, map_ofNat, pow_zero, one_mul]
+    | 1 => rw [Nat.cast_one, Chebyshev.C_one, aeval_X, aeval_X, pow_one, neg_one_mul]
     | m + 2 =>
-      rw [scaledChebyshev_add_two, map_sub, map_mul, Polynomial.aeval_X,
+      rw [chebyshev_C_natCast_add_two, map_sub, map_mul, Polynomial.aeval_X,
         map_sub, map_mul, Polynomial.aeval_X, ih (m + 1) (by omega), ih m (by omega)]
       ring
 
 /-- For real `x` with `|x| ≤ 2` we have `|Φ_m(x)| ≤ 2`, and hence `Φ_m(x) ^ 2 ≤ 4`. -/
-theorem abs_aeval_scaledChebyshev_le_two (m : ℕ) {x : ℝ} (hx : |x| ≤ 2) :
-    |Polynomial.aeval x (scaledChebyshev m)| ≤ 2 := by
+theorem abs_aeval_chebyshev_C_le_two (m : ℕ) {x : ℝ} (hx : |x| ≤ 2) :
+    |Polynomial.aeval x (Chebyshev.C ℤ m)| ≤ 2 := by
   have hx' : -1 ≤ x / 2 ∧ x / 2 ≤ 1 := by
     have h1 := abs_le.mp hx; constructor <;> linarith
   set θ : ℝ := Real.arccos (x / 2)
@@ -156,45 +144,45 @@ theorem abs_aeval_scaledChebyshev_le_two (m : ℕ) {x : ℝ} (hx : |x| ≤ 2) :
       rw [Complex.cos]; ring
     rw [show t = Complex.exp ((θ : ℂ) * Complex.I) from rfl, h2, ← Complex.ofReal_cos, hcos]
     push_cast; ring
-  have heval_coe : (Polynomial.aeval x (scaledChebyshev m) : ℂ) =
-      Polynomial.aeval (x : ℂ) (scaledChebyshev m) := by
-    have h1 := Polynomial.aeval_algHom_apply (IsScalarTower.toAlgHom ℤ ℝ ℂ) x (scaledChebyshev m)
-    simpa using h1.symm
-  have hnorm : |Polynomial.aeval x (scaledChebyshev m)| =
-      ‖Polynomial.aeval (x : ℂ) (scaledChebyshev m)‖ := by
+  have heval_coe : (Polynomial.aeval x (Chebyshev.C ℤ m) : ℂ) =
+      Polynomial.aeval (x : ℂ) (Chebyshev.C ℤ m) := by
+    have h1 := Polynomial.aeval_algHom_apply (IsScalarTower.toAlgHom ℤ ℝ ℂ) x (Chebyshev.C ℤ m)
+    exact h1.symm
+  have hnorm : |Polynomial.aeval x (Chebyshev.C ℤ m)| =
+      ‖Polynomial.aeval (x : ℂ) (Chebyshev.C ℤ m)‖ := by
     rw [← heval_coe, Complex.norm_real, Real.norm_eq_abs]
-  rw [hnorm, ← hsum, aeval_scaledChebyshev_add_inv m ht0]
+  rw [hnorm, ← hsum, aeval_chebyshev_C_add_inv m ht0]
   calc ‖t ^ m + (t⁻¹) ^ m‖
       ≤ ‖t ^ m‖ + ‖(t⁻¹) ^ m‖ := norm_add_le _ _
     _ = ‖t‖ ^ m + (‖t‖⁻¹) ^ m := by rw [norm_pow, norm_pow, norm_inv]
     _ = 2 := by rw [ht_norm]; norm_num
 
 /-- `Φ_{2k}` is a polynomial in `X ^ 2`, and `Φ_{2k+1}` is `X` times a polynomial in `X ^ 2`. -/
-private lemma exists_comp_X_sq_scaledChebyshev_both (k : ℕ) :
-    (∃ Q : ℤ[X], scaledChebyshev (2 * k) = Q.comp (Polynomial.X ^ 2)) ∧
-    (∃ R : ℤ[X], scaledChebyshev (2 * k + 1) = Polynomial.X * R.comp (Polynomial.X ^ 2)) := by
+private lemma exists_comp_X_sq_chebyshev_C_both (k : ℕ) :
+    (∃ Q : ℤ[X], Chebyshev.C ℤ (2 * k : ℕ) = Q.comp (Polynomial.X ^ 2)) ∧
+    (∃ R : ℤ[X], Chebyshev.C ℤ (2 * k + 1 : ℕ) = Polynomial.X * R.comp (Polynomial.X ^ 2)) := by
   induction k with
   | zero =>
-    exact ⟨⟨Polynomial.C 2, by simp [scaledChebyshev_zero]⟩,
-      ⟨1, by simp [scaledChebyshev_one]⟩⟩
+    exact ⟨⟨Polynomial.C 2, by simp [Chebyshev.C_zero]⟩,
+      ⟨1, by simp [Chebyshev.C_one]⟩⟩
   | succ k ih =>
     rcases ih with ⟨⟨Q, hQ⟩, ⟨R, hR⟩⟩
-    have h2 : scaledChebyshev (2 * (k + 1)) = (Polynomial.X * R - Q).comp (Polynomial.X ^ 2) := by
+    have h2 : Chebyshev.C ℤ (2 * (k + 1) : ℕ) = (Polynomial.X * R - Q).comp (Polynomial.X ^ 2) := by
       have hidx : 2 * (k + 1) = 2 * k + 2 := by omega
-      rw [hidx, scaledChebyshev_add_two, hR, hQ]
+      rw [hidx, chebyshev_C_natCast_add_two, hR, hQ]
       simp only [Polynomial.sub_comp, Polynomial.mul_comp, Polynomial.X_comp]; ring
-    have h3 : scaledChebyshev (2 * (k + 1) + 1) =
+    have h3 : Chebyshev.C ℤ (2 * (k + 1) + 1 : ℕ) =
         Polynomial.X * ((Polynomial.X * R - Q) - R).comp (Polynomial.X ^ 2) := by
       have hidx1 : 2 * (k + 1) + 1 = (2 * k + 1) + 2 := by omega
       have hidx2 : (2 * k + 1) + 1 = 2 * (k + 1) := by omega
-      rw [hidx1, scaledChebyshev_add_two, hidx2, h2, hR]
+      rw [hidx1, chebyshev_C_natCast_add_two, hidx2, h2, hR]
       simp only [Polynomial.sub_comp]; ring
     exact ⟨⟨Polynomial.X * R - Q, h2⟩, ⟨(Polynomial.X * R - Q) - R, h3⟩⟩
 
 /-- **Remark 11.0.4.** For even index, `Φ_{2k}` is an integer polynomial in `X ^ 2`. -/
-theorem exists_comp_X_sq_scaledChebyshev_two_mul (k : ℕ) :
-    ∃ Q : ℤ[X], scaledChebyshev (2 * k) = Q.comp (Polynomial.X ^ 2) :=
-  (exists_comp_X_sq_scaledChebyshev_both k).left
+theorem exists_comp_X_sq_chebyshev_C_two_mul (k : ℕ) :
+    ∃ Q : ℤ[X], Chebyshev.C ℤ (2 * k : ℕ) = Q.comp (Polynomial.X ^ 2) :=
+  (exists_comp_X_sq_chebyshev_C_both k).left
 
 /-- For real `x ≥ 2`, the root `r = (x + √(x ^ 2 - 4)) / 2 ≥ 1` of `r + r⁻¹ = x`. -/
 noncomputable def realQuadRoot (x : ℝ) : ℝ :=
@@ -238,51 +226,51 @@ private lemma add_inv_le_add_inv {r s : ℝ} (hr : 1 ≤ r) (hrs : r ≤ s) :
   linarith
 
 /-- `Φ_m` is monotone on `[2, ∞)`. -/
-theorem aeval_scaledChebyshev_mono (m : ℕ) {x y : ℝ} (hx : 2 ≤ x) (hxy : x ≤ y) :
-    Polynomial.aeval x (scaledChebyshev m) ≤ Polynomial.aeval y (scaledChebyshev m) := by
+theorem aeval_chebyshev_C_mono (m : ℕ) {x y : ℝ} (hx : 2 ≤ x) (hxy : x ≤ y) :
+    Polynomial.aeval x (Chebyshev.C ℤ m) ≤ Polynomial.aeval y (Chebyshev.C ℤ m) := by
   have hr : 1 ≤ realQuadRoot x := one_le_realQuadRoot hx
   have hs : 1 ≤ realQuadRoot y := one_le_realQuadRoot (hx.trans hxy)
   rw [← realQuadRoot_add_inv hx, ← realQuadRoot_add_inv (hx.trans hxy),
-    aeval_scaledChebyshev_add_inv m (lt_of_lt_of_le zero_lt_one hr).ne',
-    aeval_scaledChebyshev_add_inv m (lt_of_lt_of_le zero_lt_one hs).ne', inv_pow, inv_pow]
+    aeval_chebyshev_C_add_inv m (lt_of_lt_of_le zero_lt_one hr).ne',
+    aeval_chebyshev_C_add_inv m (lt_of_lt_of_le zero_lt_one hs).ne', inv_pow, inv_pow]
   exact add_inv_le_add_inv (one_le_pow₀ hr)
     (pow_le_pow_left₀ (by linarith) (realQuadRoot_mono hx hxy) m)
 
 /-- For real `x ≥ 2` we have `Φ_m(x) ≥ 2`. -/
-lemma two_le_aeval_scaledChebyshev (m : ℕ) {x : ℝ} (hx : 2 ≤ x) :
-    2 ≤ Polynomial.aeval x (scaledChebyshev m) := by
-  have h2 : Polynomial.aeval (2 : ℝ) (scaledChebyshev m) = 2 := by
-    have h1 := aeval_scaledChebyshev_add_inv (K := ℝ) m (t := 1) one_ne_zero
-    norm_num at h1; exact h1
-  rw [← h2]; exact aeval_scaledChebyshev_mono m le_rfl hx
+lemma two_le_aeval_chebyshev_C (m : ℕ) {x : ℝ} (hx : 2 ≤ x) :
+    2 ≤ Polynomial.aeval x (Chebyshev.C ℤ m) := by
+  have h2 : Polynomial.aeval (2 : ℝ) (Chebyshev.C ℤ m) = 2 := by
+    have h1 := aeval_chebyshev_C_add_inv (K := ℝ) m (t := 1) one_ne_zero
+    rwa [inv_one, one_pow, one_add_one_eq_two] at h1
+  rw [← h2]; exact aeval_chebyshev_C_mono m le_rfl hx
 
 /-- For `B ≥ 2` and `|x| ≤ B` we have `|Φ_m(x)| ≤ Φ_m(B)`. -/
-lemma abs_aeval_scaledChebyshev_le_of_abs_le (m : ℕ) {x B : ℝ} (hB : 2 ≤ B) (hx : |x| ≤ B) :
-    |Polynomial.aeval x (scaledChebyshev m)| ≤ Polynomial.aeval B (scaledChebyshev m) := by
+lemma abs_aeval_chebyshev_C_le_of_abs_le (m : ℕ) {x B : ℝ} (hB : 2 ≤ B) (hx : |x| ≤ B) :
+    |Polynomial.aeval x (Chebyshev.C ℤ m)| ≤ Polynomial.aeval B (Chebyshev.C ℤ m) := by
   by_cases h2 : |x| ≤ 2
-  · exact (abs_aeval_scaledChebyshev_le_two m h2).trans (two_le_aeval_scaledChebyshev m hB)
+  · exact (abs_aeval_chebyshev_C_le_two m h2).trans (two_le_aeval_chebyshev_C m hB)
   · push Not at h2
     rcases le_or_gt 0 x with hx0 | hx0
     · have hge : 2 ≤ x := by rw [abs_of_nonneg hx0] at h2; exact h2.le
-      rw [abs_of_nonneg (by linarith [two_le_aeval_scaledChebyshev m hge])]
-      exact aeval_scaledChebyshev_mono m hge (by rwa [abs_of_nonneg hx0] at hx)
+      rw [abs_of_nonneg (by linarith [two_le_aeval_chebyshev_C m hge])]
+      exact aeval_chebyshev_C_mono m hge (by rwa [abs_of_nonneg hx0] at hx)
     · have hge : 2 ≤ -x := by rw [abs_of_neg hx0] at h2; exact h2.le
-      have habs : |Polynomial.aeval x (scaledChebyshev m)| =
-          |Polynomial.aeval (-x) (scaledChebyshev m)| := by
-        rw [aeval_scaledChebyshev_neg, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
-      rw [habs, abs_of_nonneg (by linarith [two_le_aeval_scaledChebyshev m hge])]
-      exact aeval_scaledChebyshev_mono m hge (by rwa [abs_of_neg hx0] at hx)
+      have habs : |Polynomial.aeval x (Chebyshev.C ℤ m)| =
+          |Polynomial.aeval (-x) (Chebyshev.C ℤ m)| := by
+        rw [aeval_chebyshev_C_neg, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
+      rw [habs, abs_of_nonneg (by linarith [two_le_aeval_chebyshev_C m hge])]
+      exact aeval_chebyshev_C_mono m hge (by rwa [abs_of_neg hx0] at hx)
 
 /-- For real `α > 2`, `Φ_{2k}(α)` tends to infinity as `k → ∞`. -/
-theorem tendsto_aeval_scaledChebyshev_two_mul {α : ℝ} (hα : 2 < α) :
-    Filter.Tendsto (fun k : ℕ => Polynomial.aeval α (scaledChebyshev (2 * k)))
+theorem tendsto_aeval_chebyshev_C_two_mul {α : ℝ} (hα : 2 < α) :
+    Filter.Tendsto (fun k : ℕ => Polynomial.aeval α (Chebyshev.C ℤ (2 * k : ℕ)))
       Filter.atTop Filter.atTop := by
   set r : ℝ := realQuadRoot α
   have hr : 1 < r := one_lt_realQuadRoot hα
   have hpow := tendsto_pow_atTop_atTop_of_one_lt (one_lt_pow₀ hr (by norm_num : 2 ≠ 0))
   refine Filter.tendsto_atTop_mono (fun k => ?_) hpow
   rw [← realQuadRoot_add_inv hα.le,
-    aeval_scaledChebyshev_add_inv (2 * k) (zero_lt_one.trans hr).ne', pow_mul]
+    aeval_chebyshev_C_add_inv (2 * k) (zero_lt_one.trans hr).ne', pow_mul]
   linarith [pow_nonneg (inv_nonneg.mpr (zero_lt_one.trans hr).le) (2 * k)]
 
 /-! ### Lemma 10.1.2(4): eigenvalues outside `[-2, 2]` are bounded away from `2` -/

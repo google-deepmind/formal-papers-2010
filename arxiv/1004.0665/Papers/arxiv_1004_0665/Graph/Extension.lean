@@ -618,7 +618,7 @@ noncomputable def recipLift (N : ℕ) (P : ℤ[X]) : ℤ[X] :=
 
 /-- The reversal of `A` relative to degree `D`: `polyRev D A = ∑ j ≤ D, a_j * X ^ (D - j)`. It
 satisfies `(polyRev D A)(t) = t ^ D * A(t⁻¹)` whenever `A.natDegree ≤ D` (`aeval_polyRev`), and
-in that case it equals Mathlib's `Polynomial.reflect D A`. -/
+in that case it equals Mathlib's `Polynomial.reflect D A` (`polyRev_eq_reflect`). -/
 noncomputable def polyRev (D : ℕ) (A : ℤ[X]) : ℤ[X] :=
   ∑ j ∈ Finset.range (D + 1), Polynomial.C (A.coeff j) * Polynomial.X ^ (D - j)
 
@@ -629,6 +629,48 @@ lemma polyRev_def (D : ℕ) (A : ℤ[X]) :
 
 lemma polyRev_zero (D : ℕ) : polyRev D 0 = 0 := by
   simp [polyRev]
+
+/-- The coefficients of `polyRev D A`. -/
+lemma coeff_polyRev {D : ℕ} {A : ℤ[X]} (k : ℕ) :
+    (polyRev D A).coeff k = if k ≤ D then A.coeff (D - k) else 0 := by
+  rw [polyRev_def, ← Polynomial.lcoeff_apply, map_sum]; simp only [Polynomial.lcoeff_apply]
+  by_cases hk : k ≤ D
+  · rw [ite_eq_left hk]
+    have hmem : D - k ∈ Finset.range (D + 1) := Finset.mem_range.mpr (by omega)
+    rw [Finset.sum_eq_single (D - k)]
+    · rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
+      have : k = D - (D - k) := by omega
+      rw [ite_eq_left this, mul_one]
+    · intro j hj hne
+      rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
+      have hjD : j ≤ D := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+      have : k ≠ D - j := by omega
+      simp [this]
+    · intro h; exact absurd hmem h
+  · rw [ite_eq_right hk]
+    refine Finset.sum_eq_zero fun j hj => ?_
+    rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
+    have hjD : j ≤ D := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+    have : k ≠ D - j := by omega
+    simp [this]
+
+/-- For `A` of degree at most `D`, `polyRev D A` is Mathlib's `Polynomial.reflect D A`. In general
+they differ: `polyRev D A` discards the coefficients of `A` above degree `D`, so that
+`natDegree_polyRev_le` holds without a hypothesis on `A`. -/
+lemma polyRev_eq_reflect {D : ℕ} {A : ℤ[X]} (hdeg : A.natDegree ≤ D) :
+    polyRev D A = A.reflect D := by
+  ext k
+  rw [coeff_polyRev, Polynomial.coeff_reflect]
+  split_ifs with hk
+  · rw [Polynomial.revAt_le hk]
+  · rw [Polynomial.revAt_eq_self_of_lt (by omega),
+      Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)]
+
+/-- The `ℓ¹` norm `∑ j, |a_j|` of `A = ∑ j, a_j * X ^ j` in `ℤ[X]`, as a natural number. -/
+def polyL1Norm (A : ℤ[X]) : ℕ :=
+  ∑ j ∈ A.support, (A.coeff j).natAbs
+
+lemma polyL1Norm_def (A : ℤ[X]) : polyL1Norm A = ∑ j ∈ A.support, (A.coeff j).natAbs := by rfl
 
 lemma aeval_recipLift {K : Type*} [Field K] [Algebra ℤ K] {N : ℕ} {P : ℤ[X]}
     (hdeg : P.natDegree ≤ N) {t : K} (ht : t ≠ 0) :
