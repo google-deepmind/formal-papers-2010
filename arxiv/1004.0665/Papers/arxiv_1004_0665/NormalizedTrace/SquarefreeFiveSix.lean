@@ -1001,12 +1001,7 @@ private lemma exactlyDivides_X6_lam0_mixed_pm {p M : ℕ} (hp : p.Prime) (hp11 :
     have : A.card = 2 ∨ A.card = 4 := by omega
     rcases this with h | h <;> nlinarith
   have hM2 : normTrace (2 : ℂ) = 4 := by
-    have : (2 : ℂ) ∈ CF 1 := by
-      rw [show (2 : ℂ) = 1 + 1 by norm_num]; exact add_mem (CF 1).one_mem (CF 1).one_mem
-    rw [normTrace_eq_avg_cyclotomic this]
-    have hc : Fintype.card (ZMod 1)ˣ = 1 := by rw [ZMod.card_units_eq_totient]; decide
-    simp only [map_ofNat, Complex.norm_ofNat, Finset.sum_const, Finset.card_univ, hc,
-      nsmul_eq_mul]; norm_num
+    have h := normTrace_int 2; push_cast at h; rw [h]; norm_num
   have hci2 : IsCyclotomicInt (2 : ℂ) := by
     rw [show (2 : ℂ) = 1 + 1 by norm_num]; exact IsCyclotomicInt.one.add IsCyclotomicInt.one
   have hMneg2 : normTrace (-2 : ℂ) = 4 := by rw [normTrace_neg hci2, hM2]

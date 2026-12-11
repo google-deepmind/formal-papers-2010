@@ -561,6 +561,30 @@ private lemma jac_neg_conj {N : ℕ} (hN : 0 < N) {a b k : ℤ} (hk : Int.gcd k 
   by simp only [Complex.ofReal_re]; exact lt_of_lt_of_le (by linarith) (neg_le_abs _),
   Or.inr (by simp only [Complex.ofReal_re]; exact lt_of_lt_of_le (by linarith) (neg_le_abs _))⟩
 
+/-- If `ζ_N ^ b = 1` then `fourZeta N a b` satisfies `U1S`. -/
+private lemma u1s_fourZeta_of_zpow_eq_one {N : ℕ} (hN : 230 < N) {a b : ℤ}
+    (hab : Int.gcd a b = 1) (h1 : zeta N ^ b = 1) : U1S (fourZeta N a b) :=
+  u1s_pos (by
+    rw [show fourZeta N a b = fourZeta N b a by simp only [fourZeta]; ring]
+    exact case_linear_pos hN (by rwa [Int.gcd_comm]) 0 (Or.inl rfl)
+      (by simpa using (zeta_zpow_eq_one_iff (by omega) b).mp h1))
+
+/-- If `N ∣ 2 * b` then `fourZeta N a b` satisfies `U1S`. -/
+private lemma u1s_fourZeta_of_dvd_two_mul {N : ℕ} (hN : 230 < N) {a b : ℤ}
+    (hab : Int.gcd a b = 1) (h2b : (N : ℤ) ∣ 2 * b) : U1S (fourZeta N a b) := by
+  rcases sq_eq_one_iff.mp (jac_zpow_one 2 b (by simpa using h2b) (by omega)) with h1 | hm1
+  · exact u1s_fourZeta_of_zpow_eq_one hN hab h1
+  · have hM_ge : 116 ≤ N / Int.gcd a N := by
+      have := jac_div_ge a 2 (by norm_num) (gcd_dvd_mul hab h2b); omega
+    obtain ⟨k, δ, hk_cop, hδ, hcos_a, _⟩ :=
+      ex_near_half (by omega : 1 ≤ N) a (Or.inl ⟨rfl, hM_ge⟩)
+    have hcos_b := two_cos_zeta (by omega : 0 < N) (x := k * b) (c := -2)
+      (by rw [zpow_neg, zeta_zpow_mul_eq_neg_one (by omega) hm1 hk_cop]; norm_num)
+    refine jac_neg_conj (by omega) hk_cop ?_; rw [hcos_a, cN, hcos_b]
+    have := Real.one_sub_sq_div_two_le_cos (x := δ); have hpi_hi := Real.pi_lt_d4
+    have : δ ^ 2 ≤ (0.29 : ℝ) ^ 2 := sq_of_abs (by norm_num) (hδ.trans (by linarith))
+    linarith [four_cos_two_pi_div_seven_lt_five_halves]
+
 /-- The case analysis in the proof of Theorem 4.2.6: if `Λ_{a,b,N}` contains `(x, y)` with
 `0 ≤ x ≤ y`, `0 < x² + y² ≤ 26` and `gcd(x, y) > 1`, then the conclusion of
 `fourZeta_exists_large_conj_strong` holds. The vector is one of `(0, 2)`, `(0, 3)`, `(0, 4)`,
@@ -576,23 +600,8 @@ private lemma small_vector_reduced {N : ℕ} (hN : 230 < N) (h330 : N ≠ 330) (
       first | (simp_all; done) | (exfalso; revert hgcd; decide)
   have hlam_d : (N : ℤ) ∣ x * a - y * b := Int.modEq_zero_iff_dvd.mp hlam
   have hz := isRootOfUnity_zeta (by omega : 0 < N)
-  have hcase_b1 : zeta N ^ b = 1 → U1S (fourZeta N a b) := fun h1 => u1s_pos (by
-    rw [show fourZeta N a b = fourZeta N b a by simp only [fourZeta]; ring]
-    exact case_linear_pos hN (by rwa [Int.gcd_comm]) 0 (Or.inl rfl)
-      (by simpa using (zeta_zpow_eq_one_iff (by omega) b).mp h1))
-  have hcase_0_2 : (N : ℤ) ∣ 2 * b → U1S (fourZeta N a b) := fun h2b => by
-    rcases sq_eq_one_iff.mp (jac_zpow_one 2 b (by simpa using h2b) (by omega)) with h1 | hm1
-    · exact hcase_b1 h1
-    · have hM_ge : 116 ≤ N / Int.gcd a N := by
-        have := jac_div_ge a 2 (by norm_num) (gcd_dvd_mul hab h2b); omega
-      obtain ⟨k, δ, hk_cop, hδ, hcos_a, _⟩ :=
-        ex_near_half (by omega : 1 ≤ N) a (Or.inl ⟨rfl, hM_ge⟩)
-      have hcos_b := two_cos_zeta (by omega : 0 < N) (x := k * b) (c := -2)
-        (by rw [zpow_neg, zeta_zpow_mul_eq_neg_one (by omega) hm1 hk_cop]; norm_num)
-      refine jac_neg_conj (by omega) hk_cop ?_; rw [hcos_a, cN, hcos_b]
-      have := Real.one_sub_sq_div_two_le_cos (x := δ); have hpi_hi := Real.pi_lt_d4
-      have : δ ^ 2 ≤ (0.29 : ℝ) ^ 2 := sq_of_abs (by norm_num) (hδ.trans (by linarith))
-      linarith [four_cos_two_pi_div_seven_lt_five_halves]
+  have hcase_b1 : zeta N ^ b = 1 → U1S (fourZeta N a b) := u1s_fourZeta_of_zpow_eq_one hN hab
+  have hcase_0_2 : (N : ℤ) ∣ 2 * b → U1S (fourZeta N a b) := u1s_fourZeta_of_dvd_two_mul hN hab
   rcases hcases with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
       ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · exact hcase_0_2 (by simpa [dvd_neg] using hlam_d)
@@ -1104,6 +1113,62 @@ private lemma etaCaseOk_all : (List.range 61).all (fun A => !(decide (A ∣ 60))
     ([1, 2, 3, 4, 5, 6, 7, 10, 12] : List ℕ).all (fun M => Nat.gcd (A * M) 60 != A ||
       (List.range A).all (fun r => Nat.gcd r A != 1 || etaCaseOk A M r))) = true := by decide
 
+/-- The bound `4 cos(2π/7) ≤ house (η + ζ_N^a + ζ_N^{-a})` used in Lemma 4.2.5: it holds as soon
+as some `b` prime to `N` with `b ≡ c * a` modulo `gcd(N, 60)` has `2 * b - s * N` small, for
+`(c, s) = (1, 0)` or `(29, 1)`. -/
+private lemma four_cos_le_house_eta3_add_of_small {N : ℕ} (hN : 1 ≤ N) {a : ℤ}
+    (haN : Int.gcd a N = 1) {c s : ℤ} (hcs : (c = 1 ∧ s = 0) ∨ (c = 29 ∧ s = 1)) {b : ℤ}
+    (hb_mod : b ≡ c * a [ZMOD (Nat.gcd N 60 : ℕ)]) (hbN : Int.gcd b N = 1)
+    (hbd : (2 * b - s * (N : ℤ)).natAbs * 30 ≤ 14 * N) :
+    4 * Real.cos (2 * π / 7) ≤ house (eta3 + zeta N ^ a + zeta N ^ (-a)) := by
+  set A := Nat.gcd N 60
+  have hAN := Nat.gcd_dvd_left N 60
+  have hcos_7pi15 : (20 : ℝ) / 100 < 2 * Real.cos (7 * π / 15) := by
+    rw [show 7 * π / 15 = π / 2 - π / 30 by ring, Real.cos_pi_div_two_sub]
+    have := sin_ge_sub_cube_div_six (x := π / 30) (by positivity); have hlo := Real.pi_gt_d4
+    have hhi := Real.pi_lt_d4
+    linarith [show (π / 30) ^ 3 < (0.11 : ℝ) ^ 3 by nlinarith [sq_nonneg (π / 30), Real.pi_pos]]
+  have haA : Int.gcd a A = 1 :=
+    int_gcd_natCast_eq_one_iff.mpr fun p hp hpA hpa => int_gcd_natCast_eq_one_iff.mp haN p hp
+        (hpA.trans hAN) hpa
+  have hnatAbs_cast : ∀ z : ℤ, ((z.natAbs : ℕ) : ℝ) = |(z : ℝ)| := fun z => by
+    rw [← Int.cast_natCast, ← Int.abs_eq_natAbs, Int.cast_abs]
+  have hc60 : Int.gcd c 60 = 1 := by rcases hcs with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> decide
+  obtain ⟨k₂, hk₂_cop, hk₂a⟩ := exists_gcd_eq_one_mul_modEq hN a b (by simp [haN, hbN])
+  rw [haN, Nat.cast_one, one_mul] at hk₂a; have hk₂c : k₂ ≡ c [ZMOD A] := by
+    obtain ⟨q, hq⟩ := Int.ModEq.dvd
+      ((hk₂a.of_dvd (Int.natCast_dvd_natCast.mpr hAN)).trans hb_mod)
+    exact Int.modEq_iff_dvd.mpr (natCast_dvd_of_gcd_eq_one_of_dvd_mul haA
+      (⟨q, by linarith⟩ : (A : ℤ) ∣ a * (c - k₂)))
+  obtain ⟨k, hk_cop, hk60, hkN⟩ :=
+    exists_gcd_lcm_eq_one_modEq hc60 hk₂_cop (by rw [Nat.gcd_comm]; exact hk₂c.symm)
+  have hle := eta_conj hN a k hk_cop
+  rw [cos60_mod (hk60.mul_right 5), cos60_mod (hk60.mul_right 3), cos60_mod (hk60.mul_right 51),
+    cos_two_pi_mul_div_eq_of_modEq (by omega : 0 < N) ((hkN.mul_right a).trans hk₂a)] at hle
+  have hcos_shift : Real.cos (7 * π / 15) ≤
+      Real.cos (π * (2 * (b : ℝ) - (s : ℝ) * (N : ℝ)) / N) := by
+    apply cos_le_cos_of_abs_le (by linarith [Real.pi_pos])
+    have hbdR : |2 * (b : ℝ) - (s : ℝ) * (N : ℝ)| * 30 ≤ 14 * (N : ℝ) := by
+      have h := hnatAbs_cast (2 * b - s * (N : ℤ)); push_cast at h; rw [← h]; exact_mod_cast hbd
+    rw [abs_div, abs_mul, abs_of_pos Real.pi_pos, abs_of_pos (by positivity : (0 : ℝ) < N),
+      div_le_div_iff₀ (by positivity) (by norm_num)]; nlinarith [Real.pi_pos]
+  rcases hcs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · rw [show c60 (1 * 5 : ℤ) + c60 (1 * 3 : ℤ) + c60 (1 * 51 : ℤ) = eta3.re by
+        rw [eta_cos, Complex.ofReal_re]; norm_num] at hle
+    rw [show 2 * π * (b : ℝ) / N = π * (2 * (b : ℝ) - ((0 : ℤ) : ℝ) * N) / N by
+        push_cast; ring] at hle
+    linarith [eta_re_gt.left, four_cos_two_pi_div_seven_lt_five_halves, (le_abs_self _).trans
+        hle]
+  · rw [c60_neg (x := 29 * 5) (y := 5) (Or.inr (by decide)),
+      c60_neg (x := 29 * 3) (y := 3) (Or.inr (by decide)),
+      c60_neg (x := 29 * 51) (y := 51) (Or.inr (by decide)), -- negate eta3.re
+      show -c60 (5 : ℤ) + -c60 (3 : ℤ) + -c60 (51 : ℤ) = -eta3.re by
+        rw [eta_cos, Complex.ofReal_re]; norm_num; ring, -- shift s = 1 angle
+      show 2 * π * (b : ℝ) / N = π * (2 * (b : ℝ) - ((1 : ℤ) : ℝ) * N) / N + π by
+        push_cast; field_simp [(by positivity : (N : ℝ) ≠ 0)]; ring, Real.cos_add_pi] at hle
+    linarith [eta_re_gt.left, four_cos_two_pi_div_seven_lt_five_halves, (neg_le_abs _).trans
+        hle]
+
 /-- **Lemma 4.2.5.** Let `N ≥ 1`, `gcd(a, N) = 1` and `β = η + ζ_N^a + ζ_N^{-a}` with
 `η = ζ₁₂ + ζ₂₀ + ζ₂₀¹⁷`. Then `house β = 2 cos(2π/60)`, or `β` is Galois conjugate to `η` and
 `house β = ‖η‖` (which is `η` itself, a positive real number), or `4 cos(2π/7) ≤ house β`.
@@ -1119,11 +1184,6 @@ theorem house_eta3_add_classification {N : ℕ} (hN : 1 ≤ N) (a : ℤ) (haN : 
   have hA_pos : 0 < A := Nat.gcd_pos_of_pos_left 60 hN
   have hAM : A * M = N := Nat.mul_div_cancel' hAN
   have hM_pos : 1 ≤ M := Nat.pos_of_ne_zero fun h0 => by rw [h0, mul_zero] at hAM; omega
-  have hcos_7pi15 : (20 : ℝ) / 100 < 2 * Real.cos (7 * π / 15) := by
-    rw [show 7 * π / 15 = π / 2 - π / 30 by ring, Real.cos_pi_div_two_sub]
-    have := sin_ge_sub_cube_div_six (x := π / 30) (by positivity); have hlo := Real.pi_gt_d4
-    have hhi := Real.pi_lt_d4
-    linarith [show (π / 30) ^ 3 < (0.11 : ℝ) ^ 3 by nlinarith [sq_nonneg (π / 30), Real.pi_pos]]
   have haA : Int.gcd a A = 1 :=
     int_gcd_natCast_eq_one_iff.mpr fun p hp hpA hpa => int_gcd_natCast_eq_one_iff.mp haN p hp
         (hpA.trans hAN) hpa
@@ -1136,42 +1196,7 @@ theorem house_eta3_add_classification {N : ℕ} (hN : 1 ≤ N) (a : ℤ) (haN : 
   have hfrom_eta : ∀ (c s : ℤ), (c = 1 ∧ s = 0) ∨ (c = 29 ∧ s = 1) →
       ∀ b : ℤ, b ≡ c * a [ZMOD A] → Int.gcd b N = 1 → (2 * b - s * (N : ℤ)).natAbs * 30 ≤ 14 * N →
       4 * Real.cos (2 * π / 7) ≤ house (eta3 + zeta N ^ a + zeta N ^ (-a)) :=
-    fun c s hcs b hb_mod hbN hbd => by
-      have hc60 : Int.gcd c 60 = 1 := by rcases hcs with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> decide
-      obtain ⟨k₂, hk₂_cop, hk₂a⟩ := exists_gcd_eq_one_mul_modEq hN a b (by simp [haN, hbN])
-      rw [haN, Nat.cast_one, one_mul] at hk₂a; have hk₂c : k₂ ≡ c [ZMOD A] := by
-        obtain ⟨q, hq⟩ := Int.ModEq.dvd
-          ((hk₂a.of_dvd (Int.natCast_dvd_natCast.mpr hAN)).trans hb_mod)
-        exact Int.modEq_iff_dvd.mpr (natCast_dvd_of_gcd_eq_one_of_dvd_mul haA
-          (⟨q, by linarith⟩ : (A : ℤ) ∣ a * (c - k₂)))
-      obtain ⟨k, hk_cop, hk60, hkN⟩ :=
-        exists_gcd_lcm_eq_one_modEq hc60 hk₂_cop (by rw [Nat.gcd_comm]; exact hk₂c.symm)
-      have hle := eta_conj hN a k hk_cop
-      rw [cos60_mod (hk60.mul_right 5), cos60_mod (hk60.mul_right 3), cos60_mod (hk60.mul_right 51),
-        cos_two_pi_mul_div_eq_of_modEq (by omega : 0 < N) ((hkN.mul_right a).trans hk₂a)] at hle
-      have hcos_shift : Real.cos (7 * π / 15) ≤
-          Real.cos (π * (2 * (b : ℝ) - (s : ℝ) * (N : ℝ)) / N) := by
-        apply cos_le_cos_of_abs_le (by linarith [Real.pi_pos])
-        have hbdR : |2 * (b : ℝ) - (s : ℝ) * (N : ℝ)| * 30 ≤ 14 * (N : ℝ) := by
-          have h := hnatAbs_cast (2 * b - s * (N : ℤ)); push_cast at h; rw [← h]; exact_mod_cast hbd
-        rw [abs_div, abs_mul, abs_of_pos Real.pi_pos, abs_of_pos (by positivity : (0 : ℝ) < N),
-          div_le_div_iff₀ (by positivity) (by norm_num)]; nlinarith [Real.pi_pos]
-      rcases hcs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · rw [show c60 (1 * 5 : ℤ) + c60 (1 * 3 : ℤ) + c60 (1 * 51 : ℤ) = eta3.re by
-            rw [eta_cos, Complex.ofReal_re]; norm_num] at hle
-        rw [show 2 * π * (b : ℝ) / N = π * (2 * (b : ℝ) - ((0 : ℤ) : ℝ) * N) / N by
-            push_cast; ring] at hle
-        linarith [eta_re_gt.left, four_cos_two_pi_div_seven_lt_five_halves, (le_abs_self _).trans
-            hle]
-      · rw [c60_neg (x := 29 * 5) (y := 5) (Or.inr (by decide)),
-          c60_neg (x := 29 * 3) (y := 3) (Or.inr (by decide)),
-          c60_neg (x := 29 * 51) (y := 51) (Or.inr (by decide)), -- negate eta3.re
-          show -c60 (5 : ℤ) + -c60 (3 : ℤ) + -c60 (51 : ℤ) = -eta3.re by
-            rw [eta_cos, Complex.ofReal_re]; norm_num; ring, -- shift s = 1 angle
-          show 2 * π * (b : ℝ) / N = π * (2 * (b : ℝ) - ((1 : ℤ) : ℝ) * N) / N + π by
-            push_cast; field_simp [(by positivity : (N : ℝ) ≠ 0)]; ring, Real.cos_add_pi] at hle
-        linarith [eta_re_gt.left, four_cos_two_pi_div_seven_lt_five_halves, (neg_le_abs _).trans
-            hle]
+    fun _ _ hcs _ hb_mod hbN hbd => four_cos_le_house_eta3_add_of_small hN haN hcs hb_mod hbN hbd
   let r : ℕ := (a % (A : ℤ)).toNat
   have hr_mod : (r : ℤ) = a % (A : ℤ) := Int.toNat_of_nonneg (Int.emod_nonneg a (by omega))
   have hr_lt : r < A := by have := Int.emod_lt_of_pos a (by omega : (0 : ℤ) < A); omega
