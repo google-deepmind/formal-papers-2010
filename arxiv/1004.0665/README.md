@@ -127,6 +127,13 @@ printed statement is refuted, the Lean declaration is named.
      (`fourZeta_232_conjugates_nonpos`, `not_forall_fourZeta_exists_positive_conjugate`). The
      Lean statement `fourZeta_classification` uses `|z| > 4 cos(2π/7)`, which is what the
      application needs.
+   - Proof of Theorem 4.2.6. The reduction-theory bound is `A² ≤ -Δ/3 = 4N²/3`; the paper
+     prints `3N²` and tests the quadratic inequality at `A = √3 N`, where the displayed estimate
+     needs `N ≥ 398`. At `A = 2N/√3` it holds for all `N ≥ 60`. The test at `A = 25` drops a
+     factor `25` and needs `N ≥ 697`; at `A = 27` it holds for `N ≥ 163`, which gives
+     `Q(μ) ≤ 26` in place of `24`. The list of vectors `(2, 2)`, `(3, 3)`, `(2, 4)` omits those
+     with a zero coordinate. The Lean proof of `fourZeta_exists_large_conj_strong` uses
+     `x² + y² ≤ 26` and treats `(0, 2)`, `(0, 3)`, `(0, 4)`, `(0, 5)` as well.
    - Theorem 4.2.10 and Corollary 4.2.12 need "up to sign": `β = -(1 + 2 cos(2π/7))` satisfies
      the hypotheses, has `house β < 76/33`, and is not conjugate to any of the listed positive
      numbers (`not_forall_numRoots_le_two_or_le_house_or_isGaloisConjugate_ten`,
