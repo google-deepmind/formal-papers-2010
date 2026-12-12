@@ -1,0 +1,111 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-1004.0665"
+  description: "Lean 4 formalization of \"Cyclotomic integers, fusion categories, and subfactors\" (arXiv:1004.0665v2, with Appendix A by Victor Ostrik)."
+  authors:
+    - "Google DeepMind"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Cyclotomic integers, fusion categories, and subfactors"
+    authors:
+      - "Frank Calegari"
+      - "Kim Morrison"
+      - "Noah Snyder"
+      - "Victor Ostrik"
+    id: "arxiv:1004.0665"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "not-contacted"
+    year: 2010
+    url: "https://arxiv.org/abs/1004.0665"
+    source_category: "arxiv"
+    arxiv: "1004.0665"
+    arxiv_version: "v2"
+    submitted_date: "2010-04-05"
+    updated_date: "2026-12-02"
+    doi: "10.1007/s00220-010-1136-2"
+    venue: "Communications in Mathematical Physics: Volume 303, Issue 3 (2011), pp. 845-896"
+
+classification:
+  arxiv:
+    - "math.NT"
+    - "math.OA"
+    - "math.QA"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "Gemini 4"
+
+status:
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  sorry_count: 0
+  sorry_in_definitions: 0
+  main_results:
+    - declaration: "Papers.arxiv_1004_0665.frobeniusPerronDim_mem_exceptionalSmallHouses"
+      file: "Papers/arxiv_1004_0665/Applications.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.isDynkinAD_or_not_isGraph_extendGraph"
+      file: "Papers/arxiv_1004_0665/Applications.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.house_classification_of_lt"
+      file: "Papers/arxiv_1004_0665/MainTheorem.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.PrincipalGraphData.index_eq_of_four_lt_of_lt"
+      file: "Papers/arxiv_1004_0665/Applications.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.isMinimalVanishingRootSum_even_le_ten_iff"
+      file: "Papers/arxiv_1004_0665/VanishingSums/Primitive.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.real_numRoots_le_five_cases"
+      file: "Papers/arxiv_1004_0665/VanishingSums/RealFiveRoots.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.real_numRoots_le_five_classification"
+      file: "Papers/arxiv_1004_0665/SmallSums/Classification.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.conductor_dvd_420_or_isGaloisConjugate"
+      file: "Papers/arxiv_1004_0665/NormalizedTrace/ConductorBound.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.field420_real_classification_of_house_lt"
+      file: "Papers/arxiv_1004_0665/FinalReduction/XFour.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.classification_of_normTrace_lt_nine_fourths"
+      file: "Papers/arxiv_1004_0665/Discreteness/SmallTrace.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.closure_normTraceSet_subset_range_ratCast"
+      file: "Papers/arxiv_1004_0665/Discreteness/Loxton.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.exists_loxton_function"
+      file: "Papers/arxiv_1004_0665/Discreteness/Loxton.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.isDynkinAD_or_exists_simple_eigenvalue_sq_not_abelian"
+      file: "Papers/arxiv_1004_0665/Graph/Galois.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.sq_adjSpectralRadius_not_cyclotomic_of_notMem_exceptionalPairs"
+      file: "Papers/arxiv_1004_0665/Graph/Examples/ExceptionalPairs.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.isDynkinAD_or_adjSpectralRadius_sq_not_abelian"
+      file: "Papers/arxiv_1004_0665/Graph/Heights.lean"
+      sorry_count: 0
+    - declaration: "Papers.arxiv_1004_0665.totallyPositive_decomposition_classification"
+      file: "Papers/arxiv_1004_0665/Appendix/TotallyPositive.lean"
+      sorry_count: 0
+
+review:
+  status: "agent-reviewed"
