@@ -118,6 +118,8 @@ printed statement is refuted, the Lean declaration is named.
    (`gamma10a1_not_printed_sporadic`, `gamma10a2_not_printed_sporadic`); it does not show that
    they avoid the printed infinite families (4), (5) and (8a). The printed minimal polynomial for
    the sum labelled `8e` also does not match that number, whose house is about `2.6196`.
+   The two omitted sums were found by Peter Breen (*Sums of less than five roots of unity and
+   their conjugates*, senior thesis, Princeton University, 2012, Theorem 3.4).
 
 4. **Section 4.2.**
    - Lemma 4.2.2: the proof treats `ω(N) ≤ 5` and `ω(N) ≥ 7` (in terms of `M`: `ω(M) ≤ 4` and
@@ -134,6 +136,7 @@ printed statement is refuted, the Lean declaration is named.
      `Q(μ) ≤ 26` in place of `24`. The list of vectors `(2, 2)`, `(3, 3)`, `(2, 4)` omits those
      with a zero coordinate. The Lean proof of `fourZeta_exists_large_conj_strong` uses
      `x² + y² ≤ 26` and treats `(0, 2)`, `(0, 3)`, `(0, 4)`, `(0, 5)` as well.
+     The corrected bounds `4N²/3` and `Q(μ) ≤ 26` are in Theorem 4.9 of Breen's thesis.
    - Theorem 4.2.10 and Corollary 4.2.12 need "up to sign": `β = -(1 + 2 cos(2π/7))` satisfies
      the hypotheses, has `house β < 76/33`, and is not conjugate to any of the listed positive
      numbers (`not_forall_numRoots_le_two_or_le_house_or_isGaloisConjugate_ten`,
