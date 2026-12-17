@@ -87,6 +87,9 @@ with the fact, not formalized here, that every finite-depth subfactor gives rise
 * `principalGraphDataIndexTwo`, `principalGraphDataIndexFour`: two instances of
   `PrincipalGraphData` on
   the category of vector spaces, showing that the structure is inhabited.
+* `principalGraphDataA3`, `principalGraphDataA3_isGraph`: an instance on `FDRep ℂ C₂`, which has
+  two simple classes, whose principal graph is the Dynkin diagram `A₃` (the path on three
+  vertices), with index `2`; `ENOCyclotomic (FDRep ℂ C₂)` holds by `enoCyclotomic_fdRepZModTwo`.
 
 ## Implementation notes
 
@@ -767,6 +770,97 @@ theorem principalGraphDataIndexFour_index :
     simp [PrincipalGraphData.index, principalGraphDataIndexFour,
         PrincipalGraphData.ofFDRepUnit]; norm_num
   exact ⟨h4, by simp [h4]⟩
+
+/-! ### An example with two simple classes: `A₃` on `FDRep ℂ C₂`
+
+Here `C₂ = Multiplicative (ZMod 2)` and `σ` is its sign representation. This is the
+combinatorial data of an index-2 subfactor such as `R ⊂ R ⋊ ℤ/2`: `X = 𝟙 ⊞ σ`, one odd vertex,
+and `B = [[1], [1]]`, so that `B Bᵀ` is the all-ones `2 × 2` matrix, the matrix of multiplication
+by `1 + [σ]` on `K₀ = ℤ[σ]/(σ² - 1)`. The principal graph is `A₃` with the odd vertex in the
+middle. -/
+
+local notation "C₂" => Multiplicative (ZMod 2)
+
+private lemma sum_simpleBasis_fdRepZModTwo :
+    letI : Fintype (SimpleClasses (FDRep ℂ C₂)) := Fintype.ofFinite _
+    ∑ S, SplitK0.simpleBasis.{0} (FDRep ℂ C₂) S = 1 + SplitK0.of signRepZModTwo := by
+  classical
+  let _ : Fintype (SimpleClasses (FDRep ℂ C₂)) := Fintype.ofFinite _
+  have huniv : (Finset.univ : Finset (SimpleClasses (FDRep ℂ C₂))) =
+      {SimpleClasses.classOf (𝟙_ (FDRep ℂ C₂)), SimpleClasses.classOf signRepZModTwo} := by
+    ext S; simpa using simpleClasses_fdRepZModTwo_cases S
+  rw [huniv, Finset.sum_pair classOf_unit_ne_classOf_signRepZModTwo,
+    ← SplitK0.one_eq_simpleBasis, simpleBasis_classOf_signRepZModTwo]
+
+/-- Subfactor data on `FDRep ℂ C₂` with principal graph `A₃`: `X = 𝟙 ⊞ σ`, a single odd vertex,
+and biadjacency matrix `B = [[1], [1]]`, so that `B Bᵀ = [[1, 1], [1, 1]]` is the matrix of left
+multiplication by `[X] = 1 + [σ]`. Unlike `principalGraphDataIndexTwo`, the unit occurs in `X`
+exactly once, and the category has two simple classes. -/
+noncomputable def principalGraphDataA3 :
+    letI : Fintype (SimpleClasses (FDRep ℂ C₂)) := Fintype.ofFinite _
+    letI : DecidableEq (SimpleClasses (FDRep ℂ C₂)) := Classical.decEq _
+    PrincipalGraphData.{1, 0, 0} (FDRep ℂ C₂) :=
+  letI : Fintype (SimpleClasses (FDRep ℂ C₂)) := Fintype.ofFinite _
+  letI : DecidableEq (SimpleClasses (FDRep ℂ C₂)) := Classical.decEq _
+  { genObj := 𝟙_ (FDRep ℂ C₂) ⊞ signRepZModTwo, Odd := Unit, biadj := Matrix.of fun _ _ => 1
+    biadj_mul_transpose_eq := by
+      have hmul : ∀ S, SplitK0.of (𝟙_ (FDRep ℂ C₂) ⊞ signRepZModTwo) *
+          SplitK0.simpleBasis.{0} (FDRep ℂ C₂) S =
+            ∑ S', (1 : ℤ) • SplitK0.simpleBasis.{0} (FDRep ℂ C₂) S' := by
+        intro S
+        simp only [one_smul, sum_simpleBasis_fdRepZModTwo, SplitK0.of_biprod, ← SplitK0.one_def]
+        rcases simpleClasses_fdRepZModTwo_cases S with rfl | rfl
+        · rw [← SplitK0.one_eq_simpleBasis, mul_one]
+        · rw [simpleBasis_classOf_signRepZModTwo]
+          linear_combination of_signRepZModTwo_mul_self
+      ext i j
+      rw [Algebra.leftMulMatrix_eq_repr_mul, hmul, Module.Basis.repr_sum_self]
+      simp [Matrix.mul_apply] }
+
+/-- `principalGraphDataA3` has index `FP(𝟙 ⊞ σ) = 2`. -/
+theorem principalGraphDataA3_index :
+    letI : Fintype (SimpleClasses (FDRep ℂ C₂)) := Fintype.ofFinite _
+    letI : DecidableEq (SimpleClasses (FDRep ℂ C₂)) := Classical.decEq _
+    principalGraphDataA3.index = 2 := by
+  simp only [PrincipalGraphData.index, principalGraphDataA3]
+  rw [TauCeti.frobeniusPerronDim_biprod, TauCeti.frobeniusPerronDim_tensorUnit,
+    frobeniusPerronDim_signRepZModTwo]
+  norm_num
+
+/-- The principal graph of `principalGraphDataA3` is `A₃`, the path on three vertices: the
+vertices `0, 1, 2` go to `𝟙`, the odd vertex and `σ` respectively. -/
+theorem principalGraphDataA3_isGraph :
+    letI : Fintype (SimpleClasses (FDRep ℂ C₂)) := Fintype.ofFinite _
+    letI : DecidableEq (SimpleClasses (FDRep ℂ C₂)) := Classical.decEq _
+    principalGraphDataA3.IsGraph (SimpleGraph.pathGraph 3) := by
+  let _ : Fintype (SimpleClasses (FDRep ℂ C₂)) := Fintype.ofFinite _
+  let _ : DecidableEq (SimpleClasses (FDRep ℂ C₂)) := Classical.decEq _
+  obtain ⟨s₀, s₁, hne, hcases⟩ : ∃ s₀ s₁ : SimpleClasses (FDRep ℂ C₂), s₀ ≠ s₁ ∧
+      ∀ S, S = s₀ ∨ S = s₁ :=
+    ⟨_, _, classOf_unit_ne_classOf_signRepZModTwo, simpleClasses_fdRepZModTwo_cases⟩
+  let f : Fin 3 → SimpleClasses (FDRep ℂ C₂) ⊕ Unit := ![Sum.inl s₀, Sum.inr (), Sum.inl s₁]
+  have hf : Function.Bijective f := by
+    refine ⟨fun a b h => ?_, fun x => ?_⟩
+    · fin_cases a <;> fin_cases b <;> simp_all [f, hne.symm]
+    · rcases x with S | u
+      · rcases hcases S with rfl | rfl
+        · exact ⟨0, rfl⟩
+        · exact ⟨2, rfl⟩
+      · exact ⟨1, rfl⟩
+  refine ⟨Equiv.ofBijective f hf, fun a b => ?_⟩
+  change _ = principalGraphDataA3.adjacencyMatrix (f a) (f b)
+  fin_cases a <;> fin_cases b <;>
+    simp [f, SimpleGraph.adjMatrix_apply, SimpleGraph.pathGraph_adj,
+      PrincipalGraphData.adjacencyMatrix, bipartiteAdjacencyMatrix, principalGraphDataA3] <;> rfl
+
+/-- The hypotheses `D.IsGraph G` and `ENOCyclotomic C` of
+`PrincipalGraphData.IsGraph.isCyclotomicInt_sq_adjSpectralRadius` hold together for
+`principalGraphDataA3` on `FDRep ℂ C₂` and `G = A₃`. -/
+theorem isCyclotomicInt_sq_adjSpectralRadius_pathGraph_three :
+    IsCyclotomicInt (((SimpleGraph.pathGraph 3).adjSpectralRadius : ℂ) ^ 2) :=
+  letI : Fintype (SimpleClasses (FDRep ℂ C₂)) := Fintype.ofFinite _
+  letI : DecidableEq (SimpleClasses (FDRep ℂ C₂)) := Classical.decEq _
+  principalGraphDataA3_isGraph.isCyclotomicInt_sq_adjSpectralRadius enoCyclotomic_fdRepZModTwo
 
 end NonVacuity
 

@@ -53,7 +53,9 @@ rest on two inputs that are not formalized; see [Scope](#scope).
   data, with `X = ₐBₐ`; that passage (von Neumann algebras, bimodules) is not formalized. The
   structure imposes no irreducibility, algebra structure on `X`, connectedness or unitarity, so
   it describes a larger class than subfactors, and theorems quantified over all such data imply
-  the paper's statements once that passage is granted.
+  the paper's statements once that passage is granted. `principalGraphDataA3` is such data on
+  `FDRep ℂ C₂`, with `X = 𝟙 ⊞ sign`, index `2` and principal graph `A₃`
+  (`principalGraphDataA3_isGraph`).
 - **Appendix A is conditional.** `Appendix/TotallyPositive` proves Lemma A.4.2, its converse and
   the dimension identity for `C(g_{G₂}, 3)` outright. Proposition A.4.1, Theorem A.5.1(iii) and
   Proposition A.6.1 (`Appendix/Ostrik`) are proved from the structures `IzumiXuInput` and
