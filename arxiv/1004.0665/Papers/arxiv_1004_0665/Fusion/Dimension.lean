@@ -31,6 +31,8 @@ import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.RingTheory.Polynomial.Vieta
 import PaperLib.Combinatorics.WeightedSpectrum.Equitable
+import TauCeti.Data.ZMod.MonoidHomEquiv
+import TauCeti.RepresentationTheory.LinearCharacter.Tensor
 import TauCeti.RingTheory.Semisimple.Star
 import TauCeti.RingTheory.Semisimple.Wedderburn.Presentation
 
@@ -70,6 +72,8 @@ Not depending on any hypothesis:
 
 * `enoCyclotomic_fdRepUnit`: `ENOCyclotomic` holds for the category of finite-dimensional vector
   spaces `FDRep ℂ Unit`, so the hypothesis is satisfiable.
+* `enoCyclotomic_fdRepZModTwo`: `ENOCyclotomic` holds for `FDRep ℂ C₂`, the representations of the
+  cyclic group of order 2, which has two simple classes (the unit and the sign representation).
 * `frobeniusPerronDim_biprod_unit_ne_two_cos`: in `FDRep ℂ Unit`, `FP(𝟙 ⊞ 𝟙) = 2`, which is not of
   the form `2 cos(π/n)`.
 
@@ -224,7 +228,7 @@ theorem frobeniusPerronDim_eq_two_cos_of_lt_two (hENO : ENOCyclotomic.{u, v, w} 
 
 end FusionTheorems
 
-/-! ### The category of vector spaces: `ENOCyclotomic` is satisfiable -/
+/-! ### Examples: `ENOCyclotomic` is satisfiable -/
 
 section NonVacuity
 
@@ -272,6 +276,121 @@ theorem frobeniusPerronDim_biprod_unit_ne_two_cos :
     rw [TauCeti.frobeniusPerronDim_biprod, TauCeti.frobeniusPerronDim_tensorUnit]; norm_num
   exact ⟨hdim, fun n hn => by
     have h := house_two_ne_two_cos_pi_div n hn; rw [house_two] at h; rwa [hdim]⟩
+
+/-! ### Representations of the cyclic group of order 2
+
+`C₂ = Multiplicative (ZMod 2)`. The category `FDRep ℂ C₂` has two simple classes, the unit `𝟙`
+and the sign representation `σ`, with `σ ⊗ σ ≅ 𝟙`. -/
+
+local notation "C₂" => Multiplicative (ZMod 2)
+
+/-- The category `FDRep ℂ C₂` of finite-dimensional complex representations of the cyclic group
+of order 2 is a fusion category over `ℂ`. -/
+noncomputable scoped instance instIsFusionCategoryFDRepZModTwo :
+    IsFusionCategory ℂ (FDRep ℂ C₂) :=
+  IsFusionCategory.of_isAlgClosed ℂ (FDRep ℂ C₂)
+    inferInstance inferInstance (fun _ _ => inferInstance)
+
+/-- The sign character `C₂ →* ℂˣ`, sending the generator to `-1`. -/
+noncomputable def signCharZModTwo : C₂ →* ℂˣ :=
+  (zmodMonoidHomEquiv 2 ℂˣ).symm ⟨-1, by norm_num⟩
+
+private lemma signCharZModTwo_ne_one : signCharZModTwo ≠ 1 := fun h => by
+  have := DFunLike.congr_fun h (Multiplicative.ofAdd 1)
+  rw [signCharZModTwo, zmodMonoidHomEquiv_symm_apply] at this
+  have h2 := congrArg (fun u : ℂˣ => (u : ℂ)) this
+  norm_num [ZMod.val_one] at h2
+
+private lemma signCharZModTwo_mul_self : signCharZModTwo * signCharZModTwo = 1 := by
+  refine MonoidHom.ext fun g => ?_
+  obtain ⟨a, rfl⟩ := Multiplicative.ofAdd.surjective g
+  rw [MonoidHom.mul_apply, MonoidHom.one_apply, signCharZModTwo, zmodMonoidHomEquiv_symm_apply,
+    ← pow_add, ← two_mul, pow_mul]
+  ext; norm_num
+
+/-- The sign representation `σ` of `C₂`: the line `ℂ` on which the generator acts by `-1`. -/
+noncomputable def signRepZModTwo : FDRep ℂ C₂ := FDRep.ofLinearCharacter signCharZModTwo
+
+instance instSimpleSignRepZModTwo : Simple signRepZModTwo :=
+  FDRep.simple_ofLinearCharacter _
+
+/-- The sign representation has Frobenius-Perron dimension `1`. -/
+lemma frobeniusPerronDim_signRepZModTwo :
+    TauCeti.frobeniusPerronDim.{0} ℂ signRepZModTwo = 1 := by
+  rw [FDRep.frobeniusPerronDim_eq_finrank, signRepZModTwo, FDRep.finrank_ofLinearCharacter,
+    Nat.cast_one]
+
+/-- The sign representation is not isomorphic to the unit. -/
+lemma classOf_unit_ne_classOf_signRepZModTwo :
+    SimpleClasses.classOf (𝟙_ (FDRep ℂ C₂)) ≠ SimpleClasses.classOf signRepZModTwo := by
+  rw [Ne, SimpleClasses.classOf_eq_iff_nonempty_iso]
+  rintro ⟨e⟩
+  have h : Nonempty (signRepZModTwo ≅ 𝟙_ (FDRep ℂ C₂)) := ⟨e.symm⟩
+  rw [signRepZModTwo, ← FDRep.ofLinearCharacter_one,
+    FDRep.nonempty_iso_ofLinearCharacter_iff] at h
+  exact signCharZModTwo_ne_one h
+
+private lemma card_simpleClasses_fdRepZModTwo : Nat.card (SimpleClasses (FDRep ℂ C₂)) = 2 := by
+  rw [FDRep.card_simpleClasses_eq_card_conjClasses (k := ℂ) (G := C₂),
+    Nat.card_congr ConjClasses.mkEquiv.symm]
+  simp
+
+/-- `FDRep ℂ C₂` has exactly two simple classes, the unit and the sign representation. -/
+lemma simpleClasses_fdRepZModTwo_cases (S : SimpleClasses (FDRep ℂ C₂)) :
+    S = SimpleClasses.classOf (𝟙_ (FDRep ℂ C₂)) ∨ S = SimpleClasses.classOf signRepZModTwo := by
+  classical
+  by_contra h
+  push Not at h
+  let _ : Fintype (SimpleClasses (FDRep ℂ C₂)) := Fintype.ofFinite _
+  have h3 : ({SimpleClasses.classOf (𝟙_ (FDRep ℂ C₂)), SimpleClasses.classOf signRepZModTwo, S} :
+      Finset _).card = 3 := by
+    rw [Finset.card_insert_of_notMem, Finset.card_pair h.2.symm]
+    simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+    exact ⟨classOf_unit_ne_classOf_signRepZModTwo, h.1.symm⟩
+  have hle := Finset.card_le_univ
+    ({SimpleClasses.classOf (𝟙_ (FDRep ℂ C₂)), SimpleClasses.classOf signRepZModTwo, S} :
+      Finset _)
+  rw [h3, Fintype.card_eq_nat_card, card_simpleClasses_fdRepZModTwo] at hle
+  omega
+
+/-- `[σ] * [σ] = 1` in `K₀(FDRep ℂ C₂)`. -/
+lemma of_signRepZModTwo_mul_self :
+    SplitK0.of signRepZModTwo * SplitK0.of signRepZModTwo =
+      (1 : SplitK0.{0} (FDRep ℂ C₂)) := by
+  rw [SplitK0.of_mul_of, SplitK0.one_def]
+  exact SplitK0.of_congr (FDRep.ofLinearCharacterTensorIsoOfMulEqOne signCharZModTwo_mul_self)
+
+/-- The basis element of `K₀(FDRep ℂ C₂)` at the class of `σ` is `[σ]`. -/
+lemma simpleBasis_classOf_signRepZModTwo :
+    SplitK0.simpleBasis.{0} (FDRep ℂ C₂) (SimpleClasses.classOf signRepZModTwo) =
+      SplitK0.of signRepZModTwo := by
+  rw [SplitK0.simpleBasis_apply]
+  exact SplitK0.of_congr ((SimpleClasses.classOf_eq_iff_nonempty_iso _ _).mp
+    (SimpleClasses.classOf_repr _)).some
+
+/-- `ENOCyclotomic` holds for `FDRep ℂ C₂`, a fusion category with two simple classes: the basis
+of `K₀` is `{1, [σ]}` with `[σ]² = 1`, so every dimension function sends `[σ]` to `±1` and takes
+integer values. -/
+theorem enoCyclotomic_fdRepZModTwo : ENOCyclotomic.{1, 0, 0} (FDRep ℂ C₂) := by
+  intro f X
+  let _ : Fintype (SimpleClasses (FDRep ℂ C₂)) := Fintype.ofFinite _
+  have hbasis : ∀ S, ∃ n : ℤ, f (SplitK0.simpleBasis.{0} (FDRep ℂ C₂) S) = n := by
+    intro S
+    rcases simpleClasses_fdRepZModTwo_cases S with rfl | rfl
+    · exact ⟨1, by rw [← SplitK0.one_eq_simpleBasis, map_one, Int.cast_one]⟩
+    · rw [simpleBasis_classOf_signRepZModTwo]
+      have hsq : f (SplitK0.of signRepZModTwo) * f (SplitK0.of signRepZModTwo) = 1 := by
+        rw [← map_mul, of_signRepZModTwo_mul_self, map_one]
+      rcases mul_self_eq_one_iff.mp hsq with h | h
+      · exact ⟨1, by rw [h, Int.cast_one]⟩
+      · exact ⟨-1, by rw [h, Int.cast_neg, Int.cast_one]⟩
+  choose n hn using hbasis
+  have hval : f (SplitK0.of X) = ((∑ S, (SplitK0.simpleBasis.{0} (FDRep ℂ C₂)).repr
+      (SplitK0.of X) S * n S : ℤ) : ℂ) := by
+    conv_lhs => rw [((SplitK0.simpleBasis.{0} (FDRep ℂ C₂)).sum_repr (SplitK0.of X)).symm]
+    rw [map_sum]; push_cast
+    exact Finset.sum_congr rfl fun S _ => by rw [map_zsmul, hn, zsmul_eq_mul]
+  rw [hval]; exact isAbelianOverRat_of_intCast _
 
 end NonVacuity
 

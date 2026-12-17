@@ -42,7 +42,9 @@ rest on two inputs that are not formalized; see [Scope](#scope).
   class `[X]` to a number generating an abelian extension of `ℚ`. It is not proved here; Lemma
   3.0.7, Lemma 3.0.8, Theorems 1.0.1, 1.0.3, 1.0.8 and the principal-graph form of Corollary
   10.1.10 take it as an explicit argument. It is shown to hold for `FDRep ℂ Unit`
-  (`enoCyclotomic_fdRepUnit`).
+  (`enoCyclotomic_fdRepUnit`) and for `FDRep ℂ C₂` with `C₂ = Multiplicative (ZMod 2)`, which has
+  two simple classes
+  (`enoCyclotomic_fdRepZModTwo`).
 - **Subfactors are represented by `PrincipalGraphData C`** (`Subfactor/PrincipalGraph`): an
   object `X` of a fusion category `C`, a finite set of odd vertices, and a matrix `B` of natural
   numbers with `B Bᵀ` equal to the matrix of left multiplication by `[X]` on `K₀(C)`. Its `index`
