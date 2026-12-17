@@ -230,7 +230,7 @@ section NonVacuity
 
 /-- The category `FDRep ℂ Unit` of finite-dimensional complex vector spaces is a fusion category
 over `ℂ`. -/
-noncomputable instance instIsFusionCategoryFDRepUnit : IsFusionCategory ℂ (FDRep ℂ Unit) :=
+noncomputable scoped instance instIsFusionCategoryFDRepUnit : IsFusionCategory ℂ (FDRep ℂ Unit) :=
   IsFusionCategory.of_isAlgClosed ℂ (FDRep ℂ Unit)
     inferInstance inferInstance (fun _ _ => inferInstance)
 
