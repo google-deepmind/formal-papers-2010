@@ -96,9 +96,10 @@ rest on two inputs that are not formalized; see [Scope](#scope).
 
 ## Formalization Notes
 
-The main theorems hold as stated. The formalization found the following small discrepancies in
-intermediate statements and proofs of `arXiv:1004.0665v2`. Each is repaired in Lean; where a
-printed statement is refuted, the Lean declaration is named.
+The main theorems hold as stated, except that Theorem 1.0.5 (like Example 2.0.4 and Lemma 3.0.8)
+must list the boundary value `2` separately (note 1). The other discrepancies in
+`arXiv:1004.0665v2` listed below are in intermediate statements and proofs. Each is repaired in
+Lean; where a printed statement is refuted, the Lean declaration is named.
 
 1. **Boundary value `2` (Example 2.0.4, Theorem 1.0.5, Lemma 3.0.8).** The paper says that
    `house β ≤ 2` implies `house β = 2 cos(π/n)` for some integer `n`. For `β = 2` (or
@@ -113,34 +114,60 @@ printed statement is refuted, the Lean declaration is named.
    `(ζ₆ + ζ₆⁵)(1 + ζ₅ + ζ₅³) + ζ₅² + ζ₅⁴` (`vanishingSum8b`, `vanishingSum8c`). With these,
    `isMinimalVanishingRootSum_even_le_ten_iff` proves both directions of the classification.
 
-3. **Lemma 4.1.3, item (8).** The proof in the paper derives two further real sums of five roots
-   of unity coming from the first 10-term vanishing sum (`gamma10a1`, `gamma10a2`, with houses
-   about `3.729` and `2.862`), which the statement omits. Both have house greater than
-   `4 cos(2π/7)` (`gamma10a1_real_and_house_gt`, `gamma10a2_real_and_house_gt`), so Theorem
-   4.2.10 is unaffected; `real_numRoots_le_five_cases` lists them. Lean shows they are not
-   conjugate, up to sign, to any of the printed sporadic values
-   (`gamma10a1_not_printed_sporadic`, `gamma10a2_not_printed_sporadic`); it does not show that
-   they avoid the printed infinite families (4), (5) and (8a). The printed minimal polynomial for
-   the sum labelled `8e` also does not match that number, whose house is about `2.6196`.
-   The two omitted sums were found by Peter Breen (*Sums of less than five roots of unity and
-   their conjugates*, senior thesis, Princeton University, 2012, Theorem 3.4).
+3. **Lemma 4.1.3.**
+   - Item (8): the proof in the paper derives two further real sums of five roots of unity
+     coming from the first 10-term vanishing sum (`gamma10a1`, `gamma10a2`, with houses about
+     `3.729` and `2.862`), which the statement omits. Both have house greater than
+     `4 cos(2π/7)` (`gamma10a1_real_and_house_gt`, `gamma10a2_real_and_house_gt`), so Theorem
+     4.2.10 is unaffected; `real_numRoots_le_five_cases` lists them. Lean shows that neither is
+     conjugate, up to sign, to any of the printed sporadic values, and that `gamma10a1` is not
+     of the form `±(1 + s)` with `𝒩(s) ≤ 4`, so it is not in family (5)
+     (`gamma10a1_not_printed_sporadic`, `gamma10a2_not_printed_sporadic`). It does not show
+     that `gamma10a1` avoids the infinite families (4) and (8a), or that `gamma10a2` avoids
+     (4), (5) and (8a). The printed minimal polynomial for the sum labelled `8e` also does not
+     match that number, whose house is about `2.6196`. The two omitted sums were found by Peter
+     Breen (*Sums of less than five roots of unity and their conjugates*, senior thesis,
+     Princeton University, 2012, Theorem 3.4).
+   - The last two 8-term vanishing sums: after the two fifth roots of unity are paired, the
+     proof says that at most one other pair of terms multiplies to `1`, so that these sums give
+     no `β`. In fact the remaining six terms always form three inverse pairs (with `v = ζ₅²` and
+     `s = ζ₆`, the pairs `(s, s̄)`, `(vs, v̄s̄)`, `(v̄s, vs̄)`), and such `β` do occur, for example
+     `ζ₁₂⁵ + ζ₂₀⁹ + ζ₆₀²⁹ + ζ₆₀⁴¹ = 2 cos(23π/30) + 2 cos(25π/30)`. Every resulting `β` is a sum
+     of at most three roots of unity or lies in family (4), so the statement is unaffected. In
+     Lean, `real_case_fiveCosetSplit` (with `realSum_fiveCosetSplit_resolve_signs`) shows that
+     such a `β` with `𝒩(β) = 4` is in family (4). Breen treats these pairings correctly (thesis,
+     pp. 10 and 11).
 
 4. **Section 4.2.**
    - Lemma 4.2.2: the proof treats `ω(N) ≤ 5` and `ω(N) ≥ 7` (in terms of `M`: `ω(M) ≤ 4` and
      `ω(M) ≥ 6`), leaving out `ω(N) = 6`. `eleven_mul_jacobsthal_sq_le` covers it.
    - Theorem 4.2.6: the alternative "some conjugate `z` satisfies `z > 4 cos(2π/7)`" fails for
      `N = 232`, `(a, b) = (116, 1)`, where `β = -2 + ζ₂₃₂ + ζ₂₃₂⁻¹` has all conjugates `≤ 0`
-     (`fourZeta_232_conjugates_nonpos`, `not_forall_fourZeta_exists_positive_conjugate`). The
-     Lean statement `fourZeta_classification` uses `|z| > 4 cos(2π/7)`, which is what the
-     application needs.
+     (`fourZeta_232_conjugates_nonpos`, `not_forall_fourZeta_exists_positive_conjugate`).
+     Weakening to `|z| > 4 cos(2π/7)` alone is not enough for the proof of Theorem 4.2.10, which
+     applies the theorem to `β - 1` for a five-term sum `β` and so also needs control of
+     `1 + z`. The Lean statement `fourZeta_exists_large_conj_strong` says that `𝒩(β) ≤ 2`, or
+     some real conjugate `z` has `|z| > 4 cos(2π/7)` and, moreover, `𝒩(1 + β) ≤ 2` or
+     `|1 + z| > 4 cos(2π/7)`; `fourZeta_classification` is its absolute-value form. This
+     implies the corrected statement: `𝒩(β) ≤ 3`, or `β` has a conjugate `z` with
+     `z > 4 cos(2π/7)` or `z < -1 - 4 cos(2π/7)`.
    - Proof of Theorem 4.2.6. The reduction-theory bound is `A² ≤ -Δ/3 = 4N²/3`; the paper
      prints `3N²` and tests the quadratic inequality at `A = √3 N`, where the displayed estimate
      needs `N ≥ 398`. At `A = 2N/√3` it holds for all `N ≥ 60`. The test at `A = 25` drops a
      factor `25` and needs `N ≥ 697`; at `A = 27` it holds for `N ≥ 163`, which gives
-     `Q(μ) ≤ 26` in place of `24`. The list of vectors `(2, 2)`, `(3, 3)`, `(2, 4)` omits those
-     with a zero coordinate. The Lean proof of `fourZeta_exists_large_conj_strong` uses
-     `x² + y² ≤ 26` and treats `(0, 2)`, `(0, 3)`, `(0, 4)`, `(0, 5)` as well.
-     The corrected bounds `4N²/3` and `Q(μ) ≤ 26` are in Theorem 4.9 of Breen's thesis.
+     `Q(μ) ≤ 26` in place of `24`. The completion of the square has the wrong sign: it is
+     `Ak² + Bk + C = A(k + B/2A)² + (4AC - B²)/4A`, so the Jacobsthal interval for `k` is
+     centred at `-B/2A`, not `B/2A`. The existence of some `k` with `kμ + ν` coprime to `N`
+     needs a short Chinese remainder argument. The list of vectors `(2, 2)`, `(3, 3)`, `(2, 4)`
+     omits those with a zero coordinate. The Lean proof of `fourZeta_exists_large_conj_strong`
+     uses `x² + y² ≤ 26` and treats `(0, 2)`, `(0, 3)`, `(0, 4)`, `(0, 5)` as well; the case
+     `(0, 5)` is settled by a Jacobsthal argument (`case_0_5`). The corrected bounds `4N²/3` and
+     `Q(μ) ≤ 26`, and the correct sign in the completion of the square, are in Theorem 4.9 of
+     Breen's thesis.
+   - Lemma 4.2.7: the proof places the minimum of `2 cos(2πx) + 2 cos(2πy)` at
+     `x = y = 1/7`, which is not in the open disk `x² + y² < 2/49`, so it does not give the
+     strict inequality as written. `four_cos_lt_cos_add_cos_of_sq_add_sq_lt` proves the stated
+     strict inequality.
    - Theorem 4.2.10 and Corollary 4.2.12 need "up to sign": `β = -(1 + 2 cos(2π/7))` satisfies
      the hypotheses, has `house β < 76/33`, and is not conjugate to any of the listed positive
      numbers (`not_forall_numRoots_le_two_or_le_house_or_isGaloisConjugate_ten`,
@@ -151,36 +178,68 @@ printed statement is refuted, the Lean declaration is named.
    (`numRoots_exc4`) and house about `2.288 < 76/33`, and is not in `ℚ(ζ₄₂₀)`
    (`exc4_counterexample_printed_conductor_bound`). In Section 5.4 the case is discharged by
    Corollary 4.2.12 without being added to the statement. `conductor_dvd_420_or_house_eq`
-   includes it; Theorem 1.0.5 already lists it.
+   includes it; Theorem 1.0.5 already lists it. The overviews at the start of Sections 5 and 6
+   have the same omission, and state the conductor-13 case as `β = (1 + √13)/2` where it should
+   be `house β = (1 + √13)/2`, as in `conductor_dvd_420_or_house_eq`.
 
 6. **Section 7.**
    - Lemma 7.0.3 case (5) and Lemma 7.0.8 case (3): `ζ₇^i + ζ₇^j + (ζ₇^j + ζ₇^k) ζ₃` has
-     normalized trace `17/6`, not `8/3` (`normTrace_bound21_case5`), so it lies outside the range
-     of the lemma.
+     normalized trace `17/6`, not `8/3`, so it lies outside the range of the lemma; it is also a
+     sum of at most three roots of unity (`normTrace_bound21_case5`).
    - Corollary 7.0.4 holds up to multiplication by `± ζ₂₁^r`.
    - Lemma 7.0.6: `1 - ζ₇ ζ₃` has `numRoots = 2` and normalized trace `11/6`
      (`field21_normTrace_one_sub_zeta7_mul_zeta3`), so the conclusion needs the third alternative
-     `ℳ(α) = 11/6` (`field21_normTrace_of_numRoots_eq_two`). The bound `ℳ(α) ≥ 5/3` used later
-     still holds.
+     `ℳ(α) = 11/6` (`field21_normTrace_of_numRoots_eq_two`). The same alternative is needed in
+     the last sentence of Lemma 7.0.8 (`field84_normTrace_of_numRoots_eq_two`). The bound
+     `ℳ(α) ≥ 5/3` used later still holds. The printed proof of Lemma 7.0.6 writes
+     `α = γ + δ ζ₃` and says that if `γ` and `δ` are both nonzero they are roots of unity; this
+     fails for `ζ₇ + ζ₃² = (ζ₇ - 1) - ζ₃`.
    - Corollary 7.0.10 holds up to sign.
 
-7. **Section 8.5 (`X = 4`, `λ ≠ 0`).**
-   - The displayed formula for `4 ℳ(β)` has `2 ℳ(α - ᾱ)` where the identity gives
-     `ℳ(α - ᾱ) + ℳ(θ - γ)` with `θ = γ̄ + α - ᾱ` (`cassels_85_lam_ne_zero`). Lemma 8.5.2 is
-     deduced from the displayed formula and is not used in Lean.
-   - The symmetry exchanging `γ` and `θ` is replaced by the automorphism `σ₃ : ζ₅ ↦ ζ₅³` fixing
-     `ℚ(ζ₈₄)` (`sigma3_X4_lam_ne0`), which preserves the house. With it the enumerations of the
-     paper's cases 5(a) and 8 are not needed.
+7. **Section 8.**
+   - Section 8.3.3: for `𝒩(α) ≥ 4` the proof uses `ℳ(α) ≥ 8/3`, but Lemma 7.0.8 allows `5/2`
+     (its first family); with `5/2` the estimate becomes `ℳ(β) ≥ 17/4 > 23/6` and the argument
+     goes through. The degenerate example `α = 2`, `γ = 1` gives `√5`, not `2.618…`; apart from
+     `√5` the smallest largest conjugate is `4 cos(π/5) cos(3π/7) + 2 cos(π/7) = 2.522…`.
+   - Section 8.3.5: the inequality for `4 ℳ(β)` should be `≥` (since `ℳ(γ) ≥ 2`), and the
+     enumeration misses `2.522…` (for `γ = 1 + 2 cos(2π/7)`, `α = 2 cos(3π/7)`), which is still
+     above `76/33`.
+   - Section 8.4: from `ℳ(β) = ℳ(α) + ℳ(λ)` the conclusion is `ℳ(α) < 17/6`, not
+     `ℳ(β) < 17/6`; this is what Lemma 7.0.8 needs.
+   - The Lean proofs of Sections 8.3 and 8.4 (`final_reduction_X3_lam0`,
+     `final_reduction_X3_lam_ne0`) take a different route in Sections 8.3.3, 8.3.5 and 8.4 and
+     do not use these steps.
+   - Section 8.5 (`X = 4`, `λ ≠ 0`): the displayed formula for `4 ℳ(β)` has `2 ℳ(α - ᾱ)` where
+     the identity gives `ℳ(α - ᾱ) + ℳ(θ - γ)` with `θ = γ̄ + α - ᾱ` (`cassels_85_lam_ne_zero`).
+     Lemma 8.5.2 is deduced from the displayed formula and is not used in Lean.
+   - Section 8.5: the symmetry exchanging `γ` and `θ` is replaced by the automorphism
+     `σ₃ : ζ₅ ↦ ζ₅³` fixing `ℚ(ζ₈₄)` (`sigma3_X4_lam_ne0`), which preserves the house. With it
+     the enumerations of the paper's cases 5(a) and 8 are not needed.
+   - Lemmas 8.5.1 and 8.6.1: the eight-case normalization of `α = ζ₈₄^i + ζ₈₄^j` is not
+     exhaustive (`ζ₈₄³ + ζ₈₄⁷` is not covered), and the quoted minima (`√5`, `2.4048…`) are not
+     attained once the coefficients are required to be distinct. Reducing a two-term
+     `α ∈ ℚ(ζ₈₄)` to a sum of two 84th roots of unity also needs an argument
+     (`exists_two_zeta84_of_numRoots_le_two_mem_84`). The Lean enumerations normalize the first
+     exponent to a divisor `d` of `84` with `d ≤ gcd(j, 84)`, and prove the bound that is needed,
+     `house β > 76/33` whenever `ℳ(β) < 23/6` and the coefficients satisfy the relevant
+     distinctness and nonvanishing conditions, rather than the printed minima
+     (`bigcomp1_house_gt` and `case85_5b_house_gt` for Section 8.5, `bigcomp2_house_gt` for
+     Section 8.6). An exhaustive enumeration outside Lean gives minimum house `2.715586…` in
+     both lemmas once the coefficients are distinct (and `λ ≠ 0` in Section 8.5).
 
 8. **Corollary 10.1.10, item (4).** The printed value `3 + ζ + ζ⁻¹ + ζ³ + ζ⁻³ + ζ⁴ + ζ⁻⁴` with
-   `ζ¹³ = 1` is a sum over the nonzero squares modulo 13 and equals `(5 ± √13)/2`, the value of
-   item (3) (`sq_adjSpectralRadius_gamma1_fourteen_ne_printed`). For `Γ_{1,14}` the squared norm
+   `ζ¹³ = 1` is a sum over the nonzero squares modulo 13. For `ζ = 1` it is `9`; for a primitive
+   `ζ` it equals `(5 + √13)/2` or `(5 - √13)/2`, and the first of these is the value of item (3).
+   None of these is the squared norm of `Γ_{1,14}`
+   (`sq_adjSpectralRadius_gamma1_fourteen_ne_printed`). For `Γ_{1,14}` the squared norm
    is the largest root of `y³ - 8y² + 17y - 5`, which is `3 + ζ² + ζ⁻² + ζ³ + ζ⁻³`
    (`sq_adjSpectralRadius_gamma1_fourteen_eq_cyclotomic`).
 
 9. **Section 11.**
    - Lemma 11.1.1 is printed with `≥`; the proof of Lemma 11.1.2 uses the upper bound
-     `h(φ(P)) ≤ deg(φ) h(P) + C` (`algIntHeight_rat_le`).
+     `h(φ(P)) ≤ deg(φ) h(P) + C`. Lean proves this upper bound only in the special case used,
+     for an algebraic integer `α` and a rational map `P/Q` with integer coefficients and
+     `Q(α) ≠ 0` (`algIntHeight_rat_le`), not the general height inequality.
    - Lemmas 11.1.2–11.1.4 are stated for every root `ρ` of `F_n(t)`, but the argument divides by
      `A(ρ)`. For two copies of `K₅` glued at a vertex, `3` is an eigenvalue of every `Γ_n`
      (`doubleK5_fixed_eigenvalue_three`), and the corresponding `ρ = (3 + √5)/2` is not a root of
