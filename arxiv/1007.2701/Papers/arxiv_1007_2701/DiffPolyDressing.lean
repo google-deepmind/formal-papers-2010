@@ -22,6 +22,7 @@ import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NoncommRing
+import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
@@ -42,6 +43,8 @@ coefficients in `polyJ`.
 - `dressedOp`, `dressedOp_posPart`, and `kpDressedLax_dressedOp`.
 - `dressedOp_ckp_formalAdjoint` and `dressedOp_bkp_formalAdjoint`.
 - `orlovShulmanM_coeff_zero_and_neg_one`: explicit leading coefficients of `M = S T S⁻¹`.
+- `exists_constLax_ckp_dressing` and `exists_constLax_bkp_dressing`: CKP and BKP Sato dressing
+  operators for `L = ∂ + E ∂⁻¹` over `(DiffPoly, ∂_T)`.
 
 ## Source correspondence
 
@@ -840,6 +843,397 @@ theorem orlovShulmanM_coeff_zero_and_neg_one (S : polyD.PseudoDiffOperator)
   · rw [ite_eq_right hi, ite_eq_right (by omega)]
 
 end DressingOperators
+
+section ConstLaxDressing
+
+private noncomputable abbrev polyDx : Derivation ℚ DiffPoly DiffPoly :=
+  MvPolynomial.pderiv 0
+
+private noncomputable abbrev constLax : polyDx.PseudoDiffOperator :=
+  del polyDx + ofCoeff polyDx polyE * delInv polyDx
+
+private lemma polyDx_E : polyDx polyE = 0 :=
+  MvPolynomial.pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0)
+
+private lemma polyDx_del_bdd : ∀ i : ℤ, (1 : ℤ) < i → (del polyDx).coeff i = 0 := fun _ hi => by
+  rw [coeff_del, ite_eq_right (by omega)]
+
+private lemma polyDx_delInv_bdd :
+    ∀ i : ℤ, (-1 : ℤ) < i → (delInv polyDx).coeff i = 0 := fun _ hi => by
+  rw [coeff_delInv, ite_eq_right (by omega)]
+
+private lemma polyDx_ofCoeff_bdd (a : DiffPoly) :
+    ∀ i : ℤ, (0 : ℤ) < i → (ofCoeff polyDx a).coeff i = 0 := fun _ hi => by
+  rw [coeff_ofCoeff, ite_eq_right (by omega)]
+
+private lemma polyDx_coeff_pow_bdd {N : polyDx.PseudoDiffOperator}
+    (hN : ∀ i, (-1 : ℤ) < i → N.coeff i = 0) :
+    ∀ (n : ℕ) (i : ℤ), -(n : ℤ) < i → (N ^ n).coeff i = 0
+  | 0, _, hi => by rw [pow_zero, coeff_one, ite_eq_right (by omega)]
+  | n + 1, _, hi => by
+    rw [pow_succ]
+    exact coeff_mul_eq_zero_of_gt (polyDx_coeff_pow_bdd hN n) hN (by omega)
+
+private lemma polyDx_posPart_dressingInv (S : polyDx.PseudoDiffOperator) :
+    posPart (dressingInv S) = 1 := by
+  apply Derivation.PseudoDiffOperator.ext; funext i
+  rw [coeff_posPart, coeff_one]
+  by_cases hi : 0 ≤ i
+  · have hc := coeff_dressingInv_eq S i (by omega : (-i).toNat ≤ 0)
+    simp only [zero_add, Finset.range_one, Finset.sum_singleton, pow_zero] at hc
+    rw [ite_eq_left hi, hc, coeff_one]
+  · rw [ite_eq_right hi, ite_eq_right (by omega)]
+
+private lemma polyDx_posPart_mul_one {P Q : polyDx.PseudoDiffOperator}
+    (hP : posPart P = 1) (hQ : posPart Q = 1) : posPart (P * Q) = 1 := by
+  have hPe : P = 1 + negPart P := by
+    simpa [hP] using (Derivation.PseudoDiffOperator.posPart_add_negPart P).symm
+  have hQe : Q = 1 + negPart Q := by
+    simpa [hQ] using (Derivation.PseudoDiffOperator.posPart_add_negPart Q).symm
+  rw [hPe, hQe, show (1 + negPart P) * (1 + negPart Q) =
+      1 + negPart P + negPart Q + negPart P * negPart Q by noncomm_ring]
+  simp [posPart_add, posPart_one, posPart_negPart, posPart_mul_of_posPart_eq_zero]
+
+private noncomputable def formalSum (t : ℕ → polyDx.PseudoDiffOperator)
+    (ht : ∀ (n : ℕ) (i : ℤ), -(n : ℤ) < i → (t n).coeff i = 0) : polyDx.PseudoDiffOperator where
+  coeff k := ∑ n ∈ Finset.range ((-k).toNat + 1), (t n).coeff k
+  bddAbove := ⟨0, fun i hi => by simp [show (-i).toNat = 0 by omega, ht 0 i (by omega)]⟩
+
+private lemma formalSum_sub_bdd {t : ℕ → polyDx.PseudoDiffOperator}
+    (ht : ∀ (n : ℕ) (i : ℤ), -(n : ℤ) < i → (t n).coeff i = 0) (m : ℕ) :
+    ∀ i : ℤ, -((m + 1 : ℕ) : ℤ) < i →
+      (formalSum t ht - ∑ n ∈ Finset.range (m + 1), t n).coeff i = 0 := by
+  intro i hi
+  rw [coeff_sub, coeff_finset_sum]
+  change (∑ n ∈ Finset.range ((-i).toNat + 1), (t n).coeff i) - _ = 0
+  rw [sub_eq_zero]
+  refine Finset.sum_subset (Finset.range_mono (by omega)) fun n _ hn => ?_
+  rw [Finset.mem_range] at hn
+  exact ht n i (by omega)
+
+private lemma formalSum_posPart {t : ℕ → polyDx.PseudoDiffOperator}
+    (ht : ∀ (n : ℕ) (i : ℤ), -(n : ℤ) < i → (t n).coeff i = 0) (ht0 : t 0 = 1) :
+    posPart (formalSum t ht) = 1 := by
+  apply Derivation.PseudoDiffOperator.ext; funext i
+  rw [coeff_posPart, coeff_one]
+  by_cases hi : 0 ≤ i
+  · rw [ite_eq_left hi]
+    change (∑ n ∈ Finset.range ((-i).toNat + 1), (t n).coeff i) = _
+    simp [show (-i).toNat = 0 by omega, ht0, coeff_one]
+  · rw [ite_eq_right hi, ite_eq_right (by omega)]
+
+private def sqrtCoeff : ℕ → ℚ
+  | 0 => 1
+  | 1 => 1 / 2
+  | n + 2 => -(1 / 2) * ∑ i : Fin (n + 1), sqrtCoeff (i.1 + 1) * sqrtCoeff (n + 1 - i.1)
+
+private lemma sqrtCoeff_conv (k : ℕ) :
+    ∑ i ∈ Finset.range (k + 1), sqrtCoeff i * sqrtCoeff (k - i) =
+      if k = 0 ∨ k = 1 then 1 else 0 := by
+  match k with
+  | 0 => norm_num [sqrtCoeff]
+  | 1 => norm_num [sqrtCoeff, Finset.sum_range_succ]
+  | n + 2 =>
+    rw [ite_eq_right (by omega), Finset.sum_range_succ, Finset.sum_range_succ',
+      Nat.sub_self, Nat.sub_zero, sqrtCoeff, sqrtCoeff, Fin.sum_univ_eq_sum_range
+        (fun i => sqrtCoeff (i + 1) * sqrtCoeff (n + 1 - i))]
+    have hsub : ∀ i ∈ Finset.range (n + 1),
+        sqrtCoeff (i + 1) * sqrtCoeff (n + 2 - (i + 1)) =
+          sqrtCoeff (i + 1) * sqrtCoeff (n + 1 - i) := fun i _ => by
+      rw [Nat.succ_sub_succ_eq_sub]
+    rw [Finset.sum_congr rfl hsub]
+    ring
+
+private lemma exists_dressing_inv_sqrt {C : polyDx.PseudoDiffOperator}
+    (hC_pos : posPart C = 1) (hC_del : del polyDx * C = C * del polyDx)
+    (hC_adj : formalAdjoint C = C) :
+    ∃ Wi : polyDx.PseudoDiffOperator,
+      posPart Wi = 1 ∧ del polyDx * Wi = Wi * del polyDx ∧
+        formalAdjoint Wi = Wi ∧ Wi * C * Wi = 1 := by
+  let N := negPart C
+  have hC_eq : C = 1 + N := by
+    simpa [hC_pos, N] using (Derivation.PseudoDiffOperator.posPart_add_negPart C).symm
+  have hN_eq : N = C - 1 := eq_sub_of_add_eq' hC_eq.symm
+  have hN_bdd : ∀ i, (-1 : ℤ) < i → N.coeff i = 0 := fun _ hi => by
+    rw [coeff_negPart, ite_eq_right (by omega)]
+  have hN_del : Commute (del polyDx) N := by
+    change del polyDx * N = N * del polyDx
+    rw [hN_eq, mul_sub, sub_mul, hC_del, mul_one, one_mul]
+  have hN_adj : formalAdjoint N = N := by
+    rw [hN_eq, formalAdjoint_sub, hC_adj, formalAdjoint_one]
+  have hNpow_adj : ∀ n : ℕ, formalAdjoint (N ^ n) = N ^ n := fun n => by
+    induction n with
+    | zero => simp [formalAdjoint_one]
+    | succ n ih => rw [pow_succ, formalAdjoint_mul, ih, hN_adj, (Commute.self_pow N n).eq]
+  let t : ℕ → polyDx.PseudoDiffOperator := fun n => sqrtCoeff n • N ^ n
+  have ht : ∀ (n : ℕ) (i : ℤ), -(n : ℤ) < i → (t n).coeff i = 0 := fun n i hi => by
+    rw [coeff_smul, polyDx_coeff_pow_bdd hN_bdd n i hi, smul_zero]
+  let W := formalSum t ht
+  have hW_pos : posPart W = 1 := formalSum_posPart ht (by simp [t, sqrtCoeff])
+  have hW_bdd : ∀ i, (0 : ℤ) < i → W.coeff i = 0 := fun i hi => by
+    have hp := congrArg (fun P => P.coeff i) hW_pos
+    rwa [coeff_posPart, ite_eq_left (by omega), coeff_one, ite_eq_right (by omega)] at hp
+  have hW_sq : W * W = C := by
+    apply Derivation.PseudoDiffOperator.ext; funext r
+    let m := (-r).toNat + 1
+    let Wm := ∑ n ∈ Finset.range (m + 1), t n
+    have hR : ∀ i, -((m + 1 : ℕ) : ℤ) < i → (W - Wm).coeff i = 0 := formalSum_sub_bdd ht m
+    have hWm_bdd : ∀ i, (0 : ℤ) < i → Wm.coeff i = 0 := fun i hi => by
+      rw [coeff_finset_sum]
+      exact Finset.sum_eq_zero fun n _ => ht n i (by omega)
+    have hsplit : W * W = Wm * Wm + Wm * (W - Wm) + (W - Wm) * W := by noncomm_ring
+    rw [hsplit, coeff_add, coeff_add,
+      coeff_mul_eq_zero_of_gt hWm_bdd hR (by omega),
+      coeff_mul_eq_zero_of_gt hR hW_bdd (by omega), add_zero, add_zero]
+    have hWm_sq : Wm * Wm = ∑ i ∈ Finset.range (m + 1), ∑ j ∈ Finset.range (m + 1),
+        (sqrtCoeff i * sqrtCoeff j) • N ^ (i + j) := by
+      simp only [Wm, t, Finset.sum_mul_sum, Algebra.smul_mul_assoc, Algebra.mul_smul_comm,
+        smul_smul, ← pow_add]
+      exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by rw [mul_comm]
+    rw [hWm_sq, coeff_finset_sum]
+    simp_rw [coeff_finset_sum, coeff_smul]
+    have hinner : ∀ i ∈ Finset.range (m + 1),
+        (∑ j ∈ Finset.range (m + 1), (sqrtCoeff i * sqrtCoeff j) • (N ^ (i + j)).coeff r) =
+          ∑ s ∈ Finset.range (m + 1),
+            if i ≤ s then (sqrtCoeff i * sqrtCoeff (s - i)) • (N ^ s).coeff r else 0 := by
+      intro i _
+      rw [← Finset.sum_subset (Finset.range_mono (Nat.sub_le (m + 1) i)) fun j _ hj => by
+        rw [Finset.mem_range] at hj
+        rw [polyDx_coeff_pow_bdd hN_bdd (i + j) r (by omega), smul_zero]]
+      rw [← Finset.sum_filter,
+        show (Finset.range (m + 1)).filter (fun s => i ≤ s) = Finset.Ico i (m + 1) by
+          ext s; simp [and_comm],
+        Finset.sum_Ico_eq_sum_range]
+      simp only [Nat.add_sub_cancel_left]
+    rw [Finset.sum_congr rfl hinner, Finset.sum_comm]
+    have houter : ∀ s ∈ Finset.range (m + 1),
+        (∑ i ∈ Finset.range (m + 1),
+          if i ≤ s then (sqrtCoeff i * sqrtCoeff (s - i)) • (N ^ s).coeff r else 0) =
+          (if s = 0 ∨ s = 1 then (1 : ℚ) else 0) • (N ^ s).coeff r := by
+      intro s hs
+      rw [Finset.mem_range] at hs
+      rw [← Finset.sum_filter,
+        show (Finset.range (m + 1)).filter (fun i => i ≤ s) = Finset.range (s + 1) by
+          ext i; simp only [Finset.mem_filter, Finset.mem_range]; omega,
+        ← Finset.sum_smul, sqrtCoeff_conv]
+    rw [Finset.sum_congr rfl houter, show m + 1 = (-r).toNat + 2 from rfl,
+      Finset.sum_range_succ', Finset.sum_range_succ', hC_eq, coeff_add]
+    simp [add_comm]
+  have hW_del : del polyDx * W = W * del polyDx := by
+    refine eq_of_sub_eq_zero ?_; apply Derivation.PseudoDiffOperator.ext; funext r
+    let m := (-r).toNat + 1
+    let Wm := ∑ n ∈ Finset.range (m + 1), t n
+    have hR := formalSum_sub_bdd ht m
+    have hWm : del polyDx * Wm = Wm * del polyDx := by
+      simp only [Wm, t, Finset.mul_sum, Finset.sum_mul, Algebra.mul_smul_comm,
+        Algebra.smul_mul_assoc, fun n => (hN_del.pow_right n).eq]
+    have hsp : del polyDx * W - W * del polyDx =
+        (del polyDx * Wm - Wm * del polyDx) + del polyDx * (W - Wm) - (W - Wm) * del polyDx := by
+      noncomm_ring
+    rw [hsp, hWm, sub_self, zero_add, coeff_sub, coeff_zero,
+      coeff_mul_eq_zero_of_gt polyDx_del_bdd hR (by omega),
+      coeff_mul_eq_zero_of_gt hR polyDx_del_bdd (by omega), sub_self]
+  have hW_adj : formalAdjoint W = W := by
+    have hfa_sum : ∀ s : Finset ℕ, formalAdjoint (∑ n ∈ s, t n) = ∑ n ∈ s, t n := fun s => by
+      classical
+      induction s using Finset.induction_on with
+      | empty => simp
+      | insert a s ha ih =>
+        rw [Finset.sum_insert ha, formalAdjoint_add, ih]
+        dsimp only [t]; rw [formalAdjoint_smul, hNpow_adj]
+    refine eq_of_sub_eq_zero ?_; apply Derivation.PseudoDiffOperator.ext; funext r
+    let m := (-r).toNat
+    let Wm := ∑ n ∈ Finset.range (m + 1), t n
+    have hR := formalSum_sub_bdd ht m
+    have hsp : formalAdjoint W - W = formalAdjoint (W - Wm) - (W - Wm) := by
+      rw [formalAdjoint_sub, hfa_sum]; abel
+    rw [hsp, coeff_sub, coeff_zero, coeff_formalAdjoint_eq hR r,
+      show (-((m + 1 : ℕ) : ℤ) - r + 1).toNat = 0 by omega, Finset.range_zero, Finset.sum_empty,
+      hR r (by omega), sub_self]
+  let Wi := dressingInv W
+  refine ⟨Wi, polyDx_posPart_dressingInv W, ?_, ?_, ?_⟩
+  · calc del polyDx * Wi = (Wi * W) * del polyDx * Wi := by rw [dressingInv_mul hW_pos, one_mul]
+      _ = Wi * (del polyDx * W) * Wi := by rw [mul_assoc Wi, ← hW_del]
+      _ = Wi * del polyDx := by
+          rw [mul_assoc Wi, mul_assoc (del polyDx), mul_dressingInv hW_pos, mul_one]
+  · have h1 := congrArg formalAdjoint (mul_dressingInv hW_pos)
+    rw [formalAdjoint_mul, formalAdjoint_one, hW_adj] at h1
+    calc formalAdjoint Wi = formalAdjoint Wi * (W * Wi) := by rw [mul_dressingInv hW_pos, mul_one]
+      _ = Wi := by rw [← mul_assoc, h1, one_mul]
+  · rw [← hW_sq, ← mul_assoc, dressingInv_mul hW_pos, one_mul, mul_dressingInv hW_pos]
+
+private lemma polyDx_del_comm_E :
+    del polyDx * ofCoeff polyDx polyE = ofCoeff polyDx polyE * del polyDx := by
+  rw [del_mul_ofCoeff, polyDx_E, ofCoeff_zero, add_zero]
+
+private lemma constLax_formalAdjoint : formalAdjoint constLax = -constLax := by
+  have hdi : delInv polyDx * ofCoeff polyDx polyE = ofCoeff polyDx polyE * delInv polyDx := by
+    calc delInv polyDx * ofCoeff polyDx polyE
+        = delInv polyDx * (ofCoeff polyDx polyE * del polyDx) * delInv polyDx := by
+          rw [mul_assoc, mul_assoc, del_mul_delInv, mul_one]
+      _ = delInv polyDx * (del polyDx * ofCoeff polyDx polyE) * delInv polyDx := by
+          rw [polyDx_del_comm_E]
+      _ = ofCoeff polyDx polyE * delInv polyDx := by
+          rw [← mul_assoc (delInv polyDx), delInv_mul_del, one_mul]
+  dsimp only [constLax]
+  rw [formalAdjoint_add, formalAdjoint_del, formalAdjoint_mul, formalAdjoint_delInv,
+    formalAdjoint_ofCoeff, neg_mul, hdi, neg_add]
+
+private lemma exists_constLax_raw_dressing :
+    ∃ S₀ : polyDx.PseudoDiffOperator, posPart S₀ = 1 ∧ constLax * S₀ = S₀ * del polyDx := by
+  let Q := -(ofCoeff polyDx polyE * delInv polyDx)
+  have hQ_bdd : ∀ i, (-1 : ℤ) < i → Q.coeff i = 0 := fun i hi => by
+    rw [coeff_neg, coeff_mul_eq_zero_of_gt (polyDx_ofCoeff_bdd polyE) polyDx_delInv_bdd (by omega),
+      neg_zero]
+  have hQ_del : Commute (del polyDx) Q := by
+    change del polyDx * Q = Q * del polyDx
+    dsimp only [Q]
+    rw [mul_neg, neg_mul, ← mul_assoc, polyDx_del_comm_E, mul_assoc, del_mul_delInv,
+      mul_assoc, delInv_mul_del]
+  have hDx_pow : ∀ n : ℕ, polyDx (polyT ^ (n + 1)) = ((n + 1 : ℕ) : ℚ) • polyT ^ n := fun n => by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ, Derivation.leibniz, smul_eq_mul, smul_eq_mul, ih,
+        show polyDx polyT = 1 from MvPolynomial.pderiv_X_self 0, mul_one,
+        Algebra.mul_smul_comm, ← pow_succ', Nat.cast_succ (n + 1), add_smul, one_smul, add_comm]
+  let t : ℕ → polyDx.PseudoDiffOperator :=
+    fun n => ((n.factorial : ℚ)⁻¹) • (Q ^ n * ofCoeff polyDx (polyT ^ n))
+  have ht : ∀ (n : ℕ) (i : ℤ), -(n : ℤ) < i → (t n).coeff i = 0 := fun n i hi => by
+    rw [coeff_smul, coeff_mul_eq_zero_of_gt (polyDx_coeff_pow_bdd hQ_bdd n)
+      (polyDx_ofCoeff_bdd _) (by omega), smul_zero]
+  have ht0 : t 0 = 1 := by simp [t]
+  have ht_step : ∀ n : ℕ, del polyDx * t (n + 1) - t (n + 1) * del polyDx = Q * t n := fun n => by
+    dsimp only [t]
+    rw [Algebra.mul_smul_comm, Algebra.smul_mul_assoc, ← smul_sub, ← mul_assoc,
+      (hQ_del.pow_right (n + 1)).eq, mul_assoc, mul_assoc, ← mul_sub, del_mul_ofCoeff,
+      add_sub_cancel_left, hDx_pow, ofCoeff_smul, Algebra.mul_smul_comm, smul_smul,
+      Algebra.mul_smul_comm, pow_succ', mul_assoc, Nat.factorial_succ, Nat.cast_mul, mul_inv,
+      mul_right_comm, inv_mul_cancel₀ (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n)), one_mul]
+  let S₀ := formalSum t ht
+  refine ⟨S₀, formalSum_posPart ht ht0, eq_of_sub_eq_zero ?_⟩
+  apply Derivation.PseudoDiffOperator.ext; funext r
+  let m := (-r).toNat
+  let P0 := ∑ n ∈ Finset.range (m + 1), t n
+  let P1 := ∑ n ∈ Finset.range (m + 2), t n
+  have hP : del polyDx * P1 - P1 * del polyDx = Q * P0 := by
+    simp only [P1, P0, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib]
+    rw [Finset.sum_range_succ', ht0, mul_one, one_mul, sub_self, add_zero]
+    exact Finset.sum_congr rfl fun n _ => ht_step n
+  have hL : constLax = del polyDx - Q := by simp [constLax, Q]
+  have hsp : constLax * S₀ - S₀ * del polyDx =
+      (del polyDx * P1 - P1 * del polyDx - Q * P0) +
+        del polyDx * (S₀ - P1) - (S₀ - P1) * del polyDx - Q * (S₀ - P0) := by
+    rw [hL]; noncomm_ring
+  have hR0 := formalSum_sub_bdd ht m
+  have hR1 := formalSum_sub_bdd ht (m + 1)
+  rw [hsp, hP, sub_self, zero_add, coeff_sub, coeff_sub, coeff_zero,
+    coeff_mul_eq_zero_of_gt polyDx_del_bdd hR1 (by omega),
+    coeff_mul_eq_zero_of_gt hR1 polyDx_del_bdd (by omega),
+    coeff_mul_eq_zero_of_gt hQ_bdd hR0 (by omega), sub_self, sub_self]
+
+/-- Existence of a CKP Sato dressing operator `S = 1 + S_-` satisfying `S^* = S⁻¹` for the
+constant-coefficient Lax operator `L = ∂ + E ∂⁻¹` over `(DiffPoly, ∂_T)`. -/
+theorem exists_constLax_ckp_dressing :
+    let D : Derivation ℚ DiffPoly DiffPoly := MvPolynomial.pderiv 0
+    ∃ S : D.PseudoDiffOperator,
+      posPart S = 1 ∧
+        kpDressedLax S = del D + ofCoeff D polyE * delInv D ∧
+        formalAdjoint S = dressingInv S := by
+  obtain ⟨S₀, hS₀_pos, hS₀_d⟩ := exists_constLax_raw_dressing
+  have hS₀a_pos : posPart (formalAdjoint S₀) = 1 := by
+    rw [← formalAdjoint_posPart, hS₀_pos, formalAdjoint_one]
+  have hd_S₀a : del polyDx * formalAdjoint S₀ = formalAdjoint S₀ * constLax := by
+    have h1 := congrArg formalAdjoint hS₀_d
+    rw [formalAdjoint_mul, formalAdjoint_mul, formalAdjoint_del, constLax_formalAdjoint,
+      mul_neg, neg_mul] at h1
+    exact (neg_inj.mp h1).symm
+  have hC_del : del polyDx * (formalAdjoint S₀ * S₀) = (formalAdjoint S₀ * S₀) * del polyDx := by
+    rw [← mul_assoc, hd_S₀a, mul_assoc, hS₀_d, mul_assoc]
+  have hC_adj : formalAdjoint (formalAdjoint S₀ * S₀) = formalAdjoint S₀ * S₀ := by
+    rw [formalAdjoint_mul, formalAdjoint_formalAdjoint]
+  obtain ⟨Wi, hWi_pos, hWi_del, hWi_adj, hWi_C⟩ :=
+    exists_dressing_inv_sqrt (polyDx_posPart_mul_one hS₀a_pos hS₀_pos) hC_del hC_adj
+  let S := S₀ * Wi
+  have hS_pos : posPart S = 1 := polyDx_posPart_mul_one hS₀_pos hWi_pos
+  refine ⟨S, hS_pos, ?_, ?_⟩
+  · have hSd : constLax * S = S * del polyDx := by
+      dsimp only [S]; rw [← mul_assoc, hS₀_d, mul_assoc, hWi_del, mul_assoc]
+    rw [kpDressedLax_def, ← hSd, mul_assoc, mul_dressingInv hS_pos, mul_one]
+  · have hSS : formalAdjoint S * S = 1 := by
+      dsimp only [S]; rw [formalAdjoint_mul, hWi_adj, ← mul_assoc, mul_assoc Wi, hWi_C]
+    calc formalAdjoint S = formalAdjoint S * (S * dressingInv S) := by
+          rw [mul_dressingInv hS_pos, mul_one]
+      _ = dressingInv S := by rw [← mul_assoc, hSS, one_mul]
+
+/-- Existence of a BKP Sato dressing operator `S = 1 + S_-` satisfying `S^* = ∂ S⁻¹ ∂⁻¹` for the
+constant-coefficient Lax operator `L = ∂ + E ∂⁻¹` over `(DiffPoly, ∂_T)`. -/
+theorem exists_constLax_bkp_dressing :
+    let D : Derivation ℚ DiffPoly DiffPoly := MvPolynomial.pderiv 0
+    ∃ S : D.PseudoDiffOperator,
+      posPart S = 1 ∧
+        kpDressedLax S = del D + ofCoeff D polyE * delInv D ∧
+        formalAdjoint S = del D * dressingInv S * delInv D := by
+  obtain ⟨S₀, hS₀_pos, hS₀_d⟩ := exists_constLax_raw_dressing
+  let d := del polyDx; let di := delInv polyDx
+  have hL_adj : formalAdjoint constLax * d = -d * constLax := by
+    rw [constLax_formalAdjoint, neg_mul, neg_mul]; dsimp only [constLax, d]
+    rw [add_mul, mul_add, mul_assoc, delInv_mul_del, ← mul_assoc, polyDx_del_comm_E,
+      mul_assoc, del_mul_delInv]
+  have hS₀a_pos : posPart (formalAdjoint S₀) = 1 := by
+    rw [← formalAdjoint_posPart, hS₀_pos, formalAdjoint_one]
+  have hconj_pos : posPart (di * formalAdjoint S₀ * d) = 1 := by
+    let N := negPart (formalAdjoint S₀)
+    have hSe : formalAdjoint S₀ = 1 + N := by
+      simpa [hS₀a_pos, N] using
+        (Derivation.PseudoDiffOperator.posPart_add_negPart (formalAdjoint S₀)).symm
+    have hN_bdd : ∀ i, (-1 : ℤ) < i → N.coeff i = 0 := fun _ hi => by
+      rw [coeff_negPart, ite_eq_right (by omega)]
+    have h0 : posPart (di * N * d) = 0 := (posPart_eq_zero_iff _).mpr fun _ hi =>
+      coeff_mul_eq_zero_of_gt
+        (fun _ hj => coeff_mul_eq_zero_of_gt polyDx_delInv_bdd hN_bdd (by omega))
+        polyDx_del_bdd (by omega)
+    rw [hSe, mul_add, add_mul, mul_one, delInv_mul_del, posPart_add, posPart_one, h0, add_zero]
+  let B := formalAdjoint S₀ * d * S₀
+  let C := di * formalAdjoint S₀ * d * S₀
+  have hdC : d * C = B := by
+    dsimp only [C, B]; rw [← mul_assoc d, ← mul_assoc d, ← mul_assoc d, del_mul_delInv, one_mul]
+  have hB_del : d * B = B * d := by
+    have h1 := congrArg (fun P => formalAdjoint P * d) hS₀_d
+    rw [formalAdjoint_mul, formalAdjoint_mul, formalAdjoint_del, mul_assoc (formalAdjoint S₀),
+      hL_adj] at h1
+    have h2 : d * (formalAdjoint S₀ * d) = formalAdjoint S₀ * d * constLax := by
+      simpa [d, neg_mul, mul_neg, mul_assoc] using (congrArg Neg.neg h1).symm
+    dsimp only [B]; rw [← mul_assoc d, h2, mul_assoc, hS₀_d]; simp only [d, mul_assoc]
+  have hC_del : d * C = C * d := by
+    calc d * C = (di * d) * B := by rw [hdC, delInv_mul_del, one_mul]
+      _ = di * (B * d) := by rw [mul_assoc, hB_del]
+      _ = C * d := by simp only [C, B, mul_assoc]
+  have hC_adj : formalAdjoint C = C := by
+    have h1 : formalAdjoint C = B * di := by
+      dsimp only [C, B]
+      rw [formalAdjoint_mul, formalAdjoint_mul, formalAdjoint_mul, formalAdjoint_formalAdjoint,
+        formalAdjoint_del, formalAdjoint_delInv]; noncomm_ring
+    rw [h1, ← hdC, hC_del, mul_assoc, del_mul_delInv, mul_one]
+  obtain ⟨Wi, hWi_pos, hWi_del, hWi_adj, hWi_C⟩ :=
+    exists_dressing_inv_sqrt (polyDx_posPart_mul_one hconj_pos hS₀_pos) hC_del hC_adj
+  let S := S₀ * Wi
+  have hS_pos : posPart S = 1 := polyDx_posPart_mul_one hS₀_pos hWi_pos
+  refine ⟨S, hS_pos, ?_, ?_⟩
+  · have hSd : constLax * S = S * d := by
+      dsimp only [S]; rw [← mul_assoc, hS₀_d, mul_assoc, hWi_del, mul_assoc]
+    rw [kpDressedLax_def, ← hSd, mul_assoc, mul_dressingInv hS_pos, mul_one]
+  · have hSdS : formalAdjoint S * d * S = d := by
+      calc formalAdjoint S * d * S = Wi * (d * C) * Wi := by
+            dsimp only [S]; rw [formalAdjoint_mul, hWi_adj, hdC]; simp only [B, mul_assoc]
+        _ = d * (Wi * C * Wi) := by rw [← mul_assoc Wi d C, ← hWi_del]; simp only [d, mul_assoc]
+        _ = d := by rw [hWi_C, mul_one]
+    calc formalAdjoint S = (formalAdjoint S * d * S) * dressingInv S * di := by
+          rw [mul_assoc (formalAdjoint S * d) S, mul_dressingInv hS_pos, mul_one,
+            mul_assoc, del_mul_delInv, mul_one]
+      _ = d * dressingInv S * di := by rw [hSdS]
+
+end ConstLaxDressing
 
 end Papers.arxiv_1007_2701
 

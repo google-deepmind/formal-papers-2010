@@ -80,7 +80,8 @@ Formalization of Kelei Tian, Jingsong He, Jipeng Cheng, and Yi Cheng,
   refuted by compiling counterexamples in `ExamplesAndErrata.lean`.
 - Lemmas 3.2 and 4.2 (`main.tex:478–502, 760–764`): flow compatibility alone yields only the
   commutant identities `[-L, Y_k^* + Y_k] = 0` / `L^*(Y_k^* ∂ + ∂ Y_k) + (Y_k^* ∂ + ∂ Y_k) L = 0`;
-  sufficiency converses and negative-order commutant counterexamples (`L_c⁻²`, `L_b⁻²`) appear in
+  sufficiency converses and negative-order commutant counterexamples (`Y_k = L⁻²` on
+  `L = ∂ + E ∂⁻¹` over `(DiffPoly, ∂_T)`) appear in
   `ConstrainedCKPLax.lean`, `ConstrainedBKPLax.lean`, and `ExamplesAndErrata.lean`.
 - Minor notational typos (`main.tex:360, 708, 752, 792`): documented in
   `README.md#formalization-notes`.
